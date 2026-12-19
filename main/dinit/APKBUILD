@@ -1,4 +1,14 @@
-# dinit: converted from the seed's recipe (packages/dinit/build.sh) by converter/convert.py
+# dinit: the service manager the boot starts, andrux's own recipe in the
+# seed (packages/dinit/build.sh, Termux having none) as an APKBUILD, by
+# hand. Its folders are the layout's, by andrux-paths.patch; no shutdown
+# programs, since Android shuts the phone down itself and dinit is not its
+# first process; no utmpx, which bionic only stubs; no capabilities, the
+# toolchain having no libcap header, and the flag says so.
+# Static, as AGENTS.md has the base's two, dinit and busybox: bionic's libc.a
+# and libc++'s static archive, and the compat library's archive by its
+# --wrap flags, as busybox takes it, from the builder's sysroot
+# (makedepends): dinit's run-as looks users up. Linked at the builder's API,
+# 24, where it links clean (measured 12-16, and run on the a53).
 . "$startdir/../layout.sh"
 pkgname=dinit
 pkgver=0.23.0
@@ -7,61 +17,64 @@ pkgdesc="Service monitoring and init system"
 url="https://github.com/davmac314/dinit"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
+makedepends="libbionic-compat-dev libbionic-compat-static"
 subpackages="$pkgname-doc"
 options="!check"
-source="
-	https://github.com/davmac314/dinit/releases/download/v$pkgver/dinit-$pkgver.tar.xz
+source="https://github.com/davmac314/dinit/releases/download/v$pkgver/dinit-$pkgver.tar.xz
 	andrux-paths.patch
 	"
 builddir="$srcdir/dinit-$pkgver"
-_build="$builddir"
 
+# the patch's placeholders filled by _patch, never abuild's default_prepare,
+# which would apply it as it stands
 prepare() {
 	_patch andrux-paths.patch
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	_configure
-	make $_make_args
+	local cl=${CBUILDROOT:?the sysroot of the builder} ld
+	ld="$LDFLAGS -static -static-libstdc++ $(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") $cl/$_LIBDIR/libbionic-compat.a" || return 1
+	./configure --platform=Linux \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--mandir="$_datadir/man" \
+		--syscontrolsocket="$_rundir/dinitctl" \
+		--disable-shutdown --disable-utmpx --disable-strip --disable-capabilities \
+		CXX="$CXX" CXX_FOR_BUILD=g++ \
+		CXXFLAGS_FOR_BUILD="-O2" CPPFLAGS_FOR_BUILD="" LDFLAGS_FOR_BUILD="" \
+		CXXFLAGS="$CXXFLAGS $CPPFLAGS" LDFLAGS="$ld"
+	make
 }
+
+# the package's paths are relative to the root, as apk installs it there
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
-	_shebangs
-	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
+	make DESTDIR="$pkgdir" install
 	_reroot
-}
-_configure() {
-	local ld="${LDFLAGS/ -lbionic-compat/} -static -static-libstdc++";
-	ld="${ld}"" $(cat "$_prefix/share/libbionic-compat/wrap.flags") $_libdir/libbionic-compat.a";
-	./configure --platform=Linux --prefix="$_prefix" --sbindir="$_sbindir" --mandir="$_prefix/share/man" --syscontrolsocket="$_rundir/dinitctl" --disable-shutdown --disable-utmpx --disable-strip --disable-capabilities CXX="$CXX" CXX_FOR_BUILD=g++ CXXFLAGS_FOR_BUILD="-O2" CPPFLAGS_FOR_BUILD="" LDFLAGS_FOR_BUILD="" CXXFLAGS="$CXXFLAGS $CPPFLAGS" LDFLAGS="$ld"
-}
-_post_make_install() {
-	mkdir -p "$pkgdir$_prefix/lib/dinit.d/user";
-	cat > "$pkgdir$_prefix/lib/dinit.d/user/boot" <<-'EOS'
-# boot: a user's own dinit starts it; its services are those the user enables
-type = internal
-waits-for.d = $HOME/.config/dinit.d/boot.d
-EOS
-
-	chmod 644 "$pkgdir$_prefix/lib/dinit.d/user/boot"
-	install -d -m 755 "$pkgdir$_sysconfdir/dinit.d/boot.d";
-	cat > "$pkgdir$_prefix/lib/dinit.d/boot" <<-EOS
-# boot: the system's dinit starts it; its services are those root enables
-type = internal
-waits-for.d = $_sysconfdir/dinit.d/boot.d
-EOS
-
-	chmod 644 "$pkgdir$_prefix/lib/dinit.d/boot"
+	# the boot files in the prefix's lib/dinit.d, where the patch has dinit
+	# look, whatever the layout's LIBDIR
+	# the boot service a user's own dinit, dinit --user, starts by default,
+	# upstream shipping none; each user's services enabled into its own
+	# folder, as systemd --user's default.target takes them on Arch:
+	# dinitctl --user enable <service> links it into ~/.config/dinit.d/boot.d,
+	# a folder the user makes first, since dinitctl makes none
+	install -d "$pkgdir/$_PREFIX/lib/dinit.d/user"
+	cat > "$pkgdir/$_PREFIX/lib/dinit.d/user/boot" <<-'EOS'
+		# boot: a user's own dinit starts it; its services are those the user enables
+		type = internal
+		waits-for.d = $HOME/.config/dinit.d/boot.d
+	EOS
+	# and the system instance's boot, which dinit starts by default and
+	# dinitctl enable adds to: the services root enables, in the layout's
+	# etc/dinit.d/boot.d, the folder shipped empty; tmpfiles' rules run by
+	# initrc before dinit starts (12-15), so nothing for them here
+	install -d "$pkgdir/$_SYSCONFDIR/dinit.d/boot.d"
+	cat > "$pkgdir/$_PREFIX/lib/dinit.d/boot" <<-EOS
+		# boot: the system's dinit starts it; its services are those root enables
+		type = internal
+		waits-for.d = $_sysconfdir/dinit.d/boot.d
+	EOS
+	chmod 644 "$pkgdir/$_PREFIX/lib/dinit.d/user/boot" "$pkgdir/$_PREFIX/lib/dinit.d/boot"
+	_manpages
 }
 
 sha512sums="

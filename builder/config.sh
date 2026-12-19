@@ -101,12 +101,15 @@ EOF
 # whenever it compiles for ARCH at the API, never for the build machine; a
 # line starting with $ only when it links. Android 7's loader reads RUNPATH;
 # the compat library ahead of bionic in every package, kept by --as-needed
-# only where a program looks a user up
+# only where a program looks a user up. The sysroot's lib by -Wl,-L, the
+# linker's own: clang 21 drops a $-L line (measured 12-19, the -rpath and
+# -l lines kept), so a link with no --sysroot, as dinit's configure tests
+# its compiler, found no compat library
 cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-target-triple).cfg
 {
 	echo "# $arch's own flags for every package, made by config.sh"
 	for f in $march; do echo "$f"; done
-	echo "\$-L$S/$L_LIBDIR"
+	echo "\$-Wl,-L$S/$L_LIBDIR"
 	echo "\$-Wl,-rpath=$lib"
 	echo "\$-Wl,--enable-new-dtags"
 	echo "\$-Wl,--as-needed"
