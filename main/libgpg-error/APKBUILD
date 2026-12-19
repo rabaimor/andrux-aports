@@ -1,4 +1,9 @@
-# libgpg-error: converted from the seed's recipe (packages/libgpg-error/build.sh) by converter/convert.py
+# libgpg-error: by hand from the converter's output of the seed's recipe
+# (packages/libgpg-error/build.sh): Alpine's way, the release's own
+# configure kept, so its version stays 1.61; an autoreconf outside git
+# writes 1.61-unknown (autogen.sh --find-version), which abuild refuses.
+# So Termux's src-Makefile.am.patch is not taken: it only skips
+# gpg-error-config's self-test, which needs no skip here
 . "$startdir/../layout.sh"
 pkgname=libgpg-error
 pkgver=1.61
@@ -13,7 +18,6 @@ source="
 	https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-$pkgver.tar.bz2
 	atexit.patch
 	lock-obj-pub.aarch64-unknown-linux-android.h
-	src-Makefile.am.patch
 	"
 builddir="$srcdir/libgpg-error-$pkgver"
 _build="$srcdir/build"
@@ -23,7 +27,6 @@ _tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the arch
 prepare() {
 	_post_get_source
 	_patch atexit.patch
-	_patch src-Makefile.am.patch
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
@@ -78,7 +81,6 @@ _post_get_source() {
 	fi
 }
 _pre_configure() {
-	autoreconf -fi;
 	sed -i 's/USE_POSIX_THREADS_WEAK/DONT_USE_POSIX_THREADS_WEAK/g' configure
 }
 
@@ -86,5 +88,4 @@ sha512sums="
 3e59eb52d061709fd8dfe56a4b36d2d5b49dd5e0c90c283899669d6a355286cb3a3f851631f8456c78c48b652bb31a4c1f8b081ccdf87e5db64b313d141a7670  libgpg-error-1.61.tar.bz2
 6f12326fa7f93e0990e32bab271233b4248a55f0a81ac4dd9a3ac4d97edc4912047871e067c8722ca0eb5668cf2dbec96e415bde759b00db4fd2e38d8cc0037c  atexit.patch
 c8a883bb76f75ed49993425ba4da5012edec8a0e32df8bacb4ad4622cfcc8af2ac364eaf980fb61ee32f21e18f2902c3c33f160ff520bec1ebcb16417969af5a  lock-obj-pub.aarch64-unknown-linux-android.h
-59267d86c68f49a376f80031c5c6c6ea95eea987015593d69b3a8416d822cd428fab17a5cb14b9e1be7ebbadc5de50ae60b10897ff3f38a5b013e743d5c1caf8  src-Makefile.am.patch
 "

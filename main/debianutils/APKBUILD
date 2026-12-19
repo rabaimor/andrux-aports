@@ -1,4 +1,10 @@
-# debianutils: converted from the seed's recipe (packages/debianutils/build.sh) by converter/convert.py
+# debianutils: by hand from the converter's output of the seed's recipe
+# (packages/debianutils/build.sh): the whole package, as Debian ships it.
+# Termux's Makefile.am.patch is not taken: it dropped add-shell,
+# remove-shell, update-shells, installkernel and which, Termux's choice
+# for an app with no etc/shells, nothing Android forces; andrux's root has
+# etc/shells. Debian's source has no configure, so autoreconf stays, as
+# in Debian's own build
 . "$startdir/../layout.sh"
 pkgname=debianutils
 pkgver=5.24
@@ -11,18 +17,18 @@ subpackages="$pkgname-doc"
 options="!check"
 source="
 	https://deb.debian.org/debian/pool/main/d/debianutils/debianutils_$pkgver.tar.xz
-	Makefile.am.patch
 	"
 builddir="$srcdir/debianutils-$pkgver"
 _build="$srcdir/build"
 
 prepare() {
-	_patch Makefile.am.patch
+	default_prepare
+	cd "$builddir"
+	autoreconf -vfi
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
-	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
 	# --runstatedir only where configure knows it, as Termux passes it
@@ -70,11 +76,7 @@ package() {
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	autoreconf -vfi
-}
 
 sha512sums="
 808d80aa706f616ab365acffdd8671410eb159656c69e54acfc4ffed209a873d0106635443612f2a25bde83cb4f036ed62f198fe605fb4d364189d3dd288ac88  debianutils_5.24.tar.xz
-7807d577b91c660cb0c0f77ea37ecc078e3b40a4032373c052f3d7e1951fddeb5f5cfe267fb263ee065e9af026d2e6b47e5cdfc596571ba83bda5c1465bc9281  Makefile.am.patch
 "

@@ -33,7 +33,7 @@ coreutils	rewritten	autotools	3
 cups	refused	autotools	0	a runit service: a dinit service by hand; Debian install scripts, to be .post-install by hand
 dash	rewritten	autotools	2	
 dbus	refused	meson	1	Debian install scripts, to be .post-install by hand
-debianutils	clean	autotools	0	
+debianutils	kept	None	0	made by hand: never overwritten
 desktop-file-utils	refused	meson	0	Debian install scripts, to be .post-install by hand
 dialog	clean	autotools	0	
 diffutils	clean	autotools	0	
@@ -138,7 +138,7 @@ libgd	clean	autotools	0
 libglvnd	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libgmp	rewritten	autotools	1	
 libgnutls	rewritten	autotools	1	
-libgpg-error	clean	autotools	0	
+libgpg-error	kept	None	0	made by hand: never overwritten
 libgraphite	clean	cmake	0	
 libgts	refused	autotools	0	a host build; Termux names left: TERMUX_HOSTBUILD_MARKER
 libheif	rewritten	cmake	1	
@@ -198,7 +198,7 @@ libsrt	clean	cmake	0
 libssh	rewritten	cmake	1	
 libssh2	clean	autotools	0	
 libtalloc	clean	own	0	
-libtasn1	clean	autotools	0	
+libtasn1	kept	None	0	made by hand: never overwritten
 libtheora	rewritten	autotools	1	
 libtiff	clean	autotools	0	
 libtirpc	rewritten	autotools	1	

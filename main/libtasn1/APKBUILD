@@ -1,4 +1,8 @@
-# libtasn1: converted from the seed's recipe (packages/libtasn1/build.sh) by converter/convert.py
+# libtasn1: by hand from the converter's output of the seed's recipe
+# (packages/libtasn1/build.sh): Alpine's way, the release's own configure
+# kept; an autoreconf wants gtk-doc's gtkdocize, which Alpine's build never
+# runs. So Termux's no-native.exec.patch is not taken: it only dropped the
+# examples and tests from Makefile.am, which build here as on Alpine
 . "$startdir/../layout.sh"
 pkgname=libtasn1
 pkgver=4.21.0
@@ -11,18 +15,17 @@ subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 source="
 	https://mirrors.kernel.org/gnu/libtasn1/libtasn1-$pkgver.tar.gz
-	no-native.exec.patch
 	"
 builddir="$srcdir/libtasn1-$pkgver"
 _build="$srcdir/build"
 
 prepare() {
-	_patch no-native.exec.patch
+	default_prepare
 }
+
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
-	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
 	# --runstatedir only where configure knows it, as Termux passes it
@@ -59,11 +62,7 @@ package() {
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	autoreconf -fi
-}
 
 sha512sums="
 6a581c4c072b168bf29a0dec7e59a9329a798e392b7d1033791d0e3166a5d1164e2a7065373a84018d500a01563657900c318b1fd437c227c3174b754f9998d3  libtasn1-4.21.0.tar.gz
-51d5aeb639164c4d4ac64612da34d621dc1f9b7beef61db921b2396c4d6c121d8b7397fd11b8a2a1f6e4780ace2d546e2fb98bd13db167f4af5848edbc4bc025  no-native.exec.patch
 "
