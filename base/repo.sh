@@ -30,7 +30,7 @@ skip=$(grep -v '^#' "$here/repo-skip.txt" 2>/dev/null | awk '{print $1}')
 base=$(awk '$2 == "base" {print $1}' "$t")
 for n in $(awk '{print $1}' "$t" | sort -u); do
 	if printf '%s\n' $base | grep -qx "$n"; then
-		f=$(awk -v n="$n" '$1 == n && $2 == "base" {print $4}' "$t")
+		f=$(awk -v n="$n" '$1 == n && $2 == "base"' "$t" | sort -k3,3n | tail -1 | cut -d' ' -f4-)
 		awk -v n="$n" '$1 == n && $2 == "seed" {print "left out, the base has it: " $4}' "$t"
 	elif printf '%s\n' $skip | grep -qx "$n"; then
 		echo "left out, repo-skip.txt: $n"; continue

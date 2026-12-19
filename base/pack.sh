@@ -28,7 +28,8 @@ command -v fakeroot > /dev/null || { echo "makepkg needs fakeroot, not installed
 cp "$here/layout.sh" "$W/" || exit 1
 for p; do
 	[ -f "$here/$p/PKGBUILD" ] || { echo "no recipe: $p" >&2; exit 1; }
-	rm -rf "$W/$p" && cp -r "$here/$p" "$W/$p" || exit 1
+	# -L: the recipe folders are links into andrux-aports/base
+	rm -rf "$W/$p" && cp -rL "$here/$p" "$W/$p" || exit 1
 	for f in "$W/$p"/*.install; do
 		[ -f "$f" ] || continue
 		while IFS='=' read -r k v; do

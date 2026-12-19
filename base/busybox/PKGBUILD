@@ -39,7 +39,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Utilities for rescue and embedded systems"
 arch=(aarch64 armv7h x86_64)
 url='https://busybox.net'
@@ -112,10 +112,16 @@ build() {
 	# an archive the final link alone takes, by LDLIBS: LDFLAGS go into
 	# every folder's partial link too, and an object there is linked twice
 	mkdir -p "$srcdir/compatlib" && "$T/llvm-ar" rcs "$srcdir/compatlib/libbionic-compat.a" "$srcdir"/compat-{pwd,grp,lines}.o
+	# the --wrap flags of what this archive defines, its __wrap_ names: the
+	# library's wrap.flags names the whole library, more than these three
+	local wrap
+	wrap=-Wl,$("$T/llvm-nm" --defined-only "$srcdir/compatlib/libbionic-compat.a" |
+		sed -n 's/.* T __wrap_\(.*\)$/--wrap=\1/p' | sort -u | paste -sd,)
+	[ "$wrap" != -Wl, ] || { echo "the compat archive defines no __wrap_ name"; return 1; }
 	sed -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" -e "s|@TERMUX_PREFIX@/var|$_ROOT/$_LOCALSTATEDIR|g" \
 		-e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" \
 		-e "s|@TERMUX_SYSROOT@||g" -e "s|@TERMUX_HOST_PLATFORM@-|$T/$_clang-|g" \
-		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include|g" -e "s|@TERMUX_LDFLAGS@|$(cat "$COMPAT_SRC/wrap.flags") -L$srcdir/compatlib -L$srcdir/sel/lib|g" \
+		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include|g" -e "s|@TERMUX_LDFLAGS@|$wrap -L$srcdir/compatlib -L$srcdir/sel/lib|g" \
 		-e "s|@TERMUX_LDLIBS@|bionic-compat pcre2-8|g" \
 		-e 's|^# CONFIG_SETFILES is not set$|CONFIG_SETFILES=y|' \
 		-e 's|^# CONFIG_GETFATTR is not set$|CONFIG_GETFATTR=y|' \

@@ -55,7 +55,11 @@ done
 "$T/llvm-ar" rcs "$PW" compat-pwd.o compat-grp.o compat-lines.o || exit 1
 # Linux's behaviour where bionic differs, wrapped as the compat library is
 "$T/$cc-clang" -O2 -Wall -Wextra -c "$here/compat/bionic.c" -o bionic.o || exit 1
-wrap=$(sed "s/^-Wl,//; s/,/', '-Wl,/g; s/^/'-Wl,/; s/\$/'/" "$COMPAT_SRC/wrap.flags")
+# the --wrap flags of what this archive defines, its __wrap_ names: the
+# library's wrap.flags names the whole library, more than these three
+wrap=$("$T/llvm-nm" --defined-only "$PW" | sed -n 's/.* T __wrap_\(.*\)$/--wrap=\1/p' | sort -u |
+	sed "s/^/'-Wl,/; s/\$/'/" | paste -sd'|' | sed "s/|/, /g")
+[ -n "$wrap" ] || { echo "the compat archive defines no __wrap_ name"; exit 1; }
 cat > cross.ini <<EOF
 [binaries]
 c = '$T/$cc-clang'
