@@ -1,0 +1,280 @@
+# openjdk-21: converted from the seed's recipe (packages/openjdk-21/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=openjdk-21
+pkgver=21.0.13.1
+pkgrel=0
+pkgdesc="Java development kit and runtime"
+url="https://openjdk.java.net"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="
+	ca-certificates-java
+	libandroid-shmem
+	libandroid-spawn
+	libiconv
+	libjpeg-turbo
+	zlib
+	littlecms
+	alsa-plugins
+	"
+makedepends_host="
+	ca-certificates-java
+	libandroid-shmem
+	libandroid-shmem-dev
+	libandroid-spawn
+	libandroid-spawn-dev
+	libiconv
+	libiconv-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	zlib
+	zlib-dev
+	littlecms
+	littlecms-dev
+	alsa-plugins
+	cups
+	cups-dev
+	fontconfig
+	fontconfig-dev
+	libxrandr
+	libxrandr-dev
+	libxt
+	libxt-dev
+	xorgproto
+	xorgproto-dev
+	alsa-lib
+	alsa-lib-dev
+	"
+subpackages="
+	openjdk-21-source:_split_openjdk_21_source
+	openjdk-21-x:_split_openjdk_21_x
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+# Termux recommends or suggests: openjdk-21-x resolv-conf cups
+source="
+	openjdk-21-jdk-$pkgver-ga.tar.gz::https://github.com/openjdk/jdk21u/archive/refs/tags/jdk-$pkgver-ga.tar.gz
+	0001-libinet-include-netinet-in.h-for-android-builds.patch
+	0002-os_linux-add-android-checks-and-fixes.patch
+	0003-Define-sys-gettid-on-arm-and-aarch64.patch
+	0004-Disable-posix-print-uptime-overridden-by-linux.patch
+	0005-Link-against-system-libiconv.patch
+	0006-aarch64_get_thread_helper-Thread-current.patch
+	0007-Remove-aarch64_get_thread_helper.patch
+	0008-Use-Android-s-strerror_r.patch
+	0009-Use-utimensat-on-android.patch
+	0010-Fixed-Java_sun_nio_fs_UnixNativeDispatcher_futimes.patch
+	0011-Add-CXXFLAGS_JDKLIB-to-CXXFLAGS.patch
+	0012-Use-ASCII-codeset-on-android.patch
+	0013-Fix-libjvm.so-path-when-run-from-Android-app.patch
+	0014-arm-cast-address-to-char-when-clearing-cache.patch
+	0015-Don-t-run-fpu_control-related-functions-on-Android.patch
+	0016-Libfontmanager-link-against-libawt-to-fix-link-error.patch
+	0017-Try-to-get-libjvm.so-path-from-proc-self-maps-on-and.patch
+	0018-Warn-instead-of-exiting-if-getcpu-2-is-unsupported.patch
+	0019-Remove-pre-UAL-aliases.patch
+	0020-arm-fix-assembly-in-os_linux_arm.cpp.patch
+	0021-Add-workaround-for-tagged-pointers-on-Android-12.patch
+	0022-x86-always-compile-with-PIC.patch
+	0023-Fix-StackOverflowError-on-ARM.patch
+	0024-android-dlvsym-is-available-if-ANDROID_API-24.patch
+	0025-Update-hardcoded-paths-to-work-in-termux.patch
+	0026-elfFile.hpp-no-need-to-define-ELF-32-64-_ST_TYPE-on-.patch
+	0027-os-linux-add-getloadavg-implementation-for-android.patch
+	0028-os-linux-use-getpagesize-instad-of-SHMLBA.patch
+	0029-libjava-change-return-type-of-strerror_r.patch
+	0030-make-cflags-handle-arm-like-other-arches.patch
+	0031-Fix-bugs-in-File.getCanonicalPath.patch
+	0032-JvmMapfile.gmk-filter-same-symbols-for-linux-and-and.patch
+	0033-Fix-build-with-lld-17.patch
+	0034-make-autoconf-define-ARM-for-arm-build-with-clang.patch
+	0035-hotspot-os_linux-do-not-use-dlinfo-and-RTLD_DI_LINKM.patch
+	0036-OUTTREE-bionic-type-redef-fix.patch
+	0037-Fix-hardcoded-paths-in-jdk.attach.patch
+	0038-Do-not-disable-new-dtags.patch
+	0039-disable-statx-syscall.patch
+	0040-android-Prevent-build-of-libsaproc.patch
+	0041-android-skip-proc-ipv6-check.patch
+	openjdk-21.alternatives
+	tmpdir-path-length.diff
+	"
+builddir="$srcdir/jdk21u-jdk-$pkgver-ga"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch 0001-libinet-include-netinet-in.h-for-android-builds.patch
+	_patch 0002-os_linux-add-android-checks-and-fixes.patch
+	_patch 0003-Define-sys-gettid-on-arm-and-aarch64.patch
+	_patch 0004-Disable-posix-print-uptime-overridden-by-linux.patch
+	_patch 0005-Link-against-system-libiconv.patch
+	_patch 0006-aarch64_get_thread_helper-Thread-current.patch
+	_patch 0007-Remove-aarch64_get_thread_helper.patch
+	_patch 0008-Use-Android-s-strerror_r.patch
+	_patch 0009-Use-utimensat-on-android.patch
+	_patch 0010-Fixed-Java_sun_nio_fs_UnixNativeDispatcher_futimes.patch
+	_patch 0011-Add-CXXFLAGS_JDKLIB-to-CXXFLAGS.patch
+	_patch 0012-Use-ASCII-codeset-on-android.patch
+	_patch 0013-Fix-libjvm.so-path-when-run-from-Android-app.patch
+	_patch 0014-arm-cast-address-to-char-when-clearing-cache.patch
+	_patch 0015-Don-t-run-fpu_control-related-functions-on-Android.patch
+	_patch 0016-Libfontmanager-link-against-libawt-to-fix-link-error.patch
+	_patch 0017-Try-to-get-libjvm.so-path-from-proc-self-maps-on-and.patch
+	_patch 0018-Warn-instead-of-exiting-if-getcpu-2-is-unsupported.patch
+	_patch 0019-Remove-pre-UAL-aliases.patch
+	_patch 0020-arm-fix-assembly-in-os_linux_arm.cpp.patch
+	_patch 0021-Add-workaround-for-tagged-pointers-on-Android-12.patch
+	_patch 0022-x86-always-compile-with-PIC.patch
+	_patch 0023-Fix-StackOverflowError-on-ARM.patch
+	_patch 0024-android-dlvsym-is-available-if-ANDROID_API-24.patch
+	_patch 0025-Update-hardcoded-paths-to-work-in-termux.patch
+	_patch 0026-elfFile.hpp-no-need-to-define-ELF-32-64-_ST_TYPE-on-.patch
+	_patch 0027-os-linux-add-getloadavg-implementation-for-android.patch
+	_patch 0028-os-linux-use-getpagesize-instad-of-SHMLBA.patch
+	_patch 0029-libjava-change-return-type-of-strerror_r.patch
+	_patch 0030-make-cflags-handle-arm-like-other-arches.patch
+	_patch 0031-Fix-bugs-in-File.getCanonicalPath.patch
+	_patch 0032-JvmMapfile.gmk-filter-same-symbols-for-linux-and-and.patch
+	_patch 0033-Fix-build-with-lld-17.patch
+	_patch 0034-make-autoconf-define-ARM-for-arm-build-with-clang.patch
+	_patch 0035-hotspot-os_linux-do-not-use-dlinfo-and-RTLD_DI_LINKM.patch
+	_patch 0036-OUTTREE-bionic-type-redef-fix.patch
+	_patch 0037-Fix-hardcoded-paths-in-jdk.attach.patch
+	_patch 0038-Do-not-disable-new-dtags.patch
+	_patch 0039-disable-statx-syscall.patch
+	_patch 0040-android-Prevent-build-of-libsaproc.patch
+	_patch 0041-android-skip-proc-ipv6-check.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	unset JAVA_HOME;
+	local patch="$startdir/tmpdir-path-length.diff";
+	local tmpdir_path="$_tmpdir";
+	echo "Applying patch: $(basename "$patch")";
+	test -f "$patch" && sed -e "s%\@TERMUX_PREFIX\@%${_prefix}%g" -e "s%\@TERMUX_TMPDIR_PATH_LENGTH\@%${#tmpdir_path}%g" "$patch" | patch --silent -p1
+}
+_configure() {
+	local jdk_ldflags="-L${_prefix}/lib 		-Wl,-rpath=$_prefix/lib/jvm/java-21-openjdk/lib 		-Wl,-rpath=${_prefix}/lib -Wl,--enable-new-dtags";
+	bash ./configure --disable-precompiled-headers --disable-warnings-as-errors --enable-option-checking=fatal --with-version-pre="" --with-version-opt="" --with-jvm-variants=server --with-jvm-features="${__jvm_features}" --with-debug-level=release --openjdk-target=$CHOST --with-toolchain-type=clang --with-extra-cflags="$CFLAGS $CPPFLAGS -DLE_STANDALONE -D__ANDROID__=1 -D__TERMUX__=1" --with-extra-cxxflags="$CXXFLAGS $CPPFLAGS -DLE_STANDALONE -D__ANDROID__=1 -D__TERMUX__=1" --with-extra-ldflags="${jdk_ldflags} -Wl,--as-needed -landroid-shmem -landroid-spawn -liconv" --with-cups-include="$_prefix/include" --with-fontconfig-include="$_prefix/include" --with-freetype-include="$_prefix/include/freetype2" --with-freetype-lib="$_prefix/lib" --with-alsa="$_prefix" --with-alsa-include="$_prefix/include/alsa" --with-alsa-lib="$_prefix/lib" --with-x="$_prefix/include/X11" --x-includes="$_prefix/include/X11" --x-libraries="$_prefix/lib" --with-giflib=system --with-lcms=system --with-libjpeg=system --with-libpng=system --with-zlib=system --with-vendor-name="andrux" AR="$AR" NM="$NM" OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" STRIP="$STRIP" CXXFILT="llvm-cxxfilt" BUILD_CC="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang" BUILD_CXX="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang++" BUILD_NM="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-nm" BUILD_AR="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-ar" BUILD_OBJCOPY="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-objcopy" BUILD_STRIP="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-strip" --with-jobs=$JOBS
+}
+_make() {
+	cd build/linux-${_tarch/i686/x86}-server-release;
+	make images
+}
+_make_install() {
+	rm -rf $pkgdir$_prefix/lib/jvm/java-21-openjdk;
+	mkdir -p $pkgdir$_prefix/lib/jvm/java-21-openjdk;
+	cp -r build/linux-${_tarch/i686/x86}-server-release/images/jdk/* $pkgdir$_prefix/lib/jvm/java-21-openjdk/;
+	find $pkgdir$_prefix/lib/jvm/java-21-openjdk/ -name "*.debuginfo" -delete;
+	mkdir -p $pkgdir$_prefix/lib/jvm/java-21-openjdk/etc/profile.d;
+	echo "export JAVA_HOME=$_prefix/lib/jvm/java-21-openjdk/" > $pkgdir$_prefix/lib/jvm/java-21-openjdk/etc/profile.d/java.sh
+}
+_post_make_install() {
+	cd $pkgdir$_prefix/lib/jvm/java-21-openjdk/man/man1;
+	for manpage in *.1;
+	do
+		gzip "$manpage";
+	done;
+	binaries="$(find $pkgdir$_prefix/lib/jvm/java-21-openjdk/bin -executable -type f | xargs -I{} basename "{}" | xargs echo)";
+	manpages="$(find $pkgdir$_prefix/lib/jvm/java-21-openjdk/man/man1 -name "*.1.gz" | xargs -I{} basename "{}" | xargs echo)";
+	local failure=false;
+	for binary in $binaries;
+	do
+		grep -q "lib/jvm/java-21-openjdk/bin/${binary}$" "$startdir"/openjdk-21.alternatives || { 
+			echo "ERROR: Missing entry for binary: $binary in openjdk-21.alternatives";
+			failure=true
+		};
+	done;
+	for manpage in $manpages;
+	do
+		grep -q "lib/jvm/java-21-openjdk/man/man1/${manpage}$" "$startdir"/openjdk-21.alternatives || { 
+			echo "ERROR: Missing entry for manpage: $manpage in openjdk-21.alternatives";
+			failure=true
+		};
+	done;
+	if [[ "$failure" = true ]]; then
+		die "openjdk-21.alternatives is not up to date, please update it.";
+	fi;
+	local opendk21_cacerts="$pkgdir$_prefix/lib/jvm/java-21-openjdk/lib/security/cacerts";
+	local ca_certificates_cacerts="$pkgdir$_sysconfdir/ssl/certs/java/cacerts";
+	rm "$opendk21_cacerts";
+	ln -s "$ca_certificates_cacerts" "$opendk21_cacerts"
+}
+_split_openjdk_21_source() {
+	pkgdesc="Source files for openjdk-21"
+	depends=""
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_LIBDIR/jvm/java-21-openjdk/lib/src.zip
+}
+_split_openjdk_21_x() {
+	pkgdesc="Portion of openjdk-21 requiring X11 functionality"
+	depends="$pkgname=$pkgver-r$pkgrel freetype giflib libandroid-shmem libjpeg-turbo libpng libx11 libxext libxi libxrender libxtst"
+	cd "$pkgdir"
+	amove $_LIBDIR/jvm/java-21-openjdk/include/jawt.h $_LIBDIR/jvm/java-21-openjdk/include/linux/jawt_md.h $_LIBDIR/jvm/java-21-openjdk/jmods/java.desktop.jmod $_LIBDIR/jvm/java-21-openjdk/lib/libawt_xawt.so $_LIBDIR/jvm/java-21-openjdk/lib/libfontmanager.so $_LIBDIR/jvm/java-21-openjdk/lib/libjawt.so $_LIBDIR/jvm/java-21-openjdk/lib/libsplashscreen.so
+}
+
+sha512sums="
+dbc487ac88bf519f3e4c2e10338ca22c3ed2ded298029693f0429699071b9ae7a9064e04f8664da7f17150a31452ea77ff161ef9f2a2e2593ec4449d4dc2ff6e  openjdk-21-jdk-21.0.13.1-ga.tar.gz
+673a20981255947b85e8fc85b2c2bd0c52be1b97a56664eaba9e7962eb420ef0f48a6527d05d0b7ca8b66dd7b6898f19e0821ae7f7a4a3a2a192664a0b31f085  0001-libinet-include-netinet-in.h-for-android-builds.patch
+a94409144f3e588978445686782f478403266307abc7e0e392af46d5a4a8d5924223568755c0ec2d2de2e55acddf11042930b38bbc9288b1958f7e4f4a2c91c5  0002-os_linux-add-android-checks-and-fixes.patch
+91a27ca86639a1698e810f1510a4025f13bead102741d122d26ded6165b45311aa6c623d20635095757a391c6908080bb646a07fcc50b71be2f7211afdb7e9ce  0003-Define-sys-gettid-on-arm-and-aarch64.patch
+1e626921d162237a047476d8d2aa83714287b0c62997da019160f101fadba056e556c999a5f6f615a0bdb25bfd9b67c011f6391968788bb3a1cbe9781c47b5b0  0004-Disable-posix-print-uptime-overridden-by-linux.patch
+aeb30b7a093b5d88cd5169f361eba09ad6fb83916ac5efd752b297dbfa4b940d34d645c8d0778f3fb9471dfcda8586d32a843271fab2014773450f9f85615500  0005-Link-against-system-libiconv.patch
+f2041f91e63b2e4d460a7d519812ac0e2b2202655a48f96071446ca6dbb059f06066c933bdd3104008d744597dd34528ab71456280e833acdd34d43a29b84bb8  0006-aarch64_get_thread_helper-Thread-current.patch
+cfb17b4aa4a05d75a6bee9ef00110844d4855e42e36f56cd283d724d48ab20e4d71bcbec863c5a8046a5e83232b034b15cd76309d9455c056bb3f4a5263778e7  0007-Remove-aarch64_get_thread_helper.patch
+551d2493319e8c368fb2d96a4bf411d4c0d7e080ef083c80692e3d110ef52ec4e6c053a89aeeb2675d36050ec86d4a1363b1289e613bd9e36cc2b904028412a8  0008-Use-Android-s-strerror_r.patch
+5f6ddd0c34372d812829f2ec1efa73d8a0eee49cbfbd8686877f7e945b52675786913fecfc65816b20a7e880b92b264eb2f37195c8b92f32fe66b4d38f8ecde5  0009-Use-utimensat-on-android.patch
+a226d101b92053f88f36bcd5a610a8d0e1f0452039b3433e47dc42e6a969384623685fd8588ced479d832ff6326e3a8b0bbd19140d101e8190832c85dcfe1e07  0010-Fixed-Java_sun_nio_fs_UnixNativeDispatcher_futimes.patch
+b86cbddcaccf51a23538f9477539bc44feb1c1d1f51c2af2d986bd1964bee45fa3423f0b904af111ffd1694cf30948308154dd64d0e96b362743fc7658c6d75a  0011-Add-CXXFLAGS_JDKLIB-to-CXXFLAGS.patch
+7681f5338775446b889a2b4270569efb23f5963a12f476364407e97be75996df09ce18ffc7ab58a86f3e103081736f473492b66feea2386e7829d91eadbbaf7b  0012-Use-ASCII-codeset-on-android.patch
+88f37ac0593f4ce09d84d13ff6c256d078f0e789a575e73c8d5bb4decf9c631ab456aedcdd0f704c7d72581466f33f9675413d9d1e8fdcd81e9b330cd9133a0d  0013-Fix-libjvm.so-path-when-run-from-Android-app.patch
+8798c44450379568384909113a61df74e31db9376cf27bd934b436991f8183033fa3bfa857a9969fa4ebe37fa90fee747eab5c4f3653b208ac8a4dad633fee1f  0014-arm-cast-address-to-char-when-clearing-cache.patch
+376403a38d1125b694f8db9200ffb6a698c60c82f112c5e443257b50a9167c92b7602ad93147615d154a8bf758ac36c2dae24fd9ec382b8c3666ce3aa36eac60  0015-Don-t-run-fpu_control-related-functions-on-Android.patch
+363f46b797533e0545f8c07cf04b78cbe365584d1904f7a2caa5dd28781a42d603fe3e99b514ba87b37fb7ba0d3c8d9e61bec689f5c5f028467a6b612affda87  0016-Libfontmanager-link-against-libawt-to-fix-link-error.patch
+a322ca6e41c37ca401e6507c5ddd83b9c6a96fc79609ab2418c8389227f1390eed37269ef3ff886bdc03e43f4c8df5830b4bd8f2546ecfcac64b7d4bea35cc07  0017-Try-to-get-libjvm.so-path-from-proc-self-maps-on-and.patch
+3c7c9fbcb2f510f1d307ee47bfe3f870cdabb131b75b938b406ab013421bd21fc36574796e76902a8b708c41b6ab93104bfc66381a081b7b12ddb0cad28d8bf4  0018-Warn-instead-of-exiting-if-getcpu-2-is-unsupported.patch
+cbdbc71e01d2b2382d5ac697296cc239b8b19bca9b1defb3fff76c2aab03aa86d92e0c3154bdf15ff1b6476a9be38a2034cd950baeea1d7f67d1ad7045673411  0019-Remove-pre-UAL-aliases.patch
+df54ef11b67eb1cd1b8056f3eebe387321b3096e7e00b020aa3ccd8a638196072796bb1b217344c49b24a3c322e58917011f95c658672b339536c6393358bcfe  0020-arm-fix-assembly-in-os_linux_arm.cpp.patch
+d216bf7483cd8ca26932abc44b706ead6862338df028dc98a2bc66f4c4d3089384ed2ea774745059f02b7eca2f67ea777d0dde0341958dffb84695b9f606e813  0021-Add-workaround-for-tagged-pointers-on-Android-12.patch
+6b2fc87f298786ef10b48a07396bca6188a086c341852e13e3a990554414e87fa84aa8afafb3a8c028e4c8be6c1e445a21d34ed8d0de507af94f51ea65d05cb2  0022-x86-always-compile-with-PIC.patch
+5a47dd996db40518bd6325f2aca20fb7d04d422fe0036d9aa0935dd581186b6b7421e8288e43281262fd65c3c30bcea6b9898be701b2567070f07d8136d3f05d  0023-Fix-StackOverflowError-on-ARM.patch
+f0bc860a077fc02718f07e538e61e264c7b200d23ac4bc4074026f878d40a2bb13b7882fb7a9616901226f649587f75b83c38dde0970dd82546306c31c261186  0024-android-dlvsym-is-available-if-ANDROID_API-24.patch
+8d50e37e30006d67c2aea4ac4400573057c94b955b54b61293d31f406b982031ed789b0c37f73d94f31c0c89a5fb0895a07299461a80fb5b41347691ca5739a6  0025-Update-hardcoded-paths-to-work-in-termux.patch
+55f314ad5beef489014b61ef5fc16f6fe11bdaba79bb112174c817368469bf25d8aa3308f0c890c0b947b7a36b149ce8a33d0008bf3d6421497bb2c073135caa  0026-elfFile.hpp-no-need-to-define-ELF-32-64-_ST_TYPE-on-.patch
+1bff729427b9f26dcd105833458fa125fb07ecb0876432d0c1629d319d5cb77677624923a64350f6d8b4b4067756a18c7a26b74d05660cf4e54ab1dea9d1df4d  0027-os-linux-add-getloadavg-implementation-for-android.patch
+89edaa0e97dd321c6cf136d29d3a4263286d5b891e7647c53f7232cf52825d0254a4fdbe04ad6f520fb628c777892f4f7b44a192cc87b9f769a5887f9edb917e  0028-os-linux-use-getpagesize-instad-of-SHMLBA.patch
+b5ee8cffc1d3f71403397f66926cf21087376f43deebfafa1da383744881454189b9501f9cc87f396839e9fbe98a71b3737b35355bb1afafcce989c793bb9545  0029-libjava-change-return-type-of-strerror_r.patch
+29f5b64ff8e79757abe06a68664ab4ed267dd3d0ef8ffe0316313f72810381baf312106d9303465da381c3fb1596108e9dac18128c4b062a49aa63d3d64093ff  0030-make-cflags-handle-arm-like-other-arches.patch
+402325ae25866abe1f7ccc9f32f8fa292026a2e840078fd5cafa6d4d139c1fa272af96b6a2debe444d653d93196b43bcf4bdc2e35b6c7c1fe0c8fcd4f8608a46  0031-Fix-bugs-in-File.getCanonicalPath.patch
+9a3394ed30a15b0fbf93371f8e1e06b9456f2115f920fad20cbca0681988a19c1f9f85485a18cf3df3e55202751436aa554dab238c17a9c8b7609c352ff82ab5  0032-JvmMapfile.gmk-filter-same-symbols-for-linux-and-and.patch
+e7c7cd8566eb348ed4c4417583844e748ea41e133f2b4f0db0859799402acc1873c62b6139f231e4f5e9376681222c73dbeb4608b08ca885d7336a083c1df8c4  0033-Fix-build-with-lld-17.patch
+58b40bcd6fb792800bf7bfa98d58891df926facef6dcba8f37dd5b20fc0faa53f8ce39d4a5ae68e3a3e2253c16b9c7cf0e047309b0b3e762d8d377975442875b  0034-make-autoconf-define-ARM-for-arm-build-with-clang.patch
+90e2b9014fa5177797831bcccd188da0780c5058deead61c8f37194cf2941758002573939bb96e788d8534b523f0a5d38751fcf1797a47025db29dd24aea4b23  0035-hotspot-os_linux-do-not-use-dlinfo-and-RTLD_DI_LINKM.patch
+2d239008a80c911c265b350e64f0ad63c5e5fb179eb176e4c4e1b40d72a2bb56ccb550b83a91ff401604f3d352d2749ac9d6474a545a7b89fa34208f1c74c6db  0036-OUTTREE-bionic-type-redef-fix.patch
+9f875782518831aa7d698f34d42dae5e4e982db134c0a614ddf53094229e641d52a1589a63f27702918f7f747fa30d93c458b6803ac7156fafaf4baa01e4541c  0037-Fix-hardcoded-paths-in-jdk.attach.patch
+284ec84ed16b0de3fd4d03c237badad097b2f49c510bc4991bd9ef01980ffe55f7768cd64d636869e9aded51e55c99442506b0242912589758b5dc6f8736129d  0038-Do-not-disable-new-dtags.patch
+45402a33f4682db9c927d0f1ff44d07030ef91d2c1f76c58632d94fbcea09e8255b00f4493e37ea3a2d0311678ed4e287c394953284a25d01e4ef906c863e6e5  0039-disable-statx-syscall.patch
+9f494a4cf747988843e32bbde5943cec45c61ad33a8bd5addcf376c594cc056c082969337c27288393408c51906cd33f5a2b37da7fbde1a09a03f8a8d0688cbc  0040-android-Prevent-build-of-libsaproc.patch
+4f916e05993ac6d7698d5fcce6cdf375b23179e011deda957cdf8b1a866729b62dc84f1589b54a3a02d571c1090b58684532526c5f5f491359e6a6aece3d0ac8  0041-android-skip-proc-ipv6-check.patch
+01af3076674e0740aefc0aaf628fbe501a668ed72dfeae57d2dba779ae4b7b019f1ec6da2edbbb37b239164b9bcc60ac7c351e652c1b1ecdc5893f02af128835  openjdk-21.alternatives
+ba9be1ddbb409b57e9772076420f005be6f651d0b13ecb06584003e5b51247d1c224fe0bd582bc5a726e9c12c9920e505dde32142bc249952f7f880d599ce47f  tmpdir-path-length.diff
+"

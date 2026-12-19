@@ -1,0 +1,45 @@
+# tree-sitter-bash: converted from the seed's recipe (packages/tree-sitter-bash/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-bash
+pkgver=0.25.1
+pkgrel=2
+pkgdesc="Bash grammar for tree-sitter"
+url="https://github.com/tree-sitter/tree-sitter-bash"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-bash-v$pkgver.tar.gz::https://github.com/tree-sitter/tree-sitter-bash/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-bash-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter build
+}
+_make_install() {
+	termux-tree-sitter install
+}
+
+sha512sums="
+5e0d1ad5fa3736a7ab27d1667af66e5e454d590b1eafca471f83d3037f1d2d871104d1c4cf8c35661883d41e0906081e6177280206ad49b6faed805c66c9a35b  tree-sitter-bash-v0.25.1.tar.gz
+"

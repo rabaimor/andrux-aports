@@ -1,0 +1,17 @@
+{
+ "name": "vulkan-headers",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "vulkan-headers-dev",
+  "vulkan-headers-doc"
+ ]
+}

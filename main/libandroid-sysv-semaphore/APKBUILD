@@ -1,0 +1,63 @@
+# libandroid-sysv-semaphore: converted from the seed's recipe (packages/libandroid-sysv-semaphore/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libandroid-sysv-semaphore
+pkgver=0.1
+pkgrel=1
+pkgdesc="A shared library providing System V semaphores"
+url="https://android.googlesource.com/platform/bionic/+/refs/heads/master/libc/bionic/sys_sem.cpp"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="LICENSE sys_sem.c sys_sem.h"
+builddir="$srcdir/src"
+_build="$builddir"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local f;
+	for f in LICENSE sys_sem.c sys_sem.h;
+	do
+		cp $startdir/${f} ./;
+	done
+}
+_pre_configure() {
+	CPPFLAGS="${CPPFLAGS} -D__USE_GNU";
+	CFLAGS="${CFLAGS} -fPIC"
+}
+_make() {
+	$CC $CFLAGS $CPPFLAGS sys_sem.c -c;
+	$CC $CFLAGS sys_sem.o -shared $LDFLAGS -o libandroid-sysv-semaphore.so;
+	$AR cru libandroid-sysv-semaphore.a sys_sem.o
+}
+_make_install() {
+	install -Dm600 -t $pkgdir$_prefix/lib libandroid-sysv-semaphore.a libandroid-sysv-semaphore.so;
+	install -Dm600 -T sys_sem.h $pkgdir$_prefix/include/sys/sem.h
+}
+
+sha512sums="
+f7014a7b62d4c74e86c3b208098ffe52cdf023c370d9dfc93732fb824eedf4c786639fa83191675008d14095846424968476378742e98ff3c63f597dbb251e53  LICENSE
+9fed1eaf05a30e489aa7522a66cffb730abafde684acc0e1bbd038b494fb80ae6f340f322338c889e05fef8c481637ca3d1da3143fe005ccc063b38d57405f16  sys_sem.c
+5299f1863eaf94e996fc1f09bdb885c36588e6ee0615b5eedd354305b2d27eabf9e1de4bc494fce730057f5e1a5b1fe6055be21fbc9b175733c5614e0e0f0d7a  sys_sem.h
+"

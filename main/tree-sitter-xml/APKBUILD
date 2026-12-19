@@ -1,0 +1,45 @@
+# tree-sitter-xml: converted from the seed's recipe (packages/tree-sitter-xml/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-xml
+pkgver=0.7.0
+pkgrel=2
+pkgdesc="XML grammar for tree-sitter"
+url="https://github.com/tree-sitter-grammars/tree-sitter-xml"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-xml-v$pkgver.tar.gz::https://github.com/tree-sitter-grammars/tree-sitter-xml/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-xml-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter build -s "xml/src"
+}
+_make_install() {
+	termux-tree-sitter install -s "xml/src"
+}
+
+sha512sums="
+3db25fb21bf85e2dea9016f9fa28a54e073fdb5c5f71db75a881008b10f56d07c35a5db51037e2407fcf3193f570de3e2568aa2b1991c3d0bc16effa0b11ffc0  tree-sitter-xml-v0.7.0.tar.gz
+"

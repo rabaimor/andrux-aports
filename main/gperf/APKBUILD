@@ -1,0 +1,59 @@
+# gperf: converted from the seed's recipe (packages/gperf/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gperf
+pkgver=3.3
+pkgrel=1
+pkgdesc="A perfect hash function generator"
+url="https://www.gnu.org/software/gperf"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libc++"
+makedepends_host="libc++"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/gperf/gperf-$pkgver.tar.gz
+	output.cc.patch
+	"
+builddir="$srcdir/gperf-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch output.cc.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+246b75b8ce7d77d6a8725cd15f1cf2e68da404812573af1d5bf32dbe6ad4228f48757baefc77bcb1f5597c2397043c04d31d8a04ab507bfa7a80f85e1ab6045f  gperf-3.3.tar.gz
+9b7aea278068af100aab52ac3feec066f3f8509a9bf8d821cfdfbef1414df3bc485bc0822ff228a4f538df351beb136d2b1886dfb36ae4c51d43719148e538f3  output.cc.patch
+"

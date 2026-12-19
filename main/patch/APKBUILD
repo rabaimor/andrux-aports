@@ -1,0 +1,66 @@
+# patch: converted from the seed's recipe (packages/patch/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=patch
+pkgver=2.8.1
+pkgrel=0
+pkgdesc="GNU patch which applies diff files to create patched files"
+url="https://savannah.gnu.org/projects/patch/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/patch/patch-$pkgver.tar.xz
+	tmpdir-path.patch
+	"
+builddir="$srcdir/patch-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-xattr ac_cv_path_ED=${_prefix}/bin/ed"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	_patch tmpdir-path.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ $_bits = 32 ]; then
+		_configure_args="${_configure_args} --disable-year2038";
+	fi
+}
+
+sha512sums="
+344cad0f3a19a651c8f0188c89402018c65406b106adecdfec52df4359046ca5d86a70ce8d7943f8c41deed79918291b0a86bfa57dcec2c0aa2b4bbca6edc698  patch-2.8.1.tar.xz
+aec526266664080685b8938da7c87426166b364a936831ae05538b1039b0a354a8083af59e47b901a1fe22ea9c7a3fbd491755ace60cf7f19a944f60bdccd093  tmpdir-path.patch
+"

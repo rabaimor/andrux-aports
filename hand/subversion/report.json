@@ -1,0 +1,19 @@
+{
+ "name": "subversion",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [
+  "Termux names left: TERMUX_SCRIPTDIR"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "subversion-perl-static",
+  "subversion-perl",
+  "subversion-static",
+  "subversion-dev",
+  "subversion-doc"
+ ]
+}

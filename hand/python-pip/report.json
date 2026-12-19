@@ -1,0 +1,22 @@
+{
+ "name": "python-pip",
+ "class": "refused",
+ "kind": "python",
+ "rewritten": 1,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand",
+  "Termux's default python build",
+  "Termux names left: TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 52: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:52: refused: an array assignment",
+  "APKBUILD:53: refused: an array element",
+  "APKBUILD:54: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "python-pip-doc"
+ ]
+}

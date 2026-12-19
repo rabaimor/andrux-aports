@@ -1,0 +1,66 @@
+# libxrandr: converted from the seed's recipe (packages/libxrandr/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxrandr
+pkgver=1.5.5
+pkgrel=0
+pkgdesc="X11 RandR extension library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="HPND"
+depends="libx11 libxext libxrender"
+makedepends_host="
+	libx11
+	libx11-dev
+	libxext
+	libxext-dev
+	libxrender
+	libxrender-dev
+	xorgproto
+	xorgproto-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXrandr-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXrandr-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-malloc0returnsnull"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+3cae1d2eb425dd3d3bd89f514a8e4bd9c696170ab6f3882f6db1936c30674b48277f2e485a8e3e47b3093fb1d9a32d2b054b064bd781db039e833b397aeeda9b  libXrandr-1.5.5.tar.xz
+"

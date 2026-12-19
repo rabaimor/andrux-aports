@@ -1,0 +1,15 @@
+{
+ "name": "libzmq",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libzmq-static",
+  "libzmq-dev",
+  "libzmq-doc"
+ ]
+}

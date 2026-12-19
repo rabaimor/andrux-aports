@@ -1,0 +1,67 @@
+# libogg: converted from the seed's recipe (packages/libogg/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libogg
+pkgver=1.3.6
+pkgrel=1
+pkgdesc="Library for working with the Ogg multimedia container format"
+url="https://xiph.org/ogg/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/xiph/ogg/releases/download/v$pkgver/libogg-$pkgver.tar.xz
+	"
+builddir="$srcdir/libogg-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=0;
+	local a;
+	for a in LIB_CURRENT LIB_AGE;
+	do
+		local _${a}=$(sed -En 's/^'"${a}"'=([0-9]+).*/\1/p' configure.ac);
+	done;
+	local v=$(( _LIB_CURRENT - _LIB_AGE ));
+	if [ ! "${_LIB_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+2168548e57e23fadca4aa66351214b23d699bc3aa47f5d065f8b583a3fe85c99333014a6aa38e4021b0e3750115b88258a6c00cac1e1496cdee5f12cdc633814  libogg-1.3.6.tar.xz
+"

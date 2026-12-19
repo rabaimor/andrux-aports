@@ -1,0 +1,45 @@
+# unrar: converted from the seed's recipe (packages/unrar/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=unrar
+pkgver=7.3.2
+pkgrel=0
+pkgdesc="Tool for extracting files from .rar archives"
+url="https://www.rarlab.com/"
+arch="aarch64 armv7 x86_64"
+license="non-free"
+depends="libandroid-support libc++"
+makedepends_host="libandroid-support libc++"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://www.rarlab.com/rar/unrarsrc-$pkgver.tar.gz
+	makefile.patch
+	os.hpp.patch
+	"
+builddir="$srcdir/unrar"
+_build="$builddir"
+
+prepare() {
+	_patch makefile.patch
+	_patch os.hpp.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+3ad68c69f7ab1e566e2146196055c85546bbf1d3ac56c51b24bb990a656f28540d52bd62b1a00d6bad2631d06d62208a447450107f9c404afbff68c244fd4427  unrarsrc-7.3.2.tar.gz
+38acf0f58aa5cbe034576ba6994b868dbf29b64b54b27fe0e8de07905fcec626b838bc5978f7775bccbc965bbea64726a9faab74a663fa4d7e307a2ab590e542  makefile.patch
+29c72f6ddc70799496c054a1e64d91e3f1eb87acdd1a773c30d1244a57baa0b50c5002a009e4c1e90648879344514f46c6114d295297b56927c8b0ad1c7d1cac  os.hpp.patch
+"

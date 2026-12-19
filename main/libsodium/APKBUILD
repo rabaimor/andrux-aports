@@ -1,0 +1,70 @@
+# libsodium: converted from the seed's recipe (packages/libsodium/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libsodium
+pkgver=1.0.22
+pkgrel=1
+pkgdesc="Network communication, cryptography and signaturing library"
+url="https://libsodium.org/"
+arch="aarch64 armv7 x86_64"
+license="ISC"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libsodium-$pkgver-RELEASE.tar.gz::https://github.com/jedisct1/libsodium/archive/refs/tags/$pkgver-RELEASE.tar.gz
+	"
+builddir="$srcdir/libsodium-$pkgver-RELEASE"
+_build="$srcdir/build"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=26;
+	local e=$(sed -En 's/^SODIUM_LIBRARY_VERSION=([0-9]+):([0-9]+):([0-9]+).*/\1-\3/p' configure.ac);
+	if [ ! "${e}" ] || [ "${_SOVERSION}" != "$(( "${e}" ))" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	if [ "$_tarch" = "aarch64" ]; then
+		export CFLAGS_ARMCRYPTO="-march=armv8-a+crypto+aes";
+	fi
+}
+
+sha512sums="
+f8e11ad193037b7b885a40b832da331105f4e5943b74c0297fe07e02a313786016c777aebb094ad1fcf16398e54af545c2d55404c28b371eae5922d1e164ba00  libsodium-1.0.22-RELEASE.tar.gz
+"

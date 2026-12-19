@@ -1,0 +1,69 @@
+# luv: converted from the seed's recipe (packages/luv/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=luv
+_ver="1.53.0-1"  # the upstream version; apk's form below
+pkgver=1.53.0_p1
+pkgrel=0
+pkgdesc="Bare libuv bindings for lua"
+url="https://github.com/luvit/luv"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="libuv luajit"
+makedepends_build="cmake ninja"
+makedepends_host="libuv libuv-dev luajit luajit-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="https://github.com/luvit/luv/releases/download/$_ver/luv-$_ver.tar.gz"
+builddir="$srcdir/luv-$_ver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_MODULE=OFF -DBUILD_SHARED_LIBS=ON -DLUA_BUILD_TYPE=System -DLUAJIT_INCLUDE_DIR=${_prefix}/include/luajit-2.1 -DLUA_PACKAGE_DIR=${_prefix}/lib/lua/5.1 -DWITH_LUA_ENGINE=LuaJit -DWITH_SHARED_LIBUV=ON"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=1;
+	local v=$(sed -En 's/^set\(LUV_VERSION_MAJOR\s+([0-9]+).*/\1/p' CMakeLists.txt);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	export LDFLAGS="${LDFLAGS} -L$_prefix/lib/lua/5.1"
+}
+
+sha512sums="
+28885604d0be3567bdd49eae522a83d6b1b610e3880d5563211fa7f25cb30f111f7d15503a29bcba5868f287cdb2df28d1cfc31415dc0465249c4fdaa4f6dc91  luv-1.53.0-1.tar.gz
+"

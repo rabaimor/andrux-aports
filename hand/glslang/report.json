@@ -1,0 +1,19 @@
+{
+ "name": "glslang",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [
+  "Termux names left: termux_step_configure, termux_step_make, termux_step_make_install"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "glslang-dev",
+  "glslang-doc"
+ ]
+}

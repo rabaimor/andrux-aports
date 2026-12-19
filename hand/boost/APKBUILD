@@ -1,0 +1,103 @@
+# boost: converted from the seed's recipe (packages/boost/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=boost
+pkgver=1.92.0
+pkgrel=0
+pkgdesc="Free peer-reviewed portable C++ source libraries"
+url="https://boost.org"
+arch="aarch64 armv7 x86_64"
+license="BSL-1.0"
+depends="libc++ libbz2 libiconv liblzma zlib libandroid-wordexp"
+makedepends_host="
+	libc++
+	libbz2
+	libbz2-dev
+	libiconv
+	libiconv-dev
+	liblzma
+	liblzma-dev
+	zlib
+	zlib-dev
+	libandroid-wordexp
+	libandroid-wordexp-dev
+	python
+	python-dev
+	"
+replaces="libboost-python"
+subpackages="
+	boost-headers:_split_boost_headers
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://archives.boost.io/release/$pkgver/source/boost_1_92_0.tar.bz2
+	boost-process-v1-detail-posix-shell_path.hpp.patch
+	bootstrap.sh.patch
+	prepend-prefix-to-tmp-paths.patch
+	tools-build-src-tools-common.jam.patch
+	"
+builddir="$srcdir/boost_1_92_0"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch boost-process-v1-detail-posix-shell_path.hpp.patch
+	_patch bootstrap.sh.patch
+	_patch prepend-prefix-to-tmp-paths.patch
+	_patch tools-build-src-tools-common.jam.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make_install() {
+	CXXFLAGS="${CXXFLAGS} -std=c++14";
+	rm $pkgdir$_prefix/lib/libboost* -f;
+	rm $pkgdir$_prefix/include/boost -rf;
+	CC= CXX= LDFLAGS= CXXFLAGS= ./bootstrap.sh;
+	echo "using clang : $_tarch : $CXX : <linkflags>-L$_prefix/lib ; " >> project-config.jam;
+	echo "using python : ${TERMUX_PYTHON_VERSION} : $pkgdir$_prefix/bin/python3 : $pkgdir$_prefix/include/python${TERMUX_PYTHON_VERSION} : $pkgdir$_prefix/lib ;" >> project-config.jam;
+	if [ "$_tarch" = arm ] || [ "$_tarch" = aarch64 ]; then
+		BOOSTARCH=arm;
+		BOOSTABI=aapcs;
+	else
+		if [ "$_tarch" = i686 ] || [ "$_tarch" = x86_64 ]; then
+			BOOSTARCH=x86;
+			BOOSTABI=sysv;
+		fi;
+	fi;
+	if [ "$_tarch" = x86_64 ] || [ "$_tarch" = aarch64 ]; then
+		BOOSTAM=64;
+	else
+		if [ "$_tarch" = i686 ] || [ "$_tarch" = arm ]; then
+			BOOSTAM=32;
+		fi;
+	fi;
+	./b2 target-os=android -j${JOBS} define=BOOST_FILESYSTEM_DISABLE_STATX include=$_prefix/include toolset=clang-$_tarch --prefix="$pkgdir$_prefix" -q --without-stacktrace --disable-icu -sNO_ZSTD=1 cxxflags="$CXXFLAGS" linkflags="$LDFLAGS" architecture="$BOOSTARCH" abi="$BOOSTABI" address-model="$BOOSTAM" boost.locale.icu=off binary-format=elf threading=multi install
+}
+_split_boost_headers() {
+	pkgdesc="Boost header files"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_PREFIX/include/
+}
+
+sha512sums="
+408d1d96996e576d74dabfa43b01c94d46c1eff7452015c4c4eb75e89b70502bb29fea0c08b54a64dd24cc14ffe50cf30f423279524f4a820e864f5da9a8331c  boost_1_92_0.tar.bz2
+1ccd1fe0d6d67086d68fa4d76e9ea19c1700370c8181e19ffb8829653de9210dbceb1fd8e57f84118f34eadb81c71dbd18aca9bfb4e8dca3f482e0d9d856985d  boost-process-v1-detail-posix-shell_path.hpp.patch
+a9d0b2b40fb9a9e9c8124f66e7154f195f1dcd061d410f576024defec30631a8c9ac20822a3f376b200a464af5f33ea6ee26dfad7bd06c046c442afa0a544da5  bootstrap.sh.patch
+cad29643c66bab8ac731f9da26145bba335dc1f8a8c2493421b155636a30f380d6d5f19b8a3f96598af7059ccb444c412d8f5c92cd14cdc13aa29b72a8f9acc5  prepend-prefix-to-tmp-paths.patch
+a4b2494949a5f7af73e5b84c54f44e7bc8a82d7c139ad71c138bf861c9fd246250bfc525e50803e53f238d4c96a8359547b429f72c011dc115edbf2129600374  tools-build-src-tools-common.jam.patch
+"

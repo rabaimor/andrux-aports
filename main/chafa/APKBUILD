@@ -1,0 +1,86 @@
+# chafa: converted from the seed's recipe (packages/chafa/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=chafa
+pkgver=1.18.3
+pkgrel=1
+pkgdesc="Image-to-text converter supporting a wide range of symbols, etc."
+url="https://hpjansson.org/chafa/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-3.0"
+depends="
+	freetype
+	glib
+	libavif
+	libcairo
+	libheif
+	libjpeg-turbo
+	libjxl
+	librsvg
+	libtiff
+	libwebp
+	"
+makedepends_host="
+	freetype
+	freetype-dev
+	glib
+	glib-dev
+	libavif
+	libavif-dev
+	libcairo
+	libcairo-dev
+	libheif
+	libheif-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	libjxl
+	libjxl-dev
+	librsvg
+	librsvg-dev
+	libtiff
+	libtiff-dev
+	libwebp
+	libwebp-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/hpjansson/chafa/releases/download/$pkgver/chafa-$pkgver.tar.xz
+	"
+builddir="$srcdir/chafa-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+912ae06be531c6783b1d9b04186801eae91d52f68d89affc04cfc02791d81388290de4a47b05d74d4072fd3bb7e60e05aeb8f1a6f1b036842bd590abb834b93f  chafa-1.18.3.tar.xz
+"

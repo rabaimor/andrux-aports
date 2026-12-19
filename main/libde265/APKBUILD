@@ -1,0 +1,65 @@
+# libde265: converted from the seed's recipe (packages/libde265/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libde265
+pkgver=1.1.3
+pkgrel=0
+pkgdesc="H.265/HEVC video stream decoder library"
+url="https://github.com/strukturag/libde265"
+arch="aarch64 armv7 x86_64"
+license="LGPL-3.0 AND MIT"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/strukturag/libde265/releases/download/v$pkgver/libde265-$pkgver.tar.gz
+	"
+builddir="$srcdir/libde265-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=0;
+	local v;
+	v=$(sed -En 's/^set\(DE265_SOVERSION ([0-9]+)\)$/\1/p' CMakeLists.txt);
+	if [[ "${v:-}" != "${_SOVERSION}" ]]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+2068396658d43f0b1a52f96d6ffc6836271cc39e0fad89ce21980445be04da2792e2191bfc49130b2c6f640c7592010594dce1d5928c9eaa7e3290cc3e4f81d8  libde265-1.1.3.tar.gz
+"

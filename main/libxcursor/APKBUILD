@@ -1,0 +1,68 @@
+# libxcursor: converted from the seed's recipe (packages/libxcursor/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxcursor
+pkgver=1.2.3
+pkgrel=1
+pkgdesc="X cursor management library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="HPND"
+depends="libx11 libxfixes libxrender"
+makedepends_host="
+	libx11
+	libx11-dev
+	libxfixes
+	libxfixes-dev
+	libxrender
+	libxrender-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXcursor-$pkgver.tar.xz
+	src-library.c.patch
+	"
+builddir="$srcdir/libXcursor-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch src-library.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+069a1eb27a0ee1b29b251bb6c2d0688543a791d6862fad643279e86736e1c12ca6fc02b85b8611c225a9735dc00efab84672d42b547baa97304362f0c5ae0b5a  libXcursor-1.2.3.tar.xz
+23b7d0fb0a08543c48bc20145ebcf4d1bec1a64e0038486b5cfe89a375b0ea444878935a40c1b4b070a161d791e4fc8ed7c263746394af9ac996b5f96c82e899  src-library.c.patch
+"

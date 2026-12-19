@@ -1,0 +1,17 @@
+{
+ "name": "procps",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 6,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "folder hsearch/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "procps-static",
+  "procps-dev",
+  "procps-doc"
+ ]
+}

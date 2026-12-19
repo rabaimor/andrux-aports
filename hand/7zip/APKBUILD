@@ -1,0 +1,103 @@
+# 7zip: converted from the seed's recipe (packages/7zip/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=7zip
+pkgver=26.06
+pkgrel=0
+pkgdesc="7-Zip file archiver with a high compression ratio"
+url="https://www.7-zip.org"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1 AND BSD 3-Clause AND BSD 2-Clause"
+depends="!p7zip"
+makedepends_host="dos2unix"
+provides="p7zip"
+replaces="p7zip"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	7zip-7z2606-src.tar.xz::https://github.com/ip7z/7zip/releases/download/$pkgver/7z2606-src.tar.xz
+	7zip-7z2606-linux-arm.tar.xz::https://github.com/ip7z/7zip/releases/download/$pkgver/7z2606-linux-arm.tar.xz
+	disable-asm-x86.patch
+	fix-hardcoded-paths.patch
+	no-timespec_get.patch
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_post_get_source
+	_patch disable-asm-x86.patch
+	_patch fix-hardcoded-paths.patch
+	_patch no-timespec_get.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	if [[ "$_ondevice" == "false" ]]; then
+		DOS2UNIX="$_tmp/dos2unix";
+		( . "$TERMUX_SCRIPTDIR/packages/dos2unix/build.sh";
+		. "$TERMUX_SCRIPTDIR/scripts/build/get_source/termux_unpack_src_archive.sh";
+		builddir="$DOS2UNIX" termux_step_get_source;
+		cd "$DOS2UNIX" && make dos2unix );
+		export PATH="$DOS2UNIX:$PATH";
+	fi;
+	find "$builddir" -type f -print0 | xargs -0 dos2unix
+}
+_pre_configure() {
+	chmod -x DOC/*.txt;
+	sed -i -e 's/-Werror//' CPP/7zip/7zip_gcc.mak
+}
+_make() {
+	local -a optim_args=();
+	case "$_tarch" in 
+		aarch64)
+			optim_args=("-f" "../../cmpl_clang_arm64.mak")
+		;;
+		arm)
+			optim_args=("-f" "../../cmpl_clang.mak" "PLATFORM=arm" "USE_ASM=1")
+		;;
+		i686)
+			optim_args=("-f" "../../cmpl_clang_x86.mak")
+		;;
+		x86_64)
+			optim_args=("-f" "../../cmpl_clang_x64.mak")
+		;;
+	esac;
+	local bin;
+	for bin in Bundles/Format7zF Bundles/Alone Bundles/Alone7z Bundles/Alone2 Bundles/SFXCon UI/Console;
+	do
+		make -C "CPP/7zip/$bin" CC="$CC $CFLAGS $LDFLAGS -D_GNU_SOURCE" CXX="$CXX $CXXFLAGS $LDFLAGS -D_GNU_SOURCE" O=b/c "${optim_args[@]}" --jobs "$JOBS";
+	done
+}
+_make_install() {
+	install -Dm0755 -t "$pkgdir$_prefix"/bin "$_build"/CPP/7zip/UI/Console/b/c/7z "$_build"/CPP/7zip/Bundles/Alone/b/c/7za "$_build"/CPP/7zip/Bundles/Alone7z/b/c/7zr "$_build"/CPP/7zip/Bundles/Alone2/b/c/7zz;
+	install -Dm0755 "$_build"/CPP/7zip/Bundles/SFXCon/b/c/7zCon "$pkgdir$_prefix"/libexec/7zip/7zCon.sfx;
+	install -Dm0755 -t "$pkgdir$_prefix"/libexec/7zip "$_build"/CPP/7zip/Bundles/Format7zF/b/c/7z.so;
+	install -Dm0644 -t "$pkgdir$_prefix"/share/doc/"$pkgname" "$_build"/DOC/7zC.txt "$_build"/DOC/7zFormat.txt "$_build"/DOC/lzma.txt "$_build"/DOC/Methods.txt "$_build"/DOC/readme.txt "$_build"/DOC/src-history.txt;
+	tar -C "$pkgdir$_prefix"/share/doc/"$pkgname" -xvf "$srcdir/$(basename "${TERMUX_PKG_SRCURL[1]}")" MANUAL;
+	find "$pkgdir$_prefix"/share/doc/"$pkgname" -type f -execdir sed -i -e 's/\r$//g' {} +
+}
+
+sha512sums="
+fba4d4b8630d2501fd53a1709231623a1a5d365128eb084ca8ab9aa9f9e04dccf8d97bc47ef50e63a7cf1281e677c43c47c2ee70a706dc67d3def9cfb1761bea  7zip-7z2606-src.tar.xz
+b4565db68048e26b91791093ce493a4caabffe389975603ba63e158ba9fdbae34bae07e3a33f1e6809a4264e0b37987c349bb462890b605b99de4fafa855f49c  7zip-7z2606-linux-arm.tar.xz
+3bc6f7b7302dcca14212d29277d4acd25c074db1c40352b87478a1a082b4566e6737b71749ebd69ad64aa01782c486551b9058e0258de0553b121c4134ae3b45  disable-asm-x86.patch
+a5d4949218a2bc8c08658cb281cfd2eef2f75328add50bf62ad533555e1f383961e3c155cc12c98a1d86a0c176be907eb60367abc57bd9da941586a1e4441c49  fix-hardcoded-paths.patch
+eef05306502b861b5c09d6da68192047e6b28ab44a246c038287416db133d12a30d2fa292812466b1ff2fd42644f8392bf7c883c625801ae8243ac0e4a96eb84  no-timespec_get.patch
+"

@@ -1,0 +1,64 @@
+# cmatrix: converted from the seed's recipe (packages/cmatrix/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=cmatrix
+pkgver=2.0
+pkgrel=1
+pkgdesc="Command producing a Matrix-style animation"
+url="https://github.com/abishekvashok/cmatrix"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="ncurses"
+makedepends_host="ncurses ncurses-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	cmatrix-v$pkgver.tar.gz::https://github.com/abishekvashok/cmatrix/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/cmatrix-$pkgver"
+_build="$srcdir/build"
+_configure_args="--mandir=${_prefix}/share/man"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -i;
+	export ac_cv_file__usr_lib_kbd_consolefonts=no;
+	export ac_cv_file__usr_share_consolefonts=no;
+	export ac_cv_file__usr_lib_X11_fonts_misc=no;
+	export ac_cv_file__usr_X11R6_lib_X11_fonts_misc=no
+}
+
+sha512sums="
+1aeecd8e8abb6f87fc54f88a8c25478f69d42d450af782e73c0fca7f051669a415c0505ca61c904f960b46bbddf98cfb3dd1f9b18917b0b39e95d8c899889530  cmatrix-v2.0.tar.gz
+"

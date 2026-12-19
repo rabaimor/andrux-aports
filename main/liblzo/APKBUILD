@@ -1,0 +1,57 @@
+# liblzo: converted from the seed's recipe (packages/liblzo/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=liblzo
+pkgver=2.10
+pkgrel=5
+pkgdesc="Portable lossless data compression library"
+url="http://www.oberhumer.com/opensource/lzo"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	liblzo-lzo-$pkgver.tar.gz::https://www.oberhumer.com/opensource/lzo/download/lzo-$pkgver.tar.gz
+	include-lzo-lzodefs.h.patch
+	"
+builddir="$srcdir/lzo-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch include-lzo-lzodefs.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+a3dae5e4a6b93b1f5bf7435e8ab114a9be57252e9efc5dd444947d7a2d031b0819f34bcaeb35f60b5629a01b1238d738735a64db8f672be9690d3c80094511a4  liblzo-lzo-2.10.tar.gz
+fabd06880d681753b2099939014af02668d92345f104575258ec7eebf383494aa067b3383a8cdca210ca63962ad455a47a4940e9a0edd085f701a1697dbb66d8  include-lzo-lzodefs.h.patch
+"

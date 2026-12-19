@@ -1,0 +1,151 @@
+# vim: converted from the seed's recipe (packages/vim/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=vim
+pkgver=9.2.1400
+pkgrel=0
+pkgdesc="Vi IMproved - enhanced vi editor"
+url="https://www.vim.org"
+arch="aarch64 armv7 x86_64"
+license="VIM License"
+depends="libiconv libsodium ncurses !vim-gtk"
+makedepends_host="
+	libiconv
+	libiconv-dev
+	libsodium
+	libsodium-dev
+	ncurses
+	ncurses-dev
+	luajit
+	luajit-dev
+	perl
+	perl-dev
+	python
+	python-dev
+	ruby
+	ruby-dev
+	tcl
+	tcl-dev
+	"
+provides="vim-python"
+replaces="vim-python vim-runtime"
+subpackages="xxd:_split_xxd $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: diffutils xxd luajit perl python ruby tcl
+source="
+	vim-v$pkgver.tar.gz::https://github.com/vim/vim/archive/refs/tags/v$pkgver.tar.gz
+	configure-perl-ruby-tcl-cross-compiling.diff
+	fix-writing-archive.patch
+	option.c.patch
+	path-option.patch
+	revert-1fe0d1e.patch
+	runtime-syntax-sh.vim.patch
+	src-if_perl.xs.patch
+	src-os_unix.h.patch
+	vim.alternatives
+	vimrc
+	vimtutor.patch
+	"
+builddir="$srcdir/vim-$pkgver"
+_build="$builddir"
+_configure_args="vim_cv_getcwd_broken=no vim_cv_memmove_handles_overlap=yes vim_cv_stat_ignores_slash=no vim_cv_terminfo=yes vim_cv_tgetent=zero vim_cv_toupper_broken=no vim_cv_tty_group=world ac_cv_small_wchar_t=no --with-features=huge --enable-netbeans=no --with-tlib=ncursesw --enable-multibyte --with-compiledby=Termux --enable-fail-if-missing=yes --enable-python3interp=dynamic --with-python3-config-dir=/config--${CHOST}/ vi_cv_path_python3_pfx=${_prefix} vi_cv_path_python3_include=${_prefix}/include/python vi_cv_path_python3_platinclude=${_prefix}/include/python vi_cv_var_python3_abiflags= vi_cv_var_python3_version= --enable-luainterp=dynamic --with-lua-prefix=${_prefix} --with-luajit --enable-perlinterp=dynamic --with-xsubpp=${_prefix}/bin/xsubpp --enable-rubyinterp=dynamic --enable-tclinterp=dynamic --enable-gui=no --without-x"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_patch fix-writing-archive.patch
+	_patch option.c.patch
+	_patch path-option.patch
+	_patch revert-1fe0d1e.patch
+	_patch runtime-syntax-sh.vim.patch
+	_patch src-if_perl.xs.patch
+	_patch src-os_unix.h.patch
+	_patch vimtutor.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	make distclean;
+	local -a VIM_BINARIES=('eview' 'evim' 'ex' 'rview' 'rvim' 'view' 'vimdiff');
+	for sym in "${VIM_BINARIES[@]}";
+	do
+		rm -f "${_prefix}/bin/${sym}";
+		rm -f "$_prefix/share/man/man1/${sym}.1"*;
+	done;
+	local perl_version ruby_major_version tcl_major_version;
+	perl_version="$(. "$TERMUX_SCRIPTDIR/packages/perl/build.sh"; echo "${pkgver[0]}")";
+	ruby_major_version="$(. "$TERMUX_SCRIPTDIR/packages/ruby/build.sh"; echo "${pkgver%\.*}")";
+	tcl_major_version="$(. "$TERMUX_SCRIPTDIR/packages/tcl/build.sh"; echo "${pkgver%\.*}")";
+	patch="$startdir/configure-perl-ruby-tcl-cross-compiling.diff";
+	echo "Applying patch: $(basename "$patch")";
+	test -f "$patch" && sed -e "s%\@PERL_VERSION\@%${perl_version}%g" -e "s%\@RUBY_MAJOR_VERSION\@%${ruby_major_version}%g" -e "s%\@TCL_MAJOR_VERSION\@%${tcl_major_version}%g" -e "s%\@PERL_PLATFORM\@%${_tarch}-android%g" -e "s%\@RUBY_PLATFORM\@%${CHOST}%g" -e "s%\@TERMUX_PREFIX\@%${_prefix}%g" "$patch" | patch --silent -p1
+}
+_post_make_install() {
+	local _VIM_VERSION="${pkgver%.*}";
+	_VIM_VERSION="${_VIM_VERSION/.}";
+	export TERMUX_PKG_RM_AFTER_INSTALL="
+	share/vim/vim${_VIM_VERSION}/spell/en.ascii*
+	share/vim/vim${_VIM_VERSION}/print
+	share/vim/vim${_VIM_VERSION}/tools
+	";
+	mkdir -p "$_tmp/vim-tutor";
+	cp -r "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/en/" "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/tutor.vim" "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/tutor.tutor" "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/tutor.tutor".json "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/tutor"1 "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/tutor"2 "$_tmp/vim-tutor";
+	rm -rf "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor"/*;
+	cp -r "$_tmp"/vim-tutor/* "$pkgdir$_prefix/share/vim/vim${_VIM_VERSION}/tutor/";
+	mkdir -p "$pkgdir$_prefix/libexec/vim";
+	mv "$pkgdir${_prefix}"/bin/ex "$pkgdir${_prefix}"/bin/view "$pkgdir${_prefix}"/bin/vim "$pkgdir${_prefix}"/bin/vimdiff "$pkgdir${_prefix}"/bin/vimtutor "$pkgdir${_prefix}"/libexec/vim
+}
+_split_xxd() {
+	pkgdesc="Hexdump utility from vim"
+	depends=""
+	cd "$pkgdir"
+	amove $_BINDIR/xxd $_DATADIR/man/man1/xxd.1.gz
+}
+
+sha512sums="
+d1242d594229fad0c459a4e15d6b7c6280e33a6eba948b9f4c034045ce4530a56cfcb049c61717e3470fa1fea50ba76bcdc2964edebb105737f53739cbfe92aa  vim-v9.2.1400.tar.gz
+b465c25980c0fe80e6d31d41d6343c15f8905d7a36d10cde9c597b56aefb5e1a1bdba9c4cdc45a2f2ae53b02af5d98536e8c4d47b735039e1235776e7b56e636  configure-perl-ruby-tcl-cross-compiling.diff
+1527e929969a3226723f02916a0a1df47e95586a0ff71b184a5ea2ce50b356563a363dd3671b0909b67d21980865aa818b31aa42070f78903a216e5b7ae8f8c5  fix-writing-archive.patch
+1d92972d603110370699b9f391704e65c2b0c1c25093dc09ec506e27c158847c1e4e55eefc1500a22353076bfe6e3c6230c1944f22eaf8ceb2befeb67a2909ec  option.c.patch
+e91c6c93833ec2c0b7277ad6a8df25aac44c2588d3ff3fbd8a476fffc9f0406919c68cfe569e8da1bafc28bdaf97ca34ceba9f79900e6ca1cff65d6afa38079d  path-option.patch
+a38a36dcdc991779303825194ab7afb525631f03cb0a0b0c453285471b6441b3f401e2b7b56a9ef28ec33926317b7a163ec3b7facf321078598c51baf23b0aae  revert-1fe0d1e.patch
+372929839f63818bc89dabdf46377e9c82522168f1042ef7b62d1e0dda8e51d7e77b704e53be39c3f39c767cb524694d2bca32854902404ecab8f3bd312d4700  runtime-syntax-sh.vim.patch
+c8dee397808ceaa82e3e47676f5468ed1622ca9d6d52697ed6f621f65df047dd9b23f7019b77ed39af05d13cca664826f53118f1f33132b535399e1536e1ecf4  src-if_perl.xs.patch
+0833ca49bdf8803e04f6a26059093ea346c2aa255e1da59a9dff2f41bb834e8a12d7f976cac21c46f5d13a2c40dae0a23d5b3323ebd627109b933f766e167bf9  src-os_unix.h.patch
+379a76724424ba74f3f708ee9c954e9a6df7b1abbb8e3f4990eb56b6016652379ad82e2f0c6d8966f540695455da8cd6d99c45fe1fd161a8fd1b5b633daf70ec  vim.alternatives
+7cbd5b7aabfa14a9dbf9c1b56a3bcc2aaa20f79d6b05ae0e8807e13025b75004d333572671385e7c6a221ada73864c0ddb4d75c8afa8834b346218820d31d978  vimrc
+13db927e22f4fa833547d4ac95f0682225cac517e5a4959e0ab79ba3252efac643f9d6798fc64962141fee9309ccae083602779c8f52adc94fc079d6f6278caa  vimtutor.patch
+"

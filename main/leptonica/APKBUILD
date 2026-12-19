@@ -1,0 +1,85 @@
+# leptonica: converted from the seed's recipe (packages/leptonica/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=leptonica
+pkgver=1.87.0
+pkgrel=0
+pkgdesc="Library for image processing and image analysis"
+url="http://www.leptonica.com/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+depends="giflib libjpeg-turbo libpng libtiff libwebp openjpeg zlib"
+makedepends_host="
+	giflib
+	giflib-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	libpng
+	libpng-dev
+	libtiff
+	libtiff-dev
+	libwebp
+	libwebp-dev
+	openjpeg
+	openjpeg-dev
+	zlib
+	zlib-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	leptonica-$pkgver.tar.gz::https://github.com/DanBloomberg/leptonica/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir/leptonica-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=6;
+	local v=$(sed -En 's/^.*SOVERSION ([0-9]+).*$/\1/p' src/CMakeLists.txt);
+	if [ "${_SOVERSION}" != "${v}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	find src -name '*.c' | xargs -n 1 sed -i 's/L_INFO("work-around: writing to a temp file\\n", __func__)/((void)0)/';
+	./autogen.sh
+}
+
+sha512sums="
+2a1953dd0c962a05dac9bb30eac311896f414c658d976008b0c2d1b3b85ec25c5fd811be3f98a37f2131ded134799ea609a667fb1eaacf42d1aca9cc5cf1bd92  leptonica-1.87.0.tar.gz
+"

@@ -1,0 +1,63 @@
+# xtrans: converted from the seed's recipe (packages/xtrans/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=xtrans
+pkgver=1.6.0
+pkgrel=0
+pkgdesc="X transport library"
+url="https://xorg.freedesktop.org/"
+arch="noarch"
+license="MIT AND HPND"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/xtrans-$pkgver.tar.xz
+	xtrans-1.3.5_Xtransutil.c.patch
+	xtrans-1.4.0_Xtranslcl.c.patch
+	xtrans-1.4.0_Xtranssock.c.patch
+	"
+builddir="$srcdir/xtrans-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch xtrans-1.3.5_Xtransutil.c.patch
+	_patch xtrans-1.4.0_Xtranslcl.c.patch
+	_patch xtrans-1.4.0_Xtranssock.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+e0ac4a2df0eeacdf23cedd74fee063a8eea81d05c4c4c9a9a113b9b4238db7cacb3c831973ac647fe1a5b06426dcdf0b2f8be5ac27862700333269880e25725b  xtrans-1.6.0.tar.xz
+da8053232e4221bf2118c7a6275ecdf3e5bfebf0c9817bf1ccf8333269211836b4ee6dd98cae0673284135b3a78437768edc926e869cfd63e3a0382110fc32d2  xtrans-1.3.5_Xtransutil.c.patch
+740f50f0d72750b9a130ebd00db7b48d328e62f30bfac116e0405b00b55928a7791f1b130380f0b47cccbacfd0b753ba831f94ecb26335053f1828a26d7dba94  xtrans-1.4.0_Xtranslcl.c.patch
+ac6e8f78e16a25a80233716cd03e52092486347f2d4698c41b38045b159d5adeeb98ba6bcc169520f5fcd888b7c44e91139ae8b791fec3099c65a28ff84bf8ac  xtrans-1.4.0_Xtranssock.c.patch
+"

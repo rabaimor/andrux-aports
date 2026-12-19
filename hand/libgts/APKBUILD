@@ -1,0 +1,64 @@
+# libgts: converted from the seed's recipe (packages/libgts/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libgts
+pkgver=0.7.6
+pkgrel=3
+pkgdesc="Provides useful functions to deal with 3D surfaces meshed with interconnected triangles"
+url="https://gts.sourceforge.net/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.0"
+depends="glib"
+makedepends_host="glib glib-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libgts-gts-$pkgver.tar.gz::https://downloads.sourceforge.net/project/gts/gts/$pkgver/gts-$pkgver.tar.gz
+	src-Makefile-in.patch
+	"
+builddir="$srcdir/gts-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch src-Makefile-in.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	rm -rf "$TERMUX_HOSTBUILD_MARKER"
+}
+
+sha512sums="
+645123b72dba3d04dad3c5d936d7e55947826be0fb25e84595368919b720deccddceb7c3b30865a5a40f2458254c2af793b7c014e6719cf07e7f8e6ff30890f8  libgts-gts-0.7.6.tar.gz
+4529b0ec73de6090bc603694104053c39075dd25d661d67282d412fd17c7785a8bc484353d91ac00f449ac70c6f71ba926c471cd5e30c2152ffcc3611f26c5f5  src-Makefile-in.patch
+"

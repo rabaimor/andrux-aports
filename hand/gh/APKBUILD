@@ -1,0 +1,61 @@
+# gh: converted from the seed's recipe (packages/gh/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gh
+pkgver=2.106.0
+pkgrel=0
+pkgdesc="GitHub’s official command line tool"
+url="https://cli.github.com/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="go"
+subpackages="$pkgname-doc"
+options="!check"
+# Termux recommends or suggests: openssh
+source="
+	gh-v$pkgver.tar.gz::https://github.com/cli/cli/archive/refs/tags/v$pkgver.tar.gz
+	001-use-sh-for-extensions.patch
+	"
+builddir="$srcdir/cli-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch 001-use-sh-for-extensions.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	: # termux_setup_golang: the build machine's (makedepends_build)
+	cd "$builddir";
+	( unset GOOS GOARCH CGO_LDFLAGS;
+	unset CC CXX CFLAGS CXXFLAGS LDFLAGS;
+	go run ./cmd/gen-docs --man-page --doc-path $_prefix/share/man/man1/ );
+	export GOPATH=$_build;
+	mkdir -p "$GOPATH"/src/github.com/cli/;
+	mkdir -p "$_prefix"/share/doc/gh;
+	cp -a "$builddir" "$GOPATH"/src/github.com/cli/cli;
+	cd "$GOPATH"/src/github.com/cli/cli/cmd/gh;
+	go get -d -v;
+	go build -ldflags="-X github.com/cli/cli/v${pkgver%%.*}/internal/build.Version=$pkgver"
+}
+_make_install() {
+	install -Dm700 -t "$pkgdir$_prefix"/bin "$GOPATH"/src/github.com/cli/cli/cmd/gh/gh;
+	install -Dm644 /dev/null "$pkgdir$_prefix"/share/bash-completion/completions/gh.bash;
+	install -Dm644 /dev/null "$pkgdir$_prefix"/share/zsh/site-functions/_gh;
+	install -Dm644 /dev/null "$pkgdir$_prefix"/share/fish/vendor_completions.d/gh.fish
+}
+
+sha512sums="
+851f9b52e99b9125193f1caa55a7f66be5a8e374c2220cb138ece4c2006cd705d4007c7eb07f462e9bddb8526f3c8363d3bd37df4d29ef144c62d05b7546bc27  gh-v2.106.0.tar.gz
+7de5ee1c2212e3d4b53ab4318f7a2a968d606e440d61b087fc1794c10bdd779bb7e7d986dd7eafe92627b685d9f94a4d37b6d3f00274efc029e95e0747fa332f  001-use-sh-for-extensions.patch
+"

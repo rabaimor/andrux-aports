@@ -1,0 +1,18 @@
+{
+ "name": "json-c",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "json-c-static",
+  "json-c-dev",
+  "json-c-doc"
+ ]
+}

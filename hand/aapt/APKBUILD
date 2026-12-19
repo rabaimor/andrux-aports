@@ -1,0 +1,142 @@
+# aapt: converted from the seed's recipe (packages/aapt/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=aapt
+pkgver=16.0.0.4
+pkgrel=4
+pkgdesc="Android Asset Packaging Tool"
+url="https://github.com/termux/android-build-tools"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="fmt libc++ libexpat libpng libzopfli zlib"
+makedepends_build="protobuf"
+makedepends_host="
+	fmt
+	fmt-dev
+	libc++
+	libexpat
+	libexpat-dev
+	libpng
+	libpng-dev
+	libzopfli
+	libzopfli-dev
+	zlib
+	zlib-dev
+	googletest
+	googletest-dev
+	protobuf
+	"
+subpackages="
+	aapt2:_split_aapt2
+	aidl:_split_aidl
+	sysprop:_split_sysprop
+	$pkgname-doc
+	"
+options="!check"
+source="
+	aapt-android-build-tools::git+https://github.com/termux/android-build-tools
+	aidl-aidl_language.cpp.patch
+	aidl-aidl_language.h.patch
+	androidfw-Asset.cpp.patch
+	androidfw-AssetManager.cpp.patch
+	androidfw-ResourceTypes.cpp.patch
+	incfs-util-map_ptr.cpp.patch
+	include-android-base-unique_fd.h.patch
+	libbase-properties.cpp.patch
+	libcutils-native_handle.cpp.patch
+	libcutils-properties.cpp.patch
+	libcutils-sockets_unix.cpp.patch
+	liblog-android-log.h.patch
+	liblog-logger_write.cpp.patch
+	libutils-Threads.cpp.patch
+	libutils-misc.cpp.patch
+	libziparchive-zip_archive.cc.patch
+	libziparchive-zip_archive_stream_entry.cc.patch
+	libziparchive-zip_writer.cc.patch
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DANDROID_BUILD_TOOLS_DEV_MODE=ON"
+
+prepare() {
+	_patch aidl-aidl_language.cpp.patch
+	_patch aidl-aidl_language.h.patch
+	_patch androidfw-Asset.cpp.patch
+	_patch androidfw-AssetManager.cpp.patch
+	_patch androidfw-ResourceTypes.cpp.patch
+	_patch incfs-util-map_ptr.cpp.patch
+	_patch include-android-base-unique_fd.h.patch
+	_patch libbase-properties.cpp.patch
+	_patch libcutils-native_handle.cpp.patch
+	_patch libcutils-properties.cpp.patch
+	_patch libcutils-sockets_unix.cpp.patch
+	_patch liblog-android-log.h.patch
+	_patch liblog-logger_write.cpp.patch
+	_patch libutils-Threads.cpp.patch
+	_patch libutils-misc.cpp.patch
+	_patch libziparchive-zip_archive.cc.patch
+	_patch libziparchive-zip_archive_stream_entry.cc.patch
+	_patch libziparchive-zip_writer.cc.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	: # termux_setup_protobuf: the build machine's (makedepends_build)
+	_configure_args="${_configure_args} -Dprotobuf_generate_PROTOC_EXE=$(command -v protoc)";
+	CFLAGS="${CFLAGS} -fPIC";
+	CXXFLAGS="${CXXFLAGS} -fPIC";
+	CPPFLAGS="${CPPFLAGS} -DNDEBUG -D__ANDROID_SDK_VERSION__=__ANDROID_API__";
+	CPPFLAGS="${CPPFLAGS} -D_FILE_OFFSET_BITS=64";
+	CPPFLAGS="${CPPFLAGS} -DPROTOBUF_USE_DLLS"
+}
+_split_aapt2() {
+	pkgdesc="AAPT2 (Android Asset Packaging Tool)"
+	depends="abseil-cpp libprotobuf fmt libc++ libexpat libpng libzopfli zlib"
+	cd "$pkgdir"
+	amove $_BINDIR/aapt2
+}
+_split_aidl() {
+	pkgdesc="Android Interface Definition Language (AIDL)"
+	depends="googletest fmt libc++ libexpat libpng libzopfli zlib"
+	cd "$pkgdir"
+	amove $_BINDIR/aidl
+}
+_split_sysprop() {
+	pkgdesc="Android sysprop generators"
+	depends="fmt libc++ libprotobuf"
+	cd "$pkgdir"
+	amove $_BINDIR/sysprop_cpp $_BINDIR/sysprop_java
+}
+
+sha512sums="
+c329a5dd8a27f44c59dc3881add158508264b41d60cc07faec81b3f584417719aa9155404a5da0b50d78ed1ee416246d54adb1579faa01280e5c5885dbd5e219  aidl-aidl_language.cpp.patch
+43ad5ce8709e8a608e9e41c457fb0654d2209898e62ea44ed87ffd462e9b50641ab5d90e01993e10dc03ec97208e4c4ff2d2f78bf07f5207c5e97845cba33525  aidl-aidl_language.h.patch
+e510a62a9b97dedbf123c9240b740668389473d07649867c2b497b44522e320df1cf58cef0e8cd4dbfe4c8cd8c8b1e00c7beafb01a835d674defa31e54cea65d  androidfw-Asset.cpp.patch
+eb3d5168e3aac3594892a8a9382eb405ab1f29925dc69720bf97e00491b89e52e16b5b58f9b01a0e65c4ffd3c668c07bc03764d64f572c0a352844de81374dcd  androidfw-AssetManager.cpp.patch
+3680fd55b58e2c37c3dbee7515f6d3139a2e0c2d1a76b1aed89f62b345bae8498762d681d699cd189df6ea07736702ae5cdf9764676198f7197df36ae833bf97  androidfw-ResourceTypes.cpp.patch
+eef34cc0ad694435ab8f57e1a0f91d708a2f44b32bf235a1fefd84c6b25d3ebe49e74b30d73d7b8dc9c2ea117764709079f7579de00f883ae9f0b981c43d9344  incfs-util-map_ptr.cpp.patch
+1168c58c8284957c23eaa596a4adda34b75efa5b6e36223cce2b0008df319f724dd5b481aa0c33083a56ac19875baeb3a1776c75ed792adf6bc57ac0bb0176c3  include-android-base-unique_fd.h.patch
+ab4da74db80c017a3f53a6131934863992f2974162e168844868b43bdd2529b49c6e93a7a15face8d2c3c9eadedc52ae8e3eaea756cd895bb2dde2425ccd1c50  libbase-properties.cpp.patch
+c580ecbbbf4646b2f1e9887fab8725226791a487f3dd5e782bb276de386b64c9f0a456c553553b54f64864780b245f826ea27fc6b27cac385592c37c5f619c63  libcutils-native_handle.cpp.patch
+6c2d67e54d05ef5f8321752ec623238e09ab40a0c394e3e330ada61a5ac50f11c60672cebc60b4edb8c16af55d87a686f1ee6f85dd5beff3759c7c5c6bf8d005  libcutils-properties.cpp.patch
+d10a5946ae203660488607ce6104154c4eafd8481c43c16f15f98de634ceb9a0386855fbf4399fa561b208c361cc8812314b8fb4c3218a3622eb96591f3a67b1  libcutils-sockets_unix.cpp.patch
+5d74f4e589b1918872fbe2e4dc7d04cf7f9a81f4988c6b88084082e21be1c7e8b952e16ac0b8d615cdcdf8ac610d11794909a4e9cc39cbd1c7c92dc472171653  liblog-android-log.h.patch
+3c1a53f4a01e08718cd750601baa93400d75ec6bdb36f0391f7e1b1c9ad09d380457660b22d6f4bae6c33b7f075f4b77892f2cad5bd20f49199616ba43e92558  liblog-logger_write.cpp.patch
+59f1027f40890d679620ac2f76c63ffcc0de7f22b8ae6fda72128decb668da4b91dd75c2af53889247094b6a75bd297db34c9de4b84aab3354a5ba5905d06d3b  libutils-Threads.cpp.patch
+81d17916851b76e4ad291e964cae22ffb23f7cc944a4f466ddcd7c18f5930c9bb072f046900b7daec59626acb307017bdfad62cf6080b9f65031cc8e77fbc79c  libutils-misc.cpp.patch
+c8d28e188bd1e80d3d45747adb701a6d5bf199a2b041ac55bec46aaf467e371764380da1df56083d029c408dea0518ce07bd677ec17c38f3d4d314936a873e3f  libziparchive-zip_archive.cc.patch
+013fa248e2c5a594f3bcc4b65ed60d40238b5c21e09669830a740ba46551f14620c801a25bfc71e46dcf820943ea9b9195f5c6b2210cc7e1ad30aa67b44823c2  libziparchive-zip_archive_stream_entry.cc.patch
+c3630419d90a39a0fac39d9b5c1bf540e6eab30ebb2ed003ebe81bed2f57c6edc08e8ca156490e3ce02b35d0e68e09108f2418ddabe1fa90682ff37de0e95813  libziparchive-zip_writer.cc.patch
+"

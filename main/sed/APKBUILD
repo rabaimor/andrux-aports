@@ -1,0 +1,70 @@
+# sed: converted from the seed's recipe (packages/sed/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=sed
+pkgver=4.10
+pkgrel=0
+pkgdesc="GNU stream editor for filtering/transforming text"
+url="https://www.gnu.org/software/sed/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/sed/sed-$pkgver.tar.xz
+	fix-locale.patch
+	lib-stdio-impl.h.patch
+	"
+builddir="$srcdir/sed-$pkgver"
+_build="$builddir"
+_configure_args="ac_cv_func_nl_langinfo=no ac_cv_header_langinfo_h=no am_cv_langinfo_codeset=no gl_cv_func_setlocale_works=yes"
+
+prepare() {
+	_patch fix-locale.patch
+	_patch lib-stdio-impl.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CFLAGS="${CFLAGS} -D__USE_FORTIFY_LEVEL=2"
+}
+_post_configure() {
+	touch -d "next hour" "$builddir/doc/sed.1"
+}
+
+sha512sums="
+20224df834b363ca1357024234bb93df3929c252c40c7ef3d23e78fc05177c7986e3145a5049d63db746a4dc2c97befb0324a87ea081507292ff6cd5383ee9db  sed-4.10.tar.xz
+16575d7d69ac2779834febacdf77ccbc7a78128a81f94f1d74d9bb71cfd65c1e903707640fe24c71c441b4d8eff8a551b573731bc54cd01a9c8a5022f59a3eb4  fix-locale.patch
+18d5cce46b0423814bcb2eeb1064f12f8288a29025356dcad7b0c4b62d41a7b90e8f977326a22dcf017cde5841307b6f41594bf9c762509ba7641df54818a9f9  lib-stdio-impl.h.patch
+"

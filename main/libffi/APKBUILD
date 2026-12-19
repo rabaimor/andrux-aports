@@ -1,0 +1,69 @@
+# libffi: converted from the seed's recipe (packages/libffi/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libffi
+pkgver=3.8.1
+pkgrel=0
+pkgdesc="Library providing a portable, high level programming interface to various calling conventions"
+url="https://sourceware.org/libffi/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/libffi/libffi/releases/download/v$pkgver/libffi-$pkgver.tar.gz
+	"
+builddir="$srcdir/libffi-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-multi-os-directory ac_cv_func_memfd_create=no"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf lib/libffi-3.8.1/include
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=8;
+	local e=$(sed -En 's/^[^0-9#]*([0-9]+):([0-9]+):([0-9]+).*/\1-\3/p' libtool-version);
+	if [ ! "${e}" ] || [ "${_SOVERSION}" != "$(( "${e}" ))" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_post_configure() {
+	echo "#define FFI_MMAP_EXEC_WRIT 1" >> fficonfig.h
+}
+
+sha512sums="
+44370f8779765ac83161d927025c8178919ae30feffaad6cdd2b9f95fd8314ca96d2c75d23d102f4af06e55787ec25ebf3cf35cec6ea6881c16e526b27bec0dc  libffi-3.8.1.tar.gz
+"

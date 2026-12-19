@@ -1,0 +1,15 @@
+{
+ "name": "opusfile",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "opusfile-static",
+  "opusfile-dev",
+  "opusfile-doc"
+ ]
+}

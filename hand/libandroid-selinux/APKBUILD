@@ -1,0 +1,59 @@
+# libandroid-selinux: converted from the seed's recipe (packages/libandroid-selinux/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libandroid-selinux
+pkgver=14.0.0.11
+pkgrel=2
+pkgdesc="Android fork of libselinux, an SELinux userland library"
+url="https://selinuxproject.org"
+arch="aarch64 armv7 x86_64"
+license="Public Domain"
+depends="pcre2"
+makedepends_host="pcre2 pcre2-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libandroid-selinux-selinux::git+https://android.googlesource.com/platform/external/selinux
+	Makefile-android
+	termux-build.patch
+	termux_build.h
+	"
+builddir="$srcdir/src"
+_build="$builddir"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+prepare() {
+	_post_get_source
+	_patch termux-build.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	cp -f "$startdir/Makefile-android" "$builddir/libselinux";
+	cp -f "$startdir/termux_build.h" "$builddir/libselinux/include"
+}
+_make() {
+	make -C libselinux -f Makefile-android
+}
+_make_install() {
+	make -C libselinux -f Makefile-android install
+}
+
+sha512sums="
+0952d0c7601ab7cdcab7d731a4b22123bc4b726ef3d6123dc34f938288adfa232da8979f8902a7d06922269e481d379ab8e97286599dc4b2c9a45d76dee36597  Makefile-android
+83cff30a459fdef8ca822e735f4780cbddb95da56f4544b4fce539d424dc67593760127f0d8c1339442f2f4150b0e8b1dc006b7cbb3f6b77c1023695afa4babe  termux-build.patch
+c7555350f6ffbd6a7fe133c6330b04ce8a31b158e9bcefe241334121987033fbaa807eebd11996db84875235ae1f352e42371977ec4ab3b89101125197bed01e  termux_build.h
+"

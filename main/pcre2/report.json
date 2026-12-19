@@ -1,0 +1,16 @@
+{
+ "name": "pcre2",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "pcre2grep",
+  "pcre2-static",
+  "pcre2-dev",
+  "pcre2-doc"
+ ]
+}

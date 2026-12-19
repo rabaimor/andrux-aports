@@ -1,0 +1,57 @@
+# libdb: converted from the seed's recipe (packages/libdb/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libdb
+pkgver=18.1.40
+pkgrel=6
+pkgdesc="The Berkeley DB embedded database system (library)"
+url="https://www.oracle.com/database/berkeley-db"
+arch="aarch64 armv7 x86_64"
+license="AGPL-3.0-only"
+depends="libc++"
+makedepends_host="libc++"
+subpackages="db:_split_db $pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libdb-db-$pkgver.tar.gz::https://fossies.org/linux/misc/db-$pkgver.tar.gz
+	fix-tmpdir.patch
+	no-install-docs.patch
+	"
+builddir="$srcdir/db-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-hash --enable-smallbuild --enable-compat185 db_cv_atomic=gcc-builtin --enable-cxx"
+
+prepare() {
+	_patch fix-tmpdir.patch
+	_patch no-install-docs.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	builddir=$builddir/dist;
+	LDFLAGS="${LDFLAGS} $($CC -print-libgcc-file-name)"
+}
+_split_db() {
+	pkgdesc="The Berkeley DB embedded database system"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/
+}
+
+sha512sums="
+53787164fb8a198a0178c7f58d891c2b0943d1c52b11fe9de525938469327e85664f0bc63e33d740c171bc370954710a6b3e8b9be2a08237fb9757a795c5b19e  libdb-db-18.1.40.tar.gz
+619dad7a7e9be88fe623eed7e1b2390ed966c1c2f78916dc5452d0b4026ab7b415ca10268f8d00a8698a4686d43da5b5552ece2b6e483369c5414e04e07fdfd5  fix-tmpdir.patch
+507e52c805fd87a05d1bf6f2d7117591f670e82fa4c3882e998814797ec6cd9a8448d966bca43dc814058461d353164a247c21b0b56455013dd7344b918bef79  no-install-docs.patch
+"

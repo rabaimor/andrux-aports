@@ -1,0 +1,63 @@
+# libxft: converted from the seed's recipe (packages/libxft/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxft
+pkgver=2.3.9
+pkgrel=1
+pkgdesc="FreeType-based font drawing library for X"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="HPND"
+depends="fontconfig freetype libx11 libxrender"
+makedepends_host="
+	fontconfig
+	fontconfig-dev
+	freetype
+	freetype-dev
+	libx11
+	libx11-dev
+	libxrender
+	libxrender-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXft-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXft-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+493e4475c0eeab04a510819446eaa871ba9e1695e42d05bb7791d2ed59f7faff31e910dae95efa4b0ac4a7a2da38614b5740a4ca9388134bea80d348e9ad57e5  libXft-2.3.9.tar.xz
+"

@@ -1,0 +1,120 @@
+# fish: converted from the seed's recipe (packages/fish/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=fish
+pkgver=4.9.3
+pkgrel=0
+pkgdesc="The user-friendly command line shell"
+url="https://fishshell.com/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="bc libandroid-support libc++ mandoc ncurses ncurses-utils pcre2"
+makedepends_build="cargo cmake ninja"
+makedepends_host="
+	bc
+	libandroid-support
+	libc++
+	mandoc
+	ncurses
+	ncurses-dev
+	ncurses-utils
+	pcre2
+	pcre2-dev
+	python
+	python-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/fish-shell/fish-shell/releases/download/$pkgver/fish-$pkgver.tar.xz
+	0001-share-tools-create_manpage_completions.py.patch
+	0002-force-d_ino-and-st_mode-types-on-32-bit-android.patch
+	0003-revert-5081966.patch
+	0004-partial-revert-d68f8bd.patch
+	0005-revert-70bd49f.patch
+	0006-revert-174130f.patch
+	0007-revert-c1f3d93.patch
+	0008-share-functions-__fish_print_pacman_repos.fish.patch
+	andrux-install-code.patch.beforehostbuild
+	ctermid.c
+	"
+builddir="$srcdir/fish-$pkgver"
+_build="$builddir"
+_configure_args="-DFISH_USE_SYSTEM_PCRE2=ON -DMAC_CODESIGN_ID=OFF -DWITH_MESSAGE_LOCALIZATION=OFF"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_patch 0001-share-tools-create_manpage_completions.py.patch
+	_patch 0002-force-d_ino-and-st_mode-types-on-32-bit-android.patch
+	_patch 0003-revert-5081966.patch
+	_patch 0004-partial-revert-d68f8bd.patch
+	_patch 0005-revert-70bd49f.patch
+	_patch 0006-revert-174130f.patch
+	_patch 0007-revert-c1f3d93.patch
+	_patch 0008-share-functions-__fish_print_pacman_repos.fish.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	rm -rf "$TERMUX_HOSTBUILD_MARKER";
+	: # termux_setup_cmake: the build machine's (makedepends_build)
+	: # termux_setup_ninja: the build machine's (makedepends_build)
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	[[ "${_tarch}" == "arm" ]] && _configure_args="${_configure_args} -DCMAKE_ANDROID_ARM_MODE=ON";
+	_configure_args="${_configure_args} -DRust_CARGO_TARGET=$CARGO_TARGET_NAME";
+	"${CC}" ${CPPFLAGS} ${CFLAGS} -c ${startdir}/ctermid.c;
+	"${AR}" cru libctermid.a ctermid.o;
+	local -u env_host="${CARGO_TARGET_NAME//-/_}";
+	export RUSTFLAGS=$(env | grep CARGO_TARGET_${env_host}_RUSTFLAGS | cut -d'=' -f2-);
+	RUSTFLAGS="${RUSTFLAGS} -L${_build} -C link-arg=-l:libctermid.a";
+	if [[ "$_ondevice" == "true" ]]; then
+		_configure_args="${_configure_args} -DWITH_DOCS=ON";
+	else
+		_configure_args="${_configure_args} -DWITH_DOCS=OFF";
+	fi
+}
+
+sha512sums="
+df4655c14a3757a429fd0b9e252b376d7b9995e26264263e375a3bc3ad3d851315760511c9fd55a0e2b4668fad99ef7e9e8adfcf1bbe8c31c3992e1768a1776a  fish-4.9.3.tar.xz
+92adcf658018e8fcc64e9aa3eda8ecbcc9d19453aaa1163a691b57c577774dd144610ec61f43ccadcc28a3d593be0709804b996f551b3d7fa9f35758796ee475  0001-share-tools-create_manpage_completions.py.patch
+2d413840ebbffd163aa7bc566fc391f68bcab32c5ed77c511f73d6902748c3399f3019e1cd9124fd39d7ddc3ad88f08c50fc2675955eeafddc090a435a970adb  0002-force-d_ino-and-st_mode-types-on-32-bit-android.patch
+df2bda7aea3c11d0d092e3edbe74f863347eb87ba78b7793c1a25c77bd02aa82657471f5cadddc73d40f85b6b1d8a12cffecddbf01ac1179084a05882a7e9005  0003-revert-5081966.patch
+9f32ca1df5bb0d18235c834e678d583f38f879142a3bf72b02c69034393c7c69a5fd52300d24fe7da49310da0b966fef3ee4a787fa43af09977bca9042310e99  0004-partial-revert-d68f8bd.patch
+a2ec6093da38d8ce49fc12f4a4f31ab2a9ecde7dbc9923c4fec64429d0b68c0d78e40aef2359fe436d9ded9681024d5b216dadf4596c27682ae6f5dd634f9315  0005-revert-70bd49f.patch
+7ea3ab4f99d5f24ecf67a683572579cafd2a75d8c519ba0af8a97f45097fb8ab24bd6f5f39a918a1d7047956205674c9253448f52bd1b855c0a2afbd5f78ea1e  0006-revert-174130f.patch
+266a92d3046ecac2d5cd5443e1716bea5ff805da630dc1274b6a32149f03ec41b9d6d27fe3a79fea4ed40f62e750be5491d33b6453c82ea794f59b9c940643f6  0007-revert-c1f3d93.patch
+a1388c36626a78d4c5197e455b5d768f437f3e17890a74e8d137d9a9dcb4c3ebd6fc4c088e21d0f8b3051675582602cdf045f2c1bdc49203bbbb1e21a2962978  0008-share-functions-__fish_print_pacman_repos.fish.patch
+19a135391331a8988c8830c5bb77bf24bd1e64cd2a3426d15ac29e88eca4463ebba01a8fa540dc0e9195f5c485572f7455d4bb5d2c85db33c627e10df4638780  andrux-install-code.patch.beforehostbuild
+51b47940669a8a8694b4918ea2f2b1f60407fe8e1cbde4a88ef0369f80e1f8becf724beadc5ad71302f478a07c6e2ac3dbce5654dc360633380feb688dba93df  ctermid.c
+"

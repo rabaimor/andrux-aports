@@ -1,0 +1,311 @@
+# libllvm: converted from the seed's recipe (packages/libllvm/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libllvm
+pkgver=21.1.8
+pkgrel=3
+pkgdesc="Modular compiler and toolchain technologies library"
+url="https://clang.llvm.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND NCSA"
+depends="libc++ libffi libxml2 ncurses zlib zstd !gcc !clang"
+makedepends_build="cmake ninja"
+makedepends_host="
+	libc++
+	libffi
+	libffi-dev
+	libxml2
+	libxml2-dev
+	ncurses
+	ncurses-dev
+	zlib
+	zlib-dev
+	zstd
+	zstd-dev
+	"
+replaces="gcc libclang libclang-dev"
+subpackages="
+	clang:_split_clang
+	libcompiler-rt:_split_libcompiler_rt
+	libpolly:_split_libpolly
+	lld:_split_lld
+	lldb:_split_lldb
+	llvm-tools:_split_llvm_tools
+	llvm:_split_llvm
+	mlir:_split_mlir
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	libllvm-llvm-project-$pkgver.src.tar.xz::https://github.com/llvm/llvm-project/releases/download/llvmorg-$pkgver/llvm-project-$pkgver.src.tar.xz
+	Add-stubs-and-headers-for-nl_types-APIs.patch
+	clang-include-clang-Driver-Options.td.patch
+	clang-lib-Driver-SanitizerArgs.cpp.patch
+	clang-lib-Driver-ToolChain.cpp.patch
+	clang-lib-Driver-ToolChains-Gnu.cpp.patch
+	clang-lib-Driver-ToolChains-Linux.cpp.patch
+	compiler-rt-CMakeLists.txt.patch
+	compiler-rt-lib-builtins-CMakeLists.txt.patch
+	cxx-libm.patch
+	lld-ELF-Relocations.cpp.patch
+	lldb-include-lldb-Host-Editline.h.patch
+	lldb-source-Host-android-HostInfoAndroid.cpp.patch
+	lldb-source-Host-posix-ProcessLauncherPosixFork.cpp.patch
+	lldb-source-Plugins-Platform-Android-AdbClient.cpp.patch
+	lldb-source-Plugins-Process-Linux-NativeProcessLinux.cpp.patch
+	lldb-source-Utility-ArchSpec.cpp.patch
+	llvm-config.in
+	llvm-include-llvm-ADT-SmallVector.h.patch
+	llvm-include-llvm-Demangle-ItaniumDemangle.h.patch
+	llvm-tools-llvm-rtdyld-llvm-rtdyld.cpp.patch
+	mlir-lib-ExecutionEngine-CRunnerUtils.cpp.patch
+	openmp-config-ix-m32.patch
+	update-libcompiler-rt.alpm.hook
+	update-libcompiler-rt.alpm.script
+	"
+builddir="$srcdir/llvm-project-$pkgver.src"
+_build="$srcdir/build"
+_configure_args="-DLLVM_PARALLEL_LINK_JOBS=1 -DANDROID_PLATFORM_LEVEL=${API} -DLLVM_ENABLE_PIC=ON -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_INCLUDE_TESTS=OFF -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_LINKER=lld -DCLANG_INCLUDE_TESTS=OFF -DCLANG_TOOL_C_INDEX_TEST_BUILD=OFF -DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON -DLLVM_LINK_LLVM_DYLIB=ON -DLLDB_ENABLE_PYTHON=ON -DLLDB_PYTHON_RELATIVE_PATH=lib/python/site-packages -DLLDB_PYTHON_EXE_RELATIVE_PATH=bin/python -DLLDB_PYTHON_EXT_SUFFIX=.cpython-.so -DLLVM_NATIVE_TOOL_DIR=${_hostbuild}/bin -DCROSS_TOOLCHAIN_FLAGS_LLVM_NATIVE=-DLLVM_NATIVE_TOOL_DIR=${_hostbuild}/bin -DLIBOMP_ENABLE_SHARED=FALSE -DOPENMP_ENABLE_LIBOMPTARGET=OFF -DLLVM_ENABLE_SPHINX=ON -DSPHINX_OUTPUT_MAN=ON -DSPHINX_WARNINGS_AS_ERRORS=OFF -DLLVM_TARGETS_TO_BUILD=all -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=ARC;CSKY;M68k;VE -DPERL_EXECUTABLE=/usr/bin/perl -DLLVM_ENABLE_FFI=ON -DLLVM_ENABLE_RTTI=ON -DLLVM_INSTALL_UTILS=ON -DLLVM_INSTALL_BINUTILS_SYMLINKS=ON -DMLIR_INSTALL_AGGREGATE_OBJECTS=OFF"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_post_get_source
+	_patch Add-stubs-and-headers-for-nl_types-APIs.patch
+	_patch clang-include-clang-Driver-Options.td.patch
+	_patch clang-lib-Driver-SanitizerArgs.cpp.patch
+	_patch clang-lib-Driver-ToolChain.cpp.patch
+	_patch clang-lib-Driver-ToolChains-Gnu.cpp.patch
+	_patch clang-lib-Driver-ToolChains-Linux.cpp.patch
+	_patch compiler-rt-CMakeLists.txt.patch
+	_patch compiler-rt-lib-builtins-CMakeLists.txt.patch
+	_patch cxx-libm.patch
+	_patch lld-ELF-Relocations.cpp.patch
+	_patch lldb-include-lldb-Host-Editline.h.patch
+	_patch lldb-source-Host-android-HostInfoAndroid.cpp.patch
+	_patch lldb-source-Host-posix-ProcessLauncherPosixFork.cpp.patch
+	_patch lldb-source-Plugins-Platform-Android-AdbClient.cpp.patch
+	_patch lldb-source-Plugins-Process-Linux-NativeProcessLinux.cpp.patch
+	_patch lldb-source-Utility-ArchSpec.cpp.patch
+	_patch llvm-include-llvm-ADT-SmallVector.h.patch
+	_patch llvm-include-llvm-Demangle-ItaniumDemangle.h.patch
+	_patch llvm-tools-llvm-rtdyld-llvm-rtdyld.cpp.patch
+	_patch mlir-lib-ExecutionEngine-CRunnerUtils.cpp.patch
+	_patch openmp-config-ix-m32.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	_post_configure
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	_pre_massage
+	rm -rf bin/ld64.lld.darwin*
+	rm -rf lib/libgomp.a
+	rm -rf lib/libiomp5.a
+	rm -rf share/man/man1/lit.1
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local flang_version flang_revision;
+	flang_version="$(. "$TERMUX_SCRIPTDIR/packages/flang/build.sh"; echo "${pkgver}")";
+	flang_revision="$(pkgrel=0; . "$TERMUX_SCRIPTDIR/packages/flang/build.sh"; echo "${pkgrel}")";
+	if [[ "${flang_version}-${flang_revision}" != "${pkgver}-${pkgrel:-0}" ]]; then
+		die "Version mismatch between libllvm and flang. libllvm=$pkgver-$pkgrel, flang=$flang_version-$flang_revision";
+	fi
+}
+_pre_configure() {
+	local llvm_default_target_triple="${CCTERMUX_HOST_PLATFORM/-/-unknown-}";
+	local llvm_target_arch;
+	case "$_tarch" in 
+		"aarch64")
+			llvm_target_arch="AArch64"
+		;;
+		"arm")
+			llvm_target_arch="ARM"
+		;;
+		"i686" | "x86_64")
+			llvm_target_arch="X86"
+		;;
+		*)
+			die "Invalid arch: $_tarch"
+		;;
+	esac;
+	local default_sysroot;
+	if [[ "$_prefix" == "$_ROOT" ]]; then
+		default_sysroot="..";
+	else
+		default_sysroot="../..";
+	fi;
+	_configure_args="${_configure_args} -DDEFAULT_SYSROOT=$default_sysroot";
+	local llvm_projects="clang;clang-tools-extra;compiler-rt;lld;lldb;mlir;openmp;polly";
+	_configure_args="${_configure_args} -DLLVM_ENABLE_PROJECTS=$llvm_projects";
+	_configure_args="${_configure_args} -DLLVM_TARGET_ARCH=$llvm_target_arch";
+	_configure_args="${_configure_args} -DLLVM_HOST_TRIPLE=$llvm_default_target_triple";
+	export TERMUX_SRCDIR_SAVE="$builddir";
+	builddir="$builddir/llvm"
+}
+_post_configure() {
+	builddir="$TERMUX_SRCDIR_SAVE";
+	unset TERMUX_SRCDIR_SAVE
+}
+_post_make_install() {
+	if [[ "$TERMUX_PKG_CMAKE_BUILD" == "Ninja" ]]; then
+		ninja -j "$JOBS" docs-llvm-man docs-clang-man;
+	else
+		make -j "$JOBS" docs-llvm-man docs-clang-man;
+	fi;
+	cp docs/man/* "$pkgdir$_prefix/share/man/man1";
+	cp tools/clang/docs/man/clang.1 tools/clang/docs/man/diagtool.1 "$pkgdir$_prefix/share/man/man1";
+	cd "$pkgdir$_prefix/bin" || die "failed to change into 'bin' directory";
+	for tool in clang clang++ cc c++ cpp gcc g++;
+	do
+		ln -f -s "clang-${pkgver%%.*}" "$tool";
+	done;
+	ln -f -s clang++ "clang++-${pkgver%%.*}";
+	ln -f -s "${pkgver%%.*}" "$pkgdir$_prefix/lib/clang/latest";
+	local target="$CCTERMUX_HOST_PLATFORM";
+	if [[ "$_tarch" == "arm" ]]; then
+		target="armv7a-linux-androideabi$API";
+	fi;
+	for tool in clang clang++ cpp gcc g++;
+	do
+		local wrapper="${CHOST}-${tool}";
+		rm -f "$wrapper";
+		cat <<-EOF > "$wrapper"
+#!$_prefix/bin/bash
+if [ "\$1" != "-cc1" ]; then
+"\$(dirname \$0)/$tool" --target="$target" "\$@"
+else
+# Target is already an argument.
+"\$(dirname \$0)/$tool" "\$@"
+fi
+EOF
+
+		chmod u+x "$wrapper";
+	done
+	rm -f "$pkgdir${_prefix}"/bin/debuginfod "$pkgdir${_prefix}"/bin/debuginfod-find;
+	ln -sf ld.lld "$pkgdir${_prefix}/bin/ld";
+	install -Dm644 -t "$pkgdir${_prefix}/share/man/man1" "$builddir/lld/docs/ld.lld.1";
+	ln -sf ld.lld.1.gz "$pkgdir${_prefix}/share/man/man1/ld.1.gz";
+	local -a _BINUTILS_CONFLICTING_WITH_LLVM=("ar" "addr2line" "c++filt" "nm" "objcopy" "objdump" "ranlib" "readelf" "size" "strings" "strip");
+	local binutil;
+	for binutil in "${_BINUTILS_CONFLICTING_WITH_LLVM[@]}";
+	do
+		ln -sf "llvm-${binutil//+/x}.1.gz" "$pkgdir${_prefix}/share/man/man1/${binutil}.1.gz";
+	done;
+	local -a _BINUTILS_WITH_HOST_PREFIX=("ar" "ld" "nm" "objdump" "ranlib" "readelf" "strip");
+	for binutil in "${_BINUTILS_WITH_HOST_PREFIX[@]}";
+	do
+		ln -sf "${binutil}" "$pkgdir${_prefix}/bin/${CHOST}-${binutil}";
+	done
+}
+_pre_massage() {
+	[[ "$TERMUX_PACKAGE_FORMAT" != "pacman" ]] && return;
+	sed -i "s|@LLVM_MAJOR_VERSION@|${pkgver%%.*}|g" ./share/libalpm/scripts/update-libcompiler-rt
+}
+_split_clang() {
+	pkgdesc="C language frontend for LLVM"
+	depends="$pkgname=$pkgver-r$pkgrel libcompiler-rt lld llvm ndk-sysroot"
+	cd "$pkgdir"
+	amove $_BINDIR/amdgpu-arch $_BINDIR/analyze-build $_BINDIR/c++ $_BINDIR/cc $_BINDIR/clang* $_BINDIR/cpp $_BINDIR/diagtool $_BINDIR/find-all-symbols $_BINDIR/g++ $_BINDIR/gcc $_BINDIR/git-clang-format $_BINDIR/hmaptool $_BINDIR/intercept-build $_BINDIR/*-linux-android*-clang $_BINDIR/*-linux-android*-clang++ $_BINDIR/*-linux-android*-cpp $_BINDIR/*-linux-android*-g++ $_BINDIR/*-linux-android*-gcc $_BINDIR/modularize $_BINDIR/nvptx-arch $_BINDIR/offload-arch $_BINDIR/pp-trace $_BINDIR/run-clang-tidy $_BINDIR/scan-* $_PREFIX/include/clang* $_LIBDIR/clang/*/include/*.h $_LIBDIR/clang/*/include/module.modulemap $_LIBDIR/clang/*/include/cuda_wrappers/ $_LIBDIR/clang/*/include/llvm_libc_wrappers/ $_LIBDIR/clang/*/include/llvm_offload_wrappers/ $_LIBDIR/clang/*/include/openmp_wrappers/ $_LIBDIR/clang/*/include/ppc_wrappers/ $_LIBDIR/clang/*/include/zos_wrappers/ $_LIBDIR/clang/latest $_LIBDIR/cmake/clang $_LIBDIR/cmake/openmp $_LIBDIR/libarcher.so $_LIBDIR/libclang*so $_LIBDIR/libear/ $_LIBDIR/libomp.a $_LIBDIR/libscanbuild/ $_LIBEXECDIR/ $_DATADIR/clang $_DATADIR/clang-doc $_DATADIR/man/man1/clang.1.gz $_DATADIR/man/man1/diagtool.1.gz $_DATADIR/man/man1/scan-build.1.gz $_DATADIR/scan-*
+}
+_split_libcompiler_rt() {
+	pkgdesc="Compiler runtime libraries for clang"
+	depends="libc++"
+	cd "$pkgdir"
+	amove $_PREFIX/include/fuzzer/FuzzedDataProvider.h $_PREFIX/include/orc/ $_PREFIX/include/profile/ $_PREFIX/include/sanitizer/ $_PREFIX/include/xray/ $_LIBDIR/clang/*/bin/asan_device_setup $_LIBDIR/clang/*/bin/hwasan_symbolize $_LIBDIR/clang/*/lib/linux/ $_LIBDIR/clang/*/share/asan_ignorelist.txt $_LIBDIR/clang/*/share/cfi_ignorelist.txt $_LIBDIR/clang/*/share/hwasan_ignorelist.txt $_DATADIR/libalpm/hooks/update-libcompiler-rt.hook $_DATADIR/libalpm/scripts/update-libcompiler-rt
+}
+_split_libpolly() {
+	pkgdesc="High-level loop and data-locality optimizer for clang"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_PREFIX/include/polly/ $_LIBDIR/LLVMPolly.so $_LIBDIR/cmake/polly/
+}
+_split_lld() {
+	pkgdesc="LLVM-based linker"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ld $_BINDIR/ld.lld $_BINDIR/ld64.lld $_BINDIR/lld $_BINDIR/lld-link $_BINDIR/wasm-ld $_BINDIR/*-linux-android*-ld $_PREFIX/include/lld/ $_LIBDIR/cmake/lld/ $_LIBDIR/liblld*.a $_DATADIR/man/man1/ld.1.gz $_DATADIR/man/man1/ld.lld.1.gz
+}
+_split_lldb() {
+	pkgdesc="LLVM-based debugger"
+	depends="$pkgname=$pkgver-r$pkgrel clang libandroid-spawn libc++ libedit libxml2 python ncurses-ui-libs"
+	cd "$pkgdir"
+	amove $_BINDIR/lldb* $_PREFIX/include/lldb/ $_LIBDIR/liblldb.so $_LIBDIR/python/site-packages
+}
+_split_llvm_tools() {
+	pkgdesc="LLVM Development Tools"
+	depends="libc++ ncurses zlib zstd"
+	cd "$pkgdir"
+	amove $_BINDIR/FileCheck $_BINDIR/UnicodeNameMappingGenerator $_BINDIR/count $_BINDIR/lli-child-target $_BINDIR/llvm-PerfectShuffle $_BINDIR/llvm-jitlink-executor $_BINDIR/llvm-test-mustache-spec $_BINDIR/not $_BINDIR/obj2yaml $_BINDIR/yaml-bench $_BINDIR/yaml2obj $_DATADIR/man/man1/FileCheck.1.gz $_DATADIR/man/man1/llvm-test-mustache-spec.1.gz
+}
+_split_llvm() {
+	pkgdesc="LLVM modular compiler and toolchain executables"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/*-linux-android*-ar $_BINDIR/*-linux-android*-nm $_BINDIR/*-linux-android*-objdump $_BINDIR/*-linux-android*-ranlib $_BINDIR/*-linux-android*-readelf $_BINDIR/*-linux-android*-strip $_BINDIR/addr2line $_BINDIR/ar $_BINDIR/c++filt $_BINDIR/nm $_BINDIR/objcopy $_BINDIR/objdump $_BINDIR/ranlib $_BINDIR/readelf $_BINDIR/size $_BINDIR/strings $_BINDIR/strip $_BINDIR/bugpoint $_BINDIR/dsymutil $_BINDIR/llc $_BINDIR/lli $_BINDIR/llvm!(-jitlink-executor|-PerfectShuffle|-test-mustache-spec) $_BINDIR/opt $_BINDIR/reduce-chunk-list $_BINDIR/sancov $_BINDIR/sanstats $_BINDIR/split-file $_BINDIR/verify-uselistorder $_DATADIR/man/man1/bugpoint.1.gz $_DATADIR/man/man1/dsymutil.1.gz $_DATADIR/man/man1/llc.1.gz $_DATADIR/man/man1/lli.1.gz $_DATADIR/man/man1/llvm!(-test-mustache-spec) $_DATADIR/man/man1/ar.1.gz $_DATADIR/man/man1/addr2line.1.gz $_DATADIR/man/man1/c++filt.1.gz $_DATADIR/man/man1/nm.1.gz $_DATADIR/man/man1/objcopy.1.gz $_DATADIR/man/man1/objdump.1.gz $_DATADIR/man/man1/ranlib.1.gz $_DATADIR/man/man1/readelf.1.gz $_DATADIR/man/man1/size.1.gz $_DATADIR/man/man1/strings.1.gz $_DATADIR/man/man1/strip.1.gz $_DATADIR/man/man1/opt.1.gz $_DATADIR/man/man1/*tblgen.1.gz $_DATADIR/opt-viewer
+}
+_split_mlir() {
+	pkgdesc="A Multi-Level Intermediate Representation for compilers from LLVM"
+	depends="$pkgname=$pkgver-r$pkgrel libc++ ncurses"
+	cd "$pkgdir"
+	amove $_BINDIR/mlir-* $_BINDIR/tblgen-lsp-server $_BINDIR/tblgen-to-irdl $_PREFIX/include/mlir* $_LIBDIR/cmake/mlir/ $_LIBDIR/libMLIR*.so $_LIBDIR/libmlir*.so
+}
+
+sha512sums="
+cae4c44e7bf678071723da63ad5839491d717a7233e7f4791aa408207f3ea42f52de939ad15189b112c02a0770f1bb8d59bae6ad31ef53417a6eea7770fe52ab  libllvm-llvm-project-21.1.8.src.tar.xz
+a39af1acd971e7ae1f237f4f8d88d6206f36b9fe60634085cdbfbaab6c6d2bc84acffad00ae4956a8f97160d5ab56cf8cd9b8d1041edbd6fa526b14aaf015e57  Add-stubs-and-headers-for-nl_types-APIs.patch
+c1cb3422d9f131a49df2b69d102fc2d3f18ff1d4c38e5add331ebf1325e1be3845a1a45fe68568109983c67aac28e9b7bae5da4bfa7b4b7902470e2f2fbacbdb  clang-include-clang-Driver-Options.td.patch
+8d95930e8dfaec9dfa638e1938d88ed9963789a941b94d36fd60631845cce529db91cb4443fbbb22d646ab43054f604bad6e90bada3ca8078a6ca2a35bd2429f  clang-lib-Driver-SanitizerArgs.cpp.patch
+5dcf66d343f6e8a230e8f63b66cab7f1115e315641dbb88e0b538a306ec9904d5668fee9ecef9196270f8b31ec3b95c165a8730cdedaf5a84a37a659f1948f59  clang-lib-Driver-ToolChain.cpp.patch
+3e6d3fc0fe8f2e1eb45c839c3e533c2eeb17f43a14b7767707eff1b2c59d3286b38effe22eda5e1e9745f96be75d8fa785e12b8eafba337ded388c8309ab3ca4  clang-lib-Driver-ToolChains-Gnu.cpp.patch
+48c4a6f5b70f524a755d58f8a71fa6086ac2140355f1fa1e1bd9fc3db38217ad4cc0e05bbcf15850d30e5350ae8d2e06d7f32c5b1a113fcd02ac8f915ccc496c  clang-lib-Driver-ToolChains-Linux.cpp.patch
+3a21abd17725a044b060075af87d171a11b1eea67e49e2dfb875afb6e49286ef910d25087de2bd96d0d8dc209d02c16f1c8a115f1f46bb3c02b516369f0adf86  compiler-rt-CMakeLists.txt.patch
+d622b77dc75d69b30e54d94cc38f3cde6865dc21d730a5694b39cc9e20f31e8bb1d5722f50579231c7368b20237027716857d2648cc62b0f24d1e3d501873c29  compiler-rt-lib-builtins-CMakeLists.txt.patch
+3780e77b1cbd61534a0740860b997996b7d90e13151a7f8ec866735a56a0ad8c6c12173cb11f7e945127a3e76f1e918c1d11ecaa2a6d050e7b59fc99ad9a490b  cxx-libm.patch
+be1d6763bcf56687a40b1c3c8f5f5a0032a565a7b415a25a2466f77d492710ae1be1bf6dca9adaddeb840e62b08f24204e103c37a4e1fce5cbdabc0890cc40ef  lld-ELF-Relocations.cpp.patch
+6bf12bb821c5747b4414de0eda145b2d6536d9e6732c5be7a45406d35d01649afef8166a4d9921f7b6520b78d632d8d3c6bcbc9c5844667317ea40b0023f555c  lldb-include-lldb-Host-Editline.h.patch
+321da14c0c892f7bf9324a923c5382c8f7736638ab1d4473cb8604f2cdc6f882d101ff2e08b74e9dedd4c95a4fe739af0a158d325f852fb3b90667331f77364e  lldb-source-Host-android-HostInfoAndroid.cpp.patch
+6025588212e4afe109a47e8c13f518b396aac60db503557caa8343d669e9180b892ac60eb4c77a93fc6078e975ce54c1077bd86bd5a43482b8de9f3f9635434d  lldb-source-Host-posix-ProcessLauncherPosixFork.cpp.patch
+b42f1a137aba570282b207a8b648f07c00579ca0cd6d6d4161a84be05e41c1439c99e3788bbb8099f714775097e644c2397ab387029b004cbad8869b1b9212b2  lldb-source-Plugins-Platform-Android-AdbClient.cpp.patch
+555aaa2e32005b09e93366f0a9ea3447c35904c715541ba84d7364cce7874a0d95e2e6ca573573ae7dee8b953e29c195e574a36c0781ae21e59a7538658e2749  lldb-source-Plugins-Process-Linux-NativeProcessLinux.cpp.patch
+e1c3f1ea2fed007c337cebcb639caac9d6f6fca0b56b94ee5d4492106376a73329c06fb04f795146d9cb65bad54cec685dca24da97e94d6f7ccd9e8ec307b33a  lldb-source-Utility-ArchSpec.cpp.patch
+fcca51874aa46c80c18366bd55ba86a17d4d9ba8fbc6e1776e83cb73fd5154c372303283048354407abc7f80b3d4cfb992e69f02b0d83f312e19be836a57a0a0  llvm-config.in
+c2e4fc0a61e33b9bee3213e266ba33ce825f28005e12721945169c6ef9b91dc195eb733a10c73a14d0907f3a3f014fa8a51e1ff850fab3d74c656680efccd7f5  llvm-include-llvm-ADT-SmallVector.h.patch
+b7b5296e44e17b842902c4c5bd60407dbe2821e93e1bba9ee57fc04978045ae9a34b2bba5e10c7fde30d36846b4ab96c79f998bb1031ec98c1ee560998f8301a  llvm-include-llvm-Demangle-ItaniumDemangle.h.patch
+9d8b169a3a457a1dd253c38fb5b5a940a1815efdd354034a1b0d483d4da1ec38ff154a5288bb2b062d6893de4eff1f6fe4ad13e95d703606423e43f8f87c9aca  llvm-tools-llvm-rtdyld-llvm-rtdyld.cpp.patch
+bb0ca824c27450197564a73fc8e5e255bf1cf0faaaaab2ca4c3bcc98525ff9b9be97ef4f7dc0dfe83f23664ff879553fbaea3ba50bf4777abc40e308a8181716  mlir-lib-ExecutionEngine-CRunnerUtils.cpp.patch
+97638878a8230c82f6eba026b365547d0e6f25f9a2049d0560d74639db4fb7a7a5b36f64350432a9ec7e94fa3c2b2c1e564cd5bbb1293d2a2efeb1e235a3de6b  openmp-config-ix-m32.patch
+19d2cfa33313f7a0e1851635c39398f8dd2a6a8c4de39c32f60566225e8acf73052b2ddae3233c4f3a1f30c3736aa82c85c178349f7ed5612920f69aac7a7263  update-libcompiler-rt.alpm.hook
+f98b023bdee52a40ca9b257fd581a21b326ba03bb377ae1fdbef559ec9d64c354ae8935eb023766e0dec9aea1a77b5fe9d0f731f957cb51e19d4100b88c38166  update-libcompiler-rt.alpm.script
+"

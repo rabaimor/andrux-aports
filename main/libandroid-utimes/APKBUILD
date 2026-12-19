@@ -1,0 +1,34 @@
+# libandroid-utimes: converted from the seed's recipe (packages/libandroid-utimes/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libandroid-utimes
+pkgver=0.4
+pkgrel=0
+pkgdesc="futimes, futimesat and lutimes from bionic"
+url="https://github.com/termux/libandroid-utimes"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+subpackages="$pkgname-static $pkgname-doc"
+options="!check"
+source="
+	libandroid-utimes-v$pkgver.tar.gz::https://github.com/termux/libandroid-utimes/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/libandroid-utimes-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+57c0dc9962f17ddf4d6e8c98d1cad5301928e7c1a88788f7964ea1846245815c08fd4ca71e81fbff1e93b2af5af886e99682a406c5b709650dcb477d6630d2b7  libandroid-utimes-v0.4.tar.gz
+"

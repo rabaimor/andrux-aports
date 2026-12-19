@@ -1,0 +1,13 @@
+{
+ "name": "proot",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "proot-doc"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "name": "libsoxr",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libsoxr-dev",
+  "libsoxr-doc"
+ ]
+}

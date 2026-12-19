@@ -1,0 +1,66 @@
+# libpopt: converted from the seed's recipe (packages/libpopt/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libpopt
+pkgver=1.19
+pkgrel=3
+pkgdesc="Library for parsing cmdline parameters"
+url="https://www.linuxfromscratch.org/blfs/view/svn/general/popt.html"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libandroid-glob"
+makedepends_host="libandroid-glob libandroid-glob-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libpopt-popt-$pkgver.tar.gz::http://ftp.rpm.org/popt/releases/popt-1.x/popt-$pkgver.tar.gz
+	src-libpopt.vers.patch
+	"
+builddir="$srcdir/popt-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch src-libpopt.vers.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf lib/libpopt.la
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -landroid-glob"
+}
+
+sha512sums="
+5d1b6a15337e4cd5991817c1957f97fc4ed98659870017c08f26f754e34add31d639d55ee77ca31f29bb631c0b53368c1893bd96cf76422d257f7997a11f6466  libpopt-popt-1.19.tar.gz
+99063b5b46fda740b4e78c9bfe2d2534d4c59a76fa1ba1550fc684e5f65a01481eba430b69032ffbfd0938a08dd0f57de25b7d2f24a901b505cae89f41f48040  src-libpopt.vers.patch
+"

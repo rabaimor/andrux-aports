@@ -1,0 +1,92 @@
+# lua51: converted from the seed's recipe (packages/lua51/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=lua51
+pkgver=5.1.5
+pkgrel=10
+pkgdesc="Lua scripting language 5.1.x"
+url="https://www.lua.org"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_host="readline readline-dev"
+replaces="liblua51"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	lua51-lua-$pkgver.tar.gz::https://www.lua.org/ftp/lua-$pkgver.tar.gz
+	Makefile.patch
+	lua-5.1.5-CVE-2014-5461.patch
+	lua.pc.in
+	lua51.alternatives
+	src-Makefile.patch
+	src-luaconf.h.patch
+	"
+builddir="$srcdir/lua-$pkgver"
+_build="$builddir"
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_patch Makefile.patch
+	_patch lua-5.1.5-CVE-2014-5461.patch
+	_patch src-Makefile.patch
+	_patch src-luaconf.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	OLDAR="$AR";
+	AR="${AR} rcu";
+	cp -vrf "${builddir}" "${_tmp}/lua++-${pkgver}"
+}
+_configure() {
+	sed -e "s|%VER%|${pkgver%.*}|g" -e "s|%REL%|${pkgver}|g" -e "s|@TERMUX_PREFIX@|$_prefix|" "$startdir/lua.pc.in" > lua.pc;
+	sed -e "s|%VER%|${pkgver%.*}|g" -e "s|%REL%|${pkgver}|g" -e "s|-llua|-llua++|g" -e "s|@TERMUX_PREFIX@|$_prefix|" "$startdir/lua.pc.in" > "${_tmp}/lua++-${pkgver}/lua++.pc"
+}
+_make() {
+	local LUA_VERSION="${pkgver%.*}";
+	make -j "$JOBS" MYCFLAGS="$CFLAGS -fPIC" MYLDFLAGS="$LDFLAGS" LUA_A="liblua${LUA_VERSION}.a" LUA_SO="liblua${LUA_VERSION}.so" linux;
+	cd "${_tmp}/lua++-${pkgver}" && make -j "$JOBS" CC="$CXX" MYCFLAGS="$CXXFLAGS -fPIC" MYLDFLAGS="$LDFLAGS" LUA_A="liblua++${LUA_VERSION}.a" LUA_SO="liblua++${LUA_VERSION}.so" linux
+}
+_make_install() {
+	local LUA_VERSION="${pkgver%.*}";
+	make TO_BIN="lua${LUA_VERSION} luac${LUA_VERSION}" TO_LIB="liblua${LUA_VERSION}.so liblua${LUA_VERSION}.so.${LUA_VERSION} liblua${LUA_VERSION}.so.${pkgver} liblua${LUA_VERSION}.a" INSTALL_DATA="cp -d" INSTALL_TOP="$_prefix" INSTALL_INC="$_prefix/include/lua${LUA_VERSION}" INSTALL_MAN="$_prefix/share/man/man1" install;
+	install -vDm600 lua.pc "$pkgdir$_prefix/lib/pkgconfig/lua${LUA_VERSION/.}.pc";
+	ln -vsf "lua${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua${LUA_VERSION}.pc";
+	ln -vsf "lua${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua-${LUA_VERSION}.pc";
+	cd "${_tmp}/lua++-${pkgver}" && make TO_BIN="lua${LUA_VERSION} luac${LUA_VERSION}" TO_LIB="liblua++${LUA_VERSION}.so liblua++${LUA_VERSION}.so.${LUA_VERSION} liblua++${LUA_VERSION}.so.${pkgver} liblua++${LUA_VERSION}.a" INSTALL_DATA='cp -d' INSTALL_BIN="null" INSTALL_INC="null" INSTALL_MAN="../null" install;
+	install -vDm600 lua++.pc "$pkgdir$_prefix/lib/pkgconfig/lua++${LUA_VERSION/.}.pc";
+	ln -vsf "lua++${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua++${LUA_VERSION}.pc";
+	ln -vsf "lua++${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua++-${LUA_VERSION}.pc"
+}
+_post_make_install() {
+	local LUA_VERSION="${pkgver%.*}";
+	mv -f "$pkgdir$_prefix/share/man/man1/lua.1" "$pkgdir$_prefix/share/man/man1/lua${LUA_VERSION}.1";
+	mv -f "$pkgdir$_prefix/share/man/man1/luac.1" "$pkgdir$_prefix/share/man/man1/luac${LUA_VERSION}.1";
+	export AR="$OLDAR"
+}
+
+sha512sums="
+0142fefcbd13afcd9b201403592aa60620011cc8e8559d4d2db2f92739d18186860989f48caa45830ff4f99bfc7483287fd3ff3a16d4dec928e2767ce4d542a9  lua51-lua-5.1.5.tar.gz
+e88d80acdfccc04ccb06e90c6dcb25cf513c775c1f31fda60f4956d5275250b1ef6abb92b030ba14fe49572ce18903997dfc4f6e66ae135a4ab8fa641c4aa221  Makefile.patch
+af6ac27927dc6de704469ec2527409d0c90704bbe6eaf381dbfb17cae32141d60b2c5894a047c4c84bf4932144b9d0f53fce8df01416382c6d3e34372d1879b2  lua-5.1.5-CVE-2014-5461.patch
+ad701622c5a477cd0668167698026035017bd4f81750fea87a82e6cf4f44a0b8484dceab0d99316aeae7c0d8c8e8592fee3b7a3d13a7ec32d2279aa80021c24e  lua.pc.in
+79da18b7a6ab67ca5b04ca0708ce91d9d2c2a1dc1eec8fabfd6ed1dab4241558ff14eb8e646ddeb3aa193d3af062d30e981534abe4686edcad36b59d9cf6cd7d  lua51.alternatives
+a3963ae7548bf6c2a5a1afcfdbdee5aaff367d6cb8f63c3ca2172729f27454ee80c00ad413bf3e77a084160f8a2be7a522498800cee03597e647e5d18f0980d0  src-Makefile.patch
+c6a55788263424b74a7a7fb63c0043a4a1952e0deccf269713e25acc8c55cb69e1749639ade1fc2b7ff2f0e585c2f76d9179bcd101f9a6e36e065a6d486a5fe6  src-luaconf.h.patch
+"

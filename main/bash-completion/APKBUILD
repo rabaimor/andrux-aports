@@ -1,0 +1,63 @@
+# bash-completion: converted from the seed's recipe (packages/bash-completion/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=bash-completion
+pkgver=2.18.0
+pkgrel=0
+pkgdesc="Programmable completion for the bash shell"
+url="https://github.com/scop/bash-completion"
+arch="noarch"
+license="GPL-2.0"
+depends="bash"
+makedepends_host="bash bash-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/scop/bash-completion/releases/download/$pkgver/bash-completion-$pkgver.tar.xz
+	man.bash.patch
+	"
+builddir="$srcdir/bash-completion-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch man.bash.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/bash-completion/completions/interdiff
+	rm -rf share/bash-completion/completions/makepkg
+	rm -rf share/bash-completion/completions/tmux
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+82060ef5664d99ee0c35de132a2a75df31e253276f0fc7040b2c2293f9942873afaeede9428b1990007e4a6fa6452c7942d34f3884e7cedebfa9b0d24e719ebe  bash-completion-2.18.0.tar.xz
+41ab007b3321b9bae685012acb89ad2bf50785ae024f5622c43184a163b6ff8b4b75b06a85c29daa57c7bc9bde8bdc9ba8498ec3064444e0067bac74fe4bbb94  man.bash.patch
+"

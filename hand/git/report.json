@@ -1,0 +1,22 @@
+{
+ "name": "git",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo",
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "git-gitk",
+  "git-gui",
+  "git-svn",
+  "git-doc"
+ ]
+}

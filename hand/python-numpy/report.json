@@ -1,0 +1,19 @@
+{
+ "name": "python-numpy",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 2,
+ "hand": [
+  "Termux names left: TERMUX_MESON_CROSSFILE, TERMUX_MESON_WHEEL_CROSSFILE, TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson"
+ ],
+ "subpackages": [
+  "python-numpy-static",
+  "python-numpy-dev",
+  "python-numpy-doc"
+ ]
+}

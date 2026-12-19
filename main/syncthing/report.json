@@ -1,0 +1,15 @@
+{
+ "name": "syncthing",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "go"
+ ],
+ "subpackages": [
+  "syncthing-doc"
+ ]
+}

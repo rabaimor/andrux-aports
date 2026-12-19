@@ -1,0 +1,58 @@
+# libxdmcp: converted from the seed's recipe (packages/libxdmcp/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxdmcp
+pkgver=1.1.5
+pkgrel=2
+pkgdesc="X11 Display Manager Control Protocol library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_host="
+	xorgproto
+	xorgproto-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/archive/individual/lib/libXdmcp-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXdmcp-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+d7a1d70a58b7d34ddd01a91d3ccbc086a36626b7081cfcbb150d24288c6adad612b042ba7ea63a218595afb2ee04384c0f8ba84ee3c6bd29913724b54e898d83  libXdmcp-1.1.5.tar.xz
+"

@@ -1,0 +1,74 @@
+# apr: converted from the seed's recipe (packages/apr/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=apr
+pkgver=1.7.6
+pkgrel=2
+pkgdesc="Apache Portable Runtime Library"
+url="https://apr.apache.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="libuuid"
+makedepends_host="libuuid libxcrypt"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://archive.apache.org/dist/apr/apr-$pkgver.tar.bz2
+	apr-config-do-not-use-upstream-cross-compiler-detection.patch
+	"
+builddir="$srcdir/apr-$pkgver"
+_build="$builddir"
+_configure_args="--includedir=${_prefix}/include/apr-1 --with-installbuilddir=${_prefix}/share/apr-1/build ac_cv_func_getrandom=no ac_cv_have_decl_SYS_getrandom=no ap_cv_atomic_builtins=yes apr_cv_mutex_recursive=yes apr_cv_epoll=yes apr_cv_epoll_create1=yes apr_cv_dup3=yes apr_cv_accept4=yes apr_cv_sock_cloexec=yes ac_cv_file__dev_zero=yes ac_cv_strerror_r_rc_int=yes ac_cv_func_setpgrp_void=yes ac_cv_struct_rlimit=yes ac_cv_func_sem_open=no apr_cv_process_shared_works=yes apr_cv_mutex_robust_shared=no ac_cv_o_nonblock_inherited=no apr_cv_tcp_nodelay_with_cork=yes apr_cv_gai_addrconfig=yes ac_cv_sizeof_pid_t=4 ac_cv_sizeof_ssize_t=8 ac_cv_sizeof_size_t=8 ac_cv_sizeof_off_t=8 ac_cv_sizeof_struct_iovec=16"
+
+prepare() {
+	_post_get_source
+	_patch apr-config-do-not-use-upstream-cross-compiler-detection.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf lib/apr.exp
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=1;
+	local v=$(sed -En 's/#define APR_MAJOR_VERSION.*([0-9]+).*/\1/p' include/apr_version.h);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_post_configure() {
+	sed -i 's/ -shared / -Wl,--as-needed\0/g' ./libtool
+}
+
+sha512sums="
+629b60680d1244641828019db903a1b199e8a19c8f27a5132b93faacb381ce561f88463345ab019258f1f1e8cfdf8aa986ac815153a8e7e04a22b3932f9fedd2  apr-1.7.6.tar.bz2
+ae948f9f5052d7797b3d9da9665afc94fc05557ed3f59b7643798ef29046933b6b3a73ef2f4935b36e00d15923c180a5f1d5a295ebb708596ecee62b546c8be2  apr-config-do-not-use-upstream-cross-compiler-detection.patch
+"

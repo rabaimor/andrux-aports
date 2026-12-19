@@ -1,0 +1,45 @@
+# tealdeer: converted from the seed's recipe (packages/tealdeer/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tealdeer
+pkgver=1.9.1
+pkgrel=0
+pkgdesc="A very fast implementation of tldr in Rust"
+url="https://tealdeer-rs.github.io/tealdeer/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND MIT"
+makedepends_build="cargo"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	tealdeer-v$pkgver.tar.gz::https://github.com/tealdeer-rs/tealdeer/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tealdeer-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	cargo build --jobs $JOBS --target $CARGO_TARGET_NAME --release
+}
+_make_install() {
+	install -Dm700 -t $pkgdir$_prefix/bin target/${CARGO_TARGET_NAME}/release/tldr;
+	install -Dm644 completion/zsh_tealdeer "$pkgdir$_prefix/share/zsh/site-functions/_tldr";
+	install -Dm644 completion/bash_tealdeer "$pkgdir$_prefix/share/bash-completion/completions/tldr";
+	install -Dm644 completion/fish_tealdeer "$pkgdir$_prefix/share/fish/vendor_completions.d/tldr.fish"
+}
+
+sha512sums="
+d63f27f21a61fae8ab69ec99445bffda64291b738e246c70299c7b0ad4c735feec903dd6074beb63b8c2992463823440a2ca1479fd95db23197b62615aefa758  tealdeer-v1.9.1.tar.gz
+"

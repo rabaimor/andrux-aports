@@ -1,0 +1,236 @@
+# nodejs-lts: converted from the seed's recipe (packages/nodejs-lts/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=nodejs-lts
+pkgver=24.22.3
+pkgrel=0
+pkgdesc="Open Source, cross-platform JavaScript runtime environment"
+url="https://nodejs.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libc++ openssl c-ares libicu libsqlite zlib !nodejs !nodejs-current"
+makedepends_build="ninja"
+makedepends_host="
+	libc++
+	openssl
+	openssl-dev
+	c-ares
+	c-ares-dev
+	libicu
+	libicu-dev
+	libsqlite
+	libsqlite-dev
+	zlib
+	zlib-dev
+	"
+provides="nodejs"
+replaces="nodejs-current nodejs-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: npm clang make pkg-config python
+source="
+	nodejs-lts-node-v$pkgver.tar.xz::https://nodejs.org/dist/v$pkgver/node-v$pkgver.tar.xz
+	avoid-ficlone-ioctl.patch
+	common.gypi.patch
+	deps-uv-src-unix-core.c.patch
+	deps-uv-src-unix-process.c.patch
+	deps-uv-uv.gyp.patch
+	deps-uvwasi-src-uvwasi.c.patch
+	deps-v8-src-flags-flag-definitions.h.patch
+	deps-v8-src-trap-handler-trap-handler.h.patch
+	fix_multiple_definitions.patch
+	lib-child_process.js.patch
+	lib-os.js.patch
+	node.gyp.patch
+	src-debug_utils.cc.patch
+	src-getaddrinfo.patch
+	src-node_internals.h.patch
+	src-node_report.cc.patch
+	test-fs-readfile-pipe-large.js.patch
+	test-parallel-test-child-process-exec-env.js.patch
+	test-parallel-test-child-process-spawnsync-shell.js.patch
+	test-parallel-test-child-process-uid-gid.js.patch
+	test-parallel-test-cluster-bind-privileged-port.js.patch
+	test-parallel-test-cluster-shared-handle-bind-privileged-port.js.patch
+	test-parallel-test-dgram-bind-fd.js.patch
+	test-parallel-test-dgram-membership.js.patch
+	test-parallel-test-dgram-socket-buffer-size.js.patch
+	test-parallel-test-fs-readfile-pipe.js.patch
+	test-parallel-test-fs-readfilesync-pipe-large.js.patch
+	test-parallel-test-process-constants-noatime.js.patch
+	test-sequential-test-fs-watch.js.patch
+	tools-gyp-pylib-gyp-generator-ninja.py.patch
+	tools-v8_gypfiles-toolchain.gypi.patch
+	tools-v8_gypfiles-v8.gyp.patch
+	v8-regexp-supplementary-case-equivalents.patch
+	"
+builddir="$srcdir/node-v$pkgver"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+_debug=false
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_post_get_source
+	_patch avoid-ficlone-ioctl.patch
+	_patch common.gypi.patch
+	_patch deps-uv-src-unix-core.c.patch
+	_patch deps-uv-src-unix-process.c.patch
+	_patch deps-uv-uv.gyp.patch
+	_patch deps-uvwasi-src-uvwasi.c.patch
+	_patch deps-v8-src-flags-flag-definitions.h.patch
+	_patch deps-v8-src-trap-handler-trap-handler.h.patch
+	_patch fix_multiple_definitions.patch
+	_patch lib-child_process.js.patch
+	_patch lib-os.js.patch
+	_patch node.gyp.patch
+	_patch src-debug_utils.cc.patch
+	_patch src-getaddrinfo.patch
+	_patch src-node_internals.h.patch
+	_patch src-node_report.cc.patch
+	_patch test-fs-readfile-pipe-large.js.patch
+	_patch test-parallel-test-child-process-exec-env.js.patch
+	_patch test-parallel-test-child-process-spawnsync-shell.js.patch
+	_patch test-parallel-test-child-process-uid-gid.js.patch
+	_patch test-parallel-test-cluster-bind-privileged-port.js.patch
+	_patch test-parallel-test-cluster-shared-handle-bind-privileged-port.js.patch
+	_patch test-parallel-test-dgram-bind-fd.js.patch
+	_patch test-parallel-test-dgram-membership.js.patch
+	_patch test-parallel-test-dgram-socket-buffer-size.js.patch
+	_patch test-parallel-test-fs-readfile-pipe.js.patch
+	_patch test-parallel-test-fs-readfilesync-pipe-large.js.patch
+	_patch test-parallel-test-process-constants-noatime.js.patch
+	_patch test-sequential-test-fs-watch.js.patch
+	_patch tools-gyp-pylib-gyp-generator-ninja.py.patch
+	_patch tools-v8_gypfiles-toolchain.gypi.patch
+	_patch tools-v8_gypfiles-v8.gyp.patch
+	_patch v8-regexp-supplementary-case-equivalents.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf lib/node_modules/npm/html
+	rm -rf lib/node_modules/npm/make.bat
+	rm -rf share/systemtap
+	rm -rf lib/dtrace
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	rm -Rf $_hostbuild
+}
+_pre_configure() {
+	: # termux_setup_ninja: the build machine's (makedepends_build)
+}
+_configure() {
+	local DEST_CPU;
+	if [ $_tarch = "arm" ]; then
+		DEST_CPU="arm";
+	else
+		if [ $_tarch = "i686" ]; then
+			DEST_CPU="ia32";
+		else
+			if [ $_tarch = "aarch64" ]; then
+				DEST_CPU="arm64";
+			else
+				if [ $_tarch = "x86_64" ]; then
+					DEST_CPU="x64";
+				else
+					die "Unsupported arch '$_tarch'";
+				fi;
+			fi;
+		fi;
+	fi;
+	if [[ "$API" -lt 28 ]]; then
+		CFLAGS="${CFLAGS} -Daligned_alloc=memalign";
+		CXXFLAGS="${CXXFLAGS} -Daligned_alloc=memalign";
+	fi;
+	export GYP_DEFINES="host_os=linux";
+	if [ "$_bits" = "64" ]; then
+		export CC_host="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang";
+		cat > "$_hostbuild/cxx-host" <<-EOF
+#!/bin/bash
+exec "$TERMUX_HOST_LLVM_BASE_DIR/bin/clang++" "\${@/#-latomic/-l:libatomic.so.1}"
+EOF
+
+		chmod 700 "$_hostbuild/cxx-host"
+		export CXX_host="$_hostbuild/cxx-host";
+		export LINK_host="$_hostbuild/cxx-host";
+	else
+		export CC_host="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang -m32";
+		export CXX_host="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang++ -m32";
+		export LINK_host="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang++ -m32";
+	fi;
+	local _DEBUG=();
+	if [ "${_debug}" = "true" ]; then
+		_DEBUG+=("--debug");
+	fi;
+	./configure --prefix=$_prefix --dest-cpu=$DEST_CPU --dest-os=android --without-npm --shared-cares --shared-openssl --openssl-use-def-ca-store --shared-sqlite --shared-zlib --with-intl=system-icu --cross-compiling --use-prefix-to-find-headers --ninja "${_DEBUG[@]}";
+	export LD_LIBRARY_PATH=$_hostbuild/icu-installed/lib;
+	sed -i -e "s|\-I$_prefix/include||g" -e "s|\-L$_prefix/lib||g" -e "s|-licui18n||g" -e "s|-licuuc||g" -e "s|-licudata||g" $builddir/out/Release/obj.host/node_js2c.ninja $builddir/out/Debug/obj.host/node_js2c.ninja;
+	sed -i -e "s|\-I$_prefix/include|-I$_hostbuild/icu-installed/include|g" -e "s|\-L$_prefix/lib|-L$_hostbuild/icu-installed/lib|g" -e "s|\-L$_prefix$_prefix/lib||g" $(find $builddir/out/Release/obj.host $builddir/out/Debug/obj.host -name '*.ninja')
+}
+_make() {
+	if [ "${_debug}" = "true" ]; then
+		ninja -C out/Debug -j "${JOBS}";
+	else
+		ninja -C out/Release -j "${JOBS}";
+	fi
+}
+_make_install() {
+	local _BUILD_DIR=out/;
+	if [ "${_debug}" = "true" ]; then
+		_BUILD_DIR="${_BUILD_DIR}/Debug/";
+	else
+		_BUILD_DIR="${_BUILD_DIR}/Release/";
+	fi;
+	python tools/install.py install --dest-dir="" --prefix "$pkgdir${_prefix}" --build-dir "$_BUILD_DIR"
+}
+
+sha512sums="
+562636cdff3d8a02ec6ae28af4653efe91ff409f15eaf823c4d43f1a1ad5d265dbd8f26ff989af19182d9ca1a162c6913f7f36913b64396798bc45863c16665c  nodejs-lts-node-v24.22.3.tar.xz
+468d54ea0f9e33084321875d8fed8e04a6b200acfc0c7374653b903b831ad59fb0d709c8c1b68ed1ca0504abe47fa024cb0b60112b1f4d519c43328e9b28963a  avoid-ficlone-ioctl.patch
+b93913ddfbb24742d97e1da3ed1daa410c478ffa5e50295402a302a99675c73fb1259dc43040cf32a35b7318cb895ed3c52df58e6de9e6b6189097bf578296e7  common.gypi.patch
+70412d540512a64399b87eba7491f411a9711385932d7776b34df5e5330156cb98f7522fec1c880c96c0c53f974a51217a085ad34f598a6486f401352bcbc4c9  deps-uv-src-unix-core.c.patch
+d8583b16c7862a9e0cabdc8a4f3db177396b01295dffe4cdad813efa1c1716f76cec6fe2def6dd65d012c488deb632fa69a1411a60f523dd15a2367427a500bc  deps-uv-src-unix-process.c.patch
+7bf0e4607647f1824c03cc046f51b9f8dd4541ebf321886b1338ff8a6e9778770d11e5823db602c4d906852acbdffff75307a979f8d7e3d7b0c1dcadc4b924b5  deps-uv-uv.gyp.patch
+5bb5d85d0bf5c73d3930f96ca0bf3fecd31296ffe0ae8ea7c6075ff19947c671bd8b9a143a2982c2106b3d17a3580e117116556a1190ac9b209928eab016cbe9  deps-uvwasi-src-uvwasi.c.patch
+9ad574ebe16f7ac12bcdace7612a3e43b44b108420db0604ed29d92f3fcaac3e361412928cc85b6fd37927e63c6623182ba990ca641f5e17ae798cba351889c5  deps-v8-src-flags-flag-definitions.h.patch
+107ee4dddcfe571764e4d585df7899c2d875bdcb61f01034f118d40b5dcccdb606597ca460fec33069973e48eb3cefb9831769775031fa2381aba420a6d4b07a  deps-v8-src-trap-handler-trap-handler.h.patch
+660fc0563ef4ea88e6aaef1fd088898c33ab3f7fb1a023c069cc9b86db864765ef181365c521b5a0c04f01a0264a7884a2151f496767c63e4baa1e4f58d778d9  fix_multiple_definitions.patch
+42fca402d25c4f24cf1d789e2c4ed721ecffdbe9a72b0620dbeb3db2587ba5e3a35cc895082803a87c31efb655e397970107015901a946cb7d2505ca5e7bfeaf  lib-child_process.js.patch
+db6ce59d9ef28ad61f1ea5061ed77fa4075116c3193c0d326b03726fba29cbfaf13fe079d8349a90ac9b0df6571b2476607992903f2d7f652eb4417f32643bd0  lib-os.js.patch
+509229247f94f8edc0ce1af3191ca4dcf3b8f335fa4400448af9f89b20d397c061fa2b2f2e408dd00cbfa09efcad9600694ebe7df997c2b30ab5caadc560f2b9  node.gyp.patch
+593dda8e51e6d195d1f57cd596367403bc9a04bc44042e7bf157484d37f4d539f6014aa5c2a2393afa86976f26bcb83d4b289f920d07f8190402bfc23e291a02  src-debug_utils.cc.patch
+67788cc82054f381c06e8b777e3cdd2b9805b7c3f30fbd330c4d2222505cf127380a9c189fdf8c660c8fc4267f5b2b3f7e4d3ee46bb91fdecf6ce80cc92e3314  src-getaddrinfo.patch
+e399319880354bf9c9ca66238aa69b356b81be4cd6f899ac02d6b86db104be164c276b09d2b0e247a7006cb905a534e0ae94eb1e36692c46b7b89e375e6622c7  src-node_internals.h.patch
+4d922e8bbb899c3db4e277da226bacf7e82ff89fe295f7a8c16cea6b58fc951ab38eef45602ec515ff2cc4a899dcac8ccb6bad039064c0dd11cbda57c7391910  src-node_report.cc.patch
+db0cd0e5cd8474dc7715c37b4489d7f6cb980c2b1ebea0ad8177c66f8aefe4adb7e1b1adb063084ff5cfedda4badddd2b1d22a5e673d066484d8fdcfa442961b  test-fs-readfile-pipe-large.js.patch
+27d8b9b4489d6e0abe7a1c93b1913eb1c6cf882dc4d4b89a01c237fcca5e8922a3b5678c0e71d3ecd7d134dd45692dfbe89a7162028a6e57c96a17c9d29d7a6c  test-parallel-test-child-process-exec-env.js.patch
+1a6d98abffd5410f878316060e61908e26d69004a9ed8592c121f27450f75b1f44d8871db5d91ebf7291f4dd91664dde33aa412b9f78ed805973f21e3a9522e4  test-parallel-test-child-process-spawnsync-shell.js.patch
+556517751a39ef88a08dbc5a59f9dd8639449b7663503eaf16357feb2da928464427750902338172b9fb948af98ea4fcd4c9cea9a80adda5ef61c698f81a3ec5  test-parallel-test-child-process-uid-gid.js.patch
+eb073f16e47e3f077a059e2d76484d69a31fa4dde7cecb5951b1c75860f024614ea733192117b7599ed7841f217dd22ec85d797bbbc1d7a4403e960df5c20976  test-parallel-test-cluster-bind-privileged-port.js.patch
+7a64fd36137c0e7aa53fd31adb091bb122f7d5bfe5f59e4767dc166091189a5b4a98d9102d65f5c81a4459662764eafe8838de1e702096363db45b81af59a96b  test-parallel-test-cluster-shared-handle-bind-privileged-port.js.patch
+ddc5362358522cd54d8570545d0183c0e05935043d5a08e1bd38b1215a9b94a42e4b7e3e6d5f85b2e922322d753e8467539b4ecc5d4915f678aab6bac409f06d  test-parallel-test-dgram-bind-fd.js.patch
+27082dfde2bb67cda55a2a35b106b74f8966e69b9a1ddc22280d42f0508b7cb153490c4024d6fba1ef99f8dbf1aaf80c796e9233d2df967bf4d1b37cccb14c9f  test-parallel-test-dgram-membership.js.patch
+72bc4e7e1b1239a9ba005466663717d57d77ae05c6d2e19c26d702cc371918a6475e3452449503d832a0796594d6addcf29ac8365226f5b44e1f0a8fe00f9f2a  test-parallel-test-dgram-socket-buffer-size.js.patch
+10a1b81c79094423e7caafe3f9b0d449fa955bf451c69a5b8e51731ed8be0cded4fb405d1f192b40d775356bfb5aeeca7d004c3e27cf43ef2353945adc351320  test-parallel-test-fs-readfile-pipe.js.patch
+c1f78d8802320393c1f62c9c3cbf06c683a9cde5c1ab81220ea222af2d4fc8131d45499292f416f390bee1dbdecf154f5f4b562d895d60b9d67bc3874c6ecbe1  test-parallel-test-fs-readfilesync-pipe-large.js.patch
+2bbbdabb23ece3b0b1c2ad0f7b7d8dbee380001622e55529ae9eb43d63c0b8aac8fa9477520370019b9fa7a9aef290e5f5dc42b23ffd2bd02e2e50db74f8dcf4  test-parallel-test-process-constants-noatime.js.patch
+1a057135e3543c2667acfea248700d0d9d78a1dd863a04816e972e80ecdaf7624bdb94661773a094787f5373f1ec1b476f2b4d96948374208281db8d9e0a260c  test-sequential-test-fs-watch.js.patch
+a849ac6e5ea7489c25cfa632a474d7ee3b8d706853d9fa2ba8ca66e53fb3ecf22ec34dea8b7e47b34785329dc5256b5af1149a8eaeeb5571d51698b02958fd67  tools-gyp-pylib-gyp-generator-ninja.py.patch
+9070ad1144bb39310631e4e3bb581f381a00084563d24f47225ccd5adef43a74b784088d110ff811f351154dfc717bf579d1fb547d17c09c94fb4e8fb32b9b56  tools-v8_gypfiles-toolchain.gypi.patch
+c76631ca3383800b63f6d21f418cfb824c1a2e13cb71b3333ecf5036959cf8e6aae7c11cc83f76c3a6ad17675fd583edcd8cad629413b16466eb2390ef3976d6  tools-v8_gypfiles-v8.gyp.patch
+e27011301c7bd0a618f61f4213fc02b1cf83d056e5f76cc07996c0fadb8c25e7ac0216a50e177f99e3ca426683bb85a38260f2c6563adeaf9860c753ff4d8e16  v8-regexp-supplementary-case-equivalents.patch
+"

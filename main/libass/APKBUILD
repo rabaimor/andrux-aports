@@ -1,0 +1,79 @@
+# libass: converted from the seed's recipe (packages/libass/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libass
+pkgver=0.17.5
+pkgrel=0
+pkgdesc="A portable library for SSA/ASS subtitles rendering"
+url="https://github.com/libass/libass"
+arch="aarch64 armv7 x86_64"
+license="BSD"
+depends="fontconfig fribidi glib harfbuzz"
+makedepends_host="
+	fontconfig
+	fontconfig-dev
+	fribidi
+	fribidi-dev
+	glib
+	glib-dev
+	harfbuzz
+	harfbuzz-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/libass/libass/releases/download/$pkgver/libass-$pkgver.tar.xz
+	"
+builddir="$srcdir/libass-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_prog_nasm_check=no"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=9;
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}=$(sed -En 's/^LIBASS_'"${a}"'\s+=\s+([0-9]+).*/\1/p' libass/Makefile_library.am);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+b9e06023e9f5760ba1946f8dbcd8c411908bc6c77030099098f8252edabd31c98a6523cffb7cccf7b62e12bb374d136600a98e29a7916ccc218100ff694bfb7c  libass-0.17.5.tar.xz
+"

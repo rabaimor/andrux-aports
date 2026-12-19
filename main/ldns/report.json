@@ -1,0 +1,15 @@
+{
+ "name": "ldns",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "ldns-static",
+  "ldns-dev",
+  "ldns-doc"
+ ]
+}

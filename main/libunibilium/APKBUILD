@@ -1,0 +1,85 @@
+# libunibilium: converted from the seed's recipe (packages/libunibilium/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libunibilium
+pkgver=2.1.4
+pkgrel=0
+pkgdesc="Terminfo parsing library"
+url="https://github.com/neovim/unibilium"
+arch="aarch64 armv7 x86_64"
+license="LGPL-3.0"
+makedepends_build="cmake ninja"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libunibilium-v$pkgver.tar.gz::https://github.com/neovim/unibilium/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/unibilium-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=4;
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}=$(sed -En 's/^'"${a}"'=([0-9]+).*/\1/p' Makefile.in);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	rm -f CMakeLists.txt
+}
+_make() {
+	return
+}
+_make_install() {
+	CFLAGS="${CFLAGS} -DTERMINFO=\"$pkgdir$_prefix/share/terminfo/\" -DTERMINFO_DIRS=\"$pkgdir$_prefix/share/terminfo/\"";
+	$CC $CFLAGS -c -fPIC unibilium.c -o unibilium.o;
+	$CC $CFLAGS -c -fPIC uninames.c -o uninames.o;
+	$CC $CFLAGS -c -fPIC uniutil.c -o uniutil.o;
+	$CC -shared -fPIC $LDFLAGS -o $pkgdir$_prefix/lib/libunibilium.so unibilium.o uninames.o uniutil.o;
+	cp unibilium.h $pkgdir$_prefix/include/;
+	mkdir -p "$pkgdir$_prefix/lib/pkgconfig";
+	sed "s|pkgver|$pkgver|" unibilium.pc.in | sed "s|@INCDIR@|$_prefix/include|" | sed "s|@LIBDIR@|$_prefix/lib|" > "$pkgdir$_prefix/lib/pkgconfig/unibilium.pc"
+}
+
+sha512sums="
+e1d351b7f4c13825c415f3b8078abd538863614a8aa443e3c5e5b85110372084ff4385c4b17eb7a546807188265285ca4b6493b6db9670d490f7743b89f11c4f  libunibilium-v2.1.4.tar.gz
+"

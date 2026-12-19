@@ -1,0 +1,19 @@
+{
+ "name": "ruby",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 3,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [
+  "folder tests/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "ruby-ri",
+  "ruby-dev",
+  "ruby-doc"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "name": "sed",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "sed-doc"
+ ]
+}

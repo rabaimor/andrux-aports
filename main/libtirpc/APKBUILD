@@ -1,0 +1,74 @@
+# libtirpc: converted from the seed's recipe (packages/libtirpc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libtirpc
+pkgver=1.3.8
+pkgrel=0
+pkgdesc="Transport Independent RPC library"
+url="http://git.linux-nfs.org/?p=steved/libtirpc.git"
+arch="aarch64 armv7 x86_64"
+license="BSD"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/sourceforge/libtirpc/libtirpc-$pkgver.tar.bz2
+	no-getdomainname.patch
+	poll-definitions.patch
+	types.patch
+	"
+builddir="$srcdir/libtirpc-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-gssapi --enable-rpcdb"
+
+prepare() {
+	_post_get_source
+	_patch no-getdomainname.patch
+	_patch poll-definitions.patch
+	_patch types.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	sed -i "s/AC_INIT(libtirpc, [^)]*)/AC_INIT(libtirpc, ${pkgver##*:})/" configure.ac
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -Wl,-undefined-version";
+	autoreconf -fiv
+}
+
+sha512sums="
+390c06b8beeb2b0110ab68953d23fef10c823f598146c7fcebce0cb461d6112d0163eded09fd0b5d3e82d0e189a48184ab3d09b994a41f5cbe4799c16eb1a117  libtirpc-1.3.8.tar.bz2
+aaf8d96442a5d7c2f470fcfe71a87391e746c44e4782f7634dc314e330acf73a6cadf0ca94e188a6be8f3dd333737645b683a8dee2876b889b03a508c5180383  no-getdomainname.patch
+3335284f26324dfeb39f2f533f094df9322f24ee2227f453be4e7c1bf44c685adf360206052c775e2da791af4e874257b2086e22309fab3972369f719461bd16  poll-definitions.patch
+92ce82bfff8e6654fd3f03ef8ff00b3be7fef6c1e3877a3aee7529c0f970bb712e090535cc90bc248ba9b818f3d2c95548398042f813b5e14c1605d14599a6ec  types.patch
+"

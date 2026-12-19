@@ -1,0 +1,142 @@
+# unzip: converted from the seed's recipe (packages/unzip/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=unzip
+pkgver=6.0
+pkgrel=11
+pkgdesc="Tools for working with zip files"
+url="https://sourceforge.net/projects/infozip/"
+arch="aarch64 armv7 x86_64"
+license="BSD"
+depends="libbz2"
+makedepends_host="libbz2 libbz2-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/infozip/unzip60.tar.gz
+	bugfix-cve-2014-8139-crc32.patch
+	bugfix-cve-2014-8140-test_compr_eb.patch
+	bugfix-cve-2014-8141-getZip64Data.patch
+	bugfix-cve-2014-9636.patch
+	bugfix-cve-2014-9913-overflow-fsize.patch
+	bugfix-cve-2015-7696-csiz-underflow.patch
+	bugfix-cve-2015-7696-nextbyte-overflow.patch
+	bugfix-cve-2015-7697-empty-input.patch
+	bugfix-cve-2016-9844-zipinfo-buffer-overflow.patch
+	bugfix-cve-2018-1000035-unzip-buffer-overflow.patch
+	bugfix-cve-2018-18384.patch
+	bugfix-cve-2019-13232-1-fix-bug-in-undefer-input.patch
+	bugfix-cve-2019-13232-2-zip-bomb-with-overlapped-entries.patch
+	bugfix-cve-2019-13232-3-do-not-raise-alert-for-misplaced-central-directory.patch
+	bugfix-cve-2019-13232-4-fix-bug-in-uzbunzip2.patch
+	bugfix-cve-2019-13232-5-fix-bug-in-uzinflate.patch
+	bugfix-cve-2022-0529-and-cve-2022-0530.patch
+	bugfix-fix-uid-gid-handling.patch
+	bugfix-handle-pkware-verification-bit.patch
+	bugfix-hostver.patch
+	bugfix-symlink.patch
+	bugfix-timestamp.patch
+	bugfix-warning-big-files.patch
+	bugfix-zipgrep-avoid-test-errors.patch
+	makefile.patch
+	unix-configure.patch
+	unzip.c.patch
+	"
+builddir="$srcdir/unzip60"
+_build="$builddir"
+
+prepare() {
+	_patch bugfix-cve-2014-8139-crc32.patch
+	_patch bugfix-cve-2014-8140-test_compr_eb.patch
+	_patch bugfix-cve-2014-8141-getZip64Data.patch
+	_patch bugfix-cve-2014-9636.patch
+	_patch bugfix-cve-2014-9913-overflow-fsize.patch
+	_patch bugfix-cve-2015-7696-csiz-underflow.patch
+	_patch bugfix-cve-2015-7696-nextbyte-overflow.patch
+	_patch bugfix-cve-2015-7697-empty-input.patch
+	_patch bugfix-cve-2016-9844-zipinfo-buffer-overflow.patch
+	_patch bugfix-cve-2018-1000035-unzip-buffer-overflow.patch
+	_patch bugfix-cve-2018-18384.patch
+	_patch bugfix-cve-2019-13232-1-fix-bug-in-undefer-input.patch
+	_patch bugfix-cve-2019-13232-2-zip-bomb-with-overlapped-entries.patch
+	_patch bugfix-cve-2019-13232-3-do-not-raise-alert-for-misplaced-central-directory.patch
+	_patch bugfix-cve-2019-13232-4-fix-bug-in-uzbunzip2.patch
+	_patch bugfix-cve-2019-13232-5-fix-bug-in-uzinflate.patch
+	_patch bugfix-cve-2022-0529-and-cve-2022-0530.patch
+	_patch bugfix-fix-uid-gid-handling.patch
+	_patch bugfix-handle-pkware-verification-bit.patch
+	_patch bugfix-hostver.patch
+	_patch bugfix-symlink.patch
+	_patch bugfix-timestamp.patch
+	_patch bugfix-warning-big-files.patch
+	_patch bugfix-zipgrep-avoid-test-errors.patch
+	_patch makefile.patch
+	_patch unix-configure.patch
+	_patch unzip.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	cp unix/Makefile Makefile
+}
+_make() {
+	CFLAGS="${CFLAGS} $CPPFLAGS";
+	CFLAGS="${CFLAGS} -DACORN_FTYPE_NFS";
+	CFLAGS="${CFLAGS} -DWILD_STOP_AT_DIR";
+	CFLAGS="${CFLAGS} -DLARGE_FILE_SUPPORT";
+	CFLAGS="${CFLAGS} -DUNICODE_SUPPORT";
+	CFLAGS="${CFLAGS} -DUNICODE_WCHAR";
+	CFLAGS="${CFLAGS} -DUTF8_MAYBE_NATIVE";
+	CFLAGS="${CFLAGS} -DNO_LCHMOD";
+	CFLAGS="${CFLAGS} -DDATE_FORMAT=DF_YMD";
+	CFLAGS="${CFLAGS} -DUSE_BZIP2";
+	CFLAGS="${CFLAGS} -DNOMEMCPY";
+	CFLAGS="${CFLAGS} -DNO_WORKING_ISPRINT";
+	CFLAGS="${CFLAGS} -I.";
+	make -f unix/Makefile prefix="$_prefix" D_USE_BZ2=-DUSE_BZIP2 L_BZ2=-lbz2 LF2="$LDFLAGS" CC="$CC" CF="$CFLAGS" LD="$CC" unzips
+}
+_make_install() {
+	make -f unix/Makefile prefix="$_prefix" install
+}
+
+sha512sums="
+0694e403ebc57b37218e00ec1a406cae5cc9c5b52b6798e0d4590840b6cdbf9ddc0d9471f67af783e960f8fa2e620394d51384257dca23d06bcd90224a80ce5d  unzip60.tar.gz
+6f077e4aac5be1ba69d96000c841450cd5b395716592eb41173462c733981f0d10f414d6b77f79b2fb85c8e4a7128a76afedfb276154a03b7f7542f8a4ef76a2  bugfix-cve-2014-8139-crc32.patch
+d994f47595710959bd3865cccdb59222dd2cce5b4561bb63b4b5cb8ce7b243643651ab11588ecf783c712bb7f86bb4fa430371a7eeef7a5722e792c7280bc0a5  bugfix-cve-2014-8140-test_compr_eb.patch
+d50fe01ee5a460b6d67d669bbe99e84755303c155f7b231166ca75050e0f4e21f4149f298853062697b43dd6dabf1b36f9a961f21a253a155d279a3c68aa2f37  bugfix-cve-2014-8141-getZip64Data.patch
+7e5274db1d0e9b1db87ce543ddb4edea67cea193ee5394a5a46f3813169c33508cbea96cc0ce88eb4ffc64b21df02c18724d0fe8f7d2814954233f646c386b3a  bugfix-cve-2014-9636.patch
+c6e06fdd95c74a53bc5f774ae84427701d09374173342678ee75ff6dce5c1fab8f61f6a2f0fe2ede4859fc854869386869293f99573a11308536a45ce5f969c3  bugfix-cve-2014-9913-overflow-fsize.patch
+21ec0286aaa3154c61025a33d66c10f901ee57216d20524f594052a13271ee32236686375b9050f2b0228f3718135b9159190ff6869a294363cd65b066117c40  bugfix-cve-2015-7696-csiz-underflow.patch
+77f228b4135848b5259ef1eb926a242d8deb8ce54ff02533d27541f5f1e737e72a52f50b5a291d7a266eaee677e1aec52e97fda962926462697551286d14c49d  bugfix-cve-2015-7696-nextbyte-overflow.patch
+a9be2b9a7bdb42b3f4c1d92cba9c55e2731fdf5bac46b50caadec060a12e474ac0e3fcb0ff8dfaac086a5c8651c6f5602d191af13a1947b7ffae6269141ea5fe  bugfix-cve-2015-7697-empty-input.patch
+8c4a4313072ff0d87eadb0f5472eb48f2802b835dd282305811a96de87a41fed48be60fbdd434e6b6359418f0559f7793deaa1d68161a0c0ead9f8574bb9f14c  bugfix-cve-2016-9844-zipinfo-buffer-overflow.patch
+451ca2f7e27ccef8b154888a4ca4e482d173be0f2f4e824577fee143cf12b51e22779daaaa76f36526e405875b47f992ab0d91b47b5250c31f9838d311621cab  bugfix-cve-2018-1000035-unzip-buffer-overflow.patch
+d506d50897c164ee87e860e97a25b6725f1e724cad74cbd79cb8ac4cd68ef6dfb42bcd8dcf954112340d9b943b8d1d34bf166b2ca958f0045d6f7298954fbf20  bugfix-cve-2018-18384.patch
+c9f0f762e40a94093d072f5b5702ec720e1601c5b8fffc2bdabded94c734870e8c740504559d3ee7e628a70df15bd5029310deddb2a8e4e5b8b10ddf047b6df5  bugfix-cve-2019-13232-1-fix-bug-in-undefer-input.patch
+6570b100c4f2899baf0616f1c6613852cf8969449ad02232d020b05df18228d3e31980088913bdf2c626c82264614339c053341a74b6526e57cd5f9c6dc82367  bugfix-cve-2019-13232-2-zip-bomb-with-overlapped-entries.patch
+0d906d04c730fdb36b0b96d06f51694c07f05faaf87a1df2139afe2e6022fedab897160ea1b30b4f300ae0fd5afb6dd6638543b53f8ff7fa09b9bf4cb2358eab  bugfix-cve-2019-13232-3-do-not-raise-alert-for-misplaced-central-directory.patch
+99362a615388e38b5ea881bc9999aadddde2501e9b190cac52b51245989c62cd792627744c4fec5edb04c5c712515f5c64ee66d341bab03b8261f57019586761  bugfix-cve-2019-13232-4-fix-bug-in-uzbunzip2.patch
+908cc07ca80e9dc1c9f1be69b1ab5e6a644d8e8341ca075a368a33fd0a662f95e1adddf47cb6115e1cece62f80fcd15e61457b8ba6393335d08bab9c09f7cc64  bugfix-cve-2019-13232-5-fix-bug-in-uzinflate.patch
+bff17d21399a2189ed497602a735eab55746a17e6d414d843068c0374ae09d8d5958c00731e9f35dbfbce6ec9f802cb83d1e7436363392a36a2e34b724d0d71c  bugfix-cve-2022-0529-and-cve-2022-0530.patch
+c189597cacab92700beff7c4947a4d52ee0918f5e488c53b852c1bdf04441e4acd8d19dacb5ca7997164d57612f00a1c57f783329b93619c8ab365b55757140c  bugfix-fix-uid-gid-handling.patch
+27b3f5cdbed944ac96ea743da577f6587c40c7604c0e8e49872fbc140b0f94baad9ed30e525e542ca74ba23b7816a85a5900aabad8f9922aafe9e8e9fae09d56  bugfix-handle-pkware-verification-bit.patch
+d2d20e546c74e64b444b9d7053bc49119666e693e6ca32dfeed35245b86cdcae4430e49736b4c19ad6c0ea34e369b6015d7084afc5a61a015c506282cf6e0f32  bugfix-hostver.patch
+04d19e7256238e3a77f014921c86f13fba1fcf8283115b17d231584f6d8c8f76279b16d9b0517439cfedf9b16e5d9b5e18315805b8272ee3f064875f8a14517e  bugfix-symlink.patch
+e387dc533142f0f702c04092da297e8dfc9b51e4ec7001e6e657d93a9a0f6382b1b39196f239190b8d52b8ecfa46a965627e503aaecdab86e59272af84bbc2c6  bugfix-timestamp.patch
+70545de519f522b0c0f3df516b019dd248f55f3e4e107a19ade5bd1774cc25fe1d012dad5ddde5915a807352dbbe5909a92136085308d24bbde3dd1324dcc4d1  bugfix-warning-big-files.patch
+f7c46c3e4ea22277515ed05ea86e728f4ddea82fdb55dbe7c224d953dbb0be3afd7f52a5b4c38c09f4d8376b1e27faa3154187d79a7fd9b47931e68ee295fd75  bugfix-zipgrep-avoid-test-errors.patch
+d8456f733b91cb9fbd28d50b992eae506ab22c57ef89918514f6620cdf9ad5db31a7fc79e2eea1cf66d6b6d5b3f3992b08aec9f17e98bd9599eebd9a6518338d  makefile.patch
+dfb7a1e4551e8b3b6fc83b5f7afca1463c96367353338a58dde333342b0334c3764f4d298645fddddafde08f7849fb81a7bf0245c3c61c4e5df8634f95a0da2e  unix-configure.patch
+1ccecd0167c3412a1bce64f0edec58df4721d8d867b4c5db3aba990ff80f10471f88ef8642aed8eb9b55cf11edc28d2257521353bb81df763983698eb9da2ad3  unzip.c.patch
+"

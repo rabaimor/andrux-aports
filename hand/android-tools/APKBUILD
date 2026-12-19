@@ -1,0 +1,148 @@
+# android-tools: converted from the seed's recipe (packages/android-tools/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=android-tools
+_ver="37.0.0p1"  # the upstream version; apk's form below
+pkgver=37.0.0_p1
+pkgrel=3
+pkgdesc="Android platform tools"
+url="https://developer.android.com/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND BSD 2-Clause"
+depends="abseil-cpp brotli fmt libc++ liblz4 libprotobuf pcre2 zlib zstd"
+makedepends_build="go protobuf"
+makedepends_host="
+	abseil-cpp
+	abseil-cpp-dev
+	brotli
+	brotli-dev
+	fmt
+	fmt-dev
+	libc++
+	liblz4
+	liblz4-dev
+	libprotobuf
+	libprotobuf-dev
+	pcre2
+	pcre2-dev
+	zlib
+	zlib-dev
+	zstd
+	zstd-dev
+	googletest
+	googletest-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://github.com/nmeum/android-tools/releases/download/$_ver/android-tools-$_ver.tar.xz
+	vendor_CMakeLists.fastboot.txt.patch
+	vendor_CMakeLists.txt.patch
+	vendor_adb_pairing_auth_include_adb_pairing_pairing_auth.h.patch
+	vendor_adb_pairing_connection_include_adb_pairing_pairing_connection.h.patch
+	vendor_adb_pairing_connection_include_adb_pairing_pairing_server.h.patch
+	vendor_adb_sysdeps.h.patch
+	vendor_adb_sysdeps_posix_network.cpp.patch
+	vendor_core_fastboot_fastboot.cpp.patch
+	vendor_core_fastboot_fastboot_driver.h.patch
+	vendor_core_fastboot_fastboot_driver_interface.h.patch
+	vendor_core_fastboot_transport.h.patch
+	vendor_core_init_reboot.cpp.patch
+	vendor_core_libcutils_native_handle.cpp.patch
+	vendor_core_libcutils_properties.cpp.patch
+	vendor_e2fsprogs_lib_ext2fs_ismounted.c.patch
+	vendor_extras_partition_tools_lpdump.cc.patch
+	vendor_f2fs-tools_lib_libf2fs.c.patch
+	vendor_fs_mgr_liblp_utility.cpp.patch
+	vendor_libbase_include_android-base_unique_fd.h.patch
+	vendor_libbase_properties.cpp.patch
+	vendor_libziparchive_zip_archive.cc.patch
+	vendor_logging_liblog_include_android_log.h.patch
+	vendor_logging_liblog_logger_write.cpp.patch
+	vendor_selinux_libselinux_fgets_unlocked.patch
+	vendor_selinux_libselinux_src_android_android_seapp.c.patch
+	"
+builddir="$srcdir/android-tools-$_ver"
+_build="$srcdir/build"
+_configure_args="-DANDROID_TOOLS_USE_BUNDLED_LIBUSB=ON"
+
+prepare() {
+	_patch vendor_CMakeLists.fastboot.txt.patch
+	_patch vendor_CMakeLists.txt.patch
+	_patch vendor_adb_pairing_auth_include_adb_pairing_pairing_auth.h.patch
+	_patch vendor_adb_pairing_connection_include_adb_pairing_pairing_connection.h.patch
+	_patch vendor_adb_pairing_connection_include_adb_pairing_pairing_server.h.patch
+	_patch vendor_adb_sysdeps.h.patch
+	_patch vendor_adb_sysdeps_posix_network.cpp.patch
+	_patch vendor_core_fastboot_fastboot.cpp.patch
+	_patch vendor_core_fastboot_fastboot_driver.h.patch
+	_patch vendor_core_fastboot_fastboot_driver_interface.h.patch
+	_patch vendor_core_fastboot_transport.h.patch
+	_patch vendor_core_init_reboot.cpp.patch
+	_patch vendor_core_libcutils_native_handle.cpp.patch
+	_patch vendor_core_libcutils_properties.cpp.patch
+	_patch vendor_e2fsprogs_lib_ext2fs_ismounted.c.patch
+	_patch vendor_extras_partition_tools_lpdump.cc.patch
+	_patch vendor_f2fs-tools_lib_libf2fs.c.patch
+	_patch vendor_fs_mgr_liblp_utility.cpp.patch
+	_patch vendor_libbase_include_android-base_unique_fd.h.patch
+	_patch vendor_libbase_properties.cpp.patch
+	_patch vendor_libziparchive_zip_archive.cc.patch
+	_patch vendor_logging_liblog_include_android_log.h.patch
+	_patch vendor_logging_liblog_logger_write.cpp.patch
+	_patch vendor_selinux_libselinux_fgets_unlocked.patch
+	_patch vendor_selinux_libselinux_src_android_android_seapp.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	: # termux_setup_protobuf: the build machine's (makedepends_build)
+	: # termux_setup_golang: the build machine's (makedepends_build)
+	LDFLAGS="${LDFLAGS} $($TERMUX_SCRIPTDIR/packages/libprotobuf/interface_link_libraries.sh)"
+}
+_post_make_install() {
+	rm -f "$pkgdir${_prefix}/bin/mkbootimg"
+}
+
+sha512sums="
+f2943637cb399ea7a4c11ede8a25b002f8b8ae20833434944c0e32a61f77357de1e7bd71c70f9c25ea6abc8002be3d81fd199620e1a013bec6bdeb82580ba239  android-tools-37.0.0p1.tar.xz
+99810cb8684cca05b98c1023a8bdf91172b77c7f9f7024936aff46fbf44e1204320ce1bdc17b5e3e4fc0344f8708010428da3b6d35ea47ecc31a1da907fed3d8  vendor_CMakeLists.fastboot.txt.patch
+d3f09d0fa090cf77c45b3b03bd62862e183917672035f1db84f8bd3163f0189bdc0eaff17069ff6104f49ed1a0a70c9641000509a1df664eb51dfca58d6fa6e4  vendor_CMakeLists.txt.patch
+a65175a81a325436783d67ff285a4ebc2154a69a4f6790ca066f31f03e18a86b195950e212e7f2b8f6fba9055fc3337c23870098f67fb20ce7f9f63191fa9639  vendor_adb_pairing_auth_include_adb_pairing_pairing_auth.h.patch
+4a3129e112414bd7299dfc6e72a3c6208959e5e4c5d3b725c660deb83a1cfeaa321de1d0ed6410d9e88f82350a3d768baf38a2e1db725a490de341c1f0c84b09  vendor_adb_pairing_connection_include_adb_pairing_pairing_connection.h.patch
+c97195f35bf09941b81cd9fa1044a1b39adc95d6a22adbc69a871e486c921cf83c01fa659cca301139f228211e4fc8e8ebcccbff595b3359094c5aa8da5c4c68  vendor_adb_pairing_connection_include_adb_pairing_pairing_server.h.patch
+ec5a243ea72d869ac9af8865d1c2bdc3b981ae6c79ae5a6ebae753d496725517ed0c222c1c706754a49ba65cf0103f833b1be44878149543f95086650a4166ab  vendor_adb_sysdeps.h.patch
+342975decb218e96ea472b5fbed47c293da39cb041fe4cbd02966698a15e240f7f329c79f979e2146e5701b7479f5a45228a337033c93adb15e38e4fc3c94797  vendor_adb_sysdeps_posix_network.cpp.patch
+7d10783560965d6b2e649e96a34e252b6edc6daf4fafb5f2b07fbcf0a334613570151dad92924993ba764f0b109430bb56f4672ab1579420140af4654ba78ceb  vendor_core_fastboot_fastboot.cpp.patch
+c8a6b7023c732996604362021c9fed65052b1cb50eb44242f9ab891f807efc4429faf61aff31afcfd6597286ede554397267c6272df36a662a9e13f0c9cc1ac9  vendor_core_fastboot_fastboot_driver.h.patch
+15b2a55169675a82452f4befc7b8e976be19d09aaf6ee638d3ac52eb3d62a7483ca8139a76e834babdf888299535026be3c311af4428e09eb061ff70904df603  vendor_core_fastboot_fastboot_driver_interface.h.patch
+df6eb85c660c97f813377a4fbedfeea3f541ad784b2b5156a35030f7a71edf01ed539afc996255ee0d662769d9c436dfe53a8d4f7a16f1a3052f85d607b89833  vendor_core_fastboot_transport.h.patch
+515200f374d483698bdb8378d7f99815da01165f9cd9b5b7fa341c67e2ac43abcbe47101a63bc537c2241fba9d2a2a0e2977bb40169855cf892412a3c0960431  vendor_core_init_reboot.cpp.patch
+33b567daaa5d2bd4bd8a06704c1b80fbb818f4db5791f3271fbf4651a682a9f843ad62229958f5d9d14302dc05f02e5bd2bead7d7ef2f03fb2b637b3b225578b  vendor_core_libcutils_native_handle.cpp.patch
+70989ef1aa2489b12c8d81ac3b7104764f53786a968a3878f3ff11948c2e11b8e00327e3c53330fa48458d549e13dfdacf1596b0cf81b23c762da0bc8a4d5727  vendor_core_libcutils_properties.cpp.patch
+c8acb1743e9da1bd9f3ce4ac1daa5c06252ea075eff64985a93850b500e329d621bf1d7fb59a7baf0636ab940905cdce589b895d00feea47a13c5c95f2bd092b  vendor_e2fsprogs_lib_ext2fs_ismounted.c.patch
+b6123c5ef2b70680b1c470eb4b9f85f6d727771394621b0dae2c4077ae9a35f7a8778eb61a7eb8004474f0d3593b8eb4134e8fb4e11d667de1037b9d22dca805  vendor_extras_partition_tools_lpdump.cc.patch
+6ede3214cf4b0908ddb85644d284f0c5166c51c71cbcf8dadfde445372de061d3d7d8b6241d8ec20770a9a877386de066f4c6ebe03790567e40490afbf197221  vendor_f2fs-tools_lib_libf2fs.c.patch
+27062f4f8209807fd79fd85eb7503a0333c60a53da2c3067688e3d38cd203891bba5384432a82769f09315404e648f49cd0c93268a56a5279b3727470b8be07a  vendor_fs_mgr_liblp_utility.cpp.patch
+f89317e6cae802e5858517d1069f9fa49367e77887cbad8b8f07d98b784e4ba5f5b775243d1a2ed2395e3712e4f0c49418a2c353278ef20fabe78fb381509b31  vendor_libbase_include_android-base_unique_fd.h.patch
+6cad9079ce5324690925c9c416cc3f8adc261e42856dc75441f752cde598bf6a737e41c45d3e7d9519a7eec8d4bf96ccdbda5d8fa388d54a7efd6b8a9cb1b9db  vendor_libbase_properties.cpp.patch
+a3c419afbcbc33ecf92248a7c749de683e1eb3bb335620cb6e3b5b8b9e48118f7fa1093eb492140714e0d4575724955517d889751d3825903e5c3e7f786f157d  vendor_libziparchive_zip_archive.cc.patch
+0b326f2c27aaccad897a6724046754fd63486b77ca7aae7033086bc7950c7e779d3af2a03c6435ceccb8d7ad7beb96ee0db8e21fd0909ab91ed0b0495492ba95  vendor_logging_liblog_include_android_log.h.patch
+88e738e555023708bbe26cc825b02d1140e88e8a81acc677be4eeea3afa1389702a4a9e7ec5a6d026cd832adaf1a9b45740d3b2d8ec304eb6e31454068e74746  vendor_logging_liblog_logger_write.cpp.patch
+259f387d61138965bfb5f4fdc646ff3ea56dff4e069b9b394856b165b2cc0f2da8fbe2a391b85e2a1c05747351ded3d197195d838ddf2aa5cc5175a76ede9718  vendor_selinux_libselinux_fgets_unlocked.patch
+62cee15c801e1809c1b9a06ebde24281d82b57c34dce86c4b5b6b469492f0f8a59f70d17fbe4bef5b52acee021205a9780ed83671436d7a70d66c19517a7d622  vendor_selinux_libselinux_src_android_android_seapp.c.patch
+"

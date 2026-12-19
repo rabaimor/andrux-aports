@@ -1,0 +1,76 @@
+# libx264: converted from the seed's recipe (packages/libx264/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libx264
+pkgver=0.164.3191
+pkgrel=1
+pkgdesc="Library for encoding video streams into the H.264/MPEG-4 AVC format"
+url="https://www.videolan.org/developers/x264.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="x264:_split_x264 $pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libx264-x264-4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1.tar.bz2::https://code.videolan.org/videolan/x264/-/archive/4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1/x264-4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1.tar.bz2
+	"
+builddir="$srcdir/x264-4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1"
+_build="$srcdir/build"
+_configure_args="--disable-lavf --disable-swscale"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ $_tarch = "i686" ]; then
+		_configure_args="${_configure_args} --disable-asm";
+	else
+		if [ $_tarch = "x86_64" ]; then
+			_configure_args="${_configure_args} --disable-asm";
+		fi;
+	fi
+}
+_post_make_install() {
+	install -Dm644 ${builddir}/tools/bash-autocomplete.sh $pkgdir${_prefix}/share/bash-completion/completions/x264
+}
+_split_x264() {
+	pkgdesc="Commandline video encoder for the H.264/MPEG-4 AVC format"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_PREFIX/bin $_DATADIR/bash-completion/completions/x264
+}
+
+sha512sums="
+6d0d9e079d6c7650abb5c00ad60cf3cfe72a220b3ee7cd030d4daeefdd9feeb4d056cf2e01b2f8d2fb0a66ccc15cdde860237f8ac5eac42ede6e5444a81346f8  libx264-x264-4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1.tar.bz2
+"

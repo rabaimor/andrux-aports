@@ -1,0 +1,55 @@
+# libmicrohttpd: converted from the seed's recipe (packages/libmicrohttpd/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libmicrohttpd
+pkgver=1.0.11
+pkgrel=0
+pkgdesc="A small C library that is supposed to make it easy to run an HTTP server as part of another application"
+url="http://www.gnu.org/software/libmicrohttpd/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="libgnutls"
+makedepends_host="libgnutls libgnutls-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/libmicrohttpd/libmicrohttpd-$pkgver.tar.gz
+	"
+builddir="$srcdir/libmicrohttpd-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-examples --enable-curl --enable-https --enable-largefile --enable-messages"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+5ab9135e20a7f476e0c74c0b616456e6da9b5e2f8cb44ad4680db90bdb653db50b09f73d4787d7baf418dc5341db0f1068c8122d4f80193b0d9bce327cd3b5ec  libmicrohttpd-1.0.11.tar.gz
+"

@@ -1,0 +1,13 @@
+{
+ "name": "cmatrix",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "cmatrix-doc"
+ ]
+}

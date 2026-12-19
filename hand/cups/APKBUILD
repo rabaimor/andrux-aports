@@ -1,0 +1,103 @@
+# cups: converted from the seed's recipe (packages/cups/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=cups
+pkgver=2.4.20
+pkgrel=0
+pkgdesc="Common UNIX Printing System"
+url="https://www.cups.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="libc++ libxcrypt libgnutls libiconv zlib"
+makedepends_host="
+	libc++
+	libxcrypt
+	libgnutls
+	libgnutls-dev
+	libiconv
+	libiconv-dev
+	zlib
+	zlib-dev
+	libandroid-spawn
+	libandroid-spawn-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/OpenPrinting/cups/releases/download/v$pkgver/cups-$pkgver-source.tar.gz
+	cups-desktop-Makefile.patch
+	cups-dest.c.patch
+	cups-scheduler-Makefile.patch
+	cups-thread-private.h.patch
+	cups-thread.c.patch
+	defconfig-fixes.patch
+	no-sbindir.patch
+	no-tmpdir-permission-check.patch
+	"
+builddir="$srcdir/cups-$pkgver"
+_build="$builddir"
+_configure_args="--with-tls=gnutls"
+_make_args="DBUSDIR=/etc/dbus-1"
+
+prepare() {
+	_patch cups-desktop-Makefile.patch
+	_patch cups-dest.c.patch
+	_patch cups-scheduler-Makefile.patch
+	_patch cups-thread-private.h.patch
+	_patch cups-thread.c.patch
+	_patch defconfig-fixes.patch
+	_patch no-sbindir.patch
+	_patch no-tmpdir-permission-check.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	export CHOWNPROG=true CHGRPPROG=true
+}
+_post_massage() {
+	chmod -R o+rX share/doc/cups
+}
+
+sha512sums="
+50be40e33662b32514ef7026a86c80970b2122fd187f32f4b704293468e615c1fcd6eb6575992f84856012a01b0e599a524ac6dd8630d073144b50cc5d6bd683  cups-2.4.20-source.tar.gz
+bc1e54058f40ec1f12ae9280a506a67851964647e1368972d499921df4f8e9f3e8d249e501d28f8f451460bfb80e9193ede68803498acb1e9686b234f51e025c  cups-desktop-Makefile.patch
+400a693bd53d0b7826d84eb02079d414dade93677b306846b9b0fd63843cbbc9d786c58208f11ec2cb706ee50fc0cf75b3debf7c68da6c37babd618ff02f9635  cups-dest.c.patch
+1be74863186729cbf04eb9620a4fe0522e6b2036e1abf2bf562b9c9c613543c2e8269ea75a944a0f1de904e5e62527444b00e0b6fb31713b219069b7db3fd03a  cups-scheduler-Makefile.patch
+d564edabdbcbc1d24a40658372132c661f3b7dae54802b0b4df358f3bbe737ede215bbcc18c0d026c99c0986d2bfef49efb03ac0bae702c1b10ae5b4e4f56e0e  cups-thread-private.h.patch
+d68d816cd71a8cb89dd8d312f981ececc8dda71a16aaf90fea120591b63b547a51ebb8fbbd5e5d0969f0485877cf21e1eae6154a52d34a8649954cd24982d2a9  cups-thread.c.patch
+685fdb759c4b0a46c8275d77c9021386ca8034434208ce4d67a1e06e725d6e30cc5b3f17b76f8777379fb1ecc17251d1a77540092a77e3408860e19c2067027b  defconfig-fixes.patch
+e180e86fabd30217a790e0f40e03d577768e04b7d6cbd31e34e1cedaa50d510f6fce16df631bf28ad98f3fb61fdf40cb7c90527b9dbd6504646a3fe0a8baa0cb  no-sbindir.patch
+7ab4c80ccd489633f0e34193bb036cb44a29a1d8a0a67e23cdb4e894771fbb7d029a7541bd44c267b90e105e79bd6f12aef4a266d6eb9d3127811d36ff3dceee  no-tmpdir-permission-check.patch
+"

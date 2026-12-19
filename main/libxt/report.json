@@ -1,0 +1,15 @@
+{
+ "name": "libxt",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxt-static",
+  "libxt-dev",
+  "libxt-doc"
+ ]
+}

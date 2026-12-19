@@ -1,0 +1,63 @@
+# littlecms: converted from the seed's recipe (packages/littlecms/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=littlecms
+pkgver=2.20
+pkgrel=0
+pkgdesc="Color management library"
+url="http://www.littlecms.com/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+subpackages="
+	littlecms-utils:_split_littlecms_utils
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	littlecms-lcms$pkgver.tar.gz::https://github.com/mm2/Little-CMS/archive/refs/tags/lcms$pkgver.tar.gz
+	"
+builddir="$srcdir/Little-CMS-lcms$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_split_littlecms_utils() {
+	pkgdesc="Color management utilities"
+	depends="$pkgname=$pkgver-r$pkgrel libjpeg-turbo libtiff"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+3e63d632d3a49ee155fc7520b8e6355c35befefba6e0091df193074401ad3dbd73461fe3265ed0955c25f8818ae496ea2895e4df2c29a724bb0f0ee810a5680c  littlecms-lcms2.20.tar.gz
+"

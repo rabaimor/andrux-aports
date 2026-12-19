@@ -1,0 +1,13 @@
+{
+ "name": "tmux",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "tmux-doc"
+ ]
+}

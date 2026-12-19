@@ -1,0 +1,15 @@
+{
+ "name": "imlib2",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "imlib2-static",
+  "imlib2-dev",
+  "imlib2-doc"
+ ]
+}

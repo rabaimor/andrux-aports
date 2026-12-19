@@ -1,0 +1,43 @@
+# djvulibre: converted from the seed's recipe (packages/djvulibre/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=djvulibre
+pkgver=3.5.30
+pkgrel=0
+pkgdesc="Suite to create, manipulate and view DjVu ('déjà vu') documents"
+url="https://djvu.sourceforge.net/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="libc++ libjpeg-turbo libtiff"
+makedepends_host="libc++ libjpeg-turbo libjpeg-turbo-dev libtiff libtiff-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="http://downloads.sourceforge.net/djvu/djvulibre-$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	NOCONFIGURE=1 ./autogen.sh;
+	local _libgcc_file="$($CC -print-libgcc-file-name)";
+	local _libgcc_path="$(dirname $_libgcc_file)";
+	local _libgcc_name="$(basename $_libgcc_file)";
+	LDFLAGS="${LDFLAGS} -L$_libgcc_path -l:$_libgcc_name"
+}
+
+sha512sums="
+b68291cd844d9f3b92acae39014a7f3c1b3e8f024053a79f527fa322683ac3d09d170cae8d4dc409249cc9d9feb3ec692cfeea22c9795a64c9418a92d22dc95c  djvulibre-3.5.30.tar.gz
+"

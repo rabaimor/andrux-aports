@@ -1,0 +1,13 @@
+{
+ "name": "strace",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "strace-doc"
+ ]
+}

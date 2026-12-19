@@ -1,0 +1,52 @@
+# automake: converted from the seed's recipe (packages/automake/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=automake
+pkgver=1.20
+pkgrel=0
+pkgdesc="Tool for automatically generating Makefile.in files"
+url="https://www.gnu.org/software/automake/"
+arch="noarch"
+license="GPL-2.0"
+depends="autoconf"
+makedepends_host="autoconf"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="https://mirrors.kernel.org/gnu/automake/automake-$pkgver.tar.xz"
+builddir="$srcdir/automake-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+10a1836e4dc50b2b75da8892ce0a21451d2c001e46344c69d29c7d0c26d4910ba035c115aca55b9913761f7ff6d861db0619a0ff9c23be833d84c101867efadd  automake-1.20.tar.xz
+"

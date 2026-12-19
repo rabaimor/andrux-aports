@@ -1,0 +1,45 @@
+# tree-sitter-java: converted from the seed's recipe (packages/tree-sitter-java/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-java
+pkgver=0.23.5
+pkgrel=2
+pkgdesc="Java grammar for tree-sitter"
+url="https://github.com/tree-sitter/tree-sitter-java"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-java-v$pkgver.tar.gz::https://github.com/tree-sitter/tree-sitter-java/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-java-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter build
+}
+_make_install() {
+	termux-tree-sitter install
+}
+
+sha512sums="
+b71b1749ccab3a30e179274ad482f7d40760296cd50be8a6d86b1f6e4633ca335f3c0bbe8fbf96a6a0ab95faedb271b751aee15bf9f465500f0bc2078218e914  tree-sitter-java-v0.23.5.tar.gz
+"

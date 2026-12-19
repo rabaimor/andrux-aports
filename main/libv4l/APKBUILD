@@ -1,0 +1,93 @@
+# libv4l: converted from the seed's recipe (packages/libv4l/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libv4l
+pkgver=1.32.0
+pkgrel=1
+pkgdesc="Linux libraries to handle media devices"
+url="https://git.linuxtv.org/v4l-utils.git"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="libandroid-execinfo libandroid-glob libjpeg-turbo"
+makedepends_build="meson ninja"
+makedepends_host="
+	libandroid-execinfo
+	libandroid-execinfo-dev
+	libandroid-glob
+	libandroid-glob-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	argp
+	argp-dev
+	libiconv
+	libiconv-dev
+	"
+subpackages="v4l-utils:_split_v4l_utils $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libv4l-v4l-utils-$pkgver.tar.xz::https://linuxtv.org/downloads/v4l-utils/v4l-utils-$pkgver.tar.xz
+	lib-libv4l2-meson.build.patch
+	lib-libv4lconvert-control-libv4lcontrol.c.patch
+	meson.build.patch
+	utils-meson.build.patch
+	utils-v4l2-compliance-v4l2-test-buffers.cpp.patch
+	"
+builddir="$srcdir/v4l-utils-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dbpf=disabled -Ddoxygen-doc=disabled -Dgconv=disabled -Djpeg=enabled -Dlibdvbv5=disabled -Dqv4l2=disabled -Dqvidcap=disabled -Dudevdir=${_sysconfdir} -Dv4l2-tracer=disabled -Dv4l-plugins=true -Dv4l-utils=true -Dv4l-wrappers=true"
+
+prepare() {
+	_patch lib-libv4l2-meson.build.patch
+	_patch lib-libv4lconvert-control-libv4lcontrol.c.patch
+	_patch meson.build.patch
+	_patch utils-meson.build.patch
+	_patch utils-v4l2-compliance-v4l2-test-buffers.cpp.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_post_make_install() {
+	ln -sfr "$_prefix/lib/libv4l/v4l1compat.so" "$pkgdir$_prefix/lib/v4l1compat.so";
+	ln -sfr "$_prefix/lib/libv4l/v4l2convert.so" "$pkgdir$_prefix/lib/v4l2convert.so";
+	rm -rf "$pkgdir$_sysconfdir/rules.d"
+}
+_split_v4l_utils() {
+	pkgdesc="Linux utilities to handle media devices"
+	depends="$pkgname=$pkgver-r$pkgrel argp libc++"
+	cd "$pkgdir"
+	amove $_BINDIR/* $_SYSCONFDIR/* $_DATADIR/man
+}
+
+sha512sums="
+5bf24c28ec66a7ac1a0c9ee976521d825d4c2f8abbbeb59c7ac55e89db10dde6ebb643d238d217d636d79fda363244558fee1effe8c5e8c573c1a3e957fe391f  libv4l-v4l-utils-1.32.0.tar.xz
+1300ed225045db2ba325de241de25dcc30e2b7384a7edb30a9145a513adbb5ca9d4d3b8f7f015cacf5a52f9101faec26a875f38f166a1c18cad1fff18de8b68a  lib-libv4l2-meson.build.patch
+27a9b275128db76312a4484117ca650b29003f84f6aef9e90d151491bde0d39f766c01952a0b625ca4abab62c489cef743122b29fe82ed3f804aa853df40aced  lib-libv4lconvert-control-libv4lcontrol.c.patch
+e0c064565f364eb5d14bc537fa04d05b127b9a3fbb67326468d486a6f4bc6f14ef12744db4f9760f68e4f6dfc059aa9bcf89ffd3f1529ba329104b2ac2b6c398  meson.build.patch
+99c301e2c7158bb4f2e9b11178ec48fc88eb6948454a1e7b1ae2e5e4047bbc90d44cf47e71ad5a6b62cc07c41f9ddbbd0a82cf46beb0078136869f1433524ee6  utils-meson.build.patch
+e45148c5093fa828a0a4e71de96750b94b48624e38239fa182d2e5f0e6c79f7580c5b5fcd5ead555b116daa1aa3eb65623d8599c03489fa3e462a05629ef8302  utils-v4l2-compliance-v4l2-test-buffers.cpp.patch
+"

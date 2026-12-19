@@ -1,0 +1,48 @@
+# tree-sitter-parsers: converted from the seed's recipe (packages/tree-sitter-parsers/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-parsers
+pkgver=0.27
+pkgrel=0
+pkgdesc="A metapackage that provides commonly used treesitter parsers"
+url="https://github.com/termux/termux-packages"
+arch="noarch"
+license="Public Domain"
+depends="
+	tree-sitter-c
+	tree-sitter-lua
+	tree-sitter-markdown
+	tree-sitter-query
+	tree-sitter-vimdoc
+	tree-sitter-vim
+	"
+makedepends_host="
+	tree-sitter-c
+	tree-sitter-c-dev
+	tree-sitter-lua
+	tree-sitter-lua-dev
+	tree-sitter-markdown
+	tree-sitter-markdown-dev
+	tree-sitter-query
+	tree-sitter-query-dev
+	tree-sitter-vimdoc
+	tree-sitter-vimdoc-dev
+	tree-sitter-vim
+	tree-sitter-vim-dev
+	"
+options="!check"
+# Termux recommends or suggests: tree-sitter-bash tree-sitter-css tree-sitter-go tree-sitter-html tree-sitter-latex tree-sitter-java tree-sitter-javascript tree-sitter-json tree-sitter-python tree-sitter-regex tree-sitter-rust tree-sitter-sql tree-sitter-toml tree-sitter-xml tree-sitter-yaml
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+package() {
+	mkdir -p "$pkgdir"
+}
+
+sha512sums="
+
+"

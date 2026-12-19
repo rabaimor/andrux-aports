@@ -1,0 +1,54 @@
+# ed: converted from the seed's recipe (packages/ed/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=ed
+pkgver=1.22.6
+pkgrel=0
+pkgdesc="Classic UNIX line editor"
+url="https://www.gnu.org/software/ed/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="https://mirrors.kernel.org/gnu/ed/ed-$pkgver.tar.lz configure.patch"
+builddir="$srcdir/ed-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch configure.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+50917800c9a27cc3eb131b79f3833b0090ff99fe9cf78f639d706db4bb1eb6568517c04911576a6f1f23e9b1fa5364af1bf2ca50091b7a84d15daa6f30249191  ed-1.22.6.tar.lz
+c7dc84cc96651a9da10960df940485c1bf1efff6299f8a9e34ee1daefc69b80f34c9659ccc097c5ef6239b2a2c606a9d42fafa67e1b3142fccf187300dc3e3d2  configure.patch
+"

@@ -1,0 +1,134 @@
+# perl: converted from the seed's recipe (packages/perl/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=perl
+pkgver=5.44.0
+pkgrel=1
+pkgdesc="Capable, feature-rich programming language"
+url="https://www.perl.org/"
+arch="aarch64 armv7 x86_64"
+license="Artistic-License-2.0"
+depends="libandroid-utimes"
+makedepends_host="libandroid-utimes"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://www.cpan.org/src/5.0/perl-$pkgver.tar.xz
+	perl-1.6.5.tar.gz::https://github.com/arsv/perl-cross/archive/refs/tags/1.6.5.tar.gz
+	Errno_pm.PL.patch
+	cnf-clang16.patch
+	cnf-configure_func.sh.patch
+	cnf-configure_path.sh.patch
+	create-placeholder-in-empty-sitearch-dir.patch
+	file-spec-unix.pm.patch
+	miniperl_top.patch
+	no-sudo.patch
+	perlio.c.patch
+	"
+builddir="$srcdir/perl-$pkgver"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_post_get_source
+	_patch Errno_pm.PL.patch
+	_patch cnf-clang16.patch
+	_patch cnf-configure_func.sh.patch
+	_patch cnf-configure_path.sh.patch
+	_patch create-placeholder-in-empty-sitearch-dir.patch
+	_patch file-spec-unix.pm.patch
+	_patch miniperl_top.patch
+	_patch no-sudo.patch
+	_patch perlio.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/perl5.44.0
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	cp -rf perl-cross-"${pkgver[1]}"/* .;
+	rm -rf "$_prefix/lib/perl5";
+	rm -f "$_prefix/lib/libperl.so";
+	rm -f "$_prefix/include/perl";
+	local perl_cross_version="5.44.0";
+	if [[ ! -e "cnf/diffs/perl5-${pkgver[0]}" ]]; then
+		ln -sf "perl5-${perl_cross_version}" "cnf/diffs/perl5-${pkgver[0]}";
+	fi
+}
+_pre_configure() {
+	sed -i "s/-D_LARGEFILE_SOURCE/-D_LARGEFILE64_SOURCE -D_GNU_SOURCE/g" $(grep -srl "\-D_LARGEFILE_SOURCE")
+}
+_configure() {
+	export PATH="$PATH:$TERMUX_STANDALONE_TOOLCHAIN/bin";
+	( ORIG_AR="$AR";
+	unset AR;
+	ORIG_AS="$AS";
+	unset AS;
+	ORIG_CC="$CC";
+	unset CC;
+	ORIG_CXX="$CXX";
+	unset CXX;
+	ORIG_CFLAGS="$CFLAGS";
+	unset CFLAGS;
+	ORIG_CPPFLAGS="$CPPFLAGS";
+	unset CPPFLAGS;
+	ORIG_CXXFLAGS="$CXXFLAGS";
+	unset CXXFLAGS;
+	ORIG_LDFLAGS="$LDFLAGS";
+	unset LDFLAGS;
+	ORIG_RANLIB="$RANLIB";
+	unset RANLIB;
+	ORIG_LD="$LD";
+	unset LD;
+	export LDFLAGS="-Wl,-rpath=$_prefix/lib -L$_prefix/lib -landroid-utimes -lm";
+	export CFLAGS="-D_BSD_SOURCE=1 -fwrapv -fno-strict-aliasing";
+	cd "$_build";
+	"$builddir/configure" --target="$CHOST" --with-cc="$ORIG_CC" --with-ranlib="$ORIG_RANLIB" -Dosname=android -Dsysroot="$TERMUX_STANDALONE_TOOLCHAIN/sysroot" -Dprefix="$_prefix" -Dsh="$_prefix/bin/sh" -Dld="$ORIG_CC -Wl,-rpath=$_prefix/lib -Wl,--enable-new-dtags" -Dar="$ORIG_AR" -Duseshrplib -Duseithreads -Dusemultiplicity -Doptimize="-O2" --with-libs="-lm -L$_prefix/lib -landroid-utimes" )
+}
+_post_make_install() {
+	cd "$pkgdir$_prefix/share/man/man1";
+	rm perlbug.1;
+	ln -s perlthanks.1 perlbug.1;
+	cd "$pkgdir$_prefix/bin";
+	rm perlbug;
+	ln -s perlthanks perlbug;
+	cd "$pkgdir$_prefix/lib";
+	ln -f -s "perl5/${pkgver}/${_tarch}-android/CORE/libperl.so" libperl.so;
+	cd "$pkgdir$_prefix/include";
+	ln -f -s ../lib/perl5/"${pkgver}/${_tarch}"-android/CORE perl;
+	cd ../lib/perl5/"${pkgver}/${_tarch}"-android/;
+	chmod +w Config_heavy.pl;
+	sed 's',"--sysroot=$TERMUX_STANDALONE_TOOLCHAIN"/sysroot,"-I${_prefix}/include",'g' Config_heavy.pl > Config_heavy.pl.new;
+	sed 's',"$TERMUX_STANDALONE_TOOLCHAIN"/sysroot,"-I${_prefix%%/usr}",'g' Config_heavy.pl.new > Config_heavy.pl;
+	rm Config_heavy.pl.new;
+	sed -i -e "s|^usrinc=.*$|usrinc='$pkgdir$_prefix/include'|" -e "/^usrinc=/a incpth='$pkgdir$_prefix/include'" Config_heavy.pl
+}
+
+sha512sums="
+734d00d00678add11544e8f483bf953e61ae391aa6a2bba61ec4e7727275e243cc411525d30e6a73f70ccc0603ebe85bc0c6dd69b0106a6162e21a4595d11075  perl-5.44.0.tar.xz
+d08c045ead997475f0ea6f52d508bcf463c956359da6a61e4ceec56ac2fb9ca38e113a99fa3222924dd3b01e91d8032c8437f23561fbd94a2671aaf1e6ca89a7  perl-1.6.5.tar.gz
+f19f416da747fe0300f755142863120d45eaad0c63aae842db0a1a201905553a785726c726c90b383ee826c9ece773cf759f00c123c5cc1e4650c6cc5d9a2fcb  Errno_pm.PL.patch
+6545af3ded36da01fd82fd6037721233cc35f0546ea699ccb3f386d2617562587efc08a05bbec62aebe8fd218390ae2167998b7503dbe70924281a3030dfff53  cnf-clang16.patch
+0804217ee160190a31ad350a25542d54677de68375189ebee2f020a8269fdf275d8ed704b9130eeba4381ea47dff943201017f0fbe1e84c095e41f9533eb9848  cnf-configure_func.sh.patch
+14a4e7387bc2184c98a2f50ee95b33eeba88c3970d01cc2f9c30ba4947f9b44caf2d5d1697248974e5fce0034f62ae11f3c4a09c7e2a2ce198c2a54dcf17b6d7  cnf-configure_path.sh.patch
+cc0ec196b24ad66e2867477b40b0e3dc4d41056172206c15aac61c4ccf80329d9c23a999bcc7e19457cace2f6221a07f7ec613a89aad2daf79ce7be740bd61bb  create-placeholder-in-empty-sitearch-dir.patch
+b7311832f6f40627b2f7f61d6e3dfe4ebd8f17951d2ff824cefe2d29d20dc328edd396931e2a862c9972b663c5850ee6f85c0de7b73b560075bacd0b55b6d7d0  file-spec-unix.pm.patch
+eba5c8d7265280d14e6d8720484e10958b74480aa59c8e730497ea71daea26a7ce7f56dd7b218096da846c57e4cdb1083277b6d5cead49e51dba3010b0a9790d  miniperl_top.patch
+67c5f483e787e6e5b34906136e50a9cbc2bba2b8343060b622e0fe1b978deb3e655340f9bc9787b064a49d8b50697b8b7ba1fbb286293aeb691fa208c2a7ddde  no-sudo.patch
+9c1f86719455b8547e4717f240c845a47371179a662609082a47c41b19a0fa466a9979ca06e37283f8ab9bda8be91b365071ba48c44c4a5e6aa705b08e48079c  perlio.c.patch
+"

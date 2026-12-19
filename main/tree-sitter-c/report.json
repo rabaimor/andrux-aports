@@ -1,0 +1,16 @@
+{
+ "name": "tree-sitter-c",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-c-dev",
+  "tree-sitter-c-doc"
+ ]
+}

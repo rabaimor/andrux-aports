@@ -1,0 +1,20 @@
+{
+ "name": "desktop-file-utils",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [],
+ "notes": [
+  "folder hooks/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "desktop-file-utils-doc"
+ ]
+}

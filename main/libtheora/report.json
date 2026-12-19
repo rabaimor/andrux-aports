@@ -1,0 +1,15 @@
+{
+ "name": "libtheora",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libtheora-static",
+  "libtheora-dev",
+  "libtheora-doc"
+ ]
+}

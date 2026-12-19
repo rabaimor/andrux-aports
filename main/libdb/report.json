@@ -1,0 +1,16 @@
+{
+ "name": "libdb",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "db",
+  "libdb-static",
+  "libdb-dev",
+  "libdb-doc"
+ ]
+}

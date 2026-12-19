@@ -1,0 +1,16 @@
+{
+ "name": "tree-sitter-lua",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-lua-dev",
+  "tree-sitter-lua-doc"
+ ]
+}

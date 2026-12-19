@@ -1,0 +1,15 @@
+{
+ "name": "sox",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "sox-static",
+  "sox-dev",
+  "sox-doc"
+ ]
+}

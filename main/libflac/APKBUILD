@@ -1,0 +1,63 @@
+# libflac: converted from the seed's recipe (packages/libflac/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libflac
+pkgver=1.5.0
+pkgrel=1
+pkgdesc="FLAC (Free Lossless Audio Codec) library"
+url="https://xiph.org/flac/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0 AND LGPL-2.1 AND BSD 3-Clause"
+depends="libc++ libogg"
+makedepends_host="libc++ libogg libogg-dev"
+subpackages="flac:_split_flac $pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libflac-flac-$pkgver.tar.xz::https://downloads.xiph.org/releases/flac/flac-$pkgver.tar.xz
+	"
+builddir="$srcdir/flac-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/doc/flac/FLAC.tag
+	rm -rf share/doc/flac/api/
+	_shebangs
+	_reroot
+}
+_split_flac() {
+	pkgdesc="FLAC (Free Lossless Audio Codec) command-line tool"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/flac $_BINDIR/metaflac $_DATADIR/man/man1
+}
+
+sha512sums="
+34c9193b804e990b0828a5759e4d7ef1d1859174262d3b305d03e65285edb35c7f429e8071d9dd2c6da0c16e842b40b439bf215704636ae15dd5886151f0d17a  libflac-flac-1.5.0.tar.xz
+"

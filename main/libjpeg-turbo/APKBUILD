@@ -1,0 +1,87 @@
+# libjpeg-turbo: converted from the seed's recipe (packages/libjpeg-turbo/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libjpeg-turbo
+pkgver=3.2.1
+pkgrel=0
+pkgdesc="Library for reading and writing JPEG image files"
+url="https://libjpeg-turbo.virtualgl.org"
+arch="aarch64 armv7 x86_64"
+license="IJG AND BSD 3-Clause AND ZLIB"
+makedepends_build="cmake ninja"
+subpackages="
+	libjpeg-turbo-progs:_split_libjpeg_turbo_progs
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$pkgver/libjpeg-turbo-$pkgver.tar.gz
+	"
+builddir="$srcdir/libjpeg-turbo-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DWITH_JPEG8=1"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	_configure_args="${_configure_args} -DCMAKE_SYSTEM_NAME=Linux"
+}
+_post_massage() {
+	if ! readelf -d lib/libjpeg.so | grep -q '(SONAME).*\[libjpeg\.so\.'; then
+		die "SONAME for libjpeg.so is not properly set.";
+	fi;
+	local _SOVERSION_GUARD_FILES="
+lib/libjpeg.so.8
+lib/libturbojpeg.so.0
+";
+	local f;
+	for f in ${_SOVERSION_GUARD_FILES};
+	do
+		if [ ! -e "${f}" ]; then
+			die "SOVERSION guard check failed.";
+		fi;
+	done
+}
+_split_libjpeg_turbo_progs() {
+	pkgdesc="Programs for manipulating JPEG files"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+8a0be9e42f4dd0634d61ec76b959f8942c70237848bb2854baad8abd352483784b7c4f099823368fb3e40be5d9200fb4b2574aecdcebf225d74b09dc217948eb  libjpeg-turbo-3.2.1.tar.gz
+"

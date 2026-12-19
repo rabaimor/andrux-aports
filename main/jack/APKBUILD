@@ -1,0 +1,27 @@
+# jack: converted from the seed's recipe (packages/jack/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=jack
+pkgver=0.0.1
+pkgrel=0
+pkgdesc="A metapackage that provides JACK Audio Connection Kit"
+url="https://github.com/termux/termux-packages"
+arch="noarch"
+license="Public Domain"
+depends="jack2"
+makedepends_host="jack2 jack2-dev"
+options="!check"
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+package() {
+	mkdir -p "$pkgdir"
+}
+
+sha512sums="
+
+"

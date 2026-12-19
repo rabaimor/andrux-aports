@@ -1,0 +1,14 @@
+{
+ "name": "tk",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "tk-dev",
+  "tk-doc"
+ ]
+}

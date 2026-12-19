@@ -1,0 +1,55 @@
+# proot: converted from the seed's recipe (packages/proot/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=proot
+pkgver=5.1.107.102
+pkgrel=0
+pkgdesc="Emulate chroot, bind mount and binfmt_misc for non-root users"
+url="https://proot-me.github.io/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="libandroid-shmem libtalloc"
+makedepends_host="
+	libandroid-shmem
+	libandroid-shmem-dev
+	libtalloc
+	libtalloc-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	proot-v$pkgver.zip::https://github.com/termux/proot/archive/v$pkgver.zip
+	termux-chroot
+	"
+builddir="$srcdir/proot-$pkgver"
+_build="$builddir"
+_make_args="-C src PROOT_WITH_LIBANDROID_SHMEM=true"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CPPFLAGS="${CPPFLAGS} -DARG_MAX=131072 -DVERSION=\\\"${pkgver}\\\""
+}
+_post_make_install() {
+	mkdir -p $pkgdir$_prefix/share/man/man1;
+	install -m600 $builddir/doc/proot/man.1 $pkgdir$_prefix/share/man/man1/proot.1
+}
+
+sha512sums="
+3a71612035706fc0080fc08dd25eef3ee14953887f55783cc6128207b5b151bf1651583945f00e0fc23b3b4339f3efb2c8a64cb2242c3348faf4618ff5abda8e  proot-v5.1.107.102.zip
+d648482ab3a4d1c2d5b2923d9d696522eeff077bb3291552ee263f2be6e9ad272588737c25e0c0fadfa3600abb2641d04df38f38ac9354c29b45cc2dd19b6319  termux-chroot
+"

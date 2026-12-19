@@ -1,0 +1,55 @@
+# tcl: converted from the seed's recipe (packages/tcl/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tcl
+pkgver=8.6.16
+pkgrel=0
+pkgdesc="Powerful but easy to learn dynamic programming language"
+url="https://www.tcl-lang.org/"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="zlib"
+makedepends_host="zlib zlib-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/project/tcl/Tcl/$pkgver/tcl$pkgver-src.tar.gz
+	"
+builddir="$srcdir/tcl$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_func_memcmp_working=yes ac_cv_func_memcmp=yes ac_cv_func_strtod=yes ac_cv_func_strtoul=yes tcl_cv_strstr_unbroken=ok tcl_cv_strtod_buggy=ok tcl_cv_strtod_unbroken=ok tcl_cv_strtoul_unbroken=ok --disable-rpath --enable-man-symlinks --mandir=${_prefix}/share/man"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/license.terms" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_pre_configure() {
+	rm -rf $builddir/pkgs/sqlite3*;
+	builddir=$builddir/unix;
+	CFLAGS="${CFLAGS} -DBIONIC_IOCTL_NO_SIGNEDNESS_OVERLOAD"
+}
+_post_make_install() {
+	make install-private-headers;
+	local _MAJOR_VERSION=${pkgver:0:3};
+	cd $pkgdir$_prefix/bin;
+	ln -f -s tclsh$_MAJOR_VERSION tclsh;
+	builddir=$(dirname "$builddir");
+	mv $pkgdir$_prefix/share/man/man3/Thread.3 $pkgdir$_prefix/share/man/man3/Tcl_Thread.3
+}
+
+sha512sums="
+434c92f8181fb8dca6bc065b0f1f5078779086f19adf008818c90a3108596c63465ef43e9f3c1cfb3d4151a9de244d0bf0e6ee5b40e714b1ddca4a78eb43050b  tcl8.6.16-src.tar.gz
+"

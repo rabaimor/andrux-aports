@@ -1,0 +1,52 @@
+# sshpass: converted from the seed's recipe (packages/sshpass/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=sshpass
+pkgver=1.10
+pkgrel=1
+pkgdesc="Noninteractive ssh password provider"
+url="https://sourceforge.net/projects/sshpass/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	http://downloads.sourceforge.net/project/sshpass/sshpass/$pkgver/sshpass-$pkgver.tar.gz
+	"
+builddir="$srcdir/sshpass-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+d0fbceb956baee79803fec8bd9a2e0d1e342cbc90fb8bb4baa5a01914f870393f43bd07b62aa1da208318b4971005b9bbccf0e926c590124de11a272169db81d  sshpass-1.10.tar.gz
+"

@@ -1,0 +1,61 @@
+# libxdamage: converted from the seed's recipe (packages/libxdamage/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxdamage
+pkgver=1.1.7
+pkgrel=0
+pkgdesc="X11 damaged region extension library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="HPND"
+depends="libx11 libxfixes"
+makedepends_host="
+	libx11
+	libx11-dev
+	libxfixes
+	libxfixes-dev
+	xorgproto
+	xorgproto-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXdamage-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXdamage-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+9406e39cbc426d7fa3c66bf1eec202fdb5af5db99a0ff49c2be995b1ff7326a6c1fb395c46391e1c32f5a6569a5d6e02bdd5b79fc79dd468fc3ebd698496bbc2  libXdamage-1.1.7.tar.xz
+"

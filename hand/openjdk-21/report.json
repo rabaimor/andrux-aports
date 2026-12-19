@@ -1,0 +1,19 @@
+{
+ "name": "openjdk-21",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand",
+  "Termux names left: TERMUX_HOST_LLVM_BASE_DIR, TERMUX_PREFIX, TERMUX_TMPDIR_PATH_LENGTH"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "openjdk-21-source",
+  "openjdk-21-x",
+  "openjdk-21-dev",
+  "openjdk-21-doc"
+ ]
+}

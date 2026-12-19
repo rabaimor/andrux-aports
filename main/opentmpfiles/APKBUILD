@@ -1,0 +1,51 @@
+# opentmpfiles: converted from the seed's recipe (packages/opentmpfiles/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=opentmpfiles
+pkgver=0.3.1
+pkgrel=0
+pkgdesc="A standalone utility to process systemd-style tmpfiles.d files"
+url="https://github.com/OpenRC/opentmpfiles"
+arch="noarch"
+license="BSD 2-Clause"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	opentmpfiles-$pkgver.tar.gz::https://github.com/OpenRC/opentmpfiles/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir/opentmpfiles-$pkgver"
+_build="$builddir"
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	:
+}
+_make() {
+	:
+}
+_make_install() {
+	local d="$pkgdir$_prefix/lib/tmpfiles.d $pkgdir$_rundir/tmpfiles.d $pkgdir$_sysconfdir/tmpfiles.d";
+	sed -e "1s|^#!/bin/sh\$|#!$_prefix/bin/busybox sh|" -e "s|^tmpfiles_dirs='/usr/lib/tmpfiles.d /run/tmpfiles.d /etc/tmpfiles.d'\$|tmpfiles_dirs='$d'|" tmpfiles.sh > "$_tmp/tmpfiles";
+	head -1 "$_tmp/tmpfiles" | grep -qx "#!$_prefix/bin/busybox sh" && grep -qx "tmpfiles_dirs='$d'" "$_tmp/tmpfiles" || die "tmpfiles.sh: a line not changed";
+	install -D -m 755 "$_tmp/tmpfiles" "$pkgdir$_prefix/bin/tmpfiles"
+}
+
+sha512sums="
+1e0985403013ac10c0fe50a7ba61a250357b1ea7ea426f9dc92d7071e97eb0e5209448550cf427734b917599defa5123254044d5352b9dcaa22e562e5ca6821f  opentmpfiles-0.3.1.tar.gz
+"

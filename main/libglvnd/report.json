@@ -1,0 +1,17 @@
+{
+ "name": "libglvnd",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libglvnd-dev",
+  "libglvnd-doc"
+ ]
+}

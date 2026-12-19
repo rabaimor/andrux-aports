@@ -1,0 +1,15 @@
+{
+ "name": "libzimg",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libzimg-static",
+  "libzimg-dev",
+  "libzimg-doc"
+ ]
+}

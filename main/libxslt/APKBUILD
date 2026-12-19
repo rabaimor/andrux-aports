@@ -1,0 +1,75 @@
+# libxslt: converted from the seed's recipe (packages/libxslt/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxslt
+pkgver=1.1.45
+pkgrel=1
+pkgdesc="XSLT processing library"
+url="http://xmlsoft.org/libxslt/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libgcrypt libgpg-error libxml2 libandroid-glob"
+makedepends_build="cmake ninja"
+makedepends_host="
+	libgcrypt
+	libgcrypt-dev
+	libgpg-error
+	libgpg-error-dev
+	libxml2
+	libxml2-dev
+	libandroid-glob
+	libandroid-glob-dev
+	"
+subpackages="xsltproc:_split_xsltproc $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://gitlab.gnome.org/GNOME/libxslt/-/archive/v$pkgver/libxslt-v$pkgver.tar.gz
+	"
+builddir="$srcdir/libxslt-v$pkgver"
+_build="$srcdir/build"
+_configure_args="-DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir} -DLIBXSLT_WITH_PYTHON=no"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -landroid-glob"
+}
+_split_xsltproc() {
+	pkgdesc="XSLT command line processor"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/xsltproc $_DATADIR/man/man1/xsltproc.1.gz
+}
+
+sha512sums="
+c401437eb3afc1819c6b96b3da2817d44f425c7fef3c1136ed93f07e0c9b7e6c0e431f96092ec222a0dbc374f4222256a1dd0a6d15321799c332b8047827ccca  libxslt-v1.1.45.tar.gz
+"

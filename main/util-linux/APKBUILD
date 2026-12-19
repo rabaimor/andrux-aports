@@ -1,0 +1,206 @@
+# util-linux: converted from the seed's recipe (packages/util-linux/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=util-linux
+pkgver=2.42.4
+pkgrel=0
+pkgdesc="Miscellaneous system utilities"
+url="https://en.wikipedia.org/wiki/Util-linux"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD 3-Clause AND BSD AND ISC"
+depends="
+	libandroid-glob
+	libandroid-posix-semaphore
+	libcap-ng
+	libsmartcols
+	ncurses
+	zlib
+	"
+makedepends_host="
+	libandroid-glob
+	libandroid-glob-dev
+	libandroid-posix-semaphore
+	libcap-ng
+	libcap-ng-dev
+	libsmartcols
+	ncurses
+	ncurses-dev
+	zlib
+	zlib-dev
+	"
+subpackages="
+	blk-utils:_split_blk_utils
+	fdisk:_split_fdisk
+	libblkid:_split_libblkid
+	libfdisk:_split_libfdisk
+	libmount:_split_libmount
+	libsmartcols:_split_libsmartcols
+	libuuid:_split_libuuid
+	mount-utils:_split_mount_utils
+	uuid-utils:_split_uuid_utils
+	$pkgname-static
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-$pkgver.tar.xz
+	configure.ac.patch
+	fix-cachestat.patch
+	fix-paths.patch
+	lib-ismounted.c.patch
+	lib-shells.c.patch
+	lib-sysfs.c.patch
+	misc-utils-Makemodule.am.patch
+	misc-utils-lsfd-sock-xinfo.c.patch
+	misc-utuls-lsfd-file.c.patch
+	more.alternatives
+	schedutils-sched_attr.h.patch
+	sys-utils-ipcmk.c.patch
+	sys-utils-ipcutils.c.patch
+	sys-utils-ipcutils.h.patch
+	sys-utils-irq-common.patch
+	sys-utils-nsenter.c.patch
+	versionsort.patch
+	"
+builddir="$srcdir/util-linux-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_func_setns=yes ac_cv_func_statx=no ac_cv_func_unshare=yes ac_cv_func_uselocale=no ac_cv_type_struct_statx=no ac_cv_type_struct_fanotify_event_info_header=no --enable-setpriv --disable-agetty --disable-chmem --disable-copyfilerange --disable-eject --disable-fdformat --disable-hwclock-cmos --disable-ipcmk --disable-ipcrm --disable-ipcs --disable-kill --disable-last --disable-liblastlog2 --disable-logger --disable-lsmem --disable-makeinstall-chown --disable-mesg --disable-mountpoint --disable-nologin --disable-pivot_root --disable-poman --disable-raw --disable-rfkill --disable-switch_root --disable-wall"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	_patch configure.ac.patch
+	_patch fix-cachestat.patch
+	_patch fix-paths.patch
+	_patch lib-ismounted.c.patch
+	_patch lib-shells.c.patch
+	_patch lib-sysfs.c.patch
+	_patch misc-utils-Makemodule.am.patch
+	_patch misc-utils-lsfd-sock-xinfo.c.patch
+	_patch misc-utuls-lsfd-file.c.patch
+	_patch schedutils-sched_attr.h.patch
+	_patch sys-utils-ipcmk.c.patch
+	_patch sys-utils-ipcutils.c.patch
+	_patch sys-utils-ipcutils.h.patch
+	_patch sys-utils-irq-common.patch
+	_patch sys-utils-nsenter.c.patch
+	_patch versionsort.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	case "$_bits" in 
+		64)
+			_configure_args="${_configure_args} ac_cv_func_prlimit=yes"
+		;;
+		32)
+			_configure_args="${_configure_args} --disable-year2038"
+		;;
+	esac;
+	LDFLAGS="${LDFLAGS} -landroid-posix-semaphore";
+	autoreconf -fi
+}
+_split_blk_utils() {
+	pkgdesc="Utilities for handling block device attributes"
+	depends="libblkid libmount libsmartcols libuuid"
+	cd "$pkgdir"
+	amove $_BINDIR/blkdiscard $_BINDIR/blkid $_BINDIR/blkzone $_BINDIR/findfs $_BINDIR/fsck $_BINDIR/lsblk $_BINDIR/mkswap $_BINDIR/partx $_BINDIR/swaplabel $_BINDIR/wipefs $_DATADIR/bash-completion/completions/blkdiscard $_DATADIR/bash-completion/completions/blkid $_DATADIR/bash-completion/completions/blkzone $_DATADIR/bash-completion/completions/findfs $_DATADIR/bash-completion/completions/fsck $_DATADIR/bash-completion/completions/lsblk $_DATADIR/bash-completion/completions/mkswap $_DATADIR/bash-completion/completions/partx $_DATADIR/bash-completion/completions/swaplabel $_DATADIR/bash-completion/completions/wipefs $_DATADIR/man/man8/blkdiscard.8.gz $_DATADIR/man/man8/blkid.8.gz $_DATADIR/man/man8/blkzone.8.gz $_DATADIR/man/man8/findfs.8.gz $_DATADIR/man/man8/fsck.8.gz $_DATADIR/man/man8/lsblk.8.gz $_DATADIR/man/man8/mkswap.8.gz $_DATADIR/man/man8/partx.8.gz $_DATADIR/man/man8/swaplabel.8.gz $_DATADIR/man/man8/wipefs.8.gz
+}
+_split_fdisk() {
+	pkgdesc="Utilities to manipulate disk partition tables"
+	depends="libfdisk libmount ncurses readline libsmartcols"
+	cd "$pkgdir"
+	amove $_DATADIR/man/man8/cfdisk.8.gz $_DATADIR/man/man8/fdisk.8.gz $_DATADIR/man/man8/sfdisk.8.gz $_DATADIR/bash-completion/completions/sfdisk $_DATADIR/bash-completion/completions/fdisk $_DATADIR/bash-completion/completions/cfdisk $_BINDIR/sfdisk $_BINDIR/fdisk $_BINDIR/cfdisk
+}
+_split_libblkid() {
+	pkgdesc="Block device identification library"
+	depends="libandroid-posix-semaphore"
+	cd "$pkgdir"
+	amove $_PREFIX/include/blkid/blkid.h $_LIBDIR/libblkid.so $_LIBDIR/pkgconfig/blkid.pc $_DATADIR/man/man3/libblkid.3.gz
+}
+_split_libfdisk() {
+	pkgdesc="Library for manipulating disk partition tables"
+	depends="libblkid libuuid"
+	cd "$pkgdir"
+	amove $_LIBDIR/pkgconfig/fdisk.pc $_LIBDIR/libfdisk.so $_PREFIX/include/libfdisk/libfdisk.h
+}
+_split_libmount() {
+	pkgdesc="Library for (un)mounting filesystems"
+	depends="libblkid libsmartcols"
+	cd "$pkgdir"
+	amove $_PREFIX/include/libmount/libmount.h $_LIBDIR/libmount.so $_LIBDIR/pkgconfig/mount.pc
+}
+_split_libsmartcols() {
+	pkgdesc="Library for smart adaptive formatting of tabular data"
+	depends="libandroid-posix-semaphore"
+	cd "$pkgdir"
+	amove $_LIBDIR/libsmartcols.so $_LIBDIR/pkgconfig/smartcols.pc $_PREFIX/include/libsmartcols/libsmartcols.h
+}
+_split_libuuid() {
+	pkgdesc="Library for handling universally unique identifiers"
+	depends="libandroid-posix-semaphore"
+	cd "$pkgdir"
+	amove $_LIBDIR/pkgconfig/uuid.pc $_LIBDIR/libuuid.so $_PREFIX/include/uuid/uuid.h
+}
+_split_mount_utils() {
+	pkgdesc="Utilities for (un)mounting filesystems"
+	depends="libblkid libsmartcols libmount"
+	cd "$pkgdir"
+	amove $_BINDIR/findmnt $_BINDIR/fstrim $_BINDIR/lslocks $_BINDIR/mount $_BINDIR/swapoff $_BINDIR/swapon $_BINDIR/umount $_DATADIR/bash-completion/completions/findmnt $_DATADIR/bash-completion/completions/fstrim $_DATADIR/bash-completion/completions/lslocks $_DATADIR/bash-completion/completions/mount $_DATADIR/bash-completion/completions/swapoff $_DATADIR/bash-completion/completions/swapon $_DATADIR/bash-completion/completions/umount $_DATADIR/man/man8/findmnt.8.gz $_DATADIR/man/man8/fstrim.8.gz $_DATADIR/man/man8/lslocks.8.gz $_DATADIR/man/man8/mount.8.gz $_DATADIR/man/man8/swapoff.8.gz $_DATADIR/man/man8/swapon.8.gz $_DATADIR/man/man8/umount.8.gz
+}
+_split_uuid_utils() {
+	pkgdesc="Utilities for handling universally unique identifiers"
+	depends="libsmartcols libuuid"
+	cd "$pkgdir"
+	amove $_DATADIR/man/man3/uuid_copy.3.gz $_DATADIR/man/man3/uuid_generate.3.gz $_DATADIR/man/man3/uuid.3.gz $_DATADIR/man/man3/uuid_generate_time_safe.3.gz $_DATADIR/man/man3/uuid_is_null.3.gz $_DATADIR/man/man3/uuid_compare.3.gz $_DATADIR/man/man3/uuid_parse.3.gz $_DATADIR/man/man3/uuid_time.3.gz $_DATADIR/man/man3/uuid_generate_time.3.gz $_DATADIR/man/man3/uuid_generate_random.3.gz $_DATADIR/man/man3/uuid_clear.3.gz $_DATADIR/man/man3/uuid_unparse.3.gz $_DATADIR/man/man1/uuidgen.1.gz $_DATADIR/man/man1/uuidparse.1.gz $_DATADIR/man/man8/uuidd.8.gz $_DATADIR/bash-completion/completions/uuidd $_DATADIR/bash-completion/completions/uuidgen $_DATADIR/bash-completion/completions/uuidparse $_BINDIR/uuidd $_BINDIR/uuidgen $_BINDIR/uuidparse
+}
+
+sha512sums="
+3aea9ebd835b353e0c73356f0e4543ba4c3ad448e4f50a386c35cfaac81cbf45425b1a6c7552ed5673580acf2b58f8af2792f5b3019ffe478edd77c7ebf444dc  util-linux-2.42.4.tar.xz
+52176ebca519528ac486552735bc488720279dff2ac96413dc3be374160cf846998d1ccea31272b0e6a9c58e9fa6b0bb7864f8bacf0417ffa634dbab396cf39b  configure.ac.patch
+0c1a99fc2016d807193df7af13699e3dbb396cc1131ca6805e2329dd08f2f01e63b8e80169b05e2738d40b3d6bf9349c99a5b7893c449ffd83d00b2408cb4cb3  fix-cachestat.patch
+40bb0495e964dc757a0ecb52e9026bb0565dd70ea6bea3b9318065264eb95071203dc4a1f770301c9f72a356b551c8957b6ef764bb6e5c002377f14beedf1f4a  fix-paths.patch
+0a43abc8fa35dceac921f86faf3be1987393ca0cecc9d0cc26fc276ba2a5d10b407ec8113a0bfd1535878cafbc368ef2164969fdfc855063e72a4c49dcd05118  lib-ismounted.c.patch
+b94716a96b07229639a49cd81ca8d512c57cd30396a2936532149a5637fb7774af22bcc1fbc9530f710d22031ed614d90b07af07243c16a50cbc4fd1332feb97  lib-shells.c.patch
+915282b55671649eca2273e32cec3ebc5b0db9395de8ebae89124c9c4c1b6491b33589fe26f31ee07fd9d63aeef03cbf168016756dce8148a8419921054343bf  lib-sysfs.c.patch
+4894f9ab87a2cdc75ec89af16339e8554662a58e73a4316e9147d74bf57e8ec08d3a67996cacbe09695433a1c35305dbb97cd2d3e6f5d8334793b43b93189ea6  misc-utils-Makemodule.am.patch
+ae3016f3c2909f886d0a8678c1dcb88b29c3f556d82e5d510039ed7a4a5609ed394b70d1d82b8ee622a4c8ff5421e5d502e1042f5c753f3d5dda5c4cbc2b667c  misc-utils-lsfd-sock-xinfo.c.patch
+4ad3158b6c2bbbfa56d665478fb2383ec583f116322b63fe32b63e2f7aaad07f97be7eb6ed6b895e2c3a864ba85002e8a92f51e2e12a0d8809d605b21f3c7401  misc-utuls-lsfd-file.c.patch
+296d10445259a0bf615eab8f531510b01746bdfe19380904036c3eee72c8b786a2ae737718c8f20ed282bb059d7cfccea25c09677809f079b89b7754f9a49fec  more.alternatives
+82b271bd85f70ef6f8efe11bfb0d2e1712716cdfbce2d8d8e9b524d8b4a792467400693466120b3f419c15d9cd241aefa74ff881bd7807fa82dccaf6eb98387b  schedutils-sched_attr.h.patch
+5313627d9defe54c13aa59518f96a73c092e45c675805f24a8128e8d1c2261d54d2155061d9633ec3b65392c56a8798909d861b2e4794fb5d368ea0e10747d07  sys-utils-ipcmk.c.patch
+83fed0b311189c81d5d185919c263f180cbf9b21cf4b191cf56d3c9b6f964cff5caacc0ef4971498a385ffbf325d6a56a8a16a85b001ea056791cf9798fbc898  sys-utils-ipcutils.c.patch
+512383103afbe995226a6f85aab1a7c446cb956d3ae8512b707c801787e21afc4cc668ef4db814e3cb35d054374769d2fe6f04e192b00dd011d774853faf58a7  sys-utils-ipcutils.h.patch
+10f4b4f5dab34b9980ca31ce9e5b340b02a3697081e270b3460c3ef95ebe8a4d5dfc630382abaac26941266c2d4129337fb2e8cb5137e539f34ae5eee0f2f36a  sys-utils-irq-common.patch
+a019a33de362daa1804ae12a487b215d90e5671aea9cc9c734fd2d5c02b69caf12d43880c2b6e8b4cb6f0eb5d6313a88141b89c218bf0643d42db64f5852f95a  sys-utils-nsenter.c.patch
+d9f7554b94ae5dba93bc2a7d248aabf2d8d21f9d394272ad834b7d6613c1989f6ef0bdd5d856e94fa30294a9fe61036bb4f7f67d54f33c9f24356f7f0d2737f2  versionsort.patch
+"

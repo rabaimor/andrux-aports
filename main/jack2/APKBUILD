@@ -1,0 +1,86 @@
+# jack2: converted from the seed's recipe (packages/jack2/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=jack2
+pkgver=1.9.22
+pkgrel=2
+pkgdesc="The JACK low-latency audio server"
+url="https://jackaudio.org/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="
+	alsa-lib
+	dbus
+	libandroid-posix-semaphore
+	libdb
+	libexpat
+	libsamplerate
+	libopus
+	"
+makedepends_host="
+	alsa-lib
+	alsa-lib-dev
+	dbus
+	dbus-dev
+	libandroid-posix-semaphore
+	libdb
+	libdb-dev
+	libexpat
+	libexpat-dev
+	libsamplerate
+	libsamplerate-dev
+	libopus
+	libopus-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	jack2-v$pkgver.tar.gz::https://github.com/jackaudio/jack2/archive/refs/tags/v$pkgver.tar.gz
+	0001-fix-android-build.patch
+	0002-fix-path.patch
+	0003-opensles-driver.patch
+	0004-remove-su-features.patch
+	waflib-Context.py.patch
+	"
+builddir="$srcdir/jack2-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch 0001-fix-android-build.patch
+	_patch 0002-fix-path.patch
+	_patch 0003-opensles-driver.patch
+	_patch 0004-remove-su-features.patch
+	_patch waflib-Context.py.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	LDFLAGS="${LDFLAGS} -landroid-posix-semaphore";
+	python3 ./waf configure --alsa --classic --prefix="$_prefix" --htmldir=$_prefix/share/doc/jack2/html --firewire=no
+}
+_make() {
+	python3 ./waf build
+}
+_make_install() {
+	python3 ./waf install
+}
+
+sha512sums="
+d93cb2bcc57b72b6815eed143de1092d14fe22542ae9a1f8480d9ed5f44b59c50f81279d18bdd84ff6276ddd71ca1aa64a1e46d61199a5eda0d873a356194ab4  jack2-v1.9.22.tar.gz
+e03198d302eefcef26564c144b906accb17b6e0acda0afd98d149ebafb561d5f32794cec9063f1e95722081f05ba143e1750b040bd8f75fe33371a768cf5bb9d  0001-fix-android-build.patch
+02088c4213e8337856dbc123ceb303571e85d89434e88ad9522584cfe81d44c4426cee4924ff146b4173ecab1be0ceffe839af0387b91ea5d29950517bc93572  0002-fix-path.patch
+e57851d28b03f941770771336b291c37b0594718b0ee064b09bf197fcfda3a16a4685aa672ce2f68ef75f91a419e45117c33d73c371392a8765bb087f3664e16  0003-opensles-driver.patch
+1bfe5cad5bab5f9d1ce4de1941a02bf2e368b0cda305ea4ee25e0668efb1a19fe99df3abdf9890c255373f61cd2f060f8570367b791fcf529f7b7935648f384c  0004-remove-su-features.patch
+b45394c93f47e29687fec835abd229092c0fe365b27f8efe26bc9f8135381cd2c8f0034442997986df346b61b4dc7bef2c5292803c6add5f41bf135d9b7a3ed5  waflib-Context.py.patch
+"

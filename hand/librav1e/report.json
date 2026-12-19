@@ -1,0 +1,21 @@
+{
+ "name": "librav1e",
+ "class": "refused",
+ "kind": "cargo",
+ "rewritten": 0,
+ "hand": [
+  "Termux's default cargo build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo",
+  "cargo-c"
+ ],
+ "subpackages": [
+  "rav1e",
+  "librav1e-static",
+  "librav1e-dev",
+  "librav1e-doc"
+ ]
+}

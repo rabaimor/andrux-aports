@@ -1,0 +1,14 @@
+{
+ "name": "libxxf86vm",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxxf86vm-dev",
+  "libxxf86vm-doc"
+ ]
+}

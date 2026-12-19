@@ -1,0 +1,72 @@
+# npm: converted from the seed's recipe (packages/npm/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=npm
+pkgver=12.2.3
+pkgrel=0
+pkgdesc="The package manager for JavaScript"
+url="https://docs.npmjs.com/cli/"
+arch="noarch"
+license="Artistic-License-2.0"
+depends="nodejs !nodejs !nodejs-lts"
+makedepends_build="nodejs"
+makedepends_host="nodejs"
+subpackages="$pkgname-doc"
+options="!check"
+source="npm-cli.git::git+https://github.com/npm/cli.git"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	:
+}
+_make_install() {
+	: # termux_setup_nodejs: the build machine's (makedepends_build)
+	node scripts/resetdeps.js;
+	node . run build -w docs;
+	rm -rf "$pkgdir$_prefix/lib/node_modules/npm";
+	mkdir -p "$pkgdir$_prefix/lib/node_modules/npm";
+	mapfile -t npm_files < <(node . pack --ignore-scripts --dry-run --json | jq --raw-output '.[].files.[].path');
+	cp --parents -a "${npm_files[@]}" "$pkgdir$_prefix/lib/node_modules/npm";
+	ln -srf "$_prefix/lib/node_modules/npm/bin/npm-cli.js" "$pkgdir$_prefix/bin/npm";
+	ln -srf "$_prefix/lib/node_modules/npm/bin/npx-cli.js" "$pkgdir$_prefix/bin/npx";
+	rm "$pkgdir$_prefix/lib/node_modules/npm/bin/"npm "$pkgdir$_prefix/lib/node_modules/npm/bin/"npm.ps1 "$pkgdir$_prefix/lib/node_modules/npm/bin/"npm.cmd "$pkgdir$_prefix/lib/node_modules/npm/bin/"npx "$pkgdir$_prefix/lib/node_modules/npm/bin/"npx.ps1 "$pkgdir$_prefix/lib/node_modules/npm/bin/"npx.cmd;
+	mkdir -p "$pkgdir$_sysconfdir/bash_completion.d";
+	node . completion >> "$pkgdir$_sysconfdir/bash_completion.d/npm";
+	cd $pkgdir$_prefix/lib/node_modules/npm/man;
+	local name page sec title;
+	for page in man5/folders.5 man5/install.5 man7/*.7;
+	do
+		sec=${page##*.};
+		name=$(basename "$page" ."$sec");
+		title=${name@U};
+		sed -Ei "s/^\.TH \"$title\"/.TH \"NPM-$title\"/" "$page";
+		sed -Ei 's/^(\.TH "NPM-'"$title"'" "[^"]+") "[^"]+"/\1 ""/' "$page";
+		mv "$page" "${page/\///npm-}";
+	done;
+	gzip --no-name man?/*;
+	local dest sec_dir;
+	for sec_dir in man?;
+	do
+		dest="$pkgdir$_prefix/share/man/$sec_dir";
+		install -d "$dest";
+		ln -srf "$sec_dir"/* "$dest";
+	done
+}
+
+sha512sums="
+
+"

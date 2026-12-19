@@ -1,0 +1,77 @@
+# tailscale: converted from the seed's recipe (packages/tailscale/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tailscale
+pkgver=1.106.4
+pkgrel=0
+pkgdesc="A mesh VPN that makes it easy to connect your devices, wherever they are"
+url="https://tailscale.com"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+makedepends_build="go"
+subpackages="$pkgname-doc"
+options="!check"
+source="git+https://github.com/tailscale/tailscale"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local sum;
+	sum=$(git -c core.abbrev=no -C "$builddir" archive --format tar "$TERMUX_PKG_GIT_BRANCH" | sha256sum | cut -d' ' -f1);
+	[ "$sum" = "$ANDRUX_PKG_GIT_SHA256" ] || die "tailscale's tree is not Arch's: sha256 $sum"
+}
+_make() {
+	: # termux_setup_golang: the build machine's (makedepends_build)
+	local ldflags="-X tailscale.com/version.longStamp=$pkgver";
+	ldflags="${ldflags} -X tailscale.com/version.shortStamp=${pkgver%%+*}";
+	ldflags="${ldflags} -X tailscale.com/version.gitCommitStamp=$(git rev-parse HEAD)";
+	local cmd tags=xversion,ts_omit_systray,ts_omit_ssh;
+	for cmd in tailscale tailscaled;
+	do
+		go build -v -trimpath -tags "$tags" -ldflags "$ldflags" ./cmd/$cmd || return 1;
+	done;
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 CC= CXX= go build -trimpath -tags "$tags" -o tailscale-build-machine ./cmd/tailscale
+}
+_make_install() {
+	install -Dm755 tailscale tailscaled -t "$pkgdir$_prefix/bin";
+	mkdir -p "$pkgdir$_sysconfdir/default";
+	{ 
+		echo "# Read by dinit's env-file: NAME=VALUE, no quotes, the rest of the line the value.";
+		sed 's/^\([A-Z_]*\)="\(.*\)"$/\1=\2/' cmd/tailscaled/tailscaled.defaults
+	} > "$pkgdir$_sysconfdir/default/tailscaled";
+	chmod 644 "$pkgdir$_sysconfdir/default/tailscaled";
+	install -Dm644 LICENSE -t "$pkgdir$_prefix/share/licenses/tailscale";
+	./tailscale-build-machine completion bash | install -Dm644 /dev/stdin "$pkgdir$_prefix/share/bash-completion/completions/tailscale";
+	./tailscale-build-machine completion zsh | install -Dm644 /dev/stdin "$pkgdir$_prefix/share/zsh/site-functions/_tailscale";
+	./tailscale-build-machine completion fish | install -Dm644 /dev/stdin "$pkgdir$_prefix/share/fish/vendor_completions.d/tailscale.fish";
+	mkdir -p "$pkgdir$_prefix/lib/dinit.d";
+	cat > "$pkgdir$_prefix/lib/dinit.d/tailscaled" <<-EOS
+# tailscaled: Tailscale's daemon, as Arch's tailscaled.service runs it;
+# installed, not enabled. Its port and flags: $pkgdir$_sysconfdir/default/tailscaled
+type = process
+env-file = $pkgdir$_sysconfdir/default/tailscaled
+command = $pkgdir$_prefix/bin/tailscaled --state=$pkgdir$_localstatedir/lib/tailscale/tailscaled.state --socket=$pkgdir$_rundir/tailscale/tailscaled.sock --port=\${PORT} \$/FLAGS
+restart = on-failure
+log-type = buffer
+EOS
+
+}
+
+sha512sums="
+
+"

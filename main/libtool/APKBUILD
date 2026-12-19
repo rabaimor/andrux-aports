@@ -1,0 +1,63 @@
+# libtool: converted from the seed's recipe (packages/libtool/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libtool
+pkgver=2.6.2
+pkgrel=0
+pkgdesc="Generic library support script hiding the complexity of using shared libraries behind a consistent, portable interface"
+url="https://www.gnu.org/software/libtool/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="bash grep sed libltdl !libtool-dev !libtool-static"
+makedepends_host="bash bash-dev grep sed libltdl"
+subpackages="libltdl:_split_libltdl $pkgname-dev $pkgname-doc"
+options="!check"
+source="https://mirrors.kernel.org/gnu/libtool/libtool-$pkgver.tar.gz"
+builddir="$srcdir/libtool-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_post_make_install() {
+	perl -p -i -e "s|\"/usr/bin/|\"$pkgdir$_prefix/bin/|;s|\"/bin/|\"$pkgdir$_prefix/bin/|" $pkgdir$_prefix/bin/libtool $pkgdir$_prefix/bin/libtoolize
+}
+_split_libltdl() {
+	pkgdesc="Library for dlopening libraries"
+	depends=""
+	cd "$pkgdir"
+	amove $_PREFIX/include/libltdl/ $_PREFIX/include/ltdl.h $_LIBDIR/libltdl.so
+}
+
+sha512sums="
+e4e4df9f191152241c813e3f79f6afdc4b8a0a6d9e94d76f2b9fbea6ab98a9f5280376ec34325b5a08bc93e5b702fb2e7183488294457ee8bed33e1ec8aa4a35  libtool-2.6.2.tar.gz
+"

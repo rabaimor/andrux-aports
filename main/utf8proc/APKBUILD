@@ -1,0 +1,70 @@
+# utf8proc: converted from the seed's recipe (packages/utf8proc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=utf8proc
+pkgver=2.12.0
+pkgrel=0
+pkgdesc="Library for processing UTF-8 Unicode data"
+url="https://github.com/JuliaLang/utf8proc"
+arch="aarch64 armv7 x86_64"
+license="BSD"
+makedepends_build="cmake ninja"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	utf8proc-v$pkgver.tar.gz::https://github.com/JuliaLang/utf8proc/archive/refs/tags/v$pkgver.tar.gz
+	Makefile.patch
+	"
+builddir="$srcdir/utf8proc-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_post_get_source
+	_patch Makefile.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=3;
+	local v=$(sed -En 's/^MAJOR=([0-9]+).*/\1/p' Makefile);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	rm $builddir/CMakeLists.txt
+}
+
+sha512sums="
+364ea5a8a7670dda0a863a1ee774a682b8fc1c6ad69b6fe3458a288af2cbecb4bc3fc0913bd588ec47b987bb106e109e3dbbbd68f1e305b60feeb58e18093725  utf8proc-v2.12.0.tar.gz
+f9b483ba8bc83a2fc3312145a39af54cd7688a3b813e49b508ca88f928ee6d460bdc2d2bd0ab918b80cb54e967fe7d44249f008fab2a807d452426cb06e4665e  Makefile.patch
+"

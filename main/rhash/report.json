@@ -1,0 +1,15 @@
+{
+ "name": "rhash",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "rhash-static",
+  "rhash-dev",
+  "rhash-doc"
+ ]
+}

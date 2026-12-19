@@ -1,0 +1,82 @@
+# make: converted from the seed's recipe (packages/make/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=make
+pkgver=4.4.1
+pkgrel=1
+pkgdesc="Tool to control the generation of non-source files from source files"
+url="https://www.gnu.org/software/make/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="!make-guile"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/make/make-$pkgver.tar.gz
+	src-job.c.patch
+	"
+builddir="$srcdir/make-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_lib_elf_elf_begin=no am_cv_func_iconv=no --without-guile"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_patch src-job.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ "$_tarch" = arm ]; then
+		_configure_args="${_configure_args} ac_cv_func_pselect=no";
+	fi
+}
+_make() {
+	if $_ondevice && [ -z "$(command -v make)" ]; then
+		./build.sh;
+	else
+		make -j $JOBS;
+	fi
+}
+_make_install() {
+	if $_ondevice && [ -z "$(command -v make)" ]; then
+		./make -j 1 install;
+	else
+		make -j 1 install;
+	fi
+}
+
+sha512sums="
+145260cbd6a8226cef3dfef0c8baba31847beaebc7e6b65d39d02715fd4f4cab9b139b6c3772e550088d4f9ae80c6d3ed20b9a7664c693644dfb96b4cb60e67c  make-4.4.1.tar.gz
+f0b5deb4b83fe5b1022b48d444b4f5e35689ef4c9f585ffaf1a0e9536c09f5e933df59c2c1de182410f043187b489cba8120792d18edca7ea7c1d75f2b82a70e  src-job.c.patch
+"

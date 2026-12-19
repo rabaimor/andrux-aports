@@ -1,0 +1,23 @@
+{
+ "name": "spirv-llvm-translator",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [
+  "Termux names left: TERMUX_PKG_SRCURL"
+ ],
+ "check": [
+  "APKBUILD:68: refused: an array element"
+ ],
+ "notes": [
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"
+ ],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "spirv-llvm-translator-dev",
+  "spirv-llvm-translator-doc"
+ ]
+}

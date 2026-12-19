@@ -1,0 +1,108 @@
+# python-pandas: converted from the seed's recipe (packages/python-pandas/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=python-pandas
+pkgver=3.1.1
+pkgrel=0
+pkgdesc="Powerful Python data analysis toolkit"
+url="https://pandas.pydata.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libc++ python python-numpy python-pip"
+makedepends_build="meson"
+makedepends_host="
+	libc++
+	python
+	python-dev
+	python-numpy
+	python-numpy-dev
+	python-pip
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	python-pandas-pandas::git+https://github.com/pandas-dev/pandas
+	use-given-python.diff
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$srcdir/build"
+_configure_args="--cross-file ${_tmp}/wheel-cross-file.txt"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+_tmp="$srcdir/tmp"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _commit="$(git rev-parse HEAD)";
+	cat <<EOF > _version_meson.py
+__version__="$pkgver"
+__git_version__="$_commit"
+EOF
+
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -lm";
+	patch="$startdir/use-given-python.diff";
+	echo "Applying patch: $patch";
+	sed -e "s|@PYTHON@|$(command -v python)|" "$patch" | patch --silent -p1 -d "$builddir"
+}
+_configure() {
+	: # termux_setup_meson: the build machine's (makedepends_build)
+	cp -f $TERMUX_MESON_CROSSFILE $TERMUX_MESON_WHEEL_CROSSFILE;
+	sed -i 's|^\(\[binaries\]\)$|\1\npython = '\'$(command -v python)\''|g' $TERMUX_MESON_WHEEL_CROSSFILE;
+	sed -i 's|^\(\[properties\]\)$|\1\nnumpy-include-dir = '\'$TERMUX_PYTHON_HOME/site-packages/numpy/_core/include\''|g' $TERMUX_MESON_WHEEL_CROSSFILE;
+	( unset PYTHONPATH && termux_step_configure_meson )
+}
+_make() {
+	pushd $builddir;
+	PYTHONPATH= python -m build -w -n -x --config-setting builddir=$_build .;
+	popd
+}
+_make_install() {
+	local wheel_arch="$_tarch";
+	if [[ "$_ondevice" == "true" ]]; then
+		case "$_tarch" in 
+			aarch64)
+				wheel_arch=arm64_v8a
+			;;
+			arm)
+				wheel_arch=armeabi_v7a
+			;;
+			x86_64)
+				wheel_arch=x86_64
+			;;
+			i686)
+				wheel_arch=x86
+			;;
+			*)
+				echo "ERROR: Unknown architecture: $_tarch";
+				return 1
+			;;
+		esac;
+		wheel_arch="${API}_${wheel_arch}";
+	fi;
+	local _pyv="${TERMUX_PYTHON_VERSION/./}";
+	local _whl="pandas-${pkgver}-cp$_pyv-cp$_pyv-android_$wheel_arch.whl";
+	pip install --force-reinstall --no-deps --prefix=$pkgdir$_prefix $builddir/dist/$_whl
+}
+
+sha512sums="
+f3107cd3eee27098be5aa0d05014b6dad54f7e56462cce6f46c793d801e649e88f6703ce8464a553f127f266ea5c65a6adcea2c43245b98c0f68c6dd643d47cf  use-given-python.diff
+"

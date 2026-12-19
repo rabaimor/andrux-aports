@@ -1,0 +1,46 @@
+# jbig2dec: converted from the seed's recipe (packages/jbig2dec/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=jbig2dec
+pkgver=0.20
+pkgrel=2
+pkgdesc="Decoder implementation of the JBIG2 image compression format"
+url="https://jbig2dec.com/"
+arch="aarch64 armv7 x86_64"
+license="AGPL-3.0-or-later"
+depends="libpng"
+makedepends_host="libpng libpng-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	jbig2dec-$pkgver.tar.gz::https://github.com/ArtifexSoftware/jbig2dec/archive/refs/tags/$pkgver.tar.gz
+	no-auto-configure.patch
+	"
+builddir="$srcdir/jbig2dec-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch no-auto-configure.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	./autogen.sh
+}
+
+sha512sums="
+8b8a28b93b23e4284ca229e6c8935fd161ce5c597f7470a46ec06a3241d0ac23cf921aecdd4e0c1bd3c904591409054236f2ce25b6d8ae40db742559c7f4dbe9  jbig2dec-0.20.tar.gz
+245730944c0a0519be549cc79521482bfa459e784bfd8f05f6d90eb9dec0e33d409bb330b95fbe643de1c94b5fa46bff7b55f2b47c1bbdce89e2b820566a21c4  no-auto-configure.patch
+"

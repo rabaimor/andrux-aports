@@ -1,0 +1,83 @@
+# libevent: converted from the seed's recipe (packages/libevent/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libevent
+pkgver=2.1.13
+pkgrel=0
+pkgdesc="Library that provides asynchronous event notification"
+url="https://libevent.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+makedepends_build="cmake ninja"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libevent-release-$pkgver-stable.tar.gz::https://github.com/libevent/libevent/archive/refs/tags/release-$pkgver-stable.tar.gz
+	CMakeLists.txt.patch
+	evdns.c.patch
+	evutil.c.patch
+	evutil_rand.c.patch
+	"
+builddir="$srcdir/libevent-release-$pkgver-stable"
+_build="$srcdir/build"
+_configure_args="-DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DEVENT__BUILD_SHARED_LIBRARIES=ON -DEVENT__DISABLE_BENCHMARK=ON -DEVENT__DISABLE_OPENSSL=ON -DEVENT__DISABLE_REGRESS=ON -DEVENT__DISABLE_SAMPLES=ON -DEVENT__DISABLE_TESTS=ON -DEVENT__DISABLE_TESTS=ON -DEVENT__HAVE_WAITPID_WITH_WNOWAIT=ON -DEVENT__SIZEOF_PTHREAD_T=8"
+
+prepare() {
+	_post_get_source
+	_patch CMakeLists.txt.patch
+	_patch evdns.c.patch
+	_patch evutil.c.patch
+	_patch evutil_rand.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/event_rpcgen.py
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _RELEASE=2.1;
+	local _SOVERSION=7;
+	for a in LIBVERSION_CURRENT LIBVERSION_AGE;
+	do
+		local _${a}=$(sed -En 's/.*set\(EVENT_ABI_'"${a}"'\s+([0-9]+)\).*/\1/p' CMakeLists.txt);
+	done;
+	local r=$(sed -En 's/.*set\(EVENT_PACKAGE_RELEASE\s+([0-9.]+)\).*/\1/p' CMakeLists.txt);
+	local v=$(( _LIBVERSION_CURRENT - _LIBVERSION_AGE ));
+	if [ "${_RELEASE}" != "${r}" ] || [ ! "${_LIBVERSION_CURRENT}" ] || [ "${_SOVERSION}" != "${v}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+a881c10d4af91a9c8c010cf72bb00de35b9adeb935839b4b32b032705c27e953b4a7e194dbb134b7f20f85e49145a35d49dbd5a9bdf9b8b111c93c6333ad37e1  libevent-release-2.1.13-stable.tar.gz
+4aef9ae44f2c47333b95b2aaeecce33eeedbde3dd3a5aa4e01cc332ad2561104a2d7bcc4e36547d8c758bef9c475578a704f8f5019ec7c4056ac461b8c6800e7  CMakeLists.txt.patch
+340edd483ea9bd2b46c15516cecb34970a54a5eb21e7c469b2b361e60e8f92f029b022439270e9decb493b2fee6fed151965622477dc60a4c43299cc5485c70f  evdns.c.patch
+791f13aad053fb0ff8554a7c7425c7b692f8534bc60da7c17195a2cb03cc86562c8940a104f4e333c4065d0187b5e2806de19410b6c5d89c009cf53d071933d0  evutil.c.patch
+0f324cd3ac30f6bbc93f1bd81fc5f2046ad364105e5123bea192058c1168d68d2e21f4613623109fb2f3056886998de39cb4e3271ec1a8f6983dfebb0f01b3c5  evutil_rand.c.patch
+"

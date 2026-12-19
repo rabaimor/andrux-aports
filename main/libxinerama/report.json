@@ -1,0 +1,15 @@
+{
+ "name": "libxinerama",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxinerama-static",
+  "libxinerama-dev",
+  "libxinerama-doc"
+ ]
+}

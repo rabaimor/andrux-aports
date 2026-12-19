@@ -1,0 +1,99 @@
+# openssl: converted from the seed's recipe (packages/openssl/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=openssl
+pkgver=3.6.5
+pkgrel=0
+pkgdesc="Library implementing the SSL and TLS protocols as well as general purpose cryptography functions"
+url="https://www.openssl.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="ca-certificates zlib !libcurl"
+makedepends_host="ca-certificates zlib zlib-dev"
+replaces="openssl-tool"
+subpackages="
+	openssl-tool:_split_openssl_tool
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://github.com/openssl/openssl/releases/download/openssl-$pkgver/openssl-$pkgver.tar.gz
+	Configurations-15-android.conf.patch
+	add-trusted-certificate
+	include-crypto-rand.h.patch
+	"
+builddir="$srcdir/openssl-$pkgver"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_patch Configurations-15-android.conf.patch
+	_patch include-crypto-rand.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/c_rehash
+	rm -rf "$pkgdir$_sysconfdir"/ssl/misc
+	_shebangs
+	_reroot
+}
+_configure() {
+	if [[ "$_ondevice" == 'true' ]]; then
+		die "Package '$pkgname' is not safe for on-device builds.";
+	fi;
+	CFLAGS="${CFLAGS} -DNO_SYSLOG";
+	sed -i "s@TERMUX_CFLAGS@$CFLAGS@g" Configure;
+	rm -rf "$_prefix/lib"/libcrypto.* "$_prefix/lib"/libssl.*;
+	local TERMUX_OPENSSL_PLATFORM="android-${_tarch}";
+	case "$_tarch" in 
+		"arm" | "x86_64")
+
+		;;
+		"aarch64")
+			TERMUX_OPENSSL_PLATFORM="android-arm64"
+		;;
+		"i686")
+			TERMUX_OPENSSL_PLATFORM="android-x86"
+		;;
+		*)
+			die "Unsupported architecture: '$_tarch'"
+		;;
+	esac;
+	./Configure "$TERMUX_OPENSSL_PLATFORM" --prefix="$_prefix" --openssldir="$_sysconfdir/ssl" shared zlib-dynamic no-ssl no-hw no-srp no-tests enable-tls1_3
+}
+_make() {
+	make depend;
+	make -j"$JOBS" all
+}
+_make_install() {
+	make -j1 install_sw MANDIR="$_prefix/share/man" MANSUFFIX=.ssl;
+	mkdir -p "$pkgdir$_sysconfdir/ssl/";
+	cp apps/openssl.cnf "$pkgdir$_sysconfdir/ssl/openssl.cnf";
+	sed "s|@TERMUX_PREFIX@/etc|$_sysconfdir|g;s|@TERMUX_PREFIX@/var|$_localstatedir|g;s|@TERMUX_PREFIX@/tmp|$_tmpdir|g;s|@TERMUX_PREFIX@|$_prefix|g" "$startdir/add-trusted-certificate" > "$pkgdir$_prefix/bin/add-trusted-certificate";
+	chmod 700 "$pkgdir$_prefix/bin/add-trusted-certificate"
+}
+_split_openssl_tool() {
+	pkgdesc="The openssl command line cryptographic tool"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_PREFIX/bin
+}
+
+sha512sums="
+1243d8ef75be54d38233251a06609eef1f1f1085999bfd85d509cc298498d2820956465eed7bba094d940f08c0f7cf9c5247eca78bb978d12a3c3ea16f2afa4e  openssl-3.6.5.tar.gz
+d04edf925a98aba478ab69db32e5d07b14d45954db9a87dff79f2e38b994780eb3a89bdefbb14fcb92e5eae47cb3efdf0181137d9c55da7389aca21d274eae0c  Configurations-15-android.conf.patch
+19e23b0c9e1ba0b8005b5868fb3d4f0a003851e3ecc75f87b487222a538d9771a4e1c938c8457ed9580b4170dd9b912d29bc80173681e63e99333a32338e966d  add-trusted-certificate
+7db3e89606b02b9b1f50bf49133d94e9282ff92eee7d728d3ec2673c5235e23dd5109b87ca61ab97c70dac781a6a3b01b38514df4f60f7a68c870f1c05398946  include-crypto-rand.h.patch
+"

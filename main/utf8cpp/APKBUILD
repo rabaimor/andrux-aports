@@ -1,0 +1,53 @@
+# utf8cpp: converted from the seed's recipe (packages/utf8cpp/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=utf8cpp
+pkgver=5.0.0
+pkgrel=0
+pkgdesc="UTF8-CPP: UTF-8 with C++ in a Portable Way"
+url="https://github.com/nemtrif/utfcpp"
+arch="noarch"
+license="BSD"
+makedepends_build="cmake ninja"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	utf8cpp-v$pkgver.tar.gz::https://github.com/nemtrif/utfcpp/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/utfcpp-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DUTF8CPP_ENABLE_TESTS=OFF"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+3abff4aef40a418f546e4033c71be6d77071b2603a5e518cae07d8120ecaebee34f6e3aef7b75928846ac5cd0cd103398e84aa38a126df50f8b0abd544173d43  utf8cpp-v5.0.0.tar.gz
+"

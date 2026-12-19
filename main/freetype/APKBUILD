@@ -1,0 +1,68 @@
+# freetype: converted from the seed's recipe (packages/freetype/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=freetype
+pkgver=2.15.0
+pkgrel=0
+pkgdesc="Software font engine capable of producing high-quality output"
+url="https://www.freetype.org"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="brotli libbz2 libpng zlib"
+makedepends_host="
+	brotli
+	brotli-dev
+	libbz2
+	libbz2-dev
+	libpng
+	libpng-dev
+	zlib
+	zlib-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="https://downloads.sourceforge.net/freetype/freetype-$pkgver.tar.xz"
+builddir="$srcdir/freetype-$pkgver"
+_build="$srcdir/build"
+_configure_args="--with-harfbuzz=no"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_post_make_install() {
+	install -Dm700 freetype-config $pkgdir$_prefix/bin/freetype-config;
+	install -Dm600 ../src/docs/freetype-config.1 $pkgdir$_prefix/share/man/man1/freetype-config.1
+}
+
+sha512sums="
+5c29e8ee1e5c83b10c51251fa171899ee6e65ff7638e58d774eae05e348c42df8363a7bb9de1894f96a66975bde361310edf418a33423aabba377d0a37a48b8e  freetype-2.15.0.tar.xz
+"

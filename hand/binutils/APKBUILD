@@ -1,0 +1,112 @@
+# binutils: converted from the seed's recipe (packages/binutils/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=binutils
+pkgver=2.47
+pkgrel=0
+pkgdesc="A GNU collection of binary utilities"
+url="https://www.gnu.org/software/binutils/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libc++ zlib zstd"
+makedepends_host="libc++ zlib zlib-dev zstd zstd-dev"
+replaces="binutils binutils-bin binutils-libs"
+subpackages="binutils-cross:_split_binutils_cross $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/binutils/binutils-$pkgver.tar.xz
+	bfd-dynamic_interpreter.patch
+	gas-decrease-input-buffer-size.patch
+	native_lib_dirs.patch32
+	native_lib_dirs.patch64
+	no-hardlink.patch.beforehostbuild
+	"
+builddir="$srcdir/binutils-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-gprofng --enable-plugins --disable-werror --with-system-zlib --enable-new-dtags"
+_make_args="tooldir=${_prefix}"
+_hostbuild_args="--prefix=${_prefix}/opt/binutils/cross --target=${CHOST} --enable-shared --disable-static --disable-nls --with-system-zlib --with-zstd --disable-gprofng ZSTD_LIBS=-l:libzstd.a"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	_post_get_source
+	_patch bfd-dynamic_interpreter.patch
+	_patch gas-decrease-input-buffer-size.patch
+	[ "$_bits" != 32 ] || _patch native_lib_dirs.patch32
+	[ "$_bits" != 64 ] || _patch native_lib_dirs.patch64
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf share/man/man1/windmc.1
+	rm -rf share/man/man1/windres.1
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	rm -rf "$TERMUX_HOSTBUILD_MARKER";
+	sed -i '/^development=/s/true/false/' "$builddir/bfd/development.sh"
+}
+_pre_configure() {
+	export CPPFLAGS="$CPPFLAGS -Wno-c++11-narrowing";
+	LIB_PATH="${_prefix}/lib:/system/lib";
+	if (( TERMUX_ARCH_BITS == 64 )); then
+		LIB_PATH="${LIB_PATH}64";
+	fi;
+	export LIB_PATH
+}
+_post_make_install() {
+	rm "$pkgdir${_prefix}/bin/ld";
+	mv "$pkgdir${_prefix}/share/man/man1/ld.1" "$pkgdir${_prefix}/share/man/man1/ld.bfd.1";
+	local -a _BINUTILS_CONFLICTING_WITH_LLVM=("ar" "addr2line" "c++filt" "nm" "objcopy" "objdump" "ranlib" "readelf" "size" "strings" "strip");
+	local binutil;
+	for binutil in "${_BINUTILS_CONFLICTING_WITH_LLVM[@]}";
+	do
+		mv "$pkgdir${_prefix}/bin/${binutil}" "$pkgdir${_prefix}/bin/g${binutil}";
+		mv "$pkgdir${_prefix}/share/man/man1/${binutil}.1" "$pkgdir${_prefix}/share/man/man1/g${binutil}.1";
+	done
+}
+_split_binutils_cross() {
+	pkgdesc="GNU Binutils for cross build on the host (NOT for Termux)"
+	depends=""
+	cd "$pkgdir"
+	amove $_PREFIX/opt/binutils/cross/
+}
+
+sha512sums="
+3126a1064374d8da40d4d70630c204ed1e75d542c447d53fca9778c7ceff095c28e9b445e15a313fef9729082d7966471ee6b5b715d479aa6d568528743e1d98  binutils-2.47.tar.xz
+30d9543dc858ce0ed366c11a0479377441ab16a2e49e7b789b3b9cfdcddec762888ae4448f22e51765f1e6c999b70c39f1e472f4cefe8d2b0d5d34083dfb81e4  bfd-dynamic_interpreter.patch
+2b0e75927a7e7c9a20388237b1adbb59511b8504b7ca1d82bc9a390dc206264279922de2f829a0f17b53bdd9044d4e3091b3484f0f2622367c713d0c1f5511e8  gas-decrease-input-buffer-size.patch
+6a5152bb4310356d71682d8002a1f9b8b5fe67e5157b13108ed5aea2df57c77c4b996641dbab35759665dac2006aebeae29e3526f85dbde3b753787c4713a651  native_lib_dirs.patch32
+fc419bad0eb083b30315b8d0bdf499b256f9d6570e07389ffda04fc4605a01aa4c664804b1a90838b261137423d273ab9f9cbcf641c5ff613fd3e1ab66e5743d  native_lib_dirs.patch64
+2b1268762d06fa5e91ac4d6b41bf2d8f9757c0126fccd10cf223f8fd72aa7d5b114396001b6ca57404ee8b73fc7ff301b9e8667de52c3eae5661aa6cde80dafe  no-hardlink.patch.beforehostbuild
+"

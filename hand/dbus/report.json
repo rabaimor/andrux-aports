@@ -1,0 +1,19 @@
+{
+ "name": "dbus",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "dbus-dev",
+  "dbus-doc"
+ ]
+}

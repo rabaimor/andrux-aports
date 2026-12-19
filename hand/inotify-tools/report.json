@@ -1,0 +1,19 @@
+{
+ "name": "inotify-tools",
+ "class": "refused",
+ "kind": "cargo",
+ "rewritten": 0,
+ "hand": [
+  "Termux's default cargo build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo"
+ ],
+ "subpackages": [
+  "inotify-tools-static",
+  "inotify-tools-dev",
+  "inotify-tools-doc"
+ ]
+}

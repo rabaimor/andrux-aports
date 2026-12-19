@@ -1,0 +1,51 @@
+# dtc: converted from the seed's recipe (packages/dtc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=dtc
+pkgver=1.8.1
+pkgrel=0
+pkgdesc="Device Tree Compiler"
+url="https://git.kernel.org/pub/scm/utils/dtc/dtc"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+makedepends_build="meson ninja"
+replaces="qemu-common qemu-system-x86-64"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/dtc-$pkgver.tar.gz
+	"
+builddir="$srcdir/dtc-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dtests=false -Dtools=true"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+93a65d2e18995907f70d3033d83ac9b246e1589dff255c4e018bfd2c2ff8b9153130728ebc28d1d0adba7e077d9354de7a781f95f5c3f636547c08338d85ef8d  dtc-1.8.1.tar.gz
+"

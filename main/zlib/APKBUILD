@@ -1,0 +1,56 @@
+# zlib: converted from the seed's recipe (packages/zlib/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=zlib
+pkgver=1.4
+pkgrel=0
+pkgdesc="Compression library implementing the deflate compression method found in gzip and PKZIP"
+url="https://www.zlib.net/"
+arch="aarch64 armv7 x86_64"
+license="ZLIB"
+replaces="ndk-sysroot"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/madler/zlib/releases/download/v$pkgver/zlib-$pkgver.tar.xz
+	force-support-shared-library.patch
+	"
+builddir="$srcdir/zlib-$pkgver"
+_build="$srcdir/build"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch force-support-shared-library.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ "$_tarch" = "aarch64" ]; then
+		CFLAGS="${CFLAGS} -march=armv8-a+crc";
+		CXXFLAGS="${CXXFLAGS} -march=armv8-a+crc";
+	fi;
+	CFLAGS="${CFLAGS} -fPIC";
+	CXXFLAGS="${CXXFLAGS} -fPIC";
+	LDFLAGS="${LDFLAGS} -Wl,--undefined-version"
+}
+_configure() {
+	"$builddir/configure" --prefix=$_prefix --shared
+}
+
+sha512sums="
+c6701ef216f2ea451056466794c520df62af0a7ddf57c907c3263678dc625f3d6466e0187106dec0d7721ad6fc6cf105e0f93a4cac82fbcc2ba919eebd29c0b0  zlib-1.4.tar.xz
+631c4c04382396addf14c9c987f62451a6576cf490f2243a5de9b2348b3ba2c8ff385916321c6ab4bb6a41d4ee0630333fb01ec5836ba0eb820ff14de3957eb1  force-support-shared-library.patch
+"

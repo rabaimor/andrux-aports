@@ -1,0 +1,27 @@
+# vulkan-icd: converted from the seed's recipe (packages/vulkan-icd/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=vulkan-icd
+pkgver=0.1
+pkgrel=1
+pkgdesc="A metapackage that provides Vulkan ICDs"
+url="https://github.com/termux/termux-packages"
+arch="noarch"
+license="Public Domain"
+depends="mesa-vulkan-icd-swrast"
+makedepends_host="mesa-vulkan-icd-swrast"
+options="!check"
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+package() {
+	mkdir -p "$pkgdir"
+}
+
+sha512sums="
+
+"

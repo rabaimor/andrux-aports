@@ -1,0 +1,47 @@
+# tree-sitter-sql: converted from the seed's recipe (packages/tree-sitter-sql/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-sql
+pkgver=0.3.13
+pkgrel=0
+pkgdesc="SQL grammar for tree-sitter"
+url="https://github.com/derekstride/tree-sitter-sql"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="nodejs tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-sql-v$pkgver.tar.gz::https://github.com/derekstride/tree-sitter-sql/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-sql-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_nodejs: the build machine's (makedepends_build)
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter generate;
+	termux-tree-sitter build -n "sql"
+}
+_make_install() {
+	termux-tree-sitter install -n "sql"
+}
+
+sha512sums="
+b5c609ca1c22ea8f4dd4450afd7325b5d58dd25ed5d0e61091a17f2b3e04045eeff2e802b43df9ea9e08ce215b08db34a141e42e2a3381d0430b29a61140cf08  tree-sitter-sql-v0.3.13.tar.gz
+"

@@ -1,0 +1,128 @@
+# sox: converted from the seed's recipe (packages/sox/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=sox
+pkgver=14.9.0
+pkgrel=0
+pkgdesc="Command line utility for converting between and applying effects to various audio files formats"
+url="https://codeberg.org/sox_ng/sox_ng"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0 AND LGPL-2.1"
+depends="
+	libandroid-glob
+	libao
+	libflac
+	libiconv
+	libid3tag
+	libltdl
+	libmad
+	libmagic
+	libmp3lame
+	libogg
+	libpng
+	libsndfile
+	libvorbis
+	opusfile
+	pulseaudio
+	speexdsp
+	zlib
+	wget
+	"
+makedepends_host="
+	libandroid-glob
+	libandroid-glob-dev
+	libao
+	libao-dev
+	libflac
+	libflac-dev
+	libiconv
+	libiconv-dev
+	libid3tag
+	libid3tag-dev
+	libltdl
+	libmad
+	libmad-dev
+	libmagic
+	libmagic-dev
+	libmp3lame
+	libmp3lame-dev
+	libogg
+	libogg-dev
+	libpng
+	libpng-dev
+	libsndfile
+	libsndfile-dev
+	libvorbis
+	libvorbis-dev
+	opusfile
+	opusfile-dev
+	pulseaudio
+	pulseaudio-dev
+	speexdsp
+	speexdsp-dev
+	zlib
+	zlib-dev
+	wget
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://codeberg.org/sox_ng/sox_ng/releases/download/sox_ng-$pkgver/sox_ng-$pkgver.tar.gz
+	"
+builddir="$srcdir/sox_ng-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-replace"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=5;
+	local _shlib_version="$(sed -n 's/^SHLIB_VERSION=//p' configure.ac)";
+	local _current="${_shlib_version%%:*}";
+	local _age="${_shlib_version##*:}";
+	local v=$(( _current - _age ));
+	if [ ! "${_shlib_version}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -l:libomp.a -landroid-glob";
+	CPPFLAGS="${CPPFLAGS} -D_FSTDIO -I$_prefix/include/opus"
+}
+
+sha512sums="
+c3f88d3792a953e8cfcd56c526fdfcf359f6572975e036466346e2825b792da88325b10835748427a3e04a9b0c92503ba7a84e08504f8cbd70068a40d06f5869  sox_ng-14.9.0.tar.gz
+"

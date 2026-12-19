@@ -1,0 +1,15 @@
+{
+ "name": "chafa",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "chafa-static",
+  "chafa-dev",
+  "chafa-doc"
+ ]
+}

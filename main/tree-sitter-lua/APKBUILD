@@ -1,0 +1,46 @@
+# tree-sitter-lua: converted from the seed's recipe (packages/tree-sitter-lua/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-lua
+pkgver=0.5.0
+pkgrel=2
+pkgdesc="Lua grammar for tree-sitter"
+url="https://github.com/tree-sitter-grammars/tree-sitter-lua"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-lua-v$pkgver.tar.gz::https://github.com/tree-sitter-grammars/tree-sitter-lua/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-lua-$pkgver"
+_build="$builddir"
+_configure_args="-DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir}"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter build
+}
+_make_install() {
+	termux-tree-sitter install
+}
+
+sha512sums="
+9b27adee591e2f69c1479195b09a86c9dec2d423cc8ae84ec45a1d0516c1211e05cc764b34e475e77672e495a6bcc76f0907bb3d677afeebc871c513156afe23  tree-sitter-lua-v0.5.0.tar.gz
+"

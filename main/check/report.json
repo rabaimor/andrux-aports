@@ -1,0 +1,15 @@
+{
+ "name": "check",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "check-static",
+  "check-dev",
+  "check-doc"
+ ]
+}

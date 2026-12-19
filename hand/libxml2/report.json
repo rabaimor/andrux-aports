@@ -1,0 +1,19 @@
+{
+ "name": "libxml2",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 1,
+ "hand": [
+  "a host build",
+  "Termux names left: termux_step_configure_meson"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxml2-python",
+  "libxml2-utils",
+  "libxml2-dev",
+  "libxml2-doc"
+ ]
+}

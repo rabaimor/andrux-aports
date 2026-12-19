@@ -1,0 +1,15 @@
+{
+ "name": "python-lxml",
+ "class": "refused",
+ "kind": "python",
+ "rewritten": 0,
+ "hand": [
+  "Termux's default python build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "python-lxml-doc"
+ ]
+}

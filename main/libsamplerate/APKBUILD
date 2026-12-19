@@ -1,0 +1,62 @@
+# libsamplerate: converted from the seed's recipe (packages/libsamplerate/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libsamplerate
+pkgver=0.2.2
+pkgrel=4
+pkgdesc="A library for performing sample rate conversion of audio data"
+url="https://libsndfile.github.io/libsamplerate/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+makedepends_build="cmake ninja"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libsamplerate-$pkgver.tar.gz::https://github.com/libsndfile/libsamplerate/archive/refs/tags/$pkgver.tar.gz
+	CMakeLists.txt.patch32
+	fix-pkgconfig-file.patch
+	"
+builddir="$srcdir/libsamplerate-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_SHARED_LIBS=ON -DLIBSAMPLERATE_EXAMPLES=OFF -DLIBSAMPLERATE_TESTS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	[ "$_bits" != 32 ] || _patch CMakeLists.txt.patch32
+	_patch fix-pkgconfig-file.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+37e0fd604907caf978659466289315befd66eec16c21a94e0b6106de18ffe803fbf2e7f3a8fb0430b33c0b784ecd6d4eaf3b9a862ed2670104647decbee913d6  libsamplerate-0.2.2.tar.gz
+860618eea03d2f3162dade7d19b521c352f6dffc08d89e57d4a1e97fd9a2e3996b67e91828e10df054eea5e6d6a2b9d6f35daf24f3d5610cdaff52c58d72fd49  CMakeLists.txt.patch32
+1ef6c85b08abf55442a5cf4d4b6a87725991b1fc3dc632bfd3228528233a86f8e472b629e4580afe232f653146baf47b20cc3dc278dc5b7c885c9cdb29cf9fc8  fix-pkgconfig-file.patch
+"

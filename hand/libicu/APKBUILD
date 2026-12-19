@@ -1,0 +1,77 @@
+# libicu: converted from the seed's recipe (packages/libicu/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libicu
+pkgver=79.1
+pkgrel=0
+pkgdesc="International Components for Unicode library"
+url="http://site.icu-project.org/home"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libc++"
+makedepends_host="libc++"
+subpackages="
+	icu-devtools:_split_icu_devtools
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	libicu-icu4c-$pkgver-sources.tgz::https://github.com/unicode-org/icu/releases/download/release-$pkgver/icu4c-$pkgver-sources.tgz
+	icu-22132.patch
+	source-Makefile.in.patch
+	source-common-putil.cpp.patch
+	"
+builddir="$srcdir/icu"
+_build="$srcdir/build"
+_configure_args="--disable-samples --disable-tests --with-cross-build=${_hostbuild}"
+_hostbuild_args="--disable-samples --disable-tests"
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_post_get_source
+	_patch icu-22132.patch
+	_patch source-Makefile.in.patch
+	_patch source-common-putil.cpp.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/../LICENSE" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_post_get_source() {
+	rm "$builddir/LICENSE";
+	curl -L "https://raw.githubusercontent.com/unicode-org/icu/release-${pkgver//./-}/LICENSE" -o "$builddir/LICENSE";
+	builddir="${builddir}/source";
+	find . -type f -print0 | xargs -0 touch
+}
+_post_massage() {
+	local _GUARD_FILE="lib/libicuuc.so.79";
+	if [[ ! -e "${_GUARD_FILE}" ]]; then
+		die "file ${_GUARD_FILE} not found.";
+	fi
+}
+_split_icu_devtools() {
+	pkgdesc="Development utilities for International Components for Unicode"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/ $_DATADIR/man/man8
+}
+
+sha512sums="
+9098adf9ba7fbe11d92963415cc80bf09de39ce1372414dbc2561e5f8ef57479a9fe4b6f7abc61911e4659e5953be987c459297d29e61b064d1931a16195a973  libicu-icu4c-79.1-sources.tgz
+77d182b76281351697602d02e1cd457f0d3c42972675aa24f85f92e7ed7d5c72093228b8f350acd45443e162aa27f213bdcac04b49ef9c9d7a7ac5c12a19c62b  icu-22132.patch
+69be7cc2b524cdefd4529172ff555d4cc5dda79306900565714b2ac2cb2d0c4f6ed9bbb1019bdb29d8afb866062711cce0ee14b3085785526733d1e3479be211  source-Makefile.in.patch
+7ac2ff05b72ee1341501459051b95a5fd1ca039e4f8e5903257a7e71d46783bafa3022bd2b69ef459d6671010f08a656c139fa1485a8518b208dba0f12883d7d  source-common-putil.cpp.patch
+"

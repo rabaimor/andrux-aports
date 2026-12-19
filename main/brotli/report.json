@@ -1,0 +1,17 @@
+{
+ "name": "brotli",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "brotli-dev",
+  "brotli-doc"
+ ]
+}

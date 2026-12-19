@@ -1,0 +1,80 @@
+# libexpat: converted from the seed's recipe (packages/libexpat/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libexpat
+pkgver=2.11.0
+pkgrel=0
+pkgdesc="XML parsing C library"
+url="https://libexpat.github.io/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libexpat-expat-$pkgver.tar.bz2::https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-$pkgver.tar.bz2
+	"
+builddir="$srcdir/expat-$pkgver"
+_build="$srcdir/build"
+_configure_args="--without-xmlwf --without-docbook"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=1;
+	local a;
+	for a in LIBCURRENT LIBAGE;
+	do
+		local _${a}=$(sed -En 's/^'"${a}"'=([0-9]+).*/\1/p' configure.ac);
+	done;
+	local v=$(( _LIBCURRENT - _LIBAGE ));
+	if [ ! "${_LIBCURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	sed -i 's/^\(linux\*android\)\*)/\1-notermux)/' configure
+}
+_post_massage() {
+	if ! readelf -d lib/libexpat.so | grep -q '(SONAME).*\[libexpat\.so\.'; then
+		die "SONAME for libexpat.so is not properly set.";
+	fi
+}
+
+sha512sums="
+0c8b4d8061e3aa43f8b6c05886d75eb95822090542998455d74d7cfb8874f5af128b6ac9c342b958a7182f518eea268976d0dd87bc092ba3d33d197006e4030d  libexpat-expat-2.11.0.tar.bz2
+"

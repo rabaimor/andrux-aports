@@ -1,0 +1,30 @@
+{
+ "name": "lua-lpeg",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [
+  "several versions, one per source: an array",
+  "Termux functions overridden: termux_extract_src_archive"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 60: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:60: refused: an array assignment",
+  "APKBUILD:60: refused: declare",
+  "APKBUILD:61: refused: an array element",
+  "APKBUILD:67: refused: an array element",
+  "APKBUILD:76: refused: an array element"
+ ],
+ "notes": [
+  "the source folder's name not read: builddir a guess"
+ ],
+ "tools": [],
+ "subpackages": [
+  "lua51-lpeg",
+  "lua52-lpeg",
+  "lua53-lpeg",
+  "lua54-lpeg",
+  "lua-lpeg-dev",
+  "lua-lpeg-doc"
+ ]
+}

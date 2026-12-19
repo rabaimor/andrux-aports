@@ -1,0 +1,17 @@
+{
+ "name": "taglib",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "taglib-dev",
+  "taglib-doc"
+ ]
+}

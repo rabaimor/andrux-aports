@@ -1,0 +1,15 @@
+{
+ "name": "gettext",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "gettext-static",
+  "gettext-dev",
+  "gettext-doc"
+ ]
+}

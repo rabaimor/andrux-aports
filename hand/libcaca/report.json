@@ -1,0 +1,17 @@
+{
+ "name": "libcaca",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libcaca-static",
+  "libcaca-dev",
+  "libcaca-doc"
+ ]
+}

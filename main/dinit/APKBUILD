@@ -1,0 +1,65 @@
+# dinit: converted from the seed's recipe (packages/dinit/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=dinit
+pkgver=0.23.0
+pkgrel=0
+pkgdesc="Service monitoring and init system"
+url="https://github.com/davmac314/dinit"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://github.com/davmac314/dinit/releases/download/v$pkgver/dinit-$pkgver.tar.xz
+	andrux-paths.patch
+	"
+builddir="$srcdir/dinit-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch andrux-paths.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	local ld="${LDFLAGS/ -lbionic-compat/} -static -static-libstdc++";
+	ld="${ld}"" $(cat "$_prefix/share/libbionic-compat/wrap.flags") $_libdir/libbionic-compat.a";
+	./configure --platform=Linux --prefix="$_prefix" --sbindir="$_sbindir" --mandir="$_prefix/share/man" --syscontrolsocket="$_rundir/dinitctl" --disable-shutdown --disable-utmpx --disable-strip --disable-capabilities CXX="$CXX" CXX_FOR_BUILD=g++ CXXFLAGS_FOR_BUILD="-O2" CPPFLAGS_FOR_BUILD="" LDFLAGS_FOR_BUILD="" CXXFLAGS="$CXXFLAGS $CPPFLAGS" LDFLAGS="$ld"
+}
+_post_make_install() {
+	mkdir -p "$pkgdir$_prefix/lib/dinit.d/user";
+	cat > "$pkgdir$_prefix/lib/dinit.d/user/boot" <<-'EOS'
+# boot: a user's own dinit starts it; its services are those the user enables
+type = internal
+waits-for.d = $HOME/.config/dinit.d/boot.d
+EOS
+
+	chmod 644 "$pkgdir$_prefix/lib/dinit.d/user/boot"
+	install -d -m 755 "$pkgdir$_sysconfdir/dinit.d/boot.d";
+	cat > "$pkgdir$_prefix/lib/dinit.d/boot" <<-EOS
+# boot: the system's dinit starts it; its services are those root enables
+type = internal
+waits-for.d = $pkgdir$_sysconfdir/dinit.d/boot.d
+EOS
+
+	chmod 644 "$pkgdir$_prefix/lib/dinit.d/boot"
+}
+
+sha512sums="
+bfb208dbe15af0d85b980536dd2daa531cd709e1624432294f0cd63dce58c03d05e266dd755852252cd6647a147c181bba5a7abb6bb7d205a0170d1f57c4184c  dinit-0.23.0.tar.xz
+183966c0d4553da13219b914bb3b5ffcded9e49fe736d2fa2463c16fa9ee9fd2369421e2a2813680487856c9b8a1ffd2ea201c3a2aca44a05756622b47a9d1ca  andrux-paths.patch
+"

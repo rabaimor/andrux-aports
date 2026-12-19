@@ -1,0 +1,21 @@
+{
+ "name": "libcairo",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 1,
+ "hand": [],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 108: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:108: refused: an array assignment",
+  "APKBUILD:110: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libcairo-dev",
+  "libcairo-doc"
+ ]
+}

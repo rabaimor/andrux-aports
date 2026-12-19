@@ -1,0 +1,55 @@
+# highway: converted from the seed's recipe (packages/highway/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=highway
+pkgver=1.4.0
+pkgrel=1
+pkgdesc="Performance-portable, length-agnostic SIMD with runtime dispatch"
+url="https://github.com/google/highway"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND BSD 3-Clause"
+depends="libc++ !libjxl"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/google/highway/releases/download/$pkgver/highway-$pkgver.tar.gz
+	"
+builddir="$srcdir/highway-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir}"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+f3859e5ec2afde7798407a7eef46a48418e4b3b26dc48d5802930aaba040bd627403d0c0e8bae7d43cdd29b3bd5a9abcc2f0c528067eae444195aea46f6669a9  highway-1.4.0.tar.gz
+"

@@ -1,0 +1,15 @@
+{
+ "name": "netcat-openbsd",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [
+  "APKBUILD:45: silent: $(<file): empty in ash"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "netcat-openbsd-doc"
+ ]
+}

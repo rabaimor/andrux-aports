@@ -1,0 +1,95 @@
+# gawk: converted from the seed's recipe (packages/gawk/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gawk
+pkgver=5.4.2
+pkgrel=0
+pkgdesc="Programming language designed for text processing"
+url="https://www.gnu.org/software/gawk/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libandroid-support libgmp libmpfr readline"
+makedepends_host="
+	libandroid-support
+	libgmp
+	libgmp-dev
+	libmpfr
+	libmpfr-dev
+	readline
+	readline-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/gawk/gawk-$pkgver.tar.xz
+	fix-include-order.patch
+	fix-locale.patch
+	io.c.patch
+	minrx-nosub-invalid-byte.patch
+	no_pw_gecos.patch
+	stack_index.patch
+	"
+builddir="$srcdir/gawk-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-pma"
+
+prepare() {
+	_patch fix-include-order.patch
+	_patch fix-locale.patch
+	_patch io.c.patch
+	_patch minrx-nosub-invalid-byte.patch
+	_patch no_pw_gecos.patch
+	_patch stack_index.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/gawkbug
+	rm -rf bin/gawk-5.4.2
+	rm -rf share/man/man1/gawkbug.1
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	rm -f "$_prefix/bin/awk";
+	cp -v extension/Makefile.in extension/Makefile.in.orig;
+	sed -e 's/check-recursive all-recursive: check-for-shared-lib-support/check-recursive all-recursive:/' extension/Makefile.in.orig > extension/Makefile.in
+}
+
+sha512sums="
+2d51e9788d1e39b3b6528a5c15d14282582c6c54bcf2678d0c57936556e65da6eed903bad03c8ddbde33322af5754710ea7dcaaa451a225b6f4271f10fb810ae  gawk-5.4.2.tar.xz
+b1f436e63eeebf23ffe91cc72ad417e2beeaae37f39c28861362ed58686152459fad82ae5fab8cf559003ce5b02f74436dba66f56f45e6f3c613a2cdad4a4a4f  fix-include-order.patch
+a7ec0565b64ef41d37d3570f159806bad64b85b5f878f92ee68d7d20a64716acc8852a0b860e4a02a24d0d29a69637f8b9509df38debbd1fb3d9f6d2020e94f4  fix-locale.patch
+1d0eb7bb057fb5af2944e0812e93063e16d73b5ed831fc26210b73a229e249250065b8f29e8691cee6b7db3f5c482fc5f3c691372ced4d790593f5e3a2ae2817  io.c.patch
+54b698711a6b66a9129aeef4cfcf700cb087044130afebf2645d490bb5d77d7daa060159110c00f74c43d950e31081afd7b607492c9f365747b6c3ce0f8472ec  minrx-nosub-invalid-byte.patch
+4c3dbcea4d8afce9b1df9b9b9df3668e0e1dd260463554326ec516cb14c9f17dc9a96127a7d76abdbbec0fb6dc50736838fadeacd5ad312545d044a74f7c17a8  no_pw_gecos.patch
+f42763163b51499c46fd1282681488d38cee4c5066ca87668d33a9b4ce1150d36a7016a6f04d8059c07f053f140a41375ac94f4177b655791f20c53f865d4cdf  stack_index.patch
+"

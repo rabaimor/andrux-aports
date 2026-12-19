@@ -1,0 +1,59 @@
+# libandroid-stub: converted from the seed's recipe (packages/libandroid-stub/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libandroid-stub
+pkgver=30
+pkgrel=3
+pkgdesc="Stub libandroid.so for non-Android certified environment"
+url="https://android.googlesource.com/platform/frameworks/base/+/main/native/android"
+arch="aarch64 armv7 x86_64"
+license="NCSA"
+depends="!libandroid"
+replaces="libandroid"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	libOpenSLES-wrapper.c
+	libandroid-wrapper.c
+	libbinder_ndk-wrapper.c
+	libmediandk-wrapper.c
+	platform-ns.c
+	platform-ns.h
+	"
+builddir="$srcdir/src"
+_build="$builddir"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_make() {
+	local common_flags=($CFLAGS $LDFLAGS -Wno-deprecated-declarations -Wl,--no-use-android-relr-tags -Wl,--pack-dyn-relocs=android);
+	"${CC}" -shared -fPIC -o "${_prefix}/lib/libtermux-platform-ns.so" "${startdir}/platform-ns.c" "${common_flags[@]}";
+	local stub;
+	for stub in android mediandk OpenSLES binder_ndk;
+	do
+		"${CC}" -shared -fPIC -o "${_prefix}/lib/lib${stub}.so" "${startdir}/lib${stub}-wrapper.c" -I"${startdir}" "${common_flags[@]}" -ltermux-platform-ns;
+	done
+}
+
+sha512sums="
+888520f5fddbc50ee9c46656a106604e0463d0289d8ddabeafb29622cde91adbff3856a933b357297ce570da87b43aa8979f5fbc4c731fdbf592818fe9ce9518  libOpenSLES-wrapper.c
+48dba0da2f91838a16a1407bcd617ec0593538393705c2e1a86e3c53b7c1c50222bb42310ca4208dc1ea73be9e1d27e5a517b6c967256b70926004a60574de76  libandroid-wrapper.c
+90e02f3100258d96bc7da2ac33c5ab73cabf8d71c10905fa39504c9810ac914b773841adcb9c107dbfd23d71bab52961999f514e8a7c0a81e8f580f664962587  libbinder_ndk-wrapper.c
+68b95528aa826ac518ee164deb30b2d1fbb1d5db95cc96a076ee7f923605cd6c593923a14d5296a298e43fa9b067f58560e18beed2f439d43fded3c11dec0e3e  libmediandk-wrapper.c
+169572a3c1d3e7f7b0b61c74183f18c98faacd8ea4f9cd40c34601a3f157f05732af0ded868fd8a13ec94ad9a323775b1af59885a660526f85c8ec3ecfebf054  platform-ns.c
+98832950107bf02ba2cfe81f20e4ba2cfff76ac19127906defba9061407cd0e8a04d2da0d36364270fc0775b8f519aae85f7504eebb99a0db07e13839bd84160  platform-ns.h
+"

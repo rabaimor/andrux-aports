@@ -1,0 +1,17 @@
+{
+ "name": "libepoxy",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libepoxy-dev",
+  "libepoxy-doc"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "name": "libice",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libice-dev",
+  "libice-doc"
+ ]
+}

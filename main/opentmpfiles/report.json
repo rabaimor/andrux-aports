@@ -1,0 +1,13 @@
+{
+ "name": "opentmpfiles",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "opentmpfiles-doc"
+ ]
+}

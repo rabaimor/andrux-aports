@@ -1,0 +1,34 @@
+# swig: converted from the seed's recipe (packages/swig/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=swig
+pkgver=4.5.1
+pkgrel=0
+pkgdesc="Generate scripting interfaces to C/C++ code"
+url="https://swig.org"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libc++ pcre2 zlib"
+makedepends_host="libc++ pcre2 pcre2-dev zlib zlib-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="https://downloads.sourceforge.net/swig/swig-$pkgver.tar.gz"
+builddir="$srcdir/swig-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+bf89652ddcfac38e42a52224ff79c5717e973779d174b822a03ad48866303779cadf9d5181bbceed4d5dd4a0ff5ed5dea4a0c7cf10c5bc4a59310cdba64f47dd  swig-4.5.1.tar.gz
+"

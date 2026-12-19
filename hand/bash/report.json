@@ -1,0 +1,22 @@
+{
+ "name": "bash",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_HOST_LLVM_MAJOR_VERSION, termux_download"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 101: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:99: refused: (( )): an arithmetic command",
+  "APKBUILD:101: refused: an array assignment",
+  "APKBUILD:101: refused: local with an option",
+  "APKBUILD:125: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bash-dev",
+  "bash-doc"
+ ]
+}

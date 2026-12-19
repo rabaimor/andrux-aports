@@ -1,0 +1,65 @@
+# fmt: converted from the seed's recipe (packages/fmt/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=fmt
+pkgver=12.2.1
+pkgrel=0
+pkgdesc="Open-source formatting library for C++"
+url="https://fmt.dev/latest/index.html"
+arch="aarch64 armv7 x86_64"
+license="BSD"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	fmt-$pkgver.tar.gz::https://github.com/fmtlib/fmt/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir/fmt-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_SHARED_LIBS=ON -DFMT_TEST=OFF"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_post_massage() {
+	local _EXPECTED_SOVERSION=12;
+	local _FMT_VERSION=$(grep '#define FMT_VERSION' "$builddir"/include/fmt/base.h | cut -d ' ' -f 3);
+	local _ACTUAL_SOVERSION=$(( _FMT_VERSION / 10000 ));
+	if [ "$_EXPECTED_SOVERSION" != "$_ACTUAL_SOVERSION" ]; then
+		die "SONAME changed: expected=$_EXPECTED_SOVERSION, actual=$_ACTUAL_SOVERSION";
+	fi
+}
+
+sha512sums="
+d00479330c8b8c6a61a9420ac86c855964c3b611c0989158921a1ff7d1cac09f91cdec56219aebfbca0c47a3bdea98139620d45edaf14641b73288dcb3a6cc1c  fmt-12.2.1.tar.gz
+"

@@ -1,0 +1,77 @@
+# libbsd: converted from the seed's recipe (packages/libbsd/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libbsd
+pkgver=0.12.2
+pkgrel=0
+pkgdesc="utility functions from BSD systems"
+url="https://libbsd.freedesktop.org"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libmd"
+makedepends_host="libmd libmd-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://libbsd.freedesktop.org/releases/libbsd-$pkgver.tar.xz
+	configure.ac.patch
+	endian.h.patch
+	local-elf.h.patch
+	nlist.c.patch
+	progname.c.patch
+	"
+builddir="$srcdir/libbsd-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch configure.ac.patch
+	_patch endian.h.patch
+	_patch local-elf.h.patch
+	_patch nlist.c.patch
+	_patch progname.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -fi;
+	LDFLAGS="${LDFLAGS} -Wl,--undefined-version"
+}
+
+sha512sums="
+ce43e4f0486d5f00d4a8119ee863eaaa2f968cae4aa3d622976bb31ad601dfc565afacef7ebade5eba33fff1c329b5296c6387c008d1e1805d878431038f8b21  libbsd-0.12.2.tar.xz
+9c8e29cf8e9f4c3aec6403224f5b22501f69671e9967247f27a109d97ba874d95c9ca6d31ad35c74172417165468f3ee031a83839d9572af8ee5e36b988bfbf4  configure.ac.patch
+767b52f0fe64ad8fed2b9ba9c77a1580a26e52b3aa2412c047ab91520b75278be853e356e3b865d46d68f17e4c10b74f9fca4a3b7c8dcca8ce52b26c954ef83a  endian.h.patch
+e6b2f6faa0deaba3e78a397757b9485ff296627ff5d209b9f7a261cb2380e5ff2aa194d13ba1b729bd32347e4aba85fdf26ef4afe7a4534933b1bf0862f87b4d  local-elf.h.patch
+90c16c948cbba60a3c5449502afa6fd1f8e3c52d0deb494622ecc21f190c5fffb35ed722b80cdba4775d64a1506d191901bac2cb005aac788f3af37dd2a801ea  nlist.c.patch
+c37785a985aa725e6de0c9433ec4d5fe779650a0d3564d1660aa66e1374eb2103279b78b737ffbb3d7016f802a05f7813c8097fd0d7b34a2565c8064428a432f  progname.c.patch
+"

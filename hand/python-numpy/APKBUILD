@@ -1,0 +1,117 @@
+# python-numpy: converted from the seed's recipe (packages/python-numpy/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=python-numpy
+pkgver=2.5.5
+pkgrel=0
+pkgdesc="The fundamental package for scientific computing with Python"
+url="https://numpy.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libc++ libopenblas python"
+makedepends_build="meson"
+makedepends_host="libc++ libopenblas libopenblas-dev python python-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	python-numpy-numpy-$pkgver.tar.gz::https://github.com/numpy/numpy/releases/download/v$pkgver/numpy-$pkgver.tar.gz
+	test.patch
+	"
+builddir="$srcdir/numpy-$pkgver"
+_build="$srcdir/build"
+_configure_args="--cross-file ${_tmp}/wheel-cross-file.txt"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+_debug=false
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_patch test.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -lm"
+}
+_configure() {
+	: # termux_setup_meson: the build machine's (makedepends_build)
+	cp -f "$TERMUX_MESON_CROSSFILE" "$TERMUX_MESON_WHEEL_CROSSFILE";
+	sed -i 's|^\(\[binaries\]\)$|\1\npython = '\'$(command -v python)\''|g' "$TERMUX_MESON_WHEEL_CROSSFILE";
+	sed -i 's|^\(\[properties\]\)$|\1\nnumpy-include-dir = '\'$TERMUX_PYTHON_HOME/site-packages/numpy/_core/include\''|g' "$TERMUX_MESON_WHEEL_CROSSFILE";
+	local _longdouble_format="";
+	if [ $_bits = 32 ]; then
+		_longdouble_format="IEEE_DOUBLE_LE";
+	else
+		_longdouble_format="IEEE_QUAD_LE";
+	fi;
+	sed -i 's|^\(\[properties\]\)$|\1\nlongdouble_format = '\'$_longdouble_format\''|g' "$TERMUX_MESON_WHEEL_CROSSFILE";
+	local _meson_buildtype="minsize";
+	local _meson_stripflag="--strip";
+	if [[ "$_debug" == "true" ]]; then
+		_meson_buildtype="debug";
+		_meson_stripflag=;
+	fi;
+	local _custom_meson="build-python";
+	if [[ "$_ondevice" == "true" ]]; then
+		_custom_meson="python";
+	fi;
+	_custom_meson="${_custom_meson} $builddir/vendored-meson/meson/meson.py";
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= $_custom_meson "$builddir" "$_build" --cross-file "$TERMUX_MESON_CROSSFILE" --prefix "$_prefix" --libdir lib --buildtype "${_meson_buildtype}" ${_meson_stripflag} $_configure_args
+}
+_make() {
+	local native_file="$_tmp/native-file.txt";
+	printf '[properties]\nneeds_exe_wrapper = false\n' > "$native_file";
+	rm -rf "$_build";
+	pushd "$builddir";
+	python -m build -w -n -x --config-setting builddir="$_build" --config-setting=setup-args="--native-file=$native_file" --config-setting=setup-args="--cross-file=$TERMUX_MESON_CROSSFILE" --config-setting=setup-args="--cross-file=$TERMUX_MESON_WHEEL_CROSSFILE" --config-setting=setup-args="--prefix=$_prefix" --config-setting=setup-args="--libdir=lib" .;
+	popd
+}
+_make_install() {
+	local wheel_arch="$_tarch";
+	if [[ "$_ondevice" == "true" ]]; then
+		case "$_tarch" in 
+			aarch64)
+				wheel_arch=arm64_v8a
+			;;
+			arm)
+				wheel_arch=armeabi_v7a
+			;;
+			x86_64)
+				wheel_arch=x86_64
+			;;
+			i686)
+				wheel_arch=x86
+			;;
+			*)
+				echo "ERROR: Unknown architecture: $_tarch";
+				return 1
+			;;
+		esac;
+		wheel_arch="${API}_${wheel_arch}";
+	fi;
+	local _pyv="${TERMUX_PYTHON_VERSION/./}";
+	local _whl="numpy-$pkgver-cp$_pyv-cp$_pyv-android_$wheel_arch.whl";
+	pip install --no-deps --prefix="$pkgdir$_prefix" --force-reinstall "$builddir/dist/$_whl"
+}
+
+sha512sums="
+a2a390a834bc9f619fecf099ade86b53866b6b55b599ff577488a2422e67fb18e1bbecc43c49106596e7e195e9bac2516a9b1aefd52b08c69151dd09e0463372  python-numpy-numpy-2.5.5.tar.gz
+6569dbd26dcf0e45df11ebf4daee4fee55f5a80858404a5a95ade8a267b851522149feda72bcd281abe584c8dc7aa046ed0cecebf296def49b58952b83325d64  test.patch
+"

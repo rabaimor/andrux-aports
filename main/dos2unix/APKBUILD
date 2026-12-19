@@ -1,0 +1,42 @@
+# dos2unix: converted from the seed's recipe (packages/dos2unix/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=dos2unix
+pkgver=7.5.7
+pkgrel=0
+pkgdesc="Converts between DOS and Unix text files"
+url="https://waterlander.net/dos2unix/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+depends="libandroid-support"
+makedepends_host="libandroid-support"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://waterlander.net/dos2unix/files/dos2unix-$pkgver.tar.gz
+	Makefile.patch
+	"
+builddir="$srcdir/dos2unix-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch Makefile.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+f3a466bfb92459a4be4c784a74739aed37e3b1fde89978401030d7afcaf116ff03f60f26631b7e269d3cd850fd359f656403970fef13365fddabc1529e7377a8  dos2unix-7.5.7.tar.gz
+2fb9de3370b67803c6cadd6f873ef367d5a6ff0786e75c13afdf1cdae3b93ddd7f01d37410f4dad6e2efa322f435868f38d9ff0386cec028d3113938cbcf5ef6  Makefile.patch
+"

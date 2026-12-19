@@ -1,0 +1,65 @@
+# libbs2b: converted from the seed's recipe (packages/libbs2b/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libbs2b
+pkgver=3.1.0
+pkgrel=2
+pkgdesc="Bauer stereophonic-to-binaural DSP"
+url="https://bs2b.sourceforge.net/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libc++ libsndfile"
+makedepends_host="libc++ libsndfile libsndfile-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/bs2b/libbs2b-$pkgver.tar.bz2
+	configure.ac.patch
+	"
+builddir="$srcdir/libbs2b-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch configure.ac.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -fi;
+	LDFLAGS="${LDFLAGS} $($CC -print-libgcc-file-name)"
+}
+
+sha512sums="
+50cf477ff9ce6adf26fa8a696831c3a4f219c80a21ec4c93be8ec3f67f077447c17abbd9588a9de5eeb3ddacac1564a7138807468fc80e853bc78f193b4afbc4  libbs2b-3.1.0.tar.bz2
+5ca19c641c58b25c1585c0236944ca3fe667a48ba7162d29e58971a9bfeb83110bf0063c688f1d8a64b73c6d43dda5d088aa75dcc859e10dd7161ad52d628bf5  configure.ac.patch
+"

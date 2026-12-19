@@ -1,0 +1,16 @@
+{
+ "name": "tree-sitter-query",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-query-dev",
+  "tree-sitter-query-doc"
+ ]
+}

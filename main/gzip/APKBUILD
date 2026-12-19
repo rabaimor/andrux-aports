@@ -1,0 +1,72 @@
+# gzip: converted from the seed's recipe (packages/gzip/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gzip
+pkgver=1.15
+pkgrel=0
+pkgdesc="Standard GNU file compression utilities"
+url="https://www.gnu.org/software/gzip/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/gzip/gzip-$pkgver.tar.xz
+	fix-gzexe.patch
+	zdiff.in.patch
+	zgrep.in.patch
+	"
+builddir="$srcdir/gzip-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_path_GREP=grep"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch fix-gzexe.patch
+	_patch zdiff.in.patch
+	_patch zgrep.in.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [[ "$_tarch" == "i686" ]]; then
+		export DEFS="NO_ASM";
+	fi
+}
+
+sha512sums="
+4a2ff92df8a49e1bbcbf65c3a70434660ad02f084d1b453f7dcaa8ee84f248cc4bb06f62bd8e57fea1e05ba1275c7c584ce97a58856e4ca6105f6417c8efbc3c  gzip-1.15.tar.xz
+eb6d0d9ff554e4b4dfd8bdf3eb0b889f6521c99052b414c6468903796476c45873f6a1a9fb4a8a42f4a8f76ef1e7f0e7fbcfcb85a67bb1f9b7eb41d8b52dacce  fix-gzexe.patch
+4b9fa6978302082a6084acb85d3488dabe1539259f010cec7035756c2cf16038e2902e919f866be06eb88e1fa1ae05f42b40f4bbe66897cb0b947e407f5ca9d1  zdiff.in.patch
+15d1279a4f13489e6ae6fce7a86d91b39e38f968b7f3178e02e71524bacd6791e81a7a4db1c9521e32ab0d0aee490818d3f6148358ca4134ff1275bb39ced226  zgrep.in.patch
+"

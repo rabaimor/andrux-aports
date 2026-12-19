@@ -1,0 +1,121 @@
+# coreutils: converted from the seed's recipe (packages/coreutils/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=coreutils
+pkgver=9.12
+pkgrel=0
+pkgdesc="Basic file, shell and text manipulation utilities from the GNU project"
+url="https://www.gnu.org/software/coreutils/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="
+	libandroid-selinux
+	libandroid-support
+	libgmp
+	libiconv
+	openssl>=3.5.0_p1
+	"
+makedepends_host="
+	libandroid-selinux
+	libandroid-selinux-dev
+	libandroid-support
+	libgmp
+	libgmp-dev
+	libiconv
+	libiconv-dev
+	openssl>=3.5.0_p1
+	openssl-dev
+	"
+replaces="chroot busybox"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/coreutils/coreutils-$pkgver.tar.xz
+	backport-782a1e5b-env-sanitizer-too-aggressive.patch
+	cat.alternatives
+	configure.patch
+	date.c.patch
+	fix-paths.patch
+	pwd.c.patch
+	selinux.patch
+	src-hostid.c.patch
+	src-ls.c.patch
+	"
+builddir="$srcdir/coreutils-$pkgver"
+_build="$srcdir/build"
+_configure_args="gl_cv_host_operating_system=Android ac_cv_func_getpass=yes --disable-xattr --with-packager=Termux --enable-no-install-program=pinky,df,users,who --enable-install-program=kill --enable-single-binary=symlinks --with-gmp"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	_patch backport-782a1e5b-env-sanitizer-too-aggressive.patch
+	_patch configure.patch
+	_patch date.c.patch
+	_patch fix-paths.patch
+	_patch pwd.c.patch
+	_patch selinux.patch
+	_patch src-hostid.c.patch
+	_patch src-ls.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [[ "$_bits" == '32' ]]; then
+		_configure_args="${_configure_args} --disable-year2038";
+	fi;
+	CPPFLAGS="${CPPFLAGS} -D__USE_FORTIFY_LEVEL=0";
+	LDFLAGS="${LDFLAGS} -landroid-selinux"
+}
+_post_make_install() {
+	mkdir -p "$pkgdir$_prefix/libexec/coreutils";
+	{ 
+		echo "#!$_prefix/bin/sh";
+		echo "exec \"$pkgdir$_prefix/bin/cat\" \"\$@\""
+	} > "$pkgdir$_prefix/libexec/coreutils/cat";
+	chmod 700 "$pkgdir$_prefix/libexec/coreutils/cat"
+}
+
+sha512sums="
+f25514cf02fd25365252d9a8f6fc5f8ed063fffdcb11c7eff380e3fa632741105d11b45ded332a2af5e913f77a143b68a2bd1fbdca0085e127fb17c80c35279b  coreutils-9.12.tar.xz
+81d39492c52d1ace8708ac478622e2624c4c55373f0cb66df66cb31a1d6807333f8747c8ad4c3ac1e3439dd4ac234033dd43849d1b1cd80b3d747e4d344ee86b  backport-782a1e5b-env-sanitizer-too-aggressive.patch
+4d985ad6fbd92ebb1917c3616b831a2f3e366027e99479e2bb953d44780252b071e1cc6a30b4f7b1ad5de31279fb48b5f80595ec3f57f7a401b5da3cfd7d289e  cat.alternatives
+8383fde4440091f6527c93429633d111fe5106f3dc6737d6d9fd263b7cdca34672599a07aaf30d21547f7f3e850b01066c4ba2f643fba7cb739042bbf49386a5  configure.patch
+c4fb6fe68f9344b23cc1b61868ca4ba51b0559bad7f02ccc02b3325c3b2135ca707d33b05010ddcc5f6190df8710dd2f5e196fd386e73ca5a34f3a9067ad2b04  date.c.patch
+6a028b4b1f23aea130791b34beda23eeea3cea1accf5d376b361acc76b0c1fa6986be45c768d0634ed79e16ce79fb36439d3fb29b8e5a6794fb04380b4b93dec  fix-paths.patch
+54dad8861a5d1d8d97c5066953ea19fcf962a0773dae736be3a7a2c54ebaaede8ff592cddba0921f18f84176856ba4d48768b7281c3591bf0eef877aac94a901  pwd.c.patch
+538e194fd26223abc5c9e3e39b2ea42c3f8a5c9bc7e84a5deebbe596d171f2219d94220407bd9c2cfa16238a6a5ed20944b638ffa9e051a67227cf9462e42606  selinux.patch
+3455db62d672fea045e3b7267426955d10cb1e7ca16afe80226ef947707821f0a5e80213a3be86c6070af70dbf0bcb5cce11cd199325ac49e164dd9ac705a902  src-hostid.c.patch
+1cb70a27b98d2b811cec66dfef347563f69a03db39cdad30c1b0244885e18b11d2faabaab6e50cb85982159457633c2c0e3828967fe3b13cac1e1c917cdf4ea0  src-ls.c.patch
+"

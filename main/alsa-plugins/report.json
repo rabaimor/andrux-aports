@@ -1,0 +1,13 @@
+{
+ "name": "alsa-plugins",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "alsa-plugins-doc"
+ ]
+}

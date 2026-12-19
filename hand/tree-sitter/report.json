@@ -1,0 +1,20 @@
+{
+ "name": "tree-sitter",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_STANDALONE_TOOLCHAIN"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo",
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "tree-sitter-dev",
+  "tree-sitter-doc"
+ ]
+}

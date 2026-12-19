@@ -1,0 +1,156 @@
+# bash: converted from the seed's recipe (packages/bash/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=bash
+pkgver=5.3.20
+pkgrel=0
+pkgdesc="A sh-compatible shell that incorporates useful features from the Korn shell (ksh) and C shell (csh)"
+url="https://www.gnu.org/software/bash/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libandroid-support libiconv readline>=8.3"
+makedepends_host="
+	libandroid-support
+	libiconv
+	libiconv-dev
+	readline>=8.3
+	readline-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: bash-completion
+source="
+	https://mirrors.kernel.org/gnu/bash/bash-5.3.tar.gz
+	bashrc
+	config-top.h.patch
+	error.c.patch
+	examples-loadables-fdflags.c.patch
+	examples-loadables-getconf.c.patch
+	lib-malloc-stats.c.patch
+	lib-malloc-table.c.patch
+	lib-malloc-trace.c.patch
+	lib-readline-complete.c.patch
+	lib-readline-rlconf.h.patch
+	lib-readline-util.c.patch
+	lib-sh-tmpfile.c.patch
+	pathnames.h.in.patch
+	profile-bashrc.sh
+	shell.c.patch
+	"
+builddir="$srcdir/bash-5.3"
+_build="$builddir"
+_configure_args="--enable-multibyte --without-bash-malloc --with-installed-readline --enable-progcomp bash_cv_job_control_missing=present bash_cv_sys_siglist=yes bash_cv_func_sigsetjmp=present bash_cv_unusable_rtsigs=no ac_cv_func_mbsnrtowcs=no bash_cv_dev_fd=whacky bash_cv_getcwd_malloc=yes"
+
+prepare() {
+	_patch config-top.h.patch
+	_patch error.c.patch
+	_patch examples-loadables-fdflags.c.patch
+	_patch examples-loadables-getconf.c.patch
+	_patch lib-malloc-stats.c.patch
+	_patch lib-malloc-table.c.patch
+	_patch lib-malloc-trace.c.patch
+	_patch lib-readline-complete.c.patch
+	_patch lib-readline-rlconf.h.patch
+	_patch lib-readline-util.c.patch
+	_patch lib-sh-tmpfile.c.patch
+	_patch pathnames.h.in.patch
+	_patch shell.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf share/man/man1/bashbug.1
+	rm -rf bin/bashbug
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _MAIN_VERSION="${pkgver%.*}" _PATCH_VERSION="${pkgver##*.}";
+	(( _PATCH_VERSION == 0 )) && return;
+	local PATCH_NUM PATCHFILE;
+	local -A PATCH_CHECKSUMS=();
+	PATCH_CHECKSUMS[001]=1f608434364af86b9b45c8b0ea3fb3b165fb830d27697e6cdfc7ac17dee3287f;
+	PATCH_CHECKSUMS[002]=e385548a00130765ec7938a56fbdca52447ab41fabc95a25f19ade527e282001;
+	PATCH_CHECKSUMS[003]=f245d9c7dc3f5a20d84b53d249334747940936f09dc97e1dcb89fc3ab37d60ed;
+	PATCH_CHECKSUMS[004]=9591d245045529f32f0812f94180b9d9ce9023f5a765c039b852e5dfc99747d0;
+	PATCH_CHECKSUMS[005]=cca1ef52dbbf433bc98e33269b64b2c814028efe2538be1e2c9a377da90bc99d;
+	PATCH_CHECKSUMS[006]=29119addefed8eff91ae37fd51822c31780ee30d4a28376e96002706c995ff10;
+	PATCH_CHECKSUMS[007]=c0976bbfffa1453c7cfdd62058f206a318568ff2d690f5d4fa048793fa3eb299;
+	PATCH_CHECKSUMS[008]=097cd723cbfb8907674ac32214063a3fd85282657ec5b4e544d2c0f719653fb4;
+	PATCH_CHECKSUMS[009]=eee30fe78a4b0cb2fe20e010e00308899cfc613e0774ebb3c8557a1552f24f8c;
+	PATCH_CHECKSUMS[010]=cf76f1cce2ea300c18bff9f002d21f280cc931acd17c28518110b93fe6e72569;
+	PATCH_CHECKSUMS[011]=0298df8f5ea2a31d3be43ed7d269c5b3c7c342dd5b570bea7f64d66dcbbe7531;
+	PATCH_CHECKSUMS[012]=d71379b39bebaedaf123414414e77fb458a0a43b9ad3116594c6df7ca6754573;
+	PATCH_CHECKSUMS[013]=042f9cda967e24bf4211944697441e93d06ff42b4b998629a98a1b249279f200;
+	PATCH_CHECKSUMS[014]=bd4360b401d38507e358783dcad8536a99c6789f0d3a5bd0cfb8c4a34144696c;
+	PATCH_CHECKSUMS[015]=55b79ceee2fc27f6767eed697e939a7eb2fe2a28c01556bd75f18d581014f46e;
+	PATCH_CHECKSUMS[016]=9ea29b266b7d24cb34d0ff3f1c4631e4d527bfe2d1ef15d17cdb924bf31ef767;
+	PATCH_CHECKSUMS[017]=443b927b45c1558ca72052410f8b8f6e5152b617ed707061a2781d4375b0d1c3;
+	PATCH_CHECKSUMS[018]=ae715d76c50341d7d7095e9a8d2eeed1ca9546152c2ac7289206f90cf30ac697;
+	PATCH_CHECKSUMS[019]=a25c581e4d0057dea3833918438a930e2e86ee4c6dc17fe15267b7f04cbc4e3d;
+	PATCH_CHECKSUMS[020]=df217ed3a9122aa2286d9b67bbe348661b6a9db262b580c29150dae55d532896;
+	for PATCH_NUM in $(seq -f '%03g' "${_PATCH_VERSION}");
+	do
+		PATCHFILE=$srcdir/bash_patch_${PATCH_NUM}.patch;
+		termux_download "https://mirrors.kernel.org/gnu/bash/bash-${_MAIN_VERSION}-patches/bash${_MAIN_VERSION/./}-$PATCH_NUM" "$PATCHFILE" "${PATCH_CHECKSUMS[$PATCH_NUM]}";
+		patch -p0 -i "$PATCHFILE";
+	done;
+	export CC_FOR_BUILD="clang-${TERMUX_HOST_LLVM_MAJOR_VERSION}"
+}
+_post_make_install() {
+	local f;
+	for f in bashrc:bash/bashrc profile-bashrc.sh:profile.d/00-bashrc.sh;
+	do
+		mkdir -p "$pkgdir$_sysconfdir/$(dirname "${f#*:}")";
+		sed -e "s|@TERMUX_PREFIX@/etc|$_sysconfdir|g;s|@TERMUX_PREFIX@|$_prefix|g" "$startdir/${f%%:*}" > "$pkgdir$_sysconfdir/${f#*:}";
+	done
+}
+
+sha512sums="
+426702c8b0fb9e0c9956259973ce5b657890fd47f4f807a64febf20077bb48d0b91474ed6e843d2ef277186b46c5fffa79b808da9b48d4ec027d5e2de1b28ed8  bash-5.3.tar.gz
+f44b988ed85676bdeda0932f797d3d63a6e9a834ec3ed6b4eddf9fcc3fa196f505a7cceb17bfe108747f6979331e6d9b7b47f54f44c57bc4a03958c3c13d5c66  bashrc
+09991e19343451fd40f11bd56f101a43436b6609dc78e548a04c0c9b69a27062123d065f5385a55ccf8dff75ab6196b62f7b78a06dc76fee156e07d204f9bbdb  config-top.h.patch
+8de20ef1053ff937a1153b1afedd33efbbd46cb3d8ea796b077d2e70b203af05af81f4d62a8d7cd163c87c4662c24ef2a83ce7c8098955f180710932d3b08194  error.c.patch
+5be0c4ec3856e65a5a7db37ba664c495dada65f81e1b58d6117ed35ae752d812c613c765109afea65683a238464ed567aa0de252ce98bd77bf55f52191836bde  examples-loadables-fdflags.c.patch
+c512875fda8eae97ff767a954ea15a3f17dc1e235f88ddf8194f2ba6db73e023cc3bc37a90388e2144ce46bdfbadf76563d148b9ac4198c89b7e823bcc89eb7d  examples-loadables-getconf.c.patch
+1498e374f37b531322354eed0e5ab17e4b30b631ff5b6ef85abb0a869e6faf9f759b080accd92d113248e08c6ef28f30fb0e7f78166ee36cef2e86353c80d1c8  lib-malloc-stats.c.patch
+c181c958fdec30d0429a9de484cc9fbc92d7b895af50a5b72dde033a3c588c2347d1e5cd4ef2fd9567caccbea4541f40a79313566286a062a4ce6e2d0bbb2c4b  lib-malloc-table.c.patch
+ebed90e0a2ec5620a737f550f29a8339d5a870b758b04573d158f7eeea262ffc3218b7c6e645ba0ea4ba32313f0f86fbf5d1aff11c75d234467183d524784e8b  lib-malloc-trace.c.patch
+4f115cf08a16ecf6ed3d18099703e3a8e52da7294ea8a64f27af97106b17802b2df911efee2b385a8681d76886783c84734ce68ba2a8612e21edbc371cca5386  lib-readline-complete.c.patch
+02804a809ca1ab5ebd84066c4704121e5f0d5d227ab1f25e828ee6d9bad5dd5ee21d3513dc53827f9406673a15d7cafd973717e433cd4aad8a40734a2b919b3c  lib-readline-rlconf.h.patch
+191436ba2a658b5250cb8beddfcd83ed1e2a2ce659f9dc572bde459e2c77fff87c03a11178d2dd3a156b57b36a2f177fa2059f3b541e9f19cc8f5d1c77c9c73d  lib-readline-util.c.patch
+85473da9526e8e9bd60034f12ee0e6d275d4cbf271e608fb84000c881380a1b4de02e4b9552b0de32fc0cd13f6bfc117f4554d0d68c8ecc25bc5f7890aaed766  lib-sh-tmpfile.c.patch
+9c6c2083310efd629b1557ff541bb2365640289868a859db677e673f86c5dff469970d39bc5ccddd74006ff2d08ecc13d595a9832cdb678fc4b16201c0a08f4e  pathnames.h.in.patch
+aa499e2d9e4641079b14c4cc19dbd145aa3c46c139d9fb46b97fe0aae5175a2bf52a0ef3535c90307e608d2be2fc9e797d38fc7db487c566aa8f0f3cdba6a3aa  profile-bashrc.sh
+530c5404b45fde5c2d88b93141d0e20ab5dc176ad4ec151625eca3230d41085a82e3bf653b153e370f46f6357874cdee36b8c3c485f4441b90a84777c57b359e  shell.c.patch
+"

@@ -1,0 +1,15 @@
+{
+ "name": "libandroid-shmem",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libandroid-shmem-static",
+  "libandroid-shmem-dev",
+  "libandroid-shmem-doc"
+ ]
+}

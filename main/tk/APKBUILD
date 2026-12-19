@@ -1,0 +1,71 @@
+# tk: converted from the seed's recipe (packages/tk/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tk
+pkgver=8.6.14
+pkgrel=1
+pkgdesc="A windowing toolkit for use with tcl"
+url="https://tcl.sourceforge.net/"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="fontconfig libx11 libxft libxss tcl"
+makedepends_host="
+	fontconfig
+	fontconfig-dev
+	libx11
+	libx11-dev
+	libxft
+	libxft-dev
+	libxss
+	libxss-dev
+	tcl
+	tcl-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/sourceforge/tcl/tk$pkgver-src.tar.gz
+	no-hardlinks.patch
+	"
+builddir="$srcdir/tk$pkgver"
+_build="$srcdir/build"
+_configure_args="--mandir=${_prefix}/share/man --enable-threads --enable-64bit"
+
+prepare() {
+	_patch no-hardlinks.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install install-private-headers
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/license.terms" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_pre_configure() {
+	builddir="${builddir}/unix"
+}
+_post_make_install() {
+	ln -sfr "$_prefix/bin/wish${pkgver:0:3}" "$pkgdir$_prefix"/bin/wish;
+	ln -sfr "$_prefix/lib/libtk${pkgver:0:3}.so" "$pkgdir$_prefix"/lib/libtk.so;
+	cd "$builddir"/../;
+	for dir in compat generic generic/ttk unix;
+	do
+		install -dm755 "$pkgdir$_prefix/include/tk-private/$dir";
+		install -m644 -t "$pkgdir$_prefix/include/tk-private/$dir" "$dir"/*.h;
+	done
+}
+
+sha512sums="
+756903dfa56cf77c7934bb3680c9bef6027f99196f4e6a2e823b85c342ca860cbb4b42154f576cc88f7f1265d28ce2d84ab5f52f848b16cca0cf9af4c770183f  tk8.6.14-src.tar.gz
+51de189e74da2e4475f7b17fd037261969903ac9971e690760b720590ac44323cdc3405af5a9f2bc9f00bd61f06eb9b823de8345246df487beb32124e66cf8a7  no-hardlinks.patch
+"

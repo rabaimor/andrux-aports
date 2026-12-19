@@ -1,0 +1,74 @@
+# jsoncpp: converted from the seed's recipe (packages/jsoncpp/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=jsoncpp
+pkgver=1.9.8
+pkgrel=0
+pkgdesc="C++ library for interacting with JSON"
+url="https://github.com/open-source-parsers/jsoncpp"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	jsoncpp-$pkgver.tar.gz::https://github.com/open-source-parsers/jsoncpp/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir/jsoncpp-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_SHARED_LIBS=ON -DBUILD_OBJECT_LIBS=OFF -DJSONCPP_WITH_TESTS=OFF -DCCACHE_FOUND=OFF"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=27;
+	local v=$(sed -En 's/^set\(PROJECT_SOVERSION\s+([0-9]+).*/\1/p' CMakeLists.txt);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	if $_ondevice; then
+		die "Package '$pkgname' is not safe for on-device builds.";
+	fi;
+	rm -f $_prefix/lib/libjsoncpp.so*
+}
+
+sha512sums="
+849957d9c87edc1d375698a9ea2709b7304cabc2b05ba180dc09f68653e32316e1ae4fe0108ab63ec7b56d255ccbc6ccf8715cf8396c1438edda775bec74b05b  jsoncpp-1.9.8.tar.gz
+"

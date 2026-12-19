@@ -1,0 +1,75 @@
+# libjasper: converted from the seed's recipe (packages/libjasper/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libjasper
+pkgver=4.2.9
+pkgrel=1
+pkgdesc="Library for manipulating JPEG-2000 files"
+url="http://www.ece.uvic.ca/~frodo/jasper/"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libjpeg-turbo"
+makedepends_build="cmake ninja"
+makedepends_host="libjpeg-turbo libjpeg-turbo-dev"
+subpackages="libjasper-utils:_split_libjasper_utils $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libjasper-version-$pkgver.tar.gz::https://github.com/jasper-software/jasper/archive/refs/tags/version-$pkgver.tar.gz
+	CMakeLists.txt.patch
+	"
+builddir="$srcdir/jasper-version-$pkgver"
+_build="$srcdir/build"
+_configure_args="-H${builddir} -B${_build} -DJAS_STDC_VERSION=201112L"
+
+prepare() {
+	_post_get_source
+	_patch CMakeLists.txt.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/LICENSE.txt" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_post_get_source() {
+	local _SOVERSION=7;
+	local v="$(sed -En 's/^.*set\(JAS_SO_VERSION ([0-9]+).*$/\1/p' CMakeLists.txt)";
+	if [ "${_SOVERSION}" != "${v}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_split_libjasper_utils() {
+	pkgdesc="JPEG-2000 utilities"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+5c74521150f49a1055b909e01629ced3b97f222d0d81b0f5b42dcca4915fff11a11e247cc1ec37bcb669b819812892c950ec980275cbebe9897a2aec8b52ab3d  libjasper-version-4.2.9.tar.gz
+0c9ff05cca704b5ab5c245f52f82fee01a0760c56ddab41937a09dfe3cdf8aeb6a276476357e4e05be3730f052424a204d6a0945f92fcae7df1f5b84cd2466e5  CMakeLists.txt.patch
+"

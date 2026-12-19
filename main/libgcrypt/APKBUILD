@@ -1,0 +1,91 @@
+# libgcrypt: converted from the seed's recipe (packages/libgcrypt/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libgcrypt
+pkgver=1.12.4
+pkgrel=0
+pkgdesc="General purpose cryptographic library based on the code from GnuPG"
+url="https://www.gnu.org/software/libgcrypt/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0 AND LGPL-2.1 AND BSD 3-Clause AND MIT AND Public Domain"
+depends="libgpg-error"
+makedepends_host="libgpg-error libgpg-error-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-$pkgver.tar.bz2
+	cipher-keccak.c.patch
+	fix-hardcoded-paths.patch
+	"
+builddir="$srcdir/libgcrypt-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-jent-support ac_cv_func_getrandom=no ac_cv_func_getentropy=no"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_post_get_source
+	_patch cipher-keccak.c.patch
+	_patch fix-hardcoded-paths.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=20;
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}=$(sed -En 's/^LIBGCRYPT_'"${a}"'=([0-9]+).*/\1/p' configure.ac);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	autoreconf -fi;
+	if [ "$_tarch" = arm ]; then
+		CFLAGS="${CFLAGS} -mno-unaligned-access";
+		_configure_args="${_configure_args} gcry_cv_gcc_inline_asm_neon=no";
+	else
+		if [ "$_tarch" = i686 ] || [ "$_tarch" = x86_64 ]; then
+			_configure_args="${_configure_args} --disable-asm";
+		fi;
+	fi;
+	LDFLAGS="${LDFLAGS} -Wl,--undefined-version"
+}
+
+sha512sums="
+632bac4146ba6b3d5e4672e28b1a8b276fcc8bf17961021240b080c6ea4470e46016968a39ee943d3dcd496bda5c9617bf7704bdec75be55847b738809053d8d  libgcrypt-1.12.4.tar.bz2
+26a8128cc71d0648519057b527aa189c19bc08b17b512c894b3050090db9ff930d038b9e8bdbd0946031a382d72a50dcda7a1b3e7bf7e5fb8cd9c61885598979  cipher-keccak.c.patch
+3c0614800bbf0571fbc990fd78e0384692a2b3345ea037cd990768abc475661968ef3e3e6896f158601cf1a8400a3286aba65566c62b56847b460e834d80a436  fix-hardcoded-paths.patch
+"

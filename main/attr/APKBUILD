@@ -1,0 +1,53 @@
+# attr: converted from the seed's recipe (packages/attr/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=attr
+pkgver=2.6.0
+pkgrel=0
+pkgdesc="Utilities for manipulating filesystem extended attributes"
+url="http://savannah.nongnu.org/projects/attr/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="http://download.savannah.gnu.org/releases/attr/attr-$pkgver.tar.gz"
+builddir="$srcdir/attr-$pkgver"
+_build="$builddir"
+_configure_args="--enable-gettext=no"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/man/man5/attr.5
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+ad1f8a11bc7e9f119b213e62c35beb0d2f0a114c9fad9833158bd3ccafe223277f9e69502e72a9e20b10ef04fd1b74153ae75e2979bcb452981ae567fff6795b  attr-2.6.0.tar.gz
+"

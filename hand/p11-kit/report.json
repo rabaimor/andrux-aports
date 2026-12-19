@@ -1,0 +1,16 @@
+{
+ "name": "p11-kit",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "p11-kit-dev",
+  "p11-kit-doc"
+ ]
+}

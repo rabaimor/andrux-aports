@@ -1,0 +1,17 @@
+{
+ "name": "libsamplerate",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libsamplerate-dev",
+  "libsamplerate-doc"
+ ]
+}

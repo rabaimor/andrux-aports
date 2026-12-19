@@ -1,0 +1,61 @@
+# libxv: converted from the seed's recipe (packages/libxv/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxv
+pkgver=1.0.13
+pkgrel=1
+pkgdesc="Library for the X Video (Xv) extension to the X Window System"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="HPND"
+depends="libx11 libxext"
+makedepends_host="
+	libx11
+	libx11-dev
+	libxext
+	libxext-dev
+	xorgproto
+	xorgproto-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXv-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXv-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-static --enable-malloc0returnsnull"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+80d7a11e6415fbe0fc50c3c2a1abf8f0f2ec38446c9c8d88ff48875cd94b8949cb1028f2ab37476c4b25cbd7eac34dde9132dd998c4e04ea576b95ae411ba946  libXv-1.0.13.tar.xz
+"

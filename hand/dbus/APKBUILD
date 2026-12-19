@@ -1,0 +1,91 @@
+# dbus: converted from the seed's recipe (packages/dbus/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=dbus
+pkgver=1.16.4
+pkgrel=0
+pkgdesc="Freedesktop.org message bus system"
+url="https://dbus.freedesktop.org"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="libexpat libx11"
+makedepends_build="cmake ninja"
+makedepends_host="libexpat libexpat-dev libx11 libx11-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://dbus.freedesktop.org/releases/dbus/dbus-$pkgver.tar.xz
+	bus-activation-helper.c.patch
+	bus-policy.c.patch
+	dbus-dbus-sysdeps-unix.c.patch
+	dbus-dbus-sysdeps-util-unix.c.patch
+	disable-pidfd-open.patch
+	fix-hardcoded-paths.patch
+	"
+builddir="$srcdir/dbus-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dlibaudit=disabled -Dsystemd=disabled -Dmodular_tests=disabled -Dx11_autolaunch=enabled -Dtest_socket_dir=${_tmpdir} -Dsession_socket_dir=${_tmpdir}"
+_debug=false
+
+prepare() {
+	_patch bus-activation-helper.c.patch
+	_patch bus-policy.c.patch
+	_patch dbus-dbus-sysdeps-unix.c.patch
+	_patch dbus-dbus-sysdeps-util-unix.c.patch
+	_patch disable-pidfd-open.patch
+	_patch fix-hardcoded-paths.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	export LIBS="-llog";
+	rm CMakeLists.txt;
+	if [[ "$_debug" == "true" ]]; then
+		_configure_args="${_configure_args} -Dverbose_mode=true";
+	fi
+}
+_post_make_install() {
+	mkdir -p $pkgdir$_localstatedir/run/dbus;
+	echo "dbus needs this folder to put pid and system_bus_socket" >> $pkgdir$_localstatedir/run/dbus/README.dbus
+}
+
+sha512sums="
+edcd1102184e4a81da905a7a554531bcba74d4e037240c27b3cf1af8ed308df6ae6182fd8af0c98894c56b6d24100787893d6a86e430f4077c23c8a3a5f530a2  dbus-1.16.4.tar.xz
+afb99cca8f83d69d48832dbb4b8a4a048163ce8ada823d3b6b3ff499e881e010da66f3c2a5c2f8b5575e164d3007cbfba2c6e74d38723013c1d76506bf36499e  bus-activation-helper.c.patch
+d16134f45b525451faa1e2461d4ee77cb835674650e82aabd43d2b969441d9c1a67e63668261905a0c7776efdd28ce1759aeaf30d6231d70e87d56b3529300bf  bus-policy.c.patch
+ba6e2cb91af145b53c7bb4c54131951d0a32565c0ca72299286de7d88f13b24e74c21bdd27c115b23a5dda570d07d384df2f5c6da61777f60135636040e8d05f  dbus-dbus-sysdeps-unix.c.patch
+6f7c97ff9052b77657d3f84621431fdd4bae868a8e8c377eae90b6c07071b434d6f26767049292f8657ca3f253fcc5c78cdd8af56628d3af641d7e12b2fb1fbb  dbus-dbus-sysdeps-util-unix.c.patch
+f7e96bb1a034ed20bcc5e6db081d384a593e4039149ad00d60f570232b5158229c914934edf9668b5eab658057eeec2b28edcb01133a2d5395313c42c87d0fdc  disable-pidfd-open.patch
+e388d8c4d84782493552d1a5d8b53fe0dedd8bc0ef548a07eda0167680beb313471ed6e19b7e7d7b18835e90c0d240ae22613234753c2dd78e221543979bd916  fix-hardcoded-paths.patch
+"

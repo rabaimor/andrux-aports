@@ -1,0 +1,71 @@
+# libcaca: converted from the seed's recipe (packages/libcaca/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libcaca
+_ver="0.99.beta20"  # the upstream version; apk's form below
+pkgver=0.99_beta20
+pkgrel=3
+pkgdesc="Graphics library that outputs text instead of pixels"
+url="http://caca.zoy.org/wiki/libcaca"
+arch="aarch64 armv7 x86_64"
+license="WTFPL AND GPL-2.0 AND ISC AND LGPL-2.1"
+depends="imlib2 libc++ ncurses zlib"
+makedepends_host="imlib2 imlib2-dev libc++ ncurses ncurses-dev zlib zlib-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libcaca-v$_ver.tar.gz::https://github.com/cacalabs/libcaca/archive/refs/tags/v$_ver.tar.gz
+	"
+builddir="$srcdir/libcaca-$_ver"
+_build="$srcdir/build"
+_configure_args="--disable-doc --disable-java --disable-python --disable-ruby --enable-imlib2"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_hostbuild="$srcdir/host-build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _PREFIX_FOR_BUILD=$_hostbuild/prefix;
+	export PATH=$_PREFIX_FOR_BUILD/bin:$PATH;
+	autoreconf -fi
+}
+_post_configure() {
+	if [ $_tarch = x86_64 ]; then
+		perl -p -i -e 's/#define HAVE_FLDLN2 1//' $_build/config.h;
+	fi
+}
+
+sha512sums="
+012ab757bd996a7a0302d5b7d9a94c4e7db8532378096529b9617f815fdcd3dbea9c0e3fdfd14a1aeb8936f0b412e38a1bba8b846ab4bc61ca661df6a8d7a332  libcaca-v0.99.beta20.tar.gz
+"

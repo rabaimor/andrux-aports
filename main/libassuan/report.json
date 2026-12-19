@@ -1,0 +1,15 @@
+{
+ "name": "libassuan",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libassuan-static",
+  "libassuan-dev",
+  "libassuan-doc"
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "name": "libnghttp2",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libnghttp2-static",
+  "libnghttp2-dev",
+  "libnghttp2-doc"
+ ]
+}

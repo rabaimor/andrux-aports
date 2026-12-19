@@ -1,0 +1,15 @@
+{
+ "name": "libvo-amrwbenc",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libvo-amrwbenc-static",
+  "libvo-amrwbenc-dev",
+  "libvo-amrwbenc-doc"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "name": "gperf",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "gperf-doc"
+ ]
+}

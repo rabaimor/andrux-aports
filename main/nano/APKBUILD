@@ -1,0 +1,79 @@
+# nano: converted from the seed's recipe (packages/nano/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=nano
+pkgver=9.3
+pkgrel=0
+pkgdesc="Small, free and friendly text editor"
+url="https://www.nano-editor.org/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libandroid-support ncurses libmagic"
+makedepends_host="
+	libandroid-support
+	ncurses
+	ncurses-dev
+	libmagic
+	libmagic-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://ftp.gnu.org/gnu/nano/nano-$pkgver.tar.xz
+	nano.alternatives
+	src-files.c.patch
+	"
+builddir="$srcdir/nano-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_header_glob_h=no ac_cv_header_pwd_h=no gl_cv_func_strcasecmp_works=yes --enable-utf8 --with-wordbounds"
+
+prepare() {
+	_patch src-files.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/rnano
+	rm -rf share/man/man1/rnano.1
+	rm -rf share/nano/man-html
+	_shebangs
+	_reroot
+}
+_post_make_install() {
+	NANORC=$pkgdir$_sysconfdir/nanorc;
+	echo "include \"$pkgdir$_prefix/share/nano/*nanorc\"" > "$NANORC"
+}
+
+sha512sums="
+b4a03717da6a3b9762eba83c6357a8d37adbc5ade14bd0241cb3157718f0d15f8743ad0d8f57041ddc3d6a8b21a1dff7457c64f5a7f77582c01533057e14d20b  nano-9.3.tar.xz
+4135481ab7479f403d45fd59ad7c62dd30d5cd1a5b78616d5b04ff9f5252685d9ae24e74953b7590eaf2b65ca4373acf0a64b891e54ac97661e88a45ffd53824  nano.alternatives
+08d183cb503ddc0560c8100ef744b2dd430ae398a234c6545062ef539e9dda177fafdc3ab70c7109d9096a3f61921542778d0913389c3f9b0623da285f103015  src-files.c.patch
+"

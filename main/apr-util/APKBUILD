@@ -1,0 +1,64 @@
+# apr-util: converted from the seed's recipe (packages/apr-util/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=apr-util
+pkgver=1.6.6
+pkgrel=0
+pkgdesc="Apache Portable Runtime Utility Library"
+url="https://apr.apache.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="apr libxcrypt libexpat libiconv libuuid"
+makedepends_host="
+	apr
+	apr-dev
+	libxcrypt
+	libexpat
+	libexpat-dev
+	libiconv
+	libiconv-dev
+	libuuid
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="https://downloads.apache.org/apr/apr-util-$pkgver.tar.gz"
+builddir="$srcdir/apr-util-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_lib_pq_PQsendQueryPrepared=no --with-apr=${_prefix} --without-sqlite3"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf lib/aprutil.exp
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+b4fa4114e3b8113443fa4cdf97d267b6ac59b4df8ed4605ef53720d075a8602d4ed2b42aedfd7642f68c47232a920724c4498597b9163268e866a06ba963043f  apr-util-1.6.6.tar.gz
+"

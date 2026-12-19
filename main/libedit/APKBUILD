@@ -1,0 +1,71 @@
+# libedit: converted from the seed's recipe (packages/libedit/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libedit
+_ver="20260512-3.1"  # the upstream version; apk's form below
+pkgver=20260512.3.1
+pkgrel=0
+pkgdesc="Library providing line editing, history, and tokenization functions"
+url="https://thrysoee.dk/editline/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="ncurses"
+makedepends_host="ncurses ncurses-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://thrysoee.dk/editline/libedit-$_ver.tar.gz
+	src-readline.c.patch
+	src-vi.c.patch
+	"
+builddir="$srcdir/libedit-$_ver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch src-readline.c.patch
+	_patch src-vi.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/man/man7/editline.7
+	rm -rf share/man/man3/history.3
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CFLAGS="${CFLAGS} -D__STDC_ISO_10646__=201103L -DNBBY=CHAR_BIT"
+}
+
+sha512sums="
+8d6d04f4d50e7f30bf426b009454400d3ad9a840ddf075cc5eabd9a551f325f923c02d56d7b4535820a613ff01c5f77074b6df9e8e83a1f6bb4124dd87133623  libedit-20260512-3.1.tar.gz
+834907e89599c252b331d675a8952c8e7ed023f5f155a7c3f4f6ee25f5df154c268f79a4c15e4fed12befdae78c4d85edfd00873aceed503137688b5369607b1  src-readline.c.patch
+ce7dc3d4fda5ca75b9647ce60067bfb0042015943e6f38fd192c2b45cd5f4b138c1d1f9b4d757f582113f38f8c3a6d87bc70139f64f596b1b7bb3b16a3d38dd4  src-vi.c.patch
+"

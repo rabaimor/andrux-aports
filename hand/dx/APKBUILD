@@ -1,0 +1,54 @@
+# dx: converted from the seed's recipe (packages/dx/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=dx
+pkgver=1.16
+pkgrel=7
+pkgdesc="Command which takes in Java class files and converts them to format executable by Dalvik VM"
+url="http://developer.android.com/tools/help/index.html"
+arch="noarch"
+license="Apache-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://github.com/termux/distfiles/releases/download/2021.01.04/dx-android-$pkgver.jar
+	"
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make_install() {
+	termux_download "$TERMUX_PKG_SRCURL" "$srcdir/dx-${pkgver:2}.jar" "$TERMUX_PKG_SHA256";
+	install -Dm600 "$srcdir/dx-${pkgver:2}.jar" "$pkgdir$_prefix"/share/dex/dx.jar;
+	cat <<-EOF > "$pkgdir$_prefix"/bin/dx
+#!${_prefix}/bin/sh
+exec dalvikvm 		-Xcompiler-option --compiler-filter=speed 		-Xmx256m 		-cp $pkgdir${_prefix}/share/dex/dx.jar 		dx.dx.command.Main "\$@"
+EOF
+
+	chmod 700 "$pkgdir$_prefix"/bin/dx
+	cat <<-EOF > "$pkgdir$_prefix"/bin/dx-merge
+#!${_prefix}/bin/sh
+exec dalvikvm 		-Xcompiler-option --compiler-filter=speed 		-Xmx256m 		-cp $pkgdir${_prefix}/share/dex/dx.jar 		dx.dx.merge.DexMerger "\$@"
+EOF
+
+	chmod 700 "$pkgdir$_prefix"/bin/dx-merge
+}
+
+sha512sums="
+
+"

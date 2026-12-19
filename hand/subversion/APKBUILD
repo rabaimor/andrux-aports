@@ -1,0 +1,125 @@
+# subversion: converted from the seed's recipe (packages/subversion/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=subversion
+pkgver=1.15.0
+pkgrel=1
+pkgdesc="Centralized version control system characterized by its simplicity"
+url="https://subversion.apache.org"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="apr apr-util serf libexpat libsqlite liblz4 utf8proc zlib libmagic"
+makedepends_host="
+	apr
+	apr-dev
+	apr-util
+	apr-util-dev
+	serf
+	serf-dev
+	libexpat
+	libexpat-dev
+	libsqlite
+	libsqlite-dev
+	liblz4
+	liblz4-dev
+	utf8proc
+	utf8proc-dev
+	zlib
+	zlib-dev
+	libmagic
+	libmagic-dev
+	"
+subpackages="
+	subversion-perl-static:_split_subversion_perl_static
+	subversion-perl:_split_subversion_perl
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://downloads.apache.org/subversion/subversion-$pkgver.tar.bz2
+	no_setlocale.patch
+	"
+builddir="$srcdir/subversion-$pkgver"
+_build="$srcdir/build"
+_configure_args="svn_cv_pycfmt_apr_int64_t=UNUSED_REMOVE_AFTER_NEXT_UPDATE --without-sasl --with-libmagic"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch no_setlocale.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CFLAGS="${CFLAGS} -std=c11 -I$_prefix/include/perl";
+	LDFLAGS="${LDFLAGS} -lm -Wl,--as-needed -L$_prefix/include/perl"
+}
+_post_make_install() {
+	make -j $JOBS install-swig-pl-lib;
+	pushd subversion/bindings/swig/perl/native;
+	PERL_MM_USE_DEFAULT=1 INSTALLDIRS=site CC="$CC" LD="$CC" OPTIMIZE="$CFLAGS" CFLAGS="$CFLAGS" CCFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS -lperl" LDDLFLAGS="-shared $CFLAGS $LDFLAGS -lperl" INSTALLSITEMAN3DIR="$_prefix/share/man/man3" perl Makefile.PL PREFIX="$_prefix";
+	popd;
+	make -j $JOBS PREFIX="$_prefix" PERL_MM_USE_DEFAULT=1 INSTALLDIRS=site CC="$CC" LD="$CC" OPTIMIZE="$CFLAGS" CFLAGS="$CFLAGS" CCFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS -lperl" LDDLFLAGS="-shared $CFLAGS $LDFLAGS -lperl" INSTALLSITEMAN3DIR="$_prefix/share/man/man3" install-swig-pl;
+	local perl_version=$(. $TERMUX_SCRIPTDIR/packages/perl/build.sh
+echo $pkgver);
+	local host_site_arch=$(perl -MConfig -e 'print $Config{installsitearch}');
+	local host_arch_lib=$(perl -MConfig -e 'print $Config{installarchlib}');
+	host_site_arch=${host_site_arch#/usr/};
+	host_arch_lib=${host_arch_lib#/usr/};
+	cd "$pkgdir$_prefix";
+	rm "$host_arch_lib/perllocal.pod";
+	mkdir -p "lib/perl5/site_perl/$perl_version/${_tarch}-android";
+	mv "$host_site_arch/"* "lib/perl5/site_perl/$perl_version/${_tarch}-android";
+	rmdir "$host_arch_lib" "$host_site_arch";
+	rmdir "${host_arch_lib%/*}"
+}
+_split_subversion_perl_static() {
+	pkgdesc="Static libraries for subversion-perl"
+	depends="$pkgname=$pkgver-r$pkgrel subversion-perl"
+	cd "$pkgdir"
+	amove $_LIBDIR/libsvn_swig_perl*.a $_LIBDIR/libsvn_swig_perl*.la
+}
+_split_subversion_perl() {
+	pkgdesc="Perl interface to Subversion"
+	depends="$pkgname=$pkgver-r$pkgrel perl"
+	cd "$pkgdir"
+	amove $_LIBDIR/libsvn_swig_perl* $_LIBDIR/perl5/ $_DATADIR/man/man3/
+}
+
+sha512sums="
+6bb79686baab7176e9b6c519b23141f66694298c0759d1e12332fef329eaa632e4f2e65c75ae0cd05e48e16c23d7eda7c59b322bdf03707e1a46025673282ec2  subversion-1.15.0.tar.bz2
+689925305e6305b0147c74086ccdf84fdcc9bd908fc1a69fc024c16741d279a6bbdd1f4ffbcb98e71bd25410601d70500c571fbaf26c85b443037fed88c55bb9  no_setlocale.patch
+"

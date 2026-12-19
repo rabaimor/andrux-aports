@@ -1,0 +1,70 @@
+# lsof: converted from the seed's recipe (packages/lsof/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=lsof
+pkgver=4.99.7
+pkgrel=0
+pkgdesc="Lists open files for running Unix processes"
+url="https://github.com/lsof-org/lsof"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libandroid-support libtirpc"
+makedepends_host="libandroid-support libtirpc libtirpc-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/lsof-org/lsof/archive/refs/tags/$pkgver/lsof-$pkgver.tar.gz
+	main.c.patch
+	misc.c.patch
+	"
+builddir="$srcdir/lsof-$pkgver"
+_build="$builddir"
+_configure_args="--with-libtirpc --with-selinux=no"
+
+prepare() {
+	_patch main.c.patch
+	_patch misc.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/COPYING" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_pre_configure() {
+	autoreconf -fiv
+}
+
+sha512sums="
+02888ffd9984aeffeec8868956cb49f9553e5e6c6b907b29c885282432efc05631c44e76be19598c3cdf3ebffac38d284c6e9c1594c0459058dea14ca7d00699  lsof-4.99.7.tar.gz
+44e9b98213354ea37820452eae1583c29b374fc43f09c6ea3a7dd75086fa222a96243d6480e0c92325b4cad0395c2f18f7d39bf35b50002375236f252b513968  main.c.patch
+f99365d7564bf4be1344c10d06b173fdb16f20d7768dd15565b2b5aff92a0a8491cac21e07dc0e65d7b97657ab39a4233990bd12b2f8512a9d6eb09a93d16e60  misc.c.patch
+"

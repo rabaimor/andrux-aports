@@ -1,0 +1,138 @@
+# neovim: converted from the seed's recipe (packages/neovim/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=neovim
+pkgver=0.12.6
+pkgrel=0
+pkgdesc="Ambitious Vim-fork focused on extensibility and agility (nvim)"
+url="https://neovim.io/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND VIM License"
+depends="
+	libandroid-support
+	libiconv
+	libmsgpack
+	libunibilium
+	libuv
+	libvterm>=0.3_p0
+	lua51-lpeg
+	luajit
+	luv
+	tree-sitter
+	tree-sitter-parsers
+	utf8proc
+	!neovim-nightly
+	"
+makedepends_build="cmake ninja"
+makedepends_host="
+	libandroid-support
+	libiconv
+	libiconv-dev
+	libmsgpack
+	libmsgpack-dev
+	libunibilium
+	libunibilium-dev
+	libuv
+	libuv-dev
+	libvterm>=0.3_p0
+	libvterm-dev
+	lua51-lpeg
+	luajit
+	luajit-dev
+	luv
+	luv-dev
+	tree-sitter
+	tree-sitter-dev
+	tree-sitter-parsers
+	utf8proc
+	utf8proc-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	neovim-v$pkgver.tar.gz::https://github.com/neovim/neovim/archive/refs/tags/v$pkgver.tar.gz
+	disable-checkhealth-locale-warning.patch
+	neovim.alternatives
+	nvim-shim.sh
+	src-nvim-os-stdpaths.c.patch
+	sysinit.vim
+	"
+builddir="$srcdir/neovim-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DLUAJIT_INCLUDE_DIR=${_prefix}/include/luajit-2.1 -DLPEG_LIBRARY=${_prefix}/lib/liblpeg-5.1.so -DCOMPILE_LUA=OFF -DNLUA0_HOST_PRG=${_hostbuild}/libnlua0.so -DNVIM_HOST_PRG=${_hostbuild}/nvim"
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_patch disable-checkhealth-locale-warning.patch
+	_patch src-nvim-os-stdpaths.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/LICENSE.txt" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_post_make_install() {
+	local _CONFIG_DIR=$pkgdir$_prefix/share/nvim;
+	mkdir -p "$_CONFIG_DIR";
+	rm -f "$pkgdir${_prefix}"/share/nvim/runtime/parser;
+	ln -sf "${_prefix}"/lib/tree_sitter "$pkgdir${_prefix}"/share/nvim/runtime/parser;
+	mkdir -p "$pkgdir$_prefix/libexec/nvim";
+	mv "$pkgdir${_prefix}"/bin/nvim "$pkgdir${_prefix}"/libexec/nvim;
+	sed -e "s|@TERMUX_PREFIX@/etc|${_sysconfdir}|g;s|@TERMUX_PREFIX@/var|${_localstatedir}|g;s|@TERMUX_PREFIX@/tmp|${_tmpdir}|g;s|@TERMUX_PREFIX@|${_prefix}|g" "$startdir/nvim-shim.sh" > "$pkgdir${_prefix}/bin/nvim";
+	chmod 700 "$pkgdir${_prefix}/bin/nvim";
+	sed -e "s|@TERMUX_PREFIX@/etc|${_sysconfdir}|g;s|@TERMUX_PREFIX@/var|${_localstatedir}|g;s|@TERMUX_PREFIX@/tmp|${_tmpdir}|g;s|@TERMUX_PREFIX@|${_prefix}|g" "$startdir/sysinit.vim" > "$_CONFIG_DIR/sysinit.vim";
+	{ 
+		echo "#!$_prefix/bin/sh";
+		echo "exec \"$pkgdir$_prefix/bin/nvim\" -e \"\$@\""
+	} > "$pkgdir$_prefix/libexec/nvim/ex";
+	{ 
+		echo "#!$_prefix/bin/sh";
+		echo "exec \"$pkgdir$_prefix/bin/nvim\" -R \"\$@\""
+	} > "$pkgdir$_prefix/libexec/nvim/view";
+	{ 
+		echo "#!$_prefix/bin/sh";
+		echo "exec \"$pkgdir$_prefix/bin/nvim\" -d \"\$@\""
+	} > "$pkgdir$_prefix/libexec/nvim/vimdiff";
+	{ 
+		echo "#!$_prefix/bin/sh";
+		echo "exec \"$pkgdir$_prefix/bin/nvim\" +Tutor \"\$@\""
+	} > "$pkgdir$_prefix/libexec/nvim/vimtutor";
+	chmod 700 "$pkgdir$_prefix/libexec/nvim/"ex "$pkgdir$_prefix/libexec/nvim/"view "$pkgdir$_prefix/libexec/nvim/"vimdiff "$pkgdir$_prefix/libexec/nvim/"vimtutor
+}
+
+sha512sums="
+7baf1a6c5e46845b415f522ad17129a3af33c698356f1f7f276481a7f55e3fc994ba1399aac85e1cd1b8436cc59f733ff1fddc12cdb027c295be1abd2dd20448  neovim-v0.12.6.tar.gz
+d72645d90bb6e88b41a2891c0f4f17fdf27bdc982b8291b5f50e4dd38dd215c50e84d381b515cd597793f31c3a012ba2352464420ddbe5606579061ce68c27de  disable-checkhealth-locale-warning.patch
+066b2f72994daf1287221a1b99fff9e6180986ab70abca2bbefa34c92fbec385d2ee0f93a925075473137be52e567a041e1f5875cbab853ea950e799956235fd  neovim.alternatives
+3b0257e84a108adc76bc6b88fe36fa3e6a0e0d60fbd6571222a616fab4233bc95ef604975ab153d295848df884e2d67d14137e425d6cbe2d9944152b3d79a778  nvim-shim.sh
+30ee1349a38ad59a2108ed79d3025e2b3de3709e7022f67d7142b54d5b227310e0d5297e12946ac15f5e46ec8accee11e83b4f2fecca40130af67baca9a46910  src-nvim-os-stdpaths.c.patch
+a27df0a18c4ade574152cd8942951dabc72bf9b84febef34f863eb805a2cea1c8113c73335b25704a72558a4a00d4b6e45f70cae387f41fab06799a0e71af285  sysinit.vim
+"

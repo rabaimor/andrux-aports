@@ -1,0 +1,64 @@
+# imath: converted from the seed's recipe (packages/imath/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=imath
+pkgver=3.2.3
+pkgrel=0
+pkgdesc="Library for vector/matrix and math operations, plus the half type"
+url="https://imath.readthedocs.io/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libc++ !openexr2"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+replaces="openexr2"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	imath-v$pkgver.tar.gz::https://github.com/AcademySoftwareFoundation/Imath/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/Imath-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _SOVERSION=30;
+	local v=$(sed -En 's/^set\(IMATH_LIB_SOVERSION ([0-9]+)\)/\1/p' "$builddir"/CMakeLists.txt);
+	if [[ "${v}" != "${_SOVERSION}" ]]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+a89556f178de90e4b3d62b4d3b34f3d3eb6d511c24f70e2c066e15dac1bf0e89908c486d195b0bc2da00292aee800376f8a241b83253c33688dfd85a048a252f  imath-v3.2.3.tar.gz
+"

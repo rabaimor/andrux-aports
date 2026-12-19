@@ -1,0 +1,53 @@
+# bc: converted from the seed's recipe (packages/bc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=bc
+pkgver=1.08.2
+pkgrel=1
+pkgdesc="Arbitrary precision numeric processing language"
+url="https://www.gnu.org/software/bc/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="readline flex"
+makedepends_host="readline readline-dev flex flex-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="https://mirrors.kernel.org/gnu/bc/bc-$pkgver.tar.gz"
+builddir="$srcdir/bc-$pkgver"
+_build="$srcdir/build"
+_configure_args="--infodir=${_prefix}/share/info --mandir=${_prefix}/share/man --with-readline"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+0876a4c5bfc23da79479519c6a8e03ac9f59ae54077eb71ffdcc6ddaccb76c4b7595b088e89e6ad82d833c072eeff5b378178084276584813c00eedace4c6f8c  bc-1.08.2.tar.gz
+"

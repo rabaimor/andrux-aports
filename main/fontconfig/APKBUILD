@@ -1,0 +1,77 @@
+# fontconfig: converted from the seed's recipe (packages/fontconfig/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=fontconfig
+pkgver=2.18.4
+pkgrel=0
+pkgdesc="Library for configuring and customizing font access"
+url="https://www.freedesktop.org/wiki/Software/fontconfig/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="freetype libexpat ttf-dejavu"
+makedepends_host="freetype freetype-dev libexpat libexpat-dev ttf-dejavu"
+subpackages="
+	fontconfig-utils:_split_fontconfig_utils
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/$pkgver/fontconfig-$pkgver.tar.gz
+	fcatomic.c.patch
+	"
+builddir="$srcdir/fontconfig-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-libxml2=no --enable-iconv=no --disable-docs --with-default-fonts=/system/fonts --with-add-fonts=${_prefix}/share/fonts"
+
+prepare() {
+	_patch fcatomic.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	export ac_cv_va_copy=C99;
+	autoreconf -fi
+}
+_split_fontconfig_utils() {
+	pkgdesc="Fontconfig binaries"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_PREFIX/bin
+}
+
+sha512sums="
+27862c59fafeb6dc3bed6587ebecc459a59ac6edff9e7a32047d619b2df707bef321d835a89557bd37703b0eb1e804a1ec681b83603a719d756f91f8ec08beae  fontconfig-2.18.4.tar.gz
+db7604aad556e1d05a0a5631cc5bdc8f1f7cf723328b3ec878f55d1068408b3f9c5fff87e5bc1045335ee21bab48887d8ddc14bd34c395856a83e5bc86de7680  fcatomic.c.patch
+"

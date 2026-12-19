@@ -1,0 +1,54 @@
+# python-cryptography: converted from the seed's recipe (packages/python-cryptography/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=python-cryptography
+pkgver=50.0.2
+pkgrel=0
+pkgdesc="Provides cryptographic recipes and primitives to Python developers"
+url="https://github.com/pyca/cryptography"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND BSD 3-Clause"
+depends="openssl python python-pip"
+makedepends_build="cargo"
+makedepends_host="openssl openssl-dev python python-dev python-pip"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	python-cryptography-$pkgver.tar.gz::https://github.com/pyca/cryptography/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir/cryptography-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	export CARGO_BUILD_TARGET="${CARGO_TARGET_NAME}";
+	export PYO3_CROSS_LIB_DIR="${_prefix}/lib";
+	export ANDROID_API_LEVEL="${API}";
+	export CFLAGS_${CARGO_TARGET_NAME//-/_}+=" -I$_prefix/include/python$TERMUX_PYTHON_VERSION"
+}
+_make_install() {
+	export ANDROID_API_LEVEL="$API";
+	cross-pip install --no-build-isolation --no-deps . --prefix $pkgdir$_prefix
+}
+_post_make_install() {
+	patchelf --add-needed libpython${TERMUX_PYTHON_VERSION}.so "$pkgdir${_prefix}/lib/python${TERMUX_PYTHON_VERSION}/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+}
+
+sha512sums="
+eef02ed81b96ed4620876138722d4b351450fb0e33009b0c3f2bec148749a09090998bc3237c48f44f5cb4174d3d0f63277cbbd2f6d9c5be884c44bf63e23889  python-cryptography-50.0.2.tar.gz
+"

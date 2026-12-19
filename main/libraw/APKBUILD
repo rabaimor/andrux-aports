@@ -1,0 +1,78 @@
+# libraw: converted from the seed's recipe (packages/libraw/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libraw
+pkgver=0.22.3
+pkgrel=0
+pkgdesc="Library for reading RAW files from digital cameras"
+url="https://www.libraw.org/"
+arch="aarch64 armv7 x86_64"
+license="CDDL-1.0 AND LGPL-2.1"
+depends="libc++ libjasper libjpeg-turbo littlecms zlib"
+makedepends_host="
+	libc++
+	libjasper
+	libjasper-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	littlecms
+	littlecms-dev
+	zlib
+	zlib-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://www.libraw.org/data/LibRaw-$pkgver.tar.gz
+	0001-pkgconfig-use-libcxx-shared.patch
+	"
+builddir="$srcdir/LibRaw-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-openmp"
+
+prepare() {
+	_patch 0001-pkgconfig-use-libcxx-shared.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _libgcc_file="$($CC -print-libgcc-file-name)";
+	local _libgcc_path="$(dirname $_libgcc_file)";
+	local _libgcc_name="$(basename $_libgcc_file)";
+	LDFLAGS="${LDFLAGS} -L$_libgcc_path -l:$_libgcc_name"
+}
+
+sha512sums="
+69d463ffc896b7226807a9e926308dba1c0579e4e9bc759ceabba39eb5bdfe98091a4a7402b992b754fdc7a232bdfc2d4b1bae863fe7a689da8d019e5ae2e4f0  LibRaw-0.22.3.tar.gz
+0d6eb2bcd6796332a0d5f6180a3fb04e76e7761035e60fcb3abe0db38d38bd52c45c97ff5e6d2216b45a80665535805617474b920576b189f6c41ad1807defd4  0001-pkgconfig-use-libcxx-shared.patch
+"

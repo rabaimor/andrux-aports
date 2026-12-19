@@ -1,0 +1,14 @@
+{
+ "name": "krb5",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "krb5-dev",
+  "krb5-doc"
+ ]
+}

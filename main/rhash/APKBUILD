@@ -1,0 +1,70 @@
+# rhash: converted from the seed's recipe (packages/rhash/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=rhash
+pkgver=1.4.6
+pkgrel=1
+pkgdesc="Console utility for calculation and verification of magnet links and a wide range of hash sums"
+url="https://github.com/rhash/RHash"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="openssl !librhash !rhash-dev"
+makedepends_host="openssl openssl-dev"
+replaces="librhash"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	rhash-v$pkgver.tar.gz::https://github.com/rhash/RHash/archive/refs/tags/v$pkgver.tar.gz
+	configure.patch
+	librhash-byte_order.h.patch
+	"
+builddir="$srcdir/RHash-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch configure.patch
+	_patch librhash-byte_order.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_configure() {
+	CFLAGS="-DOPENSSL_RUNTIME -DSYSCONFDIR=\"${_sysconfdir}\" $CPPFLAGS $CFLAGS";
+	./configure --prefix=$_prefix --disable-static --enable-lib-static --enable-lib-shared --cc=$CC
+}
+_make() {
+	make -j $JOBS ADDCFLAGS="$CFLAGS" ADDLDFLAGS="$LDFLAGS"
+}
+_make_install() {
+	make install install-pkg-config;
+	make -C librhash install-lib-headers;
+	ln -sf $_prefix/lib/librhash.so.1 $pkgdir$_prefix/lib/librhash.so
+}
+_post_massage() {
+	local _SOVERSION_GUARD_FILES="lib/librhash.so.1";
+	local f;
+	for f in ${_SOVERSION_GUARD_FILES};
+	do
+		if [ ! -e "${f}" ]; then
+			die "SOVERSION guard check failed.";
+		fi;
+	done
+}
+
+sha512sums="
+c125b71ec36cce2ec31057239cac8b987555f5e3b152dacb6386b905f8cc4d449c1de5b53e5a5206a2d87975681225c9b54e5826c10ffd91b3440f8595d22b15  rhash-v1.4.6.tar.gz
+7b77dcd5b9240c4e54df0cd298667f2ab425dd1263e9bd69078e11af5b8369878e27c0e5861fd31735930398e81d18691579fc69e10379a463409ad5def46234  configure.patch
+50b19e1183fd45c709b5b3cedf2756c655d88cf12436acc758c0815864fc3280c5faecbe95e23cd33157f2c6382787e6e86d294ff346e88416d5413b4c57d1d2  librhash-byte_order.h.patch
+"

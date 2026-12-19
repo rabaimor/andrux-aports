@@ -1,0 +1,148 @@
+# git: converted from the seed's recipe (packages/git/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=git
+pkgver=2.56.1
+pkgrel=0
+pkgdesc="Fast, scalable, distributed revision control system"
+url="https://git-scm.com/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="libcurl libexpat libiconv less openssl pcre2 zlib"
+makedepends_build="cargo meson ninja"
+makedepends_host="
+	libcurl
+	libcurl-dev
+	libexpat
+	libexpat-dev
+	libiconv
+	libiconv-dev
+	less
+	openssl
+	openssl-dev
+	pcre2
+	pcre2-dev
+	zlib
+	zlib-dev
+	"
+subpackages="
+	git-gitk:_split_git_gitk
+	git-gui:_split_git_gui
+	git-svn:_split_git_svn
+	$pkgname-doc
+	"
+options="!check"
+# Termux recommends or suggests: openssh perl
+source="
+	https://mirrors.kernel.org/pub/software/scm/git/git-$pkgver.tar.xz
+	compat-posix.h.patch
+	config.c.patch
+	config.mak.uname.patch
+	disable-fdsan.patch
+	disable_daemon_syslog.patch
+	git-gui-no-hardlink.patch
+	help.c.patch
+	run-command.c.patch
+	rust-cross-compilation-fixes.patch
+	tempfile.c.patch
+	"
+builddir="$srcdir/git-$pkgver"
+_build="$builddir"
+_configure_args="ac_cv_fread_reads_directories=yes ac_cv_header_libintl_h=no ac_cv_iconv_omits_bom=no ac_cv_snprintf_returns_bogus=no --with-curl --with-expat --with-shell=${_prefix}/bin/sh --with-tcltk=${_prefix}/bin/wish"
+_make_args="NO_NSEC=1 NO_GETTEXT=1 NO_INSTALL_HARDLINKS=1 INSTALL_SYMLINKS=1 CSPRNG_METHOD=openssl USE_LIBPCRE2=1 DEFAULT_PAGER=pager DEFAULT_EDITOR=editor"
+
+prepare() {
+	_patch compat-posix.h.patch
+	_patch config.c.patch
+	_patch config.mak.uname.patch
+	_patch disable-fdsan.patch
+	_patch disable_daemon_syslog.patch
+	_patch git-gui-no-hardlink.patch
+	_patch help.c.patch
+	_patch run-command.c.patch
+	_patch rust-cross-compilation-fixes.patch
+	_patch tempfile.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	export CARGO_BUILD_TARGET="$CARGO_TARGET_NAME";
+	CPPFLAGS="-I$builddir $CPPFLAGS"
+}
+_make_install() {
+	make -j "${JOBS}" ${_make_args} ${TERMUX_PKG_MAKE_INSTALL_TARGET};
+	make -C contrib/subtree -j "${JOBS}" ${_make_args} ${TERMUX_PKG_MAKE_INSTALL_TARGET}
+}
+_post_make_install() {
+	mkdir -p "$pkgdir$_sysconfdir/bash_completion.d/";
+	cp "$builddir/contrib/completion/git-completion.bash" "$builddir/contrib/completion/git-prompt.sh" "$pkgdir$_sysconfdir/bash_completion.d/"
+}
+_post_massage() {
+	if [[ ! -f "$pkgdir$_libexecdir/git-core/git-remote-https" ]]; then
+		die "Git built without https support";
+	fi
+}
+_split_git_gitk() {
+	pkgdesc="Git repository browser"
+	depends="$pkgname=$pkgver-r$pkgrel tk"
+	cd "$pkgdir"
+	amove $_BINDIR/gitk $_DATADIR/gitk $_DATADIR/man/man1/gitk.1*
+}
+_split_git_gui() {
+	pkgdesc="A graphical interface to Git"
+	depends="$pkgname=$pkgver-r$pkgrel tk"
+	cd "$pkgdir"
+	amove $_LIBEXECDIR/git-core/git-gui $_LIBEXECDIR/git-core/git-citool $_LIBEXECDIR/git-core/git-gui--askpass $_DATADIR/git-gui $_DATADIR/man/man1/git-gui.1.gz $_DATADIR/man/man1/git-citool.1.gz
+}
+_split_git_svn() {
+	pkgdesc="Convert between Git and Subversion repositories"
+	depends="$pkgname=$pkgver-r$pkgrel subversion-perl"
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_LIBEXECDIR/git-core/git-svn* $_DATADIR/man/man1/git-svn* $_DATADIR/perl5/Git/SVN*
+}
+
+sha512sums="
+61b657e0b852f4e0a6a84af77d1e296b60bd6308a75014fc49fc83fda17052143d05bb4bfb521b3aceca7aa32a2f3a98cee6b4852c8dcc7ae481645480671a4c  git-2.56.1.tar.xz
+43d90f6ad6211f9cbc79c6ec113aace92d5d6a1ad87ad03428a722629b90f26234146b158d8680bdfcfe39008986b4960e1077ff274fa91117fce8e5dba79ba5  compat-posix.h.patch
+71f2a21ba2b7e08412264f27db2989f99bbf6e3ed69a2cfef60a63a0a884ea89b416aa0c6057f68c716d554a620b7e1807112a2f7e5ced5c0a6381a48452122e  config.c.patch
+6b858c59dfa5e73a122806714881c925d37c6bf2a66af6a4429d6e442fe545d3730d4ccfe59e79c8a7426245de9b3e3d323718d9225a1c644c29e20c172375bf  config.mak.uname.patch
+9299c6021f1e7d5872864f917142e8b0501c217755ac145d273dfe87eedc5d9fc06791001421d64dfda9aad115e2d0d2fb1c6b4d00a3f051ff211c24bb3644c0  disable-fdsan.patch
+c4a8d8e8b5c7a35033a90a8321d847120d5180400dd6b7d53019f1a3ac4391006c310f1e2841a62b62ebf460aa7614e7837b647b3718831570cbf5ffef2d3265  disable_daemon_syslog.patch
+f540979395c6025c005a07f3baf8d8ca4c1e2a700909b4785a12d01c331532a01df0625082a54c69ea84f6c61cb3cfb099930950c370a2f272c45c34d0049147  git-gui-no-hardlink.patch
+5234ed144d4c7728fec91f74e901efb2c399052589f5928f91ad99c10b24a904983341ca2a75ccda99e56fd6e64c163d19026e16d1c254bcc0630bf242f52780  help.c.patch
+7bb606211f018f63b99dfaf5101dc4a6c2e8c94826de5cc08936b6b22c9ba9cae064aa0a9566b5a67f5e275bb03d23e08c9cb216cd30d03c8e4055074e1a9dc0  run-command.c.patch
+eca7286f259b2526534f8210a431304ae1eb69b2264be1a691064df4812b4e1f06d575852b196ef53434b60f08eff63598e3461b5652f54146a39d056d9e213e  rust-cross-compilation-fixes.patch
+d9738869b120909eb87fdb28fcecc5dc2ce3cd204d73940eb592f835dc38cd9af92a9ed6e3f7c9606fc34d1839220f155a42347f225475d403c77c1c7ee2b56d  tempfile.c.patch
+"

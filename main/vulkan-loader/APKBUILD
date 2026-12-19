@@ -1,0 +1,27 @@
+# vulkan-loader: converted from the seed's recipe (packages/vulkan-loader/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=vulkan-loader
+pkgver=0.0.3
+pkgrel=0
+pkgdesc="A metapackage that provides vulkan loader library"
+url="https://github.com/termux/termux-packages"
+arch="noarch"
+license="Public Domain"
+depends="vulkan-loader-generic"
+makedepends_host="vulkan-loader-generic vulkan-loader-generic-dev"
+options="!check"
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+package() {
+	mkdir -p "$pkgdir"
+}
+
+sha512sums="
+
+"

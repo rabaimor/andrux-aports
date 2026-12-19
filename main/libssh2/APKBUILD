@@ -1,0 +1,71 @@
+# libssh2: converted from the seed's recipe (packages/libssh2/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libssh2
+pkgver=1.11.1
+pkgrel=2
+pkgdesc="Client-side library implementing the SSH2 protocol"
+url="https://www.libssh2.org"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="openssl zlib"
+makedepends_host="openssl openssl-dev zlib zlib-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://www.libssh2.org/download/libssh2-$pkgver.tar.gz
+	CVE-2025-15661.patch
+	CVE-2026-55199.patch
+	CVE-2026-55200.patch
+	CVE-2026-7598.patch
+	backport-unconst.patch
+	"
+builddir="$srcdir/libssh2-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch CVE-2025-15661.patch
+	_patch CVE-2026-55199.patch
+	_patch CVE-2026-55200.patch
+	_patch CVE-2026-7598.patch
+	_patch backport-unconst.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+8703636fc28f0b12c8171712f3d605e0466a5bb9ba06e136c3203548fc3408ab07defd71dc801d7009a337e1e02fd60e8933a2a526d5ef0ce53153058d201233  libssh2-1.11.1.tar.gz
+0d6b7b72799d27749bebd11fc9c4da9d21f70867dbe0a7334d0c2a7928ac2b48fce0cee00a703b238da3de1e626a9ba82f1113d66738cc45eab20f83d26661ef  CVE-2025-15661.patch
+80f782a322f9edf08197a84228a1ae33108e860f8a4ab755c8c97227370d10261377bdef29e2208a18954211319386f58354985c234f7ad71aead2e8bc640679  CVE-2026-55199.patch
+de63cc691b2a30b60bcdf5ef87049fc8f4ee9d9b9e80b228fe148b2840e78377281005baa103c2b7afde8f564e6a6d7e23c87a42e133fb11c3e38d0dcf0f78c5  CVE-2026-55200.patch
+ba1d2f68ee4eea76a223d40f7b68f2587d5bd37c9c84bf6fb88a80ccc7f4938e58b9a463b59595404c349c76405845e5ef0b5c99f1d6a5c64e223433f79ac513  CVE-2026-7598.patch
+d12437255482ca7fd8127eabd4cec084245f1f1b4ff2cc97c6317268455fe448b03cd7876cc9b46ec2f4af3d23e4bc6d985455d3b6921d7e1b52560e0d48ebfe  backport-unconst.patch
+"

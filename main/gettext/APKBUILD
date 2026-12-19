@@ -1,0 +1,89 @@
+# gettext: converted from the seed's recipe (packages/gettext/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gettext
+pkgver=1.0
+pkgrel=0
+pkgdesc="GNU Internationalization utilities"
+url="https://www.gnu.org/software/gettext/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="attr libc++ libiconv libunistring libxml2 ncurses"
+makedepends_host="
+	attr
+	attr-dev
+	libc++
+	libiconv
+	libiconv-dev
+	libunistring
+	libunistring-dev
+	libxml2
+	libxml2-dev
+	ncurses
+	ncurses-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/gettext/gettext-$pkgver.tar.xz
+	msginit.c.patch
+	"
+builddir="$srcdir/gettext-$pkgver"
+_build="$builddir"
+_configure_args="ac_cv_have_decl_posix_spawn=no ac_cv_header_spawn_h=no gl_cv_func_working_error=yes gl_cv_terminfo_tparm=yes --disable-openmp --with-included-libcroco --with-included-libglib --without-included-libxml"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	_patch msginit.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ $_bits = 32 ]; then
+		LDFLAGS="${LDFLAGS} -Wl,-z,muldefs";
+	fi
+}
+_post_configure() {
+	local pv=$(awk '/^PACKAGE_VERSION =/ { print $3 }' Makefile);
+	local lib;
+	for lib in libgettextlib libgettextsrc;
+	do
+		ln -sf ${lib}-${pv}.so $_prefix/lib/${lib}.so;
+	done
+}
+
+sha512sums="
+fa657faf5685dae7121a9b0293d3308a3910a72b90943a7a493b88cf88e95f29c5758e1573320169fe9beac6f101ef76f4165a279a7f3294155d7a773e2fa09f  gettext-1.0.tar.xz
+53f81a9ae56a685515ad9a67088596a05cb7649665cffdb47620def012792eccc392ce7acd6bf9492ba359a8fbe6c336c77ac637d496aee7ad20fc4ce1692135  msginit.c.patch
+"

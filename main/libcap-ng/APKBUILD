@@ -1,0 +1,58 @@
+# libcap-ng: converted from the seed's recipe (packages/libcap-ng/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libcap-ng
+pkgver=0.9.6
+pkgrel=0
+pkgdesc="Library making programming with POSIX capabilities easier than traditional libcap"
+url="https://people.redhat.com/sgrubb/libcap-ng/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libcap-ng-v$pkgver.tar.gz::https://github.com/stevegrubb/libcap-ng/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/libcap-ng-$pkgver"
+_build="$srcdir/build"
+_configure_args="--without-python --without-python3"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	./autogen.sh
+}
+
+sha512sums="
+77bc255688606cbc3a9d40cc1d417ebf748d04b8d837d793708b58431857ebfaa077f00cebfcf03c58ce56985feb63f9f8eb70cce21ba304ca3418a0fe1b61d1  libcap-ng-v0.9.6.tar.gz
+"

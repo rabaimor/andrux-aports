@@ -1,0 +1,39 @@
+# libc++: converted from the seed's recipe (packages/libc++/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libc++
+pkgver=30
+pkgrel=0
+pkgdesc="C++ Standard Library"
+url="https://libcxx.llvm.org/"
+arch="aarch64 armv7 x86_64"
+license="NCSA"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	libc++-android-ndk-r30-linux.zip::https://dl.google.com/android/repository/android-ndk-r30-linux.zip
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_post_make_install() {
+	install -m700 -t "$pkgdir$_prefix"/lib toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/"${CHOST}"/libc++_shared.so
+}
+
+sha512sums="
+
+"

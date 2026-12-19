@@ -1,0 +1,64 @@
+# shared-mime-info: converted from the seed's recipe (packages/shared-mime-info/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=shared-mime-info
+pkgver=2.5.1
+pkgrel=0
+pkgdesc="Freedesktop.org Shared MIME Info"
+url="https://freedesktop.org/Software/shared-mime-info"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="coreutils glib libxml2"
+makedepends_build="meson ninja"
+makedepends_host="coreutils glib glib-dev libxml2 libxml2-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/$pkgver/shared-mime-info-$pkgver.tar.gz
+	postinst
+	postrm
+	triggers
+	update-mime-database.alpm.hook
+	update-mime-database.c.patch
+	"
+builddir="$srcdir/shared-mime-info-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch update-mime-database.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+203fe6625d3e6b5236a86788bddcf11147815b483c713b1b3efeea15d5d55a77ddb88074e46377c6dd1e7bb2d5c0c0f9b34adf6f057398ef872bad0d421360c2  shared-mime-info-2.5.1.tar.gz
+71560e38cfd1f11f7162c2e2296add15328e5ae8675ae2eb158249b3d8ee40493a3e3d1ae5713247549020c822e74cbfb1f725cf025681eb1bea08e553f4da0c  postinst
+8ae86a69109fa08fe40ac076553bbc51ae9b4402be0ea273c69535e0220ef7167afbafc6efdf2f13e8e0ad3a9b72b58c3673b14ce9af3939f5d621a3fcf3f5eb  postrm
+4ed319781d8262743f6c83459174b71c8803be02306263df8a0148cccaf718501d54059bbcfc66e2ea57db95ae60379dcd6930c4a5085e652018c424efff83e7  triggers
+e59a5d43cd52f62af4394297984a2cb75c018617c7e24fa67874f291e3edb0afa78440e7687331b1371d02e10e8bc8f4d8264a14d01b613ef8d87cdaf1f4111f  update-mime-database.alpm.hook
+b5a3f37c6234e4bd289c101028d1cee7af4986ea33c0759a25a655923ff77a7761be437dfc147b572ab452cd4868e11433b515832e95f61bbedf7fe5fc8aa21a  update-mime-database.c.patch
+"

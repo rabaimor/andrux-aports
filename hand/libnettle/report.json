@@ -1,0 +1,22 @@
+{
+ "name": "libnettle",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 58: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:58: refused: an array assignment",
+  "APKBUILD:60: refused: an array element"
+ ],
+ "notes": [
+  "Termux's +really dropped: the real version kept"
+ ],
+ "tools": [],
+ "subpackages": [
+  "nettle",
+  "libnettle-static",
+  "libnettle-dev",
+  "libnettle-doc"
+ ]
+}

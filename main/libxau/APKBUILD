@@ -1,0 +1,58 @@
+# libxau: converted from the seed's recipe (packages/libxau/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxau
+pkgver=1.0.12
+pkgrel=2
+pkgdesc="X11 authorisation library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_host="xorgproto xorgproto-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXau-$pkgver.tar.xz
+	libXau-1.0.8_AuLock.c.patch
+	"
+builddir="$srcdir/libXau-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-static"
+
+prepare() {
+	_patch libXau-1.0.8_AuLock.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+4bbe8796f4a14340499d5f75046955905531ea2948944dfc3d6069f8b86c1710042bfc7918d459320557883e6631359d48e6173c69c62ff572314e864ff97c5e  libXau-1.0.12.tar.xz
+01aa02655187b0489274eb1744c8ba4c028594a2a0e209d22707eac348b973195e75e5cf72be8c288df4aa641cc634f62ad43bf8fbd604b8ee25817cb1028b01  libXau-1.0.8_AuLock.c.patch
+"

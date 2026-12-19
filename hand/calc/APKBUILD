@@ -1,0 +1,48 @@
+# calc: converted from the seed's recipe (packages/calc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=calc
+pkgver=2.17.0.2
+pkgrel=1
+pkgdesc="Arbitrary precision console calculator"
+url="https://www.isthe.com/chongo/tech/comp/calc/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="ncurses readline"
+makedepends_host="ncurses ncurses-dev readline readline-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	calc-v$pkgver.tar.gz::https://github.com/lcn2/calc/archive/refs/tags/v$pkgver.tar.gz
+	Makefile.config.patch
+	Makefile.patch
+	Makefile.target.patch
+	"
+builddir="$srcdir/calc-$pkgver"
+_build="$builddir"
+_make_args="LONG_BITS=64"
+
+prepare() {
+	_patch Makefile.config.patch
+	_patch Makefile.patch
+	_patch Makefile.target.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+825d69588c60f36226798ea7001985b4615a6be020a62a0987982436902be4c7d88a94840c02e1f0cceda65b2ad3949dba669797b7f31123844f11bc3327fe4a  calc-v2.17.0.2.tar.gz
+ab59c1ba1fc3c3581366c3cf39add8ea86a649282bda2cb7bc96c4bb7f3c478e108f3ccb35e801d8760666fab243d1041ca208ea2a7f7f58b401be22a558b01f  Makefile.config.patch
+aa6b6af955157e115a292d5d78ab75c405d4f13d7dbbc9ca0ba774399af811702aae3363bdfee3ae7061c9db1563d8b6bca267205db0294882c85fe4c3cd780c  Makefile.patch
+2d2ee914869b36c6ef802b58aad9042cdc695470dea9f2bcb51ab67cb45057138cb9b83a3828429185a52260b452f04d31a4b11e2ee518ab0a44f524c8a91837  Makefile.target.patch
+"

@@ -1,0 +1,56 @@
+# libunistring: converted from the seed's recipe (packages/libunistring/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libunistring
+pkgver=1.5
+pkgrel=0
+pkgdesc="Library providing functions for manipulating Unicode strings"
+url="https://www.gnu.org/software/libunistring/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-3.0 AND GPL-2.0"
+depends="libandroid-support libiconv"
+makedepends_host="libandroid-support libiconv libiconv-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/libunistring/libunistring-$pkgver.tar.xz
+	"
+builddir="$srcdir/libunistring-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_func_uselocale=no am_cv_langinfo_codeset=yes"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+cbf6a1ddb8dbdd922d7650c110adef285133c303e69e943fbe240bc988954912f0fc7fbd205feacb3f6b98bda53df07ee2ad4e9ec241b8e78d0c52083a9f5c32  libunistring-1.5.tar.xz
+"

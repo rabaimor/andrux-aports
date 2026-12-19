@@ -1,0 +1,101 @@
+# golang: converted from the seed's recipe (packages/golang/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=golang
+pkgver=1.27.4
+pkgrel=1
+pkgdesc="Go programming language compiler"
+url="https://go.dev/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="clang"
+makedepends_build="go"
+makedepends_host="clang"
+subpackages="golang-doc:_split_golang_doc $pkgname-dev"
+options="!check"
+# Termux recommends or suggests: resolv-conf
+source="
+	golang-go$pkgver.src.tar.gz::https://go.dev/dl/go$pkgver.src.tar.gz
+	src-cmd-go-internal-lockedfile-internal-filelock-filelock_fcntl.go.patch
+	src-cmd-go-internal-lockedfile-internal-filelock-filelock_unix.go.patch
+	src-crypto-x509-root_linux.go.patch
+	src-os-file_unix.go.patch
+	src-runtime-cgo-cgo.go.patch
+	src-runtime-cgo-gcc_fatalf.c.patch
+	"
+builddir="$srcdir/go"
+_build="$builddir"
+
+prepare() {
+	_post_get_source
+	_patch src-cmd-go-internal-lockedfile-internal-filelock-filelock_fcntl.go.patch
+	_patch src-cmd-go-internal-lockedfile-internal-filelock-filelock_unix.go.patch
+	_patch src-crypto-x509-root_linux.go.patch
+	_patch src-os-file_unix.go.patch
+	_patch src-runtime-cgo-cgo.go.patch
+	_patch src-runtime-cgo-gcc_fatalf.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	. "$startdir/patch-script/fix-hardcoded-etc-resolv-conf.sh";
+	. "$startdir/patch-script/remove-pidfd.sh";
+	. "$startdir/patch-script/remove-futex_time64.sh";
+	. "$startdir/patch-script/fix-android-netlink.sh"
+}
+_make_install() {
+	: # termux_setup_golang: the build machine's (makedepends_build)
+	TERMUX_GOLANG_DIRNAME="${GOOS}_$GOARCH";
+	TERMUX_GODIR=$pkgdir$_prefix/lib/go;
+	local LINKER=/system/bin/linker;
+	if (( TERMUX_ARCH_BITS == 64 )); then
+		LINKER="${LINKER}64";
+	fi;
+	( cd "$builddir/src" || die "failed to cd into source directory";
+	env CC_FOR_TARGET="$CC" CXX_FOR_TARGET="$CXX" CC=gcc GO_LDFLAGS="-extldflags=-pie" GO_LDSO="$LINKER" GOROOT_BOOTSTRAP="$GOROOT" GOROOT_FINAL="$TERMUX_GODIR" PKG_CONFIG= ./make.bash );
+	rm -Rf "$TERMUX_GODIR";
+	mkdir -p "$TERMUX_GODIR"/bin "$TERMUX_GODIR"/src "$TERMUX_GODIR"/doc "$TERMUX_GODIR"/lib "$TERMUX_GODIR"/"pkg/tool/$TERMUX_GOLANG_DIRNAME" "$TERMUX_GODIR"/pkg/include;
+	if [[ -d "bin/$TERMUX_GOLANG_DIRNAME" ]]; then
+		cp "bin/$TERMUX_GOLANG_DIRNAME"/go "bin/$TERMUX_GOLANG_DIRNAME"/gofmt "$TERMUX_GODIR/bin/";
+	else
+		cp bin/go bin/gofmt "$TERMUX_GODIR/bin/";
+	fi;
+	ln -sfr "$TERMUX_GODIR/bin/go" "$pkgdir$_prefix/bin/go";
+	ln -sfr "$TERMUX_GODIR/bin/gofmt" "$pkgdir$_prefix/bin/gofmt";
+	cp go.env "$TERMUX_GODIR/";
+	cp VERSION "$TERMUX_GODIR/";
+	cp "pkg/tool/$TERMUX_GOLANG_DIRNAME"/* "$TERMUX_GODIR/pkg/tool/$TERMUX_GOLANG_DIRNAME/";
+	cp -Rf src/* "$TERMUX_GODIR/src/";
+	cp -Rf doc/* "$TERMUX_GODIR/doc/";
+	cp pkg/include/* "$TERMUX_GODIR/pkg/include/";
+	cp -Rf lib/* "$TERMUX_GODIR/lib";
+	cp -Rf misc/ "$TERMUX_GODIR/";
+	find "$TERMUX_GODIR/src" -path '*/testdata*' -delete
+}
+_split_golang_doc() {
+	pkgdesc="Go programming language - documentation"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_LIBDIR/go/doc
+}
+
+sha512sums="
+bc5cb8bd8a92293afbb0ea2d949453fede75706ee94147dd163b336913acb4b5cf3c41c861d7f0c1a4a6373856720eb44032bf5916054f0d8fb926657fb5b754  golang-go1.27.4.src.tar.gz
+644a66fc0b9208ed2c788132310caf9294a595c199e99153ae24b082d897ce515a0c94e8deb1f10cec56656873b992a4776b0ff3782661c225d50d010f46420d  src-cmd-go-internal-lockedfile-internal-filelock-filelock_fcntl.go.patch
+65bf49b51aee72778a13a4971280a72cc63811b2f58f0a0e2e49fab861a0091751c7464b0c63253952ea155ad21621c1cb8090e1173cc987e41d9bdac14f6901  src-cmd-go-internal-lockedfile-internal-filelock-filelock_unix.go.patch
+c82c73fcd4887668ed906a4fa4560e61488d8898ddf0bc5fbebb1dbb6df534338e85ff5869e20c60a8382e069822eef233b4e359abedb4d5b03083a137467d0f  src-crypto-x509-root_linux.go.patch
+2569c350f4a7a223883568801a4c46e43a961939f6a62f5ca0a53607679fd4f22effb8865908ec8b5010edd388d38e5f2178e19e5eb527741dfe8fd7ef9accbb  src-os-file_unix.go.patch
+97e7cf8165aef6ecaedb3c6e8f3c718266f4cb1c8b33849c3a53826c536faacd12d4cf03f1b0832454b1614b6b7b8970d62c39f5047a9a75001ff110497f84e9  src-runtime-cgo-cgo.go.patch
+69bf54b885dd6d81cffb86272745346a2598ba83df3d44a1d09fd55b4abc99461e257c30315c1b3b98912d8ef8188d430a83a2022ef1317419a404f866c0093b  src-runtime-cgo-gcc_fatalf.c.patch
+"

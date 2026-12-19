@@ -1,0 +1,16 @@
+{
+ "name": "tree-sitter-markdown",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-markdown-dev",
+  "tree-sitter-markdown-doc"
+ ]
+}

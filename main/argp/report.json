@@ -1,0 +1,15 @@
+{
+ "name": "argp",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "argp-static",
+  "argp-dev",
+  "argp-doc"
+ ]
+}

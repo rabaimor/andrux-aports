@@ -1,0 +1,45 @@
+# tree-sitter-vim: converted from the seed's recipe (packages/tree-sitter-vim/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-vim
+pkgver=0.8.1
+pkgrel=2
+pkgdesc="Vimscript grammar for tree-sitter"
+url="https://github.com/tree-sitter-grammars/tree-sitter-vim"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-vim-v$pkgver.tar.gz::https://github.com/tree-sitter-grammars/tree-sitter-vim/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-vim-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter build
+}
+_make_install() {
+	termux-tree-sitter install
+}
+
+sha512sums="
+8a4c9ed3c3342a42c855b04a2aeeafbe6f4dabed52e8374f969ffd2bc616907ce9cefd955908ac8f04ac3fbbf9664ed6ed3c1bc8808d12c93d9dffac58943f35  tree-sitter-vim-v0.8.1.tar.gz
+"

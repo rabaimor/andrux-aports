@@ -1,0 +1,14 @@
+{
+ "name": "xtrans",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "xtrans-dev",
+  "xtrans-doc"
+ ]
+}

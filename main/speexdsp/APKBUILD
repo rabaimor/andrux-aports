@@ -1,0 +1,60 @@
+# speexdsp: converted from the seed's recipe (packages/speexdsp/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=speexdsp
+pkgver=1.2.1
+pkgrel=1
+pkgdesc="Speex audio processing library"
+url="https://speex.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/xiph/speexdsp/archive/refs/tags/SpeexDSP-$pkgver.tar.gz
+	"
+builddir="$srcdir/speexdsp-SpeexDSP-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-neon"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/doc/speexdsp/manual.pdf
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	./autogen.sh
+}
+
+sha512sums="
+07390a01a2003fe4e3da7f0a13845b6c0a87a50e70ffb4e8c74eb6b98dc374e858d049c1665ebb02026c4880d4bc0e77de399e77242844c77c7fcc0907a28c8d  SpeexDSP-1.2.1.tar.gz
+"

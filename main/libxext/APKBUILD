@@ -1,0 +1,62 @@
+# libxext: converted from the seed's recipe (packages/libxext/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxext
+pkgver=1.3.7
+pkgrel=0
+pkgdesc="X11 miscellaneous extensions library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT AND HPND AND ISC"
+depends="libx11"
+makedepends_host="
+	libx11
+	libx11-dev
+	xorgproto
+	xorgproto-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXext-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXext-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-malloc0returnsnull"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+09cd230da472e87e4fdbc9b0f83a9181cc44af04c06fa4a7d8aa405e0f8551d3ac3a4b379249c44d97e1025b60d1c52f8ca13817eed0206e2bf3d66a55d89701  libXext-1.3.7.tar.xz
+"

@@ -1,0 +1,58 @@
+# libdav1d: converted from the seed's recipe (packages/libdav1d/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libdav1d
+pkgver=1.5.5
+pkgrel=0
+pkgdesc="AV1 cross-platform decoder focused on speed and correctness"
+url="https://code.videolan.org/videolan/dav1d/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+makedepends_build="meson ninja"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libdav1d-dav1d-$pkgver.tar.bz2::https://code.videolan.org/videolan/dav1d/-/archive/$pkgver/dav1d-$pkgver.tar.bz2
+	"
+builddir="$srcdir/dav1d-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Denable_tools=true -Denable_tests=false"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ "$_tarch" = "i686" ]; then
+		_configure_args="${_configure_args} -Denable_asm=false";
+	fi
+}
+
+sha512sums="
+509167ee378b81dc3e9a017f1a63a5a972ad51dd752a905853ab6270084368422ff9cf57915c9b0f0ee88f93a14f453aa0556b694e82646952c711b46a569a4b  libdav1d-dav1d-1.5.5.tar.bz2
+"

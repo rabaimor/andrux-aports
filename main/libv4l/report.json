@@ -1,0 +1,18 @@
+{
+ "name": "libv4l",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "v4l-utils",
+  "libv4l-dev",
+  "libv4l-doc"
+ ]
+}

@@ -1,0 +1,71 @@
+# m4: converted from the seed's recipe (packages/m4/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=m4
+pkgver=1.4.21
+pkgrel=0
+pkgdesc="Traditional Unix macro processor"
+url="https://www.gnu.org/software/m4/m4.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+makedepends_host="libandroid-spawn libandroid-spawn-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/m4/m4-$pkgver.tar.xz
+	fix-paths.patch
+	spawn.patch
+	src-m4.c.patch
+	"
+builddir="$srcdir/m4-$pkgver"
+_build="$srcdir/build"
+_configure_args="am_cv_func_iconv=no"
+_make_args="HELP2MAN=:"
+
+prepare() {
+	_patch fix-paths.patch
+	_patch spawn.patch
+	_patch src-m4.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CPPFLAGS="${CPPFLAGS} -D__USE_FORTIFY_LEVEL=0"
+}
+
+sha512sums="
+efe5ec212f6431129a79667f098b2efe2e824122112f73a675deccb9c0d8c9b0bc9e3bf50c9cd5c0b894dc0af1b3f02253e5e67893fb9548a6a9d3bed7c829f7  m4-1.4.21.tar.xz
+5e6abf9f4d45339eb3a15441e42990cfcf1453f82061090f19d1a58cb001217109ac8e926a6b078f44764d9fdc0e04432f5d09ac917f8cee53e1723d67a16cd6  fix-paths.patch
+0d09c0503d3e389ff58d83ff12436a4122993015f5dd656c20d984736e20f79f4e3be7f08c2fd590077ca5c5e1ec8296d8af6aea3474d9d896682f4fb421294b  spawn.patch
+7b468f72b8c0a81458f76f6f2f17d42632710db3f23585fe09be0c299ceaa51fd234408c36a3e98ff5302cd199b3aad26e147839e28ec611eadba1f77ed02fa0  src-m4.c.patch
+"

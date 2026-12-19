@@ -1,0 +1,65 @@
+# bison: converted from the seed's recipe (packages/bison/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=bison
+pkgver=3.8.2
+pkgrel=4
+pkgdesc="General-purpose parser generator"
+url="https://www.gnu.org/software/bison/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="m4"
+makedepends_host="m4"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/bison/bison-$pkgver.tar.xz
+	ffsl.h.patch
+	lib-stdio-impl.h.patch
+	"
+builddir="$srcdir/bison-$pkgver"
+_build="$builddir"
+_configure_args="M4=m4 ac_cv_have_decl_posix_spawn=no ac_cv_header_spawn_h=no"
+
+prepare() {
+	_patch ffsl.h.patch
+	_patch lib-stdio-impl.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/info/dir
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+d4d23af6671406e97257892f90651b67f2ab95219831372be032190b7156c10a3435d457857e677445df8b2327aacccc15344acbbc3808a6f332a93cce23b444  bison-3.8.2.tar.xz
+89e459acee5a088229f55e74e52f19729fbec912701b07afeac05821272d9bd0c3e3ec5b24a611ed93789504c0ad3f7c93f4ff2cc3d70e762c6420a6ad340731  ffsl.h.patch
+650f1cecdc3f93b5e7f5c2b6fa3d1a605413e6bd017a7fda0ba20cd00c41419116664bdc9ef26e7a51bed021a1601760577bcd53ff3c747baf176e44e3a1d855  lib-stdio-impl.h.patch
+"

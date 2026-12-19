@@ -1,0 +1,22 @@
+{
+ "name": "graphene",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "termux_setup_gir: no mapping",
+  "Termux names left: termux_setup_gir"
+ ],
+ "check": [],
+ "notes": [
+  "folder gir/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "graphene-dev",
+  "graphene-doc"
+ ]
+}

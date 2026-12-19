@@ -1,0 +1,124 @@
+# libjxl: converted from the seed's recipe (packages/libjxl/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libjxl
+pkgver=0.13.0
+pkgrel=0
+pkgdesc="JPEG XL image format reference implementation"
+url="https://jpegxl.info/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="
+	brotli
+	giflib
+	glib
+	highway
+	libc++
+	libffi
+	libiconv
+	libjpeg-turbo
+	libpng
+	zlib
+	"
+makedepends_build="cmake ninja"
+makedepends_host="
+	brotli
+	brotli-dev
+	giflib
+	giflib-dev
+	glib
+	glib-dev
+	highway
+	highway-dev
+	libc++
+	libffi
+	libffi-dev
+	libiconv
+	libiconv-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	libpng
+	libpng-dev
+	zlib
+	zlib-dev
+	gdk-pixbuf
+	gdk-pixbuf-dev
+	littlecms
+	littlecms-dev
+	"
+subpackages="libjxl-progs:_split_libjxl_progs $pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: gdk-pixbuf
+source="
+	libjxl-v$pkgver.tar.gz::https://github.com/libjxl/libjxl/archive/refs/tags/v$pkgver.tar.gz
+	cmake_fixes.patch
+	fix-pkgconfig-file.patch
+	use-libandroid-glob-and-spawn.patch
+	"
+builddir="$srcdir/libjxl-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DJPEGXL_ENABLE_JNI=False -DJPEGXL_FORCE_SYSTEM_BROTLI=True -DJPEGXL_FORCE_SYSTEM_HWY=True -DJPEGXL_ENABLE_PLUGINS=True -DJPEGXL_ENABLE_PLUGIN_GDKPIXBUF=True -DJPEGXL_BUNDLE_LIBPNG=False"
+
+prepare() {
+	_post_get_source
+	_patch cmake_fixes.patch
+	_patch fix-pkgconfig-file.patch
+	_patch use-libandroid-glob-and-spawn.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=0.13;
+	for a in MAJOR SO_MINOR;
+	do
+		local _${a}=$(sed -En 's/^set\(JPEGXL_'"${a}"'_VERSION\s+([0-9]+).*/\1/p' lib/CMakeLists.txt);
+	done;
+	local v="${_MAJOR}";
+	if [ "${_SO_MINOR}" != "0" ]; then
+		v="${v}.${_SO_MINOR}";
+	fi;
+	if [ "${_SOVERSION}" != "${v}" ]; then
+		die "SOVERSION guard check failed. Expected ${_SOVERSION}, got ${v}.";
+	fi;
+	./deps.sh
+}
+_split_libjxl_progs() {
+	pkgdesc="Programs for manipulating JPEG XL files"
+	depends="$pkgname=$pkgver-r$pkgrel giflib imath libandroid-glob libandroid-spawn libjpeg-turbo libpng libwebp openexr"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+f5a6cc4c875c9cdd217001096d34e5912afffdf3a58bae816c1c28c7e241eb0909ea37af0bef6d4b2fb8fae20ae94e29b2ef30fb65f778d4a7d62e07e20e3f85  libjxl-v0.13.0.tar.gz
+8d1c796deac5f077aca111bb6a25e6daa7a0ca2ec70c33b05cb93fd52386c897e664c9e38f4639c6c57eb2a888041feb6e5bf4f4810d23d1405e6dfdb4159a3d  cmake_fixes.patch
+18bb307c5db70467a5a1e048615c44a3145536df495e2087ea7244b762dc9916b594e32c4fbbefe2bd9bbf406db42743adfaa57c55c037f6da7d89f293660a80  fix-pkgconfig-file.patch
+1f2092fdd76ba7a4b260fcbbe0a35ab123c6f204fc3a53246ec0e9790298b813b5d863e3f34320d965de267d50cc325b13162a2d5edc472713e50ad9a53f20f7  use-libandroid-glob-and-spawn.patch
+"

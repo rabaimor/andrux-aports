@@ -1,0 +1,35 @@
+{
+ "name": "libx265",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 2,
+ "hand": [
+  "source-CMakeLists.txt.patch: placeholders _patch does not fill: @TERMUX_CLANG_TARGET_AARCH64@, @TERMUX_CLANG_TARGET_ARM@",
+  "Termux names left: TERMUX_CLANG_TARGET_, termux_step_configure_cmake"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 74: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:62: refused: ${x^^} or ${x,,}: case conversion",
+  "APKBUILD:74: refused: an array assignment",
+  "APKBUILD:75: refused: an array assignment",
+  "APKBUILD:75: refused: an array element",
+  "APKBUILD:76: refused: an array assignment",
+  "APKBUILD:76: refused: an array element",
+  "APKBUILD:77: refused: an array assignment",
+  "APKBUILD:77: refused: an array element",
+  "APKBUILD:78: refused: an array element",
+  "APKBUILD:83: refused: an array element",
+  "APKBUILD:88: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "x265",
+  "libx265-static",
+  "libx265-dev",
+  "libx265-doc"
+ ]
+}

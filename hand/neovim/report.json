@@ -1,0 +1,18 @@
+{
+ "name": "neovim",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "neovim-doc"
+ ]
+}

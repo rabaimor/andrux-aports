@@ -1,0 +1,17 @@
+{
+ "name": "fftw",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: termux_step_configure"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "fftw-static",
+  "fftw-dev",
+  "fftw-doc"
+ ]
+}

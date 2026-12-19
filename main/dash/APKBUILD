@@ -1,0 +1,74 @@
+# dash: converted from the seed's recipe (packages/dash/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=dash
+pkgver=0.5.13.6
+pkgrel=0
+pkgdesc="Small POSIX-compliant implementation of /bin/sh"
+url="http://gondor.apana.org.au/~herbert/dash/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://git.kernel.org/pub/scm/utils/dash/dash.git/snapshot/dash-$pkgver.tar.gz
+	etc-profile.patch
+	src-var.c.patch
+	wait3.patch
+	"
+builddir="$srcdir/dash-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-static"
+
+prepare() {
+	_patch etc-profile.patch
+	_patch src-var.c.patch
+	_patch wait3.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -fi
+}
+_post_make_install() {
+	ln -sfr $_prefix/bin/dash $pkgdir$_prefix/bin/sh;
+	ln -sfr $_prefix/share/man/man1/dash.1 $pkgdir$_prefix/share/man/man1/sh.1
+}
+
+sha512sums="
+71ffe0b8cce03278dc2a4a0d94a3e0b6497eae49b36f42914b392f22bcb304a31ace97ee57253d44f1f439bffc6f1ef42086131919a4790c824d898a4a9d9d5e  dash-0.5.13.6.tar.gz
+ba7632059f0caeb6a1ae4e3f16d3e1dede2277ed28975cc93ca65480eddd485b7072a85f0a149f948471bf0833f7e9831ca8137217f8da576a4f373cbb3f8bad  etc-profile.patch
+8cc63517eb6f1e371ef012d83a8b41b3a409df0349202ee1a2f1f46b3adae0d655d506dfc17bf5231cb6e06d7e72368246ee3f8a5c6260d7f88ecd4ba6ea3fb5  src-var.c.patch
+7240eb3a617c5847547f3bac117da1248aa902b39f7ad9f3adf687c7880b40b39bdb6cc053952615d3e171b7ef3c8679816ea33507c5675f6adc61bfa7baa1d6  wait3.patch
+"

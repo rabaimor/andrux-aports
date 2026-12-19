@@ -1,0 +1,55 @@
+# libmysofa: converted from the seed's recipe (packages/libmysofa/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libmysofa
+pkgver=1.3.5
+pkgrel=0
+pkgdesc="Reader for AES SOFA files to get better HRTFs"
+url="https://github.com/hoene/libmysofa"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="zlib"
+makedepends_build="cmake ninja"
+makedepends_host="zlib zlib-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libmysofa-v$pkgver.tar.gz::https://github.com/hoene/libmysofa/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/libmysofa-$pkgver"
+_build="$builddir"
+_configure_args="-DCODE_COVERAGE=OFF -DBUILD_TESTS=OFF"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+83f9b592b92984108ae1c43257d569320bf1b2c7b919563be2b92b0ec5396a4b2b9ad8dca579a2ad224c560c055fba8e77ca65d222e1944618a2819a0a8aa63c  libmysofa-v1.3.5.tar.gz
+"

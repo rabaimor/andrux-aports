@@ -1,0 +1,59 @@
+# patchelf: converted from the seed's recipe (packages/patchelf/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=patchelf
+pkgver=0.19.3
+pkgrel=0
+pkgdesc="Utility to modify the dynamic linker and RPATH of ELF executables"
+url="https://nixos.org/patchelf.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	patchelf-$pkgver.tar.gz::https://github.com/NixOS/patchelf/archive/refs/tags/$pkgver.tar.gz
+	"
+builddir="$srcdir/patchelf-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	./bootstrap.sh
+}
+
+sha512sums="
+3b903a0b32dba039a1919925303f5eef08076c47fe91442c31ffab7fae860d3a43ceeee5bccc386e83cb64c3bd535475a20d608f247359fa0a9a5356b6e6da6a  patchelf-0.19.3.tar.gz
+"

@@ -1,0 +1,42 @@
+# libvmaf: converted from the seed's recipe (packages/libvmaf/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libvmaf
+pkgver=3.2.1
+pkgrel=0
+pkgdesc="A perceptual video quality assessment algorithm developed by Netflix"
+url="https://github.com/Netflix/vmaf"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libc++"
+makedepends_host="libc++"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libvmaf-v$pkgver.tar.gz::https://github.com/Netflix/vmaf/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/vmaf-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/../LICENSE" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_pre_configure() {
+	builddir="$builddir/libvmaf"
+}
+
+sha512sums="
+392b7289bc18653548c62e763ab8398084a6d32f73c3662495e2b39b02d5b4aa5d4ebaebba329cbb331691b0564f9d0298cdb011b3fe5dfdaf2b89ed50c59d70  libvmaf-v3.2.1.tar.gz
+"

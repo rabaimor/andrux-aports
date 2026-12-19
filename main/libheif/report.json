@@ -1,0 +1,18 @@
+{
+ "name": "libheif",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libheif-progs",
+  "libheif-dev",
+  "libheif-doc"
+ ]
+}

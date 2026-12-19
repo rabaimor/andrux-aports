@@ -1,0 +1,55 @@
+# liblz4: converted from the seed's recipe (packages/liblz4/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=liblz4
+pkgver=1.11.1
+pkgrel=0
+pkgdesc="Fast LZ compression algorithm library"
+url="https://lz4.github.io/lz4/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="lz4:_split_lz4 $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	liblz4-v$pkgver.tar.gz::https://github.com/lz4/lz4/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/lz4-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=1;
+	local v=$(sed -En 's/^#define LZ4_VERSION_MAJOR +([0-9]+) +.*$/\1/p' lib/lz4.h);
+	if [ "${_SOVERSION}" != "${v}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	builddir="${builddir}"/build/cmake
+}
+_split_lz4() {
+	pkgdesc="Fast LZ compression algorithm tool"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+1b9ecf6b5d0b53be6a7e28f85c63daeecfbf55dee2759dab5eb4647675975ccfe426152e382c30b8a8adb4038d40b312cceac4c56f348fb0977919869aa24669  liblz4-v1.11.1.tar.gz
+"

@@ -1,0 +1,78 @@
+# tree-sitter: converted from the seed's recipe (packages/tree-sitter/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter
+pkgver=0.27.2
+pkgrel=0
+pkgdesc="An incremental parsing system for programming tools"
+url="https://tree-sitter.github.io/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="cargo cmake ninja"
+replaces="libtreesitter"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-v$pkgver.tar.gz::https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v$pkgver.tar.gz
+	termux-tree-sitter
+	"
+builddir="$srcdir/tree-sitter-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	unset CFLAGS;
+	export BINDGEN_EXTRA_CLANG_ARGS_"${CARGO_TARGET_NAME//-/_}"="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot --target=${CARGO_TARGET_NAME}${API}"
+}
+_post_make_install() {
+	cargo build --jobs "$JOBS" --target "$CARGO_TARGET_NAME" --release;
+	install -Dm700 -t "$pkgdir$_prefix"/bin target/"${CARGO_TARGET_NAME}"/release/tree-sitter;
+	mkdir -p "$pkgdir${_prefix}/share/zsh/site-functions";
+	mkdir -p "$pkgdir${_prefix}/share/bash-completion/completions";
+	mkdir -p "$pkgdir${_prefix}/share/fish/vendor_completions.d";
+	mkdir -p "$pkgdir${_prefix}/share/elvish/lib";
+	mkdir -p "$pkgdir${_prefix}/share/nushell/vendor/autoload";
+	cargo run -- complete --shell zsh > "$pkgdir${_prefix}/share/zsh/site-functions/_${pkgname}";
+	cargo run -- complete --shell bash > "$pkgdir${_prefix}/share/bash-completion/completions/${pkgname}";
+	cargo run -- complete --shell fish > "$pkgdir${_prefix}/share/fish/vendor_completions.d/${pkgname}.fish";
+	cargo run -- complete --shell elvish > "$pkgdir${_prefix}/share/elvish/lib/${pkgname}.elv";
+	cargo run -- complete --shell nushell > "$pkgdir${_prefix}/share/nushell/vendor/autoload/${pkgname}.nu"
+}
+
+sha512sums="
+6df0885813d9f3e7d1e71703dec2eb223c15eb4ec360e9d8eb1458dc12d0ba582db8d164fb39d1bcadbe6c8d38ce3bb26895208afe6affe6d697640831ace333  tree-sitter-v0.27.2.tar.gz
+70c00ce4b112c10fc321a154aca0ce2aee0d268c537f10e8bd8e6496a51f211433649aceba9e1715b98107c0331eb38732f0ab94efff3c1af7afef46434cba8f  termux-tree-sitter
+"

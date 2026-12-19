@@ -1,0 +1,53 @@
+# gdbm: converted from the seed's recipe (packages/gdbm/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gdbm
+pkgver=1.26
+pkgrel=1
+pkgdesc="Library of database functions that use extensible hashing"
+url="https://www.gnu.org.ua/software/gdbm/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="readline"
+makedepends_host="readline readline-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="https://mirrors.kernel.org/gnu/gdbm/gdbm-$pkgver.tar.gz"
+builddir="$srcdir/gdbm-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-libgdbm-compat"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+44aafe254f0950a8f5215d8f1337674f07b19f2a375f6eb19a7e39690028c80c3774b705c2b76b470ae74042b21f2ca77d02f6f57aa2ee50296db801220a3352  gdbm-1.26.tar.gz
+"

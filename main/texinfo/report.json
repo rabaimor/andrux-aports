@@ -1,0 +1,16 @@
+{
+ "name": "texinfo",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"
+ ],
+ "tools": [],
+ "subpackages": [
+  "update-info-dir",
+  "texinfo-doc"
+ ]
+}

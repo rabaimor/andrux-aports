@@ -1,0 +1,17 @@
+{
+ "name": "hicolor-icon-theme",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "hicolor-icon-theme-dev",
+  "hicolor-icon-theme-doc"
+ ]
+}

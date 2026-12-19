@@ -1,0 +1,81 @@
+# openal-soft: converted from the seed's recipe (packages/openal-soft/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=openal-soft
+pkgver=1.25.2
+pkgrel=1
+pkgdesc="Software implementation of the OpenAL API"
+url="https://openal-soft.org/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.0 AND BSD 3-Clause"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	openal-soft-$pkgver.tar.gz::https://github.com/kcat/openal-soft/archive/refs/tags/$pkgver.tar.gz
+	alc-alconfig.cpp.patch
+	cherry-pick-681d049.patch
+	cherry-pick-b96a19c.patch
+	core-helpers.cpp.patch
+	utils-alsoft-config-mainwindow.cpp.patch
+	"
+builddir="$srcdir/openal-soft-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DALSOFT_UTILS=ON -DALSOFT_NO_CONFIG_UTIL=ON -DALSOFT_EXAMPLES=ON -DALSOFT_TESTS=OFF -DALSOFT_REQUIRE_OPENSL=ON"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_patch alc-alconfig.cpp.patch
+	_patch cherry-pick-681d049.patch
+	_patch cherry-pick-b96a19c.patch
+	_patch core-helpers.cpp.patch
+	_patch utils-alsoft-config-mainwindow.cpp.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [[ "$_ondevice" == "false" ]]; then
+		_configure_args="${_configure_args} -DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=${TERMUX_STANDALONE_TOOLCHAIN}/bin/clang-scan-deps";
+	fi;
+	_configure_args="${_configure_args} -DOPENSL_LIBRARY=$TERMUX_STANDALONE_TOOLCHAIN/sysroot/usr/lib/$CHOST/$API/libOpenSLES.so"
+}
+
+sha512sums="
+d3790aedce0bdb0b348b35f917dec0626de2486f5967c9160cf2d50d5c2a00ff264ff73133ac6a0aa9207e8e5042e5d4fcc663c1e733df8e733647e843c39b25  openal-soft-1.25.2.tar.gz
+9f8977794d1dee943bfd0526a6e177b09290bc78728d00af2921f544e3e5d7be7f2b7e577027a1166db95199620cea9774a80576cdbea73dbdefcab96c0a9055  alc-alconfig.cpp.patch
+d419df0bd5cc2fd14a9f785d1afe4be70ac3399f7d16f8b91c0101e33bcae5fa975cf5398c2c5762c129218550668eba9a7db8e24729de4670c44082b2a008f4  cherry-pick-681d049.patch
+54d80471b5ce7faff4fbcf1a714f8d9d7ba892f3c8090bba751928852a1e2a78d6a4e69a158636d2c50d177651e8943ecfbea30d4074df08e6460b5225d0ffe0  cherry-pick-b96a19c.patch
+97f5aa383e7996dd54d28c79ab10ca8e7bb997df9cbb3326873df8a25d9011b0a6a80ce0f137113639e5fd9fbc24fbcf9e31564e916727fa2b5bf73b3b2b25d8  core-helpers.cpp.patch
+b77200bfd839e26ee5cf89d161ec2ed56936cb122ca34409e7b217c6f1ef89ed4f4dbcb60c18389241fbe7ec668387d4d666ab3ee5307f10b91ba29b80288252  utils-alsoft-config-mainwindow.cpp.patch
+"

@@ -1,0 +1,27 @@
+# opengl: converted from the seed's recipe (packages/opengl/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=opengl
+pkgver=4.5
+pkgrel=0
+pkgdesc="A metapackage for OpenGL implementation"
+url="https://github.com/termux/termux-packages"
+arch="noarch"
+license="Public Domain"
+depends="libglvnd mesa"
+makedepends_host="libglvnd libglvnd-dev mesa"
+options="!check"
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+package() {
+	mkdir -p "$pkgdir"
+}
+
+sha512sums="
+
+"

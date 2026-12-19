@@ -1,0 +1,15 @@
+{
+ "name": "libvorbis",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libvorbis-static",
+  "libvorbis-dev",
+  "libvorbis-doc"
+ ]
+}

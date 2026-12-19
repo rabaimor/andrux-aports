@@ -1,0 +1,16 @@
+{
+ "name": "libgnutls",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "gnutls",
+  "libgnutls-static",
+  "libgnutls-dev",
+  "libgnutls-doc"
+ ]
+}

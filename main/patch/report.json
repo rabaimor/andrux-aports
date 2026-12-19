@@ -1,0 +1,13 @@
+{
+ "name": "patch",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "patch-doc"
+ ]
+}

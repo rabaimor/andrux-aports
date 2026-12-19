@@ -1,0 +1,43 @@
+# gost: converted from the seed's recipe (packages/gost/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gost
+pkgver=3.3.3
+pkgrel=0
+pkgdesc="GO Simple Tunnel - a simple tunnel written in golang"
+url="https://github.com/go-gost/gost"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="go"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	gost-v$pkgver.tar.gz::https://github.com/go-gost/gost/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/gost-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	: # termux_setup_golang: the build machine's (makedepends_build)
+	go mod tidy;
+	go build --ldflags="-s -w" -a -o bin/gost cmd/gost/*.go
+}
+_make_install() {
+	install -Dm700 "$_build/bin/gost" "$pkgdir$_prefix/bin/"
+}
+
+sha512sums="
+9764fe7e4860d45a5a740f2b93c48cdf015d0b43e1d57c4d5d1201f48dd0f55a2abb50739f391944663e2d8792018ac4c4dcb14c1831d3be13535b4d14612ea4  gost-v3.3.3.tar.gz
+"

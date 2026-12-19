@@ -1,0 +1,74 @@
+# wget: converted from the seed's recipe (packages/wget/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=wget
+pkgver=1.25.0
+pkgrel=1
+pkgdesc="Commandline tool for retrieving files using HTTP, HTTPS and FTP"
+url="https://www.gnu.org/software/wget/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libandroid-support libiconv libidn2 libuuid openssl pcre2 zlib"
+makedepends_host="
+	libandroid-support
+	libiconv
+	libiconv-dev
+	libidn2
+	libidn2-dev
+	libuuid
+	openssl
+	openssl-dev
+	pcre2
+	pcre2-dev
+	zlib
+	zlib-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/wget/wget-$pkgver.tar.lz
+	tmpdir-path.patch
+	"
+builddir="$srcdir/wget-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_func_getpass=yes ac_cv_libunistring=no --enable-iri --with-ssl=openssl --with-included-libunistring=no --without-libunistring-prefix"
+
+prepare() {
+	_patch tmpdir-path.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+79403f594636e5d703817ceec59e5155940cd4734746ef793ef3bdabd100d0014a44c5e24f705656cf1e0762d87003fa1dc3e1b5605fae392bc9d7f121d90bae  wget-1.25.0.tar.lz
+7dfc737e62afb08cb9fe9e6ce5091a6fc4fb958d657097640ef6a88214120035d0ab4a7983f4db2a1252782320e455bcd78c8999136770f0748cc03ef007d0e6  tmpdir-path.patch
+"

@@ -1,0 +1,84 @@
+# p11-kit: converted from the seed's recipe (packages/p11-kit/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=p11-kit
+pkgver=0.26.6
+pkgrel=0
+pkgdesc="Provides a way to load and enumerate PKCS#11 modules"
+url="https://p11-glue.github.io/p11-glue/p11-kit.html"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libffi libtasn1"
+makedepends_host="
+	libffi
+	libffi-dev
+	libtasn1
+	libtasn1-dev
+	bash-completion
+	bash-completion-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/p11-glue/p11-kit/releases/download/$pkgver/p11-kit-$pkgver.tar.xz
+	"
+builddir="$srcdir/p11-kit-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dtrust_module=enabled"
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=0;
+	local a;
+	for a in CURRENT AGE;
+	do
+		local _LT_${a}=$(sed -En 's/^P11KIT_'"${a}"'=([0-9]+).*/\1/p' configure.ac);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	rm configure;
+	PATH="${PATH}:${_hostbuild}/ubuntu_packages/usr/bin"
+}
+
+sha512sums="
+bba7e5fdb6ad9805bfecf813b1308e7723c6d611e889864bd374a91db1a7100e001aa29fc635fe2dbc90975d32bc067e09d5310fabab0b3972fc50b763533838  p11-kit-0.26.6.tar.xz
+"

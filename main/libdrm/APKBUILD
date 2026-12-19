@@ -1,0 +1,58 @@
+# libdrm: converted from the seed's recipe (packages/libdrm/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libdrm
+pkgver=2.4.134
+pkgrel=0
+pkgdesc="Userspace interface to kernel DRM services"
+url="https://dri.freedesktop.org/wiki/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="meson ninja"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="https://dri.freedesktop.org/libdrm/libdrm-$pkgver.tar.xz LICENSE"
+builddir="$srcdir/libdrm-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dintel=disabled -Dradeon=disabled -Damdgpu=disabled -Dnouveau=disabled -Dvmwgfx=disabled -Dtests=false"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_install_license
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CFLAGS="${CFLAGS} -DANDROID"
+}
+_install_license() {
+	install -Dm600 -t $pkgdir$_prefix/share/doc/$pkgname $startdir/LICENSE
+}
+
+sha512sums="
+ef2abddea59d1e93c83a48de920431b839ab50d6071ef4da3cf126e7d64ba7b235f2e34e1169d49ad9de2937a0a18acd66bb8d324b067239b1136e0ddbe792a1  libdrm-2.4.134.tar.xz
+b0ca349b882a4326b19f81f22804fabdb6fb7aef31cdc7b16b0a7ae191bfbb50c7daddb2fc4e6c33f1136af06d060a273de36f6f3412ea326f16fa4309fda660  LICENSE
+"

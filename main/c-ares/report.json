@@ -1,0 +1,17 @@
+{
+ "name": "c-ares",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "c-ares-dev",
+  "c-ares-doc"
+ ]
+}

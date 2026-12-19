@@ -1,0 +1,61 @@
+# grep: converted from the seed's recipe (packages/grep/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=grep
+pkgver=3.12
+pkgrel=3
+pkgdesc="Command which searches one or more input files for lines containing a match to a specified pattern"
+url="https://www.gnu.org/software/grep/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libandroid-support pcre2"
+makedepends_host="libandroid-support pcre2 pcre2-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/grep/grep-$pkgver.tar.xz
+	fix-locale.patch
+	"
+builddir="$srcdir/grep-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_func_nl_langinfo=no ac_cv_header_langinfo_h=no am_cv_langinfo_codeset=no gl_cv_func_setlocale_works=yes am_cv_func_iconv=no"
+
+prepare() {
+	_patch fix-locale.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+c54b4db5a8b9afe098c088decd94977746305284d716666a60bac82b4edc0fae4acf828970b5b6fc7d58ecd549f638e17e6958f33a71fedcc7d7415b9228b161  grep-3.12.tar.xz
+0cf0db9dbb6b557abbcaef3c23160ba4d101c4f90cb38df7200c9ebfd36e978d13a2965c3687edf9e65e941ed3b1d7cd2ba2240ff89979b7a16f30f3e09b6c44  fix-locale.patch
+"

@@ -1,0 +1,15 @@
+{
+ "name": "libopus",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libopus-static",
+  "libopus-dev",
+  "libopus-doc"
+ ]
+}

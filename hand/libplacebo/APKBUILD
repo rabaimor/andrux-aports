@@ -1,0 +1,105 @@
+# libplacebo: converted from the seed's recipe (packages/libplacebo/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libplacebo
+pkgver=7.387.0
+pkgrel=0
+pkgdesc="Reusable library for GPU-accelerated video/image rendering"
+url="http://libplacebo.org/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="littlecms glslang python vulkan-icd"
+makedepends_build="meson ninja"
+makedepends_host="
+	littlecms
+	littlecms-dev
+	glslang
+	glslang-dev
+	python
+	python-dev
+	vulkan-icd
+	libglvnd-dev
+	vulkan-headers
+	vulkan-headers-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://code.videolan.org/videolan/libplacebo/-/archive/v$pkgver/libplacebo-v$pkgver.tar.gz
+	force-allow-software-vulkan.patch
+	force-find-spirv.patch
+	force-link-glslang.patch
+	make-checking-vulkan-support-more-convenient.patch
+	use-build-python-for-build.patch
+	"
+builddir="$srcdir/libplacebo-v$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dvulkan=enabled -Dglslang=enabled -Dlcms=enabled -Dlibdovi=disabled -Dshaderc=disabled -Dd3d11=disabled -Dtests=false"
+
+prepare() {
+	_post_get_source
+	_patch force-allow-software-vulkan.patch
+	_patch force-find-spirv.patch
+	_patch force-link-glslang.patch
+	_patch make-checking-vulkan-support-more-convenient.patch
+	_patch use-build-python-for-build.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _FASTFLOAT_VERSION="8.2.3";
+	local _FASTFLOAT_URL="https://github.com/fastfloat/fast_float/releases/download/v$_FASTFLOAT_VERSION/fast_float.h";
+	local _FASTFLOAT_SHA256=9a23f7f8b0a953a50ce5dac10f7e0684f29230b11d71e2ee5bd89e084cebba06;
+	local _FASTFLOAT_CACHE="$srcdir/fast_float.$_FASTFLOAT_VERSION.h";
+	local _FASTFLOAT_DEST="$builddir/src/include/fast_float/fast_float.h";
+	termux_download "$_FASTFLOAT_URL" "$_FASTFLOAT_CACHE" "$_FASTFLOAT_SHA256";
+	install -D "$_FASTFLOAT_CACHE" "$_FASTFLOAT_DEST"
+}
+_pre_configure() {
+	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+}
+_post_massage() {
+	if [ ! -e "lib/libplacebo.so.387" ]; then
+		die "SOVERSION guard check failed.";
+	fi;
+	if ! readelf -d lib/libplacebo.so | grep -q '(SONAME).*\[libplacebo\.so\.'; then
+		die "SONAME for libplacebo.so is not properly set.";
+	fi
+}
+
+sha512sums="
+57db9dd1526345dd95033fb4ae0db0ae8ae311973a3159307b67fd5504dad7810ed406f76c8ab7e952f7556e598cccaeb4abe6d2f5f623a73ed63418442337ae  libplacebo-v7.387.0.tar.gz
+7583ba6ed0ef31700eb3b3f597be06ba7a219113052c7f4b56c9dbe4eb440c00c5bafa8a72454c3e44728e763b5a8bfebaf44f1e164b830ea09a675b86bf9627  force-allow-software-vulkan.patch
+4a68db98ee7671368e7bae08bb0ba03a8d6f5548ac5e31d5311e06e70868ab109d2f2b02cb3ee7bb17512a244e050f83cef9801f85224e6eb95bba35f157e793  force-find-spirv.patch
+b58956035bd8708e645cf0525258e9d4545df9cef4d6bf1d1da21d61f65d3dee597b8d06ebf916e41d9162cc60bcf5e6325b00ea171dc0e82435eab97a64a7cb  force-link-glslang.patch
+732a8029ef9f339afabe0da9288ec95912c8d582ab1bebb48a33593fa7faadb36933c716a4ca7cebbf9fb7948e7ed364b7f07e90dca063135d59d45d747d571d  make-checking-vulkan-support-more-convenient.patch
+f46c6e4e2bee864da165f135beec50008c1a4c7d9ab8627237e206fb600af5b378b38e16bbb9d69a0369a9088327d962d17671c247b1f4bc5bc061852e520d99  use-build-python-for-build.patch
+"

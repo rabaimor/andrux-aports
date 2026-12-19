@@ -1,0 +1,19 @@
+{
+ "name": "fmt",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "fmt-dev",
+  "fmt-doc"
+ ]
+}

@@ -1,0 +1,83 @@
+# termux-keyring: converted from the seed's recipe (packages/termux-keyring/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=termux-keyring
+pkgver=3.14
+pkgrel=0
+pkgdesc="GPG public keys for the official Termux repositories"
+url="https://github.com/termux"
+arch="noarch"
+license="Apache-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	2096779623.gpg
+	agnostic-apollo.gpg
+	grimler.gpg
+	kcubeterm.gpg
+	landfillbaby.gpg
+	mradityaalok.gpg
+	termux-autobuilds.gpg
+	termux-pacman.gpg
+	thunder-coding.gpg
+	"
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make_install() {
+	local GPG_SHARE_DIR="$pkgdir$_prefix/share/termux-keyring";
+	rm -rf "$GPG_SHARE_DIR";
+	mkdir -p "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/agnostic-apollo.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/grimler.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/kcubeterm.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/landfillbaby.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/mradityaalok.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/2096779623.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/thunder-coding.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/termux-autobuilds.gpg" "$GPG_SHARE_DIR";
+	install -Dm600 "$startdir/termux-pacman.gpg" "$GPG_SHARE_DIR";
+	for GPG_DIR in "$pkgdir$_sysconfdir/apt/trusted.gpg.d" "$pkgdir$_prefix/share/pacman/keyrings";
+	do
+		mkdir -p "$GPG_DIR";
+		find "$GPG_DIR" -xtype l -printf 'Deleting removed key: %p\n' -delete;
+		for GPG_FILE in "$GPG_SHARE_DIR"/*.gpg;
+		do
+			if [[ "$GPG_DIR" == *"/apt/"* && "$GPG_FILE" == *"termux-pacman.gpg"* ]]; then
+				continue;
+			fi;
+			ln -sf "$GPG_FILE" "$GPG_DIR/$(basename "$GPG_FILE")";
+		done;
+		if [[ "$GPG_DIR" == *"/pacman/"* ]]; then
+			echo "998DE27318E867EA976BA877389CEED64573DFCA:4:" > "$GPG_DIR/termux-pacman-trusted";
+		fi;
+	done
+}
+
+sha512sums="
+013b5d1b1ff7b5d01eada0a396a318d79e5b9a8130330da6a47677bbb0b849c6c9adf769fd00a64c80897a981581382681cd4344166dd2706408d5dda0f40f19  2096779623.gpg
+ce167e48539ac191a45042d6beb1b2502d9ee3c5809e55b26891653a5824d3a92c96b614bef33915cd6324795e92aee2a9896b195b2acd1110c6cfce23313dc4  agnostic-apollo.gpg
+2f988f3c15991131e83b6b925f55cb06e8ffbf29f5dabbbcea5197e1ec557d4978f0a86628c5d780fa531ef4a1be72ab508721f2de98bb1941e2577dea81dcb2  grimler.gpg
+8ef418bad853eecfdb24cec4fe33affde5254073fcbf28aa1d7ab46797a3a0b851f8b12f52e9449e7f1ba0c58a6e41bf72e26a1feae7ae91ae3aba20fad9a114  kcubeterm.gpg
+3330ff67bf2a3625462c59af3b9a86380c8cdd98e2b96f9b10d66bdb6b53ed538a17ce15845e517501429d2fc6ca9317542a9dd4bb61879465b22bd2fb85633d  landfillbaby.gpg
+eda08c2e1f6bc2ee2369ae1263985dbed66b2b82be3c8da65e45bbcf40cb1d386cb1732449556b5df9464c62f37ad2bcc80ff60ff185f8de2ad45dcc6e23915c  mradityaalok.gpg
+fb4e0ecea893daef91503bb6ab76f80f2749690a110ae8e08144fe9f73d9f3f3db8f3a079c33623a86d71c0107d37fa2ca4a5b5f07ff3c93afd8a6a4731e03cd  termux-autobuilds.gpg
+616fa2b474632cb6ce8cdb29a4e1c81f39ad0ff86b781fdd59a2c498f329ae99fe62e5cb7efba85101a899beb5da9c4b5613326edfd3ad8ab224dddf8ca749e1  termux-pacman.gpg
+0738ec654eb5db0104d50e0d73f8f0abb0c2ecfcf4c744a77300895a1ddf5bbea914b2b351620016d29e5071827f139b252018e6e4c14639faa48000472cad0f  thunder-coding.gpg
+"

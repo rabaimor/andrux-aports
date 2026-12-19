@@ -1,0 +1,157 @@
+# ruby: converted from the seed's recipe (packages/ruby/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=ruby
+pkgver=4.0.10
+pkgrel=2
+pkgdesc="Dynamic programming language with a focus on simplicity and productivity"
+url="https://www.ruby-lang.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+depends="
+	libandroid-execinfo
+	libandroid-support
+	libffi
+	libgmp
+	readline
+	openssl
+	libyaml
+	zlib
+	"
+makedepends_host="
+	libandroid-execinfo
+	libandroid-execinfo-dev
+	libandroid-support
+	libffi
+	libffi-dev
+	libgmp
+	libgmp-dev
+	readline
+	readline-dev
+	openssl
+	openssl-dev
+	libyaml
+	libyaml-dev
+	zlib
+	zlib-dev
+	"
+subpackages="ruby-ri:_split_ruby_ri $pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: clang make pkg-config resolv-conf
+source="
+	https://cache.ruby-lang.org/pub/ruby/4.0/ruby-$pkgver.tar.xz
+	Makefile.in.patch
+	android-sdk-level.patch
+	fix-paths.patch
+	lib-rubygems-install_update_options.rb.patch
+	libandroid-execinfo.patch
+	mkmf.rb.patch
+	process.c.patch
+	tool-rbinstall.rb.diff
+	yjit-src-codegen.rs.patch
+	yjit-src-yjit.rs.patch
+	"
+builddir="$srcdir/ruby-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_func_setgroups=no ac_cv_func_setresuid=no ac_cv_func_setreuid=no --enable-rubygems ac_cv_lib_crypt_crypt=no rb_cv_type_deprecated=x"
+_hostbuild_args="--prefix=${_hostbuild}/ruby-host --disable-install-doc --disable-install-rdoc --disable-install-capi"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_patch Makefile.in.patch
+	_patch android-sdk-level.patch
+	_patch fix-paths.patch
+	_patch lib-rubygems-install_update_options.rb.patch
+	_patch libandroid-execinfo.patch
+	_patch mkmf.rb.patch
+	_patch process.c.patch
+	_patch yjit-src-codegen.rs.patch
+	_patch yjit-src-yjit.rs.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	_RUBY_API_VERSION=$(echo $pkgver | cut -d . -f 1-2).0;
+	test ${_RUBY_ABI_VERSION:=} && _RUBY_API_VERSION="${_RUBY_API_VERSION}"+${_RUBY_ABI_VERSION};
+	echo "Applying tool-rbinstall.rb.diff";
+	sed -e "s|@TERMUX_PREFIX@/etc|${_sysconfdir}|g;s|@TERMUX_PREFIX@/var|${_localstatedir}|g;s|@TERMUX_PREFIX@/tmp|${_tmpdir}|g;s|@TERMUX_PREFIX@|${_prefix}|g" -e "s|@RUBY_API_VERSION@|${_RUBY_API_VERSION}|g" $startdir/tool-rbinstall.rb.diff | patch --silent -p1;
+	autoreconf -fi;
+	export PATH=$_hostbuild/ruby-host/bin:$PATH;
+	if [ "$_bits" = 32 ]; then
+		_configure_args="${_configure_args} rb_cv_builtin___builtin_mul_overflow=no";
+	fi;
+	CFLAGS="${CFLAGS} -fno-strict-aliasing"
+}
+_make_install() {
+	make install;
+	make uninstall;
+	make install;
+	local RBCONFIG=$pkgdir$_prefix/lib/ruby/${_RUBY_API_VERSION}/${CHOST}/rbconfig.rb;
+	perl -p -i -e 's/^.*CONFIG\["INSTALL"\].*$/  CONFIG["INSTALL"] = "install -c"/' $RBCONFIG;
+	perl -p -i -e 's/^.*CONFIG\["PKG_CONFIG"\].*$/  CONFIG["PKG_CONFIG"] = "pkg-config"/' $RBCONFIG;
+	perl -p -i -e 's/^.*CONFIG\["MAKEDIRS"\].*$/  CONFIG["MAKEDIRS"] = "mkdir -p"/' $RBCONFIG;
+	perl -p -i -e 's/^.*CONFIG\["MKDIR_P"\].*$/  CONFIG["MKDIR_P"] = "mkdir -p"/' $RBCONFIG;
+	perl -p -i -e 's/^.*CONFIG\["EGREP"\].*$/  CONFIG["EGREP"] = "grep -E"/' $RBCONFIG;
+	perl -p -i -e 's/^.*CONFIG\["GREP"\].*$/  CONFIG["GREP"] = "grep"/' $RBCONFIG
+}
+_post_massage() {
+	local _RUBYGEMS_ARCH=${CHOST/i686-/x86-};
+	if [ ! -d ./lib/ruby/gems/${_RUBY_API_VERSION}/extensions/${_RUBYGEMS_ARCH} ]; then
+		die "Extensions for bundled gems were not installed.";
+	fi
+}
+_split_ruby_ri() {
+	pkgdesc="Ruby documentation index"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_DATADIR/ri $_DATADIR/man/man1/ri.1.gz $_BINDIR/ri
+}
+
+sha512sums="
+d3fdb00e08165526065ce84a4606cdcfb9fb04ad8cfb0b516a403382cfc25e1aeed9ee4a13abdff98ebfd7241eaf32303fd7c385ef63e58c17689da88b80d847  ruby-4.0.10.tar.xz
+5073282f8782dc179cd95a0304e5918c7be3ea750f8be9eac8180394f85a39ca67a6b3b4a5857f6aab4f701db7e6dfdb7e819106f040789e2ca8214544dbe57a  Makefile.in.patch
+f7894b69146d88c3f10f5b4ff4c6c4b43e93ab494d06d8fc1be8827b377d533e5dbb223f838930207ffc045ef01fa11577fe412e40b85a422af2eb7649fec3e5  android-sdk-level.patch
+e2d1f3a8744d66e9cbabe21a3459956adc11540cbaf5e0ab9c2d50ecd98d8c3ec6229b4969b281ba805763316fc6cac4db1cae8b99cbe92a717e52eaae1fb75e  fix-paths.patch
+5f1d9899d769823b1e1e2681b19e03a79e27462c0f7211c4a487dbd7773059b79f6be4356c574d94740d90408964244d2e31c7dbe661ec700145925cc88edeef  lib-rubygems-install_update_options.rb.patch
+bc431bf4febfbfb22c3d7612efa92ead875aa96a4d243e023860912090da545adfa2bb4eed7be3bb0d94ae93af50d10b32a924fc9014456098999fd2bd7e64ce  libandroid-execinfo.patch
+8b1ea0c3450aa6c7c8ac6554aa9c0195712bc872cdd33be3e768cf5876df491a7dd3d51e51eff696408ec93cf4313f925345a6ff3e2fc3ba130f6cda7acdf00e  mkmf.rb.patch
+f286e3a6ee56ec04b3205d77e7e7a0025f59d543400e26f800ad5eb1702c36217b0f7cb8113be8ceb482964c392d90ee9e5df5a48b943a8265e73ee4c5a240b8  process.c.patch
+52aaf2f45e53b7ededca445552b30fd76d1186870ee43fc1a69192fce3510981de30ad1b6fd0976e8169b70695602b5058ab6598595f096644cdb55fc3e2a694  tool-rbinstall.rb.diff
+f6b82943efab0b543829d029603ea116efd0dff1d7e077623740ae755df26cfa792a8f75f8f1c674f6d652d6688b25f7d6894c67ea2e29f2f5a2bbb143c7b94a  yjit-src-codegen.rs.patch
+6d7c0c113466f9c51ef379c923d5d33512db5f862df539fbee7faa2213395ee57a2d181d6eae3fb493d93c39890ce56141f8e88c6c939e506bbcec77731a4ea1  yjit-src-yjit.rs.patch
+"

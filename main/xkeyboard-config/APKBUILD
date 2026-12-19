@@ -1,0 +1,51 @@
+# xkeyboard-config: converted from the seed's recipe (packages/xkeyboard-config/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=xkeyboard-config
+pkgver=2.49
+pkgrel=0
+pkgdesc="X keyboard configuration files"
+url="https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config"
+arch="noarch"
+license="HPND AND MIT"
+makedepends_build="meson ninja"
+makedepends_host="python python-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-$pkgver/xkeyboard-config-xkeyboard-config-$pkgver.tar.gz
+	"
+builddir="$srcdir/xkeyboard-config-xkeyboard-config-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dcompat-rules=true -Dxorg-rules-symlinks=true"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+a8dea6b6013850afca5b3052bf78467afc417141cf1c6ed72fb0d90cadd0986177e43f0f3b96570e31d724856e03947533d0654324380b7a00c289b8cd42112d  xkeyboard-config-xkeyboard-config-2.49.tar.gz
+"

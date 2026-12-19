@@ -1,0 +1,72 @@
+# libidn: converted from the seed's recipe (packages/libidn/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libidn
+pkgver=1.44
+pkgrel=0
+pkgdesc="GNU Libidn library, implementation of IETF IDN specifications"
+url="https://www.gnu.org/software/libidn/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0 AND LGPL-3.0 AND GPL-3.0"
+depends="libiconv"
+makedepends_host="libiconv libiconv-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="https://mirrors.kernel.org/gnu/libidn/libidn-$pkgver.tar.gz"
+builddir="$srcdir/libidn-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-ld-version-script"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/idn
+	rm -rf share/man/man1/idn.1
+	rm -rf share/emacs
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=12;
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}=$(sed -En 's/^AC_SUBST\('"${a}"',\s*([0-9]+).*/\1/p' configure.ac);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+47eefaec33c0e5d58c913108e197939181786a1990ae7610fb98b1445f21fea5a29b6064b6f1f2d732d38b5918f3daf02eb3ade42532b73af923585ec211f718  libidn-1.44.tar.gz
+"

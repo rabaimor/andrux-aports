@@ -1,0 +1,28 @@
+# build-essential: converted from the seed's recipe (packages/build-essential/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=build-essential
+pkgver=4.1
+pkgrel=0
+pkgdesc="A metapackage that installs essential development tools"
+url="https://github.com/termux/termux-packages"
+arch="noarch"
+license="Public Domain"
+depends="clang make pkg-config"
+makedepends_host="clang make make-dev pkg-config pkg-config-dev"
+options="!check"
+# Termux recommends or suggests: autoconf automake bc bison cmake flex gperf libtool m4 git golang nodejs patchelf proot python ruby rust subversion
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+package() {
+	mkdir -p "$pkgdir"
+}
+
+sha512sums="
+
+"

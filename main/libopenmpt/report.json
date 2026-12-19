@@ -1,0 +1,16 @@
+{
+ "name": "libopenmpt",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "openmpt123",
+  "libopenmpt-static",
+  "libopenmpt-dev",
+  "libopenmpt-doc"
+ ]
+}

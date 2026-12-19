@@ -1,0 +1,64 @@
+# libprotobuf: converted from the seed's recipe (packages/libprotobuf/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libprotobuf
+pkgver=36.2
+pkgrel=1
+pkgdesc="Protocol buffers C++ library"
+url="https://github.com/protocolbuffers/protobuf"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause AND MIT"
+depends="abseil-cpp libc++ zlib !protobuf-static"
+makedepends_build="cmake ninja"
+makedepends_host="abseil-cpp abseil-cpp-dev libc++ zlib zlib-dev"
+replaces="protobuf-dev protobuf-static libutf8-range"
+subpackages="protobuf:_split_protobuf $pkgname-dev"
+options="!check"
+source="
+	libprotobuf-v$pkgver.tar.gz::https://github.com/protocolbuffers/protobuf/archive/refs/tags/v$pkgver.tar.gz
+	interface_link_libraries.sh
+	"
+builddir="$srcdir/protobuf-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dprotobuf_ABSL_PROVIDER=package -Dprotobuf_BUILD_TESTS=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_LIBDIR=lib"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_split_protobuf() {
+	pkgdesc="Compiler for protocol buffer definition files"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_LIBDIR/libprotobuf-lite.so* $_LIBDIR/libprotoc.so* $_LIBDIR/pkgconfig/protobuf-lite.pc
+}
+
+sha512sums="
+659ec2da3fadf6d2e4ecf9af0494df1d5527f9fbbd7820061791babe6f8aa8a34371a10d799c33d5d5f7108916df83492ee276675709fc7ed7d6a36242670b47  libprotobuf-v36.2.tar.gz
+bce7487e3770fe5df35d2c894b04bfbd92827519acabfdf23c235c6d9c9ff7bf32849f26c6fd4a4a140e7e7a4fce242117572c433c3ad4756297281179fef56f  interface_link_libraries.sh
+"

@@ -1,0 +1,17 @@
+{
+ "name": "libwebrtc-audio-processing",
+ "class": "rewritten",
+ "kind": "meson",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libwebrtc-audio-processing-dev",
+  "libwebrtc-audio-processing-doc"
+ ]
+}

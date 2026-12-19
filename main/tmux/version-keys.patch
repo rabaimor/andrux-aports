@@ -1,0 +1,20 @@
+diff --git a/tmux.c b/tmux.c
+index ab7c513..9ab9021 100644
+--- a/tmux.c
++++ b/tmux.c
+@@ -383,10 +383,14 @@ find_home(void)
+ 	return (home);
+ }
+ 
++/*
++ * "+keys" marks a tmux whose pipe-pane has -K (pipe-pane-keys.patch), so a
++ * config can tell it from one that would refuse the flag: #{version}.
++ */
+ const char *
+ getversion(void)
+ {
+-	return (TMUX_VERSION);
++	return (TMUX_VERSION "+keys");
+ }
+ 
+ int

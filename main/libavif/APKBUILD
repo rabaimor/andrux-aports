@@ -1,0 +1,72 @@
+# libavif: converted from the seed's recipe (packages/libavif/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libavif
+pkgver=1.4.2
+pkgrel=0
+pkgdesc="Library for encoding and decoding .avif files"
+url="https://github.com/AOMediaCodec/libavif"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libaom libc++ libdav1d libjpeg-turbo libpng libwebp librav1e svt-av1"
+makedepends_build="cmake ninja"
+makedepends_host="
+	libaom
+	libaom-dev
+	libc++
+	libdav1d
+	libdav1d-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	libpng
+	libpng-dev
+	libwebp
+	libwebp-dev
+	librav1e
+	librav1e-dev
+	svt-av1
+	svt-av1-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libavif-v$pkgver.tar.gz::https://github.com/AOMediaCodec/libavif/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/libavif-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DAVIF_BUILD_APPS=ON -DAVIF_BUILD_MAN_PAGES=ON -DAVIF_BUILD_GDK_PIXBUF=ON -DAVIF_CODEC_AOM=SYSTEM -DAVIF_CODEC_DAV1D=SYSTEM -DAVIF_CODEC_RAV1E=SYSTEM -DAVIF_CODEC_SVT=SYSTEM -DAVIF_LIBYUV=LOCAL"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/LICENSE" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+
+sha512sums="
+cbf31827884058acc54d3b1fa0f2059f022691609a76e0f913981d5b8c1be60f52069a25b61c888c09e963161d1f4c9bf692c0716ab0ee067a4ccaa4e36d9ce1  libavif-v1.4.2.tar.gz
+"

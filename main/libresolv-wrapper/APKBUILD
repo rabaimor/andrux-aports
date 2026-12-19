@@ -1,0 +1,70 @@
+# libresolv-wrapper: converted from the seed's recipe (packages/libresolv-wrapper/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libresolv-wrapper
+pkgver=1.1.8
+pkgrel=0
+pkgdesc="A wrapper for DNS name resolving or DNS faking"
+url="https://cwrap.org/resolv_wrapper.html"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="resolv-conf"
+makedepends_build="cmake ninja"
+makedepends_host="resolv-conf"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libresolv-wrapper-resolv_wrapper-$pkgver.tar.gz::https://ftp.samba.org/pub/cwrap/resolv_wrapper-$pkgver.tar.gz
+	do-not-touch-libdl-static-stub.patch
+	resolv_private.patch
+	src-resolv_wrapper.c.patch
+	"
+builddir="$srcdir/resolv_wrapper-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch do-not-touch-libdl-static-stub.patch
+	_patch resolv_private.patch
+	_patch src-resolv_wrapper.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CFLAGS="${CFLAGS} -DANDROID_CHANGES -DLIBC_SO=\\\"libc.so\\\""
+}
+
+sha512sums="
+64cb722b3530b5669de1eba379ca4a577b505ac4be624d63a3988b16df2e3082489f48db099cba256dded9483ae913144b9a5c0c6e01af20da0709bd79c461c4  libresolv-wrapper-resolv_wrapper-1.1.8.tar.gz
+7bdc57a7db12c7c587869890a62b108017e1b17ec180e722b4f702292cf5ec45120e86593f91691fc5bb989df2861b924897dab9714e50d4b8b1e61ee212e58e  do-not-touch-libdl-static-stub.patch
+07ab52b7048ed92d5cac127d6182912dfd310302bd40c20273f5dbd2d2e73010b83499a0de9be671ec71150b34305a966ef4e4937afabed180869c6ba6555722  resolv_private.patch
+cc5ce3c4f891866961c782bfded26cc911af6ac2d42c36079e96877d89a0c692710bd4fdea110d6335202a2f2edd4f8675aaf0afa1dad48cd1fd4443897823e9  src-resolv_wrapper.c.patch
+"

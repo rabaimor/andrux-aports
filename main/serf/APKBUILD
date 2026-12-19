@@ -1,0 +1,53 @@
+# serf: converted from the seed's recipe (packages/serf/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=serf
+pkgver=1.3.10
+pkgrel=2
+pkgdesc="High performance C-based HTTP client library"
+url="https://serf.apache.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="apr apr-util openssl zlib"
+makedepends_host="
+	apr
+	apr-dev
+	apr-util
+	apr-util-dev
+	openssl
+	openssl-dev
+	zlib
+	zlib-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://archive.apache.org/dist/serf/serf-$pkgver.tar.bz2
+	sconstruct.patch
+	"
+builddir="$srcdir/serf-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch sconstruct.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make_install() {
+	scons APR=$_prefix APU=$_prefix CC=$(command -v $CC) CFLAGS="$CFLAGS" CPPFLAGS="$CPPFLAGS" LINKFLAGS="$LDFLAGS" OPENSSL=$_prefix PREFIX=$_prefix install
+}
+
+sha512sums="
+19165274d35c694935cda33f99ef92a7663a5d9c540fb7fd6792aa0efe39941b2fa87ff8b61afd060c6676baec634fd33dc2e9d34ecbee45ed99dfaed077802c  serf-1.3.10.tar.bz2
+72056a1040b6cad9a345c1bdeadc126db5b4f29d6add4db7acdcafa2677319ab9a71a29cb40b2e3221a299d748363b9a6a424790a60bcc912e15cae9ea2a3288  sconstruct.patch
+"

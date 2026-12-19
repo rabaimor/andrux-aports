@@ -1,0 +1,14 @@
+{
+ "name": "libxrender",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxrender-dev",
+  "libxrender-doc"
+ ]
+}

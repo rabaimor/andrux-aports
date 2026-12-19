@@ -1,0 +1,15 @@
+{
+ "name": "libuv",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libuv-static",
+  "libuv-dev",
+  "libuv-doc"
+ ]
+}

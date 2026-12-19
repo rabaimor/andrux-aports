@@ -1,0 +1,65 @@
+# libice: converted from the seed's recipe (packages/libice/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libice
+pkgver=1.1.2
+pkgrel=1
+pkgdesc="X11 Inter-Client Exchange library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_host="
+	xorgproto
+	xorgproto-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	xtrans
+	xtrans-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libICE-$pkgver.tar.xz
+	src-authutil.c.patch
+	"
+builddir="$srcdir/libICE-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-static"
+
+prepare() {
+	_patch src-authutil.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+340f51ffa1f14ed442ab8bcea92dd63df147c48242e232e818cafe02f43de7ab6e99c5430b9cb8d0dc661295239d2b3f6bdb6a092ce51a98afa06235257e9b1f  libICE-1.1.2.tar.xz
+1dc79752ac11b9f7fc0fbdfd003cff005fbe97c36e610f7ea9c865f1660ff945b7d7063a89cc51655fb4e765f4ca92cfd8dd0a68fe5476f4a48aea1f1c225aac  src-authutil.c.patch
+"

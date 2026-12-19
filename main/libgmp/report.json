@@ -1,0 +1,15 @@
+{
+ "name": "libgmp",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgmp-static",
+  "libgmp-dev",
+  "libgmp-doc"
+ ]
+}

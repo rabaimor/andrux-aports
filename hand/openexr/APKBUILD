@@ -1,0 +1,79 @@
+# openexr: converted from the seed's recipe (packages/openexr/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=openexr
+pkgver=3.5.4
+pkgrel=0
+pkgdesc="Provides the specification and reference implementation of the EXR file format"
+url="https://www.openexr.com/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="imath libc++ zlib !openexr2"
+makedepends_build="cmake ninja"
+makedepends_host="imath imath-dev libc++ zlib zlib-dev"
+replaces="openexr2"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	openexr-v$pkgver.tar.gz::https://github.com/AcademySoftwareFoundation/openexr/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/openexr-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_TESTING=OFF"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _SOVERSION=34;
+	local v=$(sed -En 's/^set\(OPENEXR_LIB_SOVERSION\s+([0-9]+).*/\1/p' CMakeLists.txt);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi;
+	if [[ "$API" -lt 28 ]]; then
+		CPPFLAGS="${CPPFLAGS} -Daligned_alloc=memalign";
+	fi
+}
+_post_massage() {
+	shopt -s nullglob;
+	local f;
+	for f in lib/libImath*;
+	do
+		die "File ${f} should not be contained in this package.";
+	done;
+	shopt -u nullglob
+}
+
+sha512sums="
+060cad55f05456578ad4ad7f689235bd6a64f27566c0f2b3fa15f2b0ef042c7b4de2d32b3133f049329c07e3b323193589307bf08327d2ee1b8c45c68672a0b7  openexr-v3.5.4.tar.gz
+"

@@ -1,0 +1,54 @@
+# check: converted from the seed's recipe (packages/check/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=check
+pkgver=0.15.2
+pkgrel=3
+pkgdesc="A unit testing framework for C"
+url="https://libcheck.github.io/check"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="libtool pkg-config texinfo"
+makedepends_host="libtool libtool-dev pkg-config pkg-config-dev texinfo"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/libcheck/check/releases/download/$pkgver/check-$pkgver.tar.gz
+	"
+builddir="$srcdir/check-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+77fb34348bc1b1517801865afee5064121a245c10685e6bb6b8f743552646a0643cfdf9fd3dfbf9b2297d9430dfdd49616cf7daf41298d2dbd699f10d654a025  check-0.15.2.tar.gz
+"

@@ -1,0 +1,15 @@
+{
+ "name": "libandroid-wordexp",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libandroid-wordexp-static",
+  "libandroid-wordexp-dev",
+  "libandroid-wordexp-doc"
+ ]
+}

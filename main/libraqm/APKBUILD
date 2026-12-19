@@ -1,0 +1,68 @@
+# libraqm: converted from the seed's recipe (packages/libraqm/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libraqm
+pkgver=0.11.0
+pkgrel=0
+pkgdesc="Raqm is a small library that encapsulates the logic for complex text layout and provides a convenient API"
+url="https://github.com/HOST-Oman/libraqm"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="freetype harfbuzz fribidi"
+makedepends_build="meson ninja"
+makedepends_host="
+	freetype
+	freetype-dev
+	harfbuzz
+	harfbuzz-dev
+	fribidi
+	fribidi-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libraqm-raqm-$pkgver.tar.xz::https://github.com/HOST-Oman/libraqm/releases/download/v$pkgver/raqm-$pkgver.tar.xz
+	"
+builddir="$srcdir/raqm-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=0;
+	local v=$(echo ${pkgver#*:} | cut -d . -f 1);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+734afe1f9b55c5c9370a8e54eeb96610beb4fe028b2510025879e37075f478011a83be4c6efbd42622e453d551f62b4a71ffd54bae0fd5e1b5fb8953f20e4b04  libraqm-raqm-0.11.0.tar.xz
+"

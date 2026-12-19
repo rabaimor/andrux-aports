@@ -1,0 +1,67 @@
+# syncthing: converted from the seed's recipe (packages/syncthing/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=syncthing
+pkgver=2.1.7
+pkgrel=1
+pkgdesc="Decentralized file synchronization"
+url="https://syncthing.net/"
+arch="aarch64 armv7 x86_64"
+license="MPL-2.0"
+makedepends_build="go"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	syncthing-v$pkgver.tar.gz::https://github.com/syncthing/syncthing/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/syncthing-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	: # termux_setup_golang: the build machine's (makedepends_build)
+	mkdir -p go/src/github.com/syncthing;
+	ln -sf "${builddir}" go/src/github.com/syncthing/syncthing;
+	export GOPATH="$(pwd)/go";
+	cd go/src/github.com/syncthing/syncthing;
+	export GO_ARCH="${GOARCH}";
+	export _CC="${CC}";
+	export GO_OS="${GOOS}";
+	unset GOOS GOARCH CGO_LDFLAGS CC;
+	export EXTRA_LDFLAGS="-checklinkname=0";
+	rm -rf vendor;
+	go run build.go -goos "${GO_OS}" -goarch "${GO_ARCH}" -cc "${_CC}" -version "v${pkgver}" -no-upgrade build
+}
+_make_install() {
+	cp "${GOPATH}"/src/github.com/syncthing/syncthing/syncthing $pkgdir$_prefix/bin/;
+	for section in 1 5 7;
+	do
+		local MANDIR=$pkgdir$_prefix/share/man/man$section;
+		mkdir -p $MANDIR;
+		cp $builddir/man/*.$section $MANDIR;
+	done;
+	mkdir -p "$pkgdir$_prefix/lib/dinit.d/user";
+	cat > "$pkgdir$_prefix/lib/dinit.d/user/syncthing" <<-EOS
+# syncthing: Syncthing for this user, as Arch's syncthing.service runs it; installed, not enabled
+type = process
+command = $pkgdir$_prefix/bin/syncthing serve --no-browser --no-restart
+restart = on-failure
+log-type = buffer
+EOS
+
+}
+
+sha512sums="
+82a89471f8cfab73b90a06a1420344b8722a8ff39d6648cb371651607d87a480fdccca6fdf8c9c931acc2ac860e295c0db700e876cf46943ac96802839c86e56  syncthing-v2.1.7.tar.gz
+"

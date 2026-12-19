@@ -1,0 +1,13 @@
+{
+ "name": "dash",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "dash-doc"
+ ]
+}

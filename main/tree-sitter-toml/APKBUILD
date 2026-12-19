@@ -1,0 +1,45 @@
+# tree-sitter-toml: converted from the seed's recipe (packages/tree-sitter-toml/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=tree-sitter-toml
+pkgver=0.7.0
+pkgrel=2
+pkgdesc="TOML grammar for tree-sitter"
+url="https://github.com/tree-sitter-grammars/tree-sitter-toml"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="tree-sitter-cli"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	tree-sitter-toml-v$pkgver.tar.gz::https://github.com/tree-sitter-grammars/tree-sitter-toml/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/tree-sitter-toml-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	: # termux_setup_treesitter: the build machine's (makedepends_build)
+}
+_make() {
+	termux-tree-sitter build
+}
+_make_install() {
+	termux-tree-sitter install
+}
+
+sha512sums="
+95807c9b0a8a1055b59fa031278ad425e73c9349e1dad9d810e706ee1c9fee13781359fae6c42c6974b62a6ba6ad3b943c1f6e00cdfd1df3ddc7b3aa1dc8ce18  tree-sitter-toml-v0.7.0.tar.gz
+"

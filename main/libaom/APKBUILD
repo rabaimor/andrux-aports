@@ -1,0 +1,83 @@
+# libaom: converted from the seed's recipe (packages/libaom/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libaom
+pkgver=3.15.3
+pkgrel=0
+pkgdesc="AV1 Video Codec Library"
+url="https://aomedia.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+makedepends_build="cmake ninja"
+subpackages="
+	aom-tools:_split_aom_tools
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://storage.googleapis.com/aom-releases/libaom-$pkgver.tar.gz
+	arm_cpudetect-always-neon.patch
+	"
+builddir="$srcdir/libaom-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir}"
+
+prepare() {
+	_patch arm_cpudetect-always-neon.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _SOVERSION=3;
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}=$(sed -En 's/^set\('"${a}"'\s+([0-9]+).*/\1/p' CMakeLists.txt);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_split_aom_tools() {
+	pkgdesc="Command-line tools using AOMedia library"
+	depends="$pkgname=$pkgver-r$pkgrel libc++"
+	cd "$pkgdir"
+	amove $_BINDIR/
+}
+
+sha512sums="
+c2b32bf25c009e9d360d48cca4891c5894ccf5f37c05889755ee9301dce9d40693ba72d2681a369902706d7106b7fc91269a66b761f7cb85061f2b51963a6113  libaom-3.15.3.tar.gz
+e41a0f4ade574dd246d90524f87b4392c6561a527fd3192e90c25f2fc32bf6b6975e3b3cd218fa902aebc64050653ee2943fe13944fbfd45672521c1ac15a0f8  arm_cpudetect-always-neon.patch
+"

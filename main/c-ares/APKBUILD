@@ -1,0 +1,73 @@
+# c-ares: converted from the seed's recipe (packages/c-ares/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=c-ares
+pkgver=1.34.9
+pkgrel=0
+pkgdesc="Library for asynchronous DNS requests (including name resolves)"
+url="https://c-ares.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="resolv-conf"
+makedepends_build="cmake ninja"
+makedepends_host="resolv-conf"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	c-ares-v$pkgver.tar.gz::https://github.com/c-ares/c-ares/archive/refs/tags/v$pkgver.tar.gz
+	0001-disable-ares-android.patch
+	0002-fix-path-etc-hosts.patch
+	"
+builddir="$srcdir/c-ares-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir}"
+
+prepare() {
+	_post_get_source
+	_patch 0001-disable-ares-android.patch
+	_patch 0002-fix-path-etc-hosts.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=2;
+	local e=$(sed -En 's/^\s*SET\s*\(CARES_LIB_VERSIONINFO\s+"?([0-9]+):([0-9]+):([0-9]+).*/\1-\3/p' CMakeLists.txt);
+	if [ ! "${e}" ] || [ "${_SOVERSION}" != "$(( "${e}" ))" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+264591e619498a44b1205a20d810d4c6ff9a93e4dbd1de7c939eca5237d87b00c5b9c823f660ee044fc045a81bbd86b3bbafbc26d1d145477b338fb7ac72273e  c-ares-v1.34.9.tar.gz
+0965591db95012a1872c185ba910098c3114f01ed5b576d9a7e50d954ed3babf716eb6750141fd2effecbf6f1fe7bf186662d87831599674336700c9ebed3ab0  0001-disable-ares-android.patch
+f25ac6dc03bc0a36f0754226dfe7f5ec37e4e2a941f2a83bfdbb00eccd1aee331b49e213120a911a16318ae5bd840253e94ca5fd5a5146a1295e58ae99347b81  0002-fix-path-etc-hosts.patch
+"

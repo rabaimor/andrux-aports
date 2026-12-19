@@ -1,0 +1,17 @@
+{
+ "name": "flex",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "flex-static",
+  "flex-dev",
+  "flex-doc"
+ ]
+}

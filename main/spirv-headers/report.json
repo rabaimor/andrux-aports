@@ -1,0 +1,17 @@
+{
+ "name": "spirv-headers",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "spirv-headers-dev",
+  "spirv-headers-doc"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "openssh",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 186: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:186: refused: an array assignment",
+  "APKBUILD:186: refused: local with an option",
+  "APKBUILD:187: refused: an array element"
+ ],
+ "notes": [
+  "folder sv/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "openssh-sftp-server"
+ ]
+}

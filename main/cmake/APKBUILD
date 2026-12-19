@@ -1,0 +1,99 @@
+# cmake: converted from the seed's recipe (packages/cmake/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=cmake
+pkgver=4.5.1
+pkgrel=0
+pkgdesc="Family of tools designed to build, test and package software"
+url="https://cmake.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libarchive libc++ libcurl libexpat jsoncpp libuv rhash zlib"
+makedepends_build="cmake ninja"
+makedepends_host="
+	libarchive
+	libarchive-dev
+	libc++
+	libcurl
+	libcurl-dev
+	libexpat
+	libexpat-dev
+	jsoncpp
+	jsoncpp-dev
+	libuv
+	libuv-dev
+	rhash
+	rhash-dev
+	zlib
+	zlib-dev
+	"
+subpackages="
+	cmake-curses-gui:_split_cmake_curses_gui
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+# Termux recommends or suggests: clang make
+source="
+	https://www.cmake.org/files/v4.5/cmake-$pkgver.tar.gz
+	Modules-Compiler-Clang.cmake.patch
+	Modules-Platform-Android-GNU.cmake.patch
+	Source-CmakeLists.txt.patch
+	Source-cmExecProgramCommand.cxx.patch
+	Source-cmLocalUnixMakefileGenerator3.cxx.patch
+	"
+builddir="$srcdir/cmake-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DSPHINX_MAN=ON -DCMAKE_MAN_DIR=share/man -DCMAKE_DOC_DIR=share/doc/cmake -DCMAKE_USE_SYSTEM_CURL=ON -DCMAKE_USE_SYSTEM_EXPAT=ON -DCMAKE_USE_SYSTEM_FORM=ON -DCMAKE_USE_SYSTEM_JSONCPP=ON -DCMAKE_USE_SYSTEM_LIBARCHIVE=ON -DCMAKE_USE_SYSTEM_LIBRHASH=ON -DCMAKE_USE_SYSTEM_LIBUV=ON -DCMAKE_USE_SYSTEM_ZLIB=ON -DBUILD_CursesDialog=ON"
+
+prepare() {
+	_patch Modules-Compiler-Clang.cmake.patch
+	_patch Modules-Platform-Android-GNU.cmake.patch
+	_patch Source-CmakeLists.txt.patch
+	_patch Source-cmExecProgramCommand.cxx.patch
+	_patch Source-cmLocalUnixMakefileGenerator3.cxx.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_split_cmake_curses_gui() {
+	pkgdesc="Curses based user interface for CMake (ccmake)"
+	depends="$pkgname=$pkgver-r$pkgrel ncurses-ui-libs"
+	cd "$pkgdir"
+	amove $_BINDIR/ccmake
+}
+
+sha512sums="
+f1c1eeece7cad3ac92632460528a0d2fb53e3a4cc2c06dfabe9e237c5e337db637463a3418567f4b0a31278f7a65c3a5f0904e2e181a2b3477205444f59e6ee0  cmake-4.5.1.tar.gz
+9f5563ab476da9c4be5711a510b80669baadb7b399a37643d76bb03aa764c5e32d22babfd8b9d713b2993cb3b9ae97c0b418c9b3c1816ed02758978431123be7  Modules-Compiler-Clang.cmake.patch
+b13848e90492691fe465f9b4426519d9d89fe9dd3863dae13ecdc0c5ebd14643cbe2b5fff8893217ea8b4cac554a153b943c80cfb006061c921ab4383697107b  Modules-Platform-Android-GNU.cmake.patch
+9321d3198169c90aa84572c0e7a1391b2ea0d6697abed27143bb8586e9a81145234aee812f724c8c90c721388d90e7bcabaa8dff5691563c556f40ee2da4697f  Source-CmakeLists.txt.patch
+af30ca35e1096988d6d6d500595683776d46506932c476fae92bc7ebf31f05d7b2b7d093f454477623be576c3f0a60c580f37f7d7b0761413a65487f788c60ac  Source-cmExecProgramCommand.cxx.patch
+d2901cc1e465b486f896ea3c20fcd981e34fcb13865a77051b4283516a467110465a5ef425ff55c92fa7575a9b1c5bb17a0fdfb03922d4299bd5d85c822d5bd3  Source-cmLocalUnixMakefileGenerator3.cxx.patch
+"

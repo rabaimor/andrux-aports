@@ -1,0 +1,14 @@
+{
+ "name": "pkg-config",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "pkg-config-dev",
+  "pkg-config-doc"
+ ]
+}

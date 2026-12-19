@@ -1,0 +1,77 @@
+# alsa-plugins: converted from the seed's recipe (packages/alsa-plugins/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=alsa-plugins
+pkgver=1.2.12
+pkgrel=1
+pkgdesc="The Advanced Linux Sound Architecture (ALSA) - plugins"
+url="https://www.alsa-project.org"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="libandroid-sysv-semaphore libandroid-shmem alsa-lib pulseaudio"
+makedepends_host="
+	libandroid-sysv-semaphore
+	libandroid-sysv-semaphore-dev
+	libandroid-shmem
+	libandroid-shmem-dev
+	alsa-lib
+	alsa-lib-dev
+	pulseaudio
+	pulseaudio-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	alsa-plugins-v$pkgver.tar.gz::https://github.com/alsa-project/alsa-plugins/archive/refs/tags/v$pkgver.tar.gz
+	99-pulseaudio-default.conf
+	"
+builddir="$srcdir/alsa-plugins-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-static --with-versioned=no --with-tmpdir=${_tmpdir} --disable-oss --disable-arcamav"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	sed -i 's/\bprogram_invocation_short_name\b/getprogname()/' "$builddir"/jack/pcm_jack.c;
+	LDFLAGS="${LDFLAGS} -landroid-sysv-semaphore -landroid-shmem";
+	autoreconf -fi
+}
+_post_make_install() {
+	cp ${startdir}/99-pulseaudio-default.conf $pkgdir${_sysconfdir}/alsa/conf.d/99-pulseaudio-default.conf
+}
+
+sha512sums="
+63a6dff5c2ba54ad619fdbb6e2709edb43f04fcf7e94a1b90bf339e2ffbefb4a7b20e811b021b81b42d0981a3a4a297ef16ffecf69de6738d69252aac404825a  alsa-plugins-v1.2.12.tar.gz
+bcf4f18ddf26a170dbb2b003ea64a63795ee672282a1a3a627c650808df1bfef6b98cccd807c88872c452317bd1d81b2bba49ee00cdbd56b1c9a5bb63a164827  99-pulseaudio-default.conf
+"

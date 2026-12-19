@@ -1,0 +1,52 @@
+# zip: converted from the seed's recipe (packages/zip/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=zip
+pkgver=3.0
+pkgrel=7
+pkgdesc="Tools for working with zip files"
+url="https://sourceforge.net/projects/infozip/"
+arch="aarch64 armv7 x86_64"
+license="BSD"
+depends="libandroid-support libbz2"
+makedepends_host="libandroid-support libbz2 libbz2-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/infozip/zip30.tar.gz
+	makefile.patch
+	unix-configure.patch
+	"
+builddir="$srcdir/zip30"
+_build="$builddir"
+
+prepare() {
+	_patch makefile.patch
+	_patch unix-configure.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_configure() {
+	cp unix/Makefile Makefile
+}
+_make() {
+	LD="$CC $LDFLAGS" CC="$CC $CFLAGS $CPPFLAGS $LDFLAGS" make -j $JOBS generic
+}
+
+sha512sums="
+c1c3d62bf1426476c0f9919b568013d6d7b03514912035f09ee283226d94c978791ad2af5310021e96c4c2bf320bfc9d0b8f4045c48e4667e034d98197e1a9b3  zip30.tar.gz
+d36b005bbdc6768817f5ca53a324a1a57a367c794d64f5d3052d6536ad9da6a7e28faa7ddb50bafa73962524e76f9b7fff48bff3f14da274c74b1e6172e1e5eb  makefile.patch
+99b6fed501930e9e86186b05781854b16643e6d9b5d451227566e365db25bd3b4b84a5619bde4c191d7b60d4304bfdaaae9965642d01c4a3ac45c295f668bb92  unix-configure.patch
+"

@@ -1,0 +1,61 @@
+# libgc: converted from the seed's recipe (packages/libgc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libgc
+pkgver=8.2.12
+pkgrel=0
+pkgdesc="Library providing the Boehm-Demers-Weiser conservative garbage collector"
+url="https://www.hboehm.info/gc/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libgc-gc-$pkgver.tar.gz::https://github.com/bdwgc/bdwgc/releases/download/v$pkgver/gc-$pkgver.tar.gz
+	"
+builddir="$srcdir/gc-$pkgver"
+_build="$srcdir/build"
+_configure_args="--with-libatomic-ops=none"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/gc
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	./autogen.sh
+}
+
+sha512sums="
+af175b33f85b4ba9ea5d5fd4f62e96bfafb1582a5159b6c1798bac48893969f2988e95a05666635b6dee9761bdeedbd1d7212cad5fd272a3a07daf4ec2ea5cc4  libgc-gc-8.2.12.tar.gz
+"

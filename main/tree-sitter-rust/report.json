@@ -1,0 +1,16 @@
+{
+ "name": "tree-sitter-rust",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-rust-dev",
+  "tree-sitter-rust-doc"
+ ]
+}

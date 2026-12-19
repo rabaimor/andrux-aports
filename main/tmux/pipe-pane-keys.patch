@@ -1,0 +1,319 @@
+diff --git a/cmd-pipe-pane.c b/cmd-pipe-pane.c
+index 1041c21..d4cd47b 100644
+--- a/cmd-pipe-pane.c
++++ b/cmd-pipe-pane.c
+@@ -38,13 +38,15 @@ static enum cmd_retval	cmd_pipe_pane_exec(struct cmd *, struct cmdq_item *);
+ static void cmd_pipe_pane_read_callback(struct bufferevent *, void *);
+ static void cmd_pipe_pane_write_callback(struct bufferevent *, void *);
+ static void cmd_pipe_pane_error_callback(struct bufferevent *, short, void *);
++static void cmd_pipe_pane_key_error_callback(struct bufferevent *, short,
++		    void *);
+ 
+ const struct cmd_entry cmd_pipe_pane_entry = {
+ 	.name = "pipe-pane",
+ 	.alias = "pipep",
+ 
+-	.args = { "IOot:", 0, 1, NULL },
+-	.usage = "[-IOo] " CMD_TARGET_PANE_USAGE " [shell-command]",
++	.args = { "IKOot:", 0, 1, NULL },
++	.usage = "[-IKOo] " CMD_TARGET_PANE_USAGE " [shell-command]",
+ 
+ 	.target = { 't', CMD_FIND_PANE, 0 },
+ 
+@@ -64,6 +66,7 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 	struct window_pane_offset	*wpo = &wp->pipe_offset;
+ 	char				*cmd;
+ 	int				 old_fd, pipe_fd[2], null_fd, in, out;
++	int				 keys, key_fd[2];
+ 	struct format_tree		*ft;
+ 	sigset_t			 set, oldset;
+ 
+@@ -73,12 +76,13 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 		return (CMD_RETURN_ERROR);
+ 	}
+ 
+-	/* Destroy the old pipe. */
++	/* Destroy the old pipe, its key channel with it. */
+ 	old_fd = wp->pipe_fd;
+ 	if (wp->pipe_fd != -1) {
+ 		bufferevent_free(wp->pipe_event);
+ 		close(wp->pipe_fd);
+ 		wp->pipe_fd = -1;
++		window_pane_close_pipe_keys(wp);
+ 
+ 		if (window_pane_destroy_ready(wp)) {
+ 			server_destroy_pane(wp, 1);
+@@ -108,11 +112,25 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 		out = 1;
+ 	}
+ 
++	/*
++	 * With -K, a second channel, the command's file descriptor 3, gets a
++	 * copy of everything written to the pane: keys, pastes, send-keys and
++	 * the replies to the program's queries.
++	 */
++	keys = args_has(args, 'K');
++
+ 	/* Open the new pipe. */
+ 	if (socketpair(AF_UNIX, SOCK_STREAM, PF_UNSPEC, pipe_fd) != 0) {
+ 		cmdq_error(item, "socketpair error: %s", strerror(errno));
+ 		return (CMD_RETURN_ERROR);
+ 	}
++	if (keys &&
++	    socketpair(AF_UNIX, SOCK_STREAM, PF_UNSPEC, key_fd) != 0) {
++		cmdq_error(item, "socketpair error: %s", strerror(errno));
++		close(pipe_fd[0]);
++		close(pipe_fd[1]);
++		return (CMD_RETURN_ERROR);
++	}
+ 
+ 	/* Expand the command. */
+ 	ft = format_create(cmdq_get_client(item), item, FORMAT_NONE, 0);
+@@ -130,6 +148,10 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 
+ 		close(pipe_fd[0]);
+ 		close(pipe_fd[1]);
++		if (keys) {
++			close(key_fd[0]);
++			close(key_fd[1]);
++		}
+ 		free(cmd);
+ 		return (CMD_RETURN_ERROR);
+ 	case 0:
+@@ -137,6 +159,8 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 		proc_clear_signals(server_proc, 1);
+ 		sigprocmask(SIG_SETMASK, &oldset, NULL);
+ 		close(pipe_fd[0]);
++		if (keys)
++			close(key_fd[0]);
+ 
+ 		if (setpgid(0, 0) == -1)
+ 			_exit(1);
+@@ -160,7 +184,14 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 		}
+ 		if (dup2(null_fd, STDERR_FILENO) == -1)
+ 			_exit(1);
+-		closefrom(STDERR_FILENO + 1);
++		if (keys) {
++			/* 0 to 2 are set, so whatever 3 holds is not needed. */
++			if (key_fd[1] != STDERR_FILENO + 1 &&
++			    dup2(key_fd[1], STDERR_FILENO + 1) == -1)
++				_exit(1);
++			closefrom(STDERR_FILENO + 2);
++		} else
++			closefrom(STDERR_FILENO + 1);
+ 
+ 		execl(_PATH_BSHELL, "sh", "-c", cmd, (char *) NULL);
+ 		_exit(1);
+@@ -168,6 +199,8 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 		/* Parent process. */
+ 		sigprocmask(SIG_SETMASK, &oldset, NULL);
+ 		close(pipe_fd[1]);
++		if (keys)
++			close(key_fd[1]);
+ 
+ 		wp->pipe_fd = pipe_fd[0];
+ 		memcpy(wpo, &wp->offset, sizeof *wpo);
+@@ -185,6 +218,21 @@ cmd_pipe_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 		if (in)
+ 			bufferevent_enable(wp->pipe_event, EV_READ);
+ 
++		/*
++		 * Written to only, never read, so nothing the command sends
++		 * back piles up; a write after it closes its end ends the
++		 * channel, the pipe going on.
++		 */
++		if (keys) {
++			wp->pipe_key_fd = key_fd[0];
++			setblocking(wp->pipe_key_fd, 0);
++			wp->pipe_key_event = bufferevent_new(wp->pipe_key_fd,
++			    NULL, NULL, cmd_pipe_pane_key_error_callback, wp);
++			if (wp->pipe_key_event == NULL)
++				fatalx("out of memory");
++			bufferevent_enable(wp->pipe_key_event, EV_WRITE);
++		}
++
+ 		free(cmd);
+ 		return (CMD_RETURN_NORMAL);
+ 	}
+@@ -233,7 +281,19 @@ cmd_pipe_pane_error_callback(__unused struct bufferevent *bufev,
+ 	bufferevent_free(wp->pipe_event);
+ 	close(wp->pipe_fd);
+ 	wp->pipe_fd = -1;
++	window_pane_close_pipe_keys(wp);
+ 
+ 	if (window_pane_destroy_ready(wp))
+ 		server_destroy_pane(wp, 1);
+ }
++
++static void
++cmd_pipe_pane_key_error_callback(__unused struct bufferevent *bufev,
++    __unused short what, void *data)
++{
++	struct window_pane	*wp = data;
++
++	log_debug("%%%u pipe key error", wp->id);
++
++	window_pane_close_pipe_keys(wp);
++}
+diff --git a/server-fn.c b/server-fn.c
+index e9db5a8..580785c 100644
+--- a/server-fn.c
++++ b/server-fn.c
+@@ -378,6 +378,7 @@ server_destroy_pane(struct window_pane *wp, int notify)
+ 		close(wp->pipe_fd);
+ 		wp->pipe_fd = -1;
+ 	}
++	window_pane_close_pipe_keys(wp);
+ 
+ 	if (~wp->flags & PANE_STATUSREADY)
+ 		return;
+diff --git a/tmux.1 b/tmux.1
+index b307484..f8bfd41 100644
+--- a/tmux.1
++++ b/tmux.1
+@@ -3757,7 +3757,7 @@ If
+ is used, move to the next window with an alert.
+ .Tg pipep
+ .It Xo Ic pipe\-pane
+-.Op Fl IOo
++.Op Fl IKOo
+ .Op Fl t Ar target\-pane
+ .Op Ar shell\-command
+ .Xc
+@@ -3797,6 +3797,24 @@ Both may be used together and if neither are specified,
+ .Fl O
+ is used.
+ .Pp
++With
++.Fl K ,
++a copy of everything written to the pane is also sent to file descriptor 3 of
++.Ar shell\-command :
++keys typed in it, pastes, keys sent with
++.Ic send\-keys ,
++anything
++.Ar shell\-command
++writes with
++.Fl I ,
++and the replies
++.Nm
++gives to the program's queries about the terminal.
++Nothing is read from it.
++If
++.Ar shell\-command
++closes it, the pipe carries on without it.
++.Pp
+ The
+ .Fl o
+ option only opens a new pipe if no previous pipe exists, allowing a pipe to
+diff --git a/tmux.h b/tmux.h
+index b53dae8..45a3a97 100644
+--- a/tmux.h
++++ b/tmux.h
+@@ -1395,6 +1395,8 @@ struct window_pane {
+ 	pid_t		 pipe_pid;
+ 	struct bufferevent *pipe_event;
+ 	struct window_pane_offset pipe_offset;
++	int		 pipe_key_fd;
++	struct bufferevent *pipe_key_event;
+ 
+ 	struct screen	*screen;
+ 	struct screen	 base;
+@@ -3724,6 +3726,7 @@ struct window	*window_find_by_id(u_int);
+ void		 window_update_activity(struct window *);
+ struct window	*window_create(u_int, u_int, u_int, u_int);
+ void		 window_pane_set_event(struct window_pane *);
++void		 window_pane_close_pipe_keys(struct window_pane *);
+ void		 window_pane_wait_finish(struct window_pane *);
+ struct window_pane *window_get_active_at(struct window *, u_int, u_int);
+ struct window_pane *window_find_string(struct window *, const char *);
+diff --git a/window.c b/window.c
+index 775afcb..84972e3 100644
+--- a/window.c
++++ b/window.c
+@@ -1458,6 +1458,7 @@ window_pane_create(struct window *w, u_int sx, u_int sy, u_int hlimit)
+ 	wp->sy = sy;
+ 
+ 	wp->pipe_fd = -1;
++	wp->pipe_key_fd = -1;
+ 
+ 	wp->control_bg = -1;
+ 	wp->control_fg = -1;
+@@ -1598,6 +1599,7 @@ window_pane_destroy(struct window_pane *wp)
+ 		close(wp->pipe_fd);
+ 		wp->pipe_fd = -1;
+ 	}
++	window_pane_close_pipe_keys(wp);
+ 
+ 	if (event_initialized(&wp->resize_timer))
+ 		event_del(&wp->resize_timer);
+@@ -1670,6 +1672,45 @@ window_pane_error_callback(__unused struct bufferevent *bufev,
+ 		server_destroy_pane(wp, 1);
+ }
+ 
++/*
++ * Everything tmux writes to a pane - keys, pastes, send-keys, replies to the
++ * program's queries - is added to this one buffer, and libevent calls this at
++ * once after each change to it. If the pane is piped with -K, copy what was
++ * just added, the last n_added bytes, to the pipe's key channel. The bytes are
++ * read in place with evbuffer_peek: evbuffer_copyout refuses a buffer whose
++ * start is frozen, as a bufferevent's output is.
++ */
++static void
++window_pane_written_callback(struct evbuffer *evb,
++    const struct evbuffer_cb_info *info, void *data)
++{
++	struct window_pane	*wp = data;
++	struct evbuffer_ptr	 pos;
++	struct evbuffer_iovec	*v;
++	size_t			 size = EVBUFFER_LENGTH(evb), left, len;
++	int			 n, i;
++
++	if (wp->pipe_key_fd == -1 || info->n_added == 0)
++		return;
++	if (info->n_added > size || evbuffer_ptr_set(evb, &pos,
++	    size - info->n_added, EVBUFFER_PTR_SET) != 0)
++		return;
++	log_debug("%%%u pipe keys %zu", wp->id, info->n_added);
++
++	n = evbuffer_peek(evb, info->n_added, &pos, NULL, 0);
++	if (n <= 0)
++		return;
++	v = xreallocarray(NULL, n, sizeof *v);
++	n = evbuffer_peek(evb, info->n_added, &pos, v, n);
++	left = info->n_added;
++	for (i = 0; i < n && left != 0; i++) {
++		len = v[i].iov_len < left ? v[i].iov_len : left;
++		bufferevent_write(wp->pipe_key_event, v[i].iov_base, len);
++		left -= len;
++	}
++	free(v);
++}
++
+ void
+ window_pane_set_event(struct window_pane *wp)
+ {
+@@ -1680,10 +1721,23 @@ window_pane_set_event(struct window_pane *wp)
+ 	if (wp->event == NULL)
+ 		fatalx("out of memory");
+ 	wp->ictx = input_init(wp, wp->event, &wp->palette, NULL);
++	evbuffer_add_cb(wp->event->output, window_pane_written_callback, wp);
+ 
+ 	bufferevent_enable(wp->event, EV_READ|EV_WRITE);
+ }
+ 
++/* Close the key channel of a pane's pipe (pipe-pane -K), if it has one. */
++void
++window_pane_close_pipe_keys(struct window_pane *wp)
++{
++	if (wp->pipe_key_fd == -1)
++		return;
++	bufferevent_free(wp->pipe_key_event);
++	wp->pipe_key_event = NULL;
++	close(wp->pipe_key_fd);
++	wp->pipe_key_fd = -1;
++}
++
+ void
+ window_pane_clear_resizes(struct window_pane *wp,
+     struct window_pane_resize *except)

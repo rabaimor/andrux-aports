@@ -1,0 +1,93 @@
+# readline: converted from the seed's recipe (packages/readline/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=readline
+pkgver=8.3.6
+pkgrel=0
+pkgdesc="Library that allow users to edit command lines as they are typed in"
+url="https://tiswww.case.edu/php/chet/readline/rltop.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="libandroid-support ncurses"
+makedepends_host="libandroid-support ncurses ncurses-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/readline/readline-8.3.tar.gz
+	inputrc
+	rlconf.h.patch
+	"
+builddir="$srcdir/readline-8.3"
+_build="$srcdir/build"
+_configure_args="--with-curses --enable-multibyte bash_cv_wcwidth_broken=no"
+_make_args="SHLIB_LIBS=-lncursesw"
+
+prepare() {
+	_patch rlconf.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local _MAIN_VERSION="${pkgver%.*}" _PATCH_VERSION="${pkgver##*.}";
+	(( _PATCH_VERSION == 0 )) && return;
+	local PATCH_NUM PATCHFILE;
+	local -A PATCH_CHECKSUMS=();
+	PATCH_CHECKSUMS[001]=21f0a03106dbe697337cd25c70eb0edbaa2bdb6d595b45f83285cdd35bac84de;
+	PATCH_CHECKSUMS[002]=e27364396ba9f6debf7cbaaf1a669e2b2854241ae07f7eca74ca8a8ba0c97472;
+	PATCH_CHECKSUMS[003]=72dee13601ce38f6746eb15239999a7c56f8e1ff5eb1ec8153a1f213e4acdb29;
+	PATCH_CHECKSUMS[004]=1f189c4566aa35950964647b9ec3be1a821e42b86048129c63eb7f9d4d2f5a74;
+	PATCH_CHECKSUMS[005]=5481adbe161c9f6ba972c74db9e18c7aa351d3df3035cc4a673a1aa06247d1c6;
+	PATCH_CHECKSUMS[006]=4ebd261a608287796e171af0ea9af5a1e3122e46672accda2484b6698c47c1a4;
+	for PATCH_NUM in $(seq -f '%03g' "${_PATCH_VERSION}");
+	do
+		PATCHFILE=$srcdir/readline_patch_${PATCH_NUM}.patch;
+		termux_download "https://mirrors.kernel.org/gnu/readline/readline-${_MAIN_VERSION}-patches/readline${_MAIN_VERSION/./}-$PATCH_NUM" "$PATCHFILE" "${PATCH_CHECKSUMS[$PATCH_NUM]}";
+		patch -p0 -i "$PATCHFILE";
+	done;
+	CFLAGS="${CFLAGS} -fexceptions"
+}
+_post_make_install() {
+	mkdir -p "$pkgdir$_prefix/lib/pkgconfig";
+	cp readline.pc "$pkgdir$_prefix/lib/pkgconfig/";
+	mkdir -p "$pkgdir$_sysconfdir";
+	cp "$startdir/inputrc" "$pkgdir$_sysconfdir/"
+}
+
+sha512sums="
+513002753dcf5db9213dbbb61d51217245f6a40d33b1dd45238e8062dfa8eef0c890b87a5548e11db959e842724fb572c4d3d7fb433773762a63c30efe808344  readline-8.3.tar.gz
+ba8a585689750bf4a190237da061c96639e326fe333caa9c0a7c261057bc230f1af6cd93088a863aef199a3636dc1620fc348039b0e20aa6c243a647c308600a  inputrc
+66a50bc93e6d297ea398039d7bee27ad691f17ea4b87d05c554df70484e7b29d3d684e3337403f72a7413eb77b293e680ded21715da0019b42310690ffa13539  rlconf.h.patch
+"

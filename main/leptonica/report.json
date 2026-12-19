@@ -1,0 +1,15 @@
+{
+ "name": "leptonica",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "leptonica-static",
+  "leptonica-dev",
+  "leptonica-doc"
+ ]
+}

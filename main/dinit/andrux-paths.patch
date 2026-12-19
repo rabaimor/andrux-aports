@@ -1,0 +1,66 @@
+diff --git a/src/dinit-check.cc b/src/dinit-check.cc
+index ebfda71..9cb8e4d 100644
+--- a/src/dinit-check.cc
++++ b/src/dinit-check.cc
+@@ -194,7 +194,7 @@ int main(int argc, char **argv)
+         service_dir_paths = std::move(service_dir_opts.get_paths());
+         if (env_file.empty()) {
+             if (!user_dinit) {
+-                env_file = "/etc/dinit/environment";
++                env_file = "@TERMUX_PREFIX@/etc/dinit/environment";
+             }
+         }
+         if (!env_file.empty()) {
+diff --git a/src/dinit.cc b/src/dinit.cc
+index 8516e1a..00b0ab7 100644
+--- a/src/dinit.cc
++++ b/src/dinit.cc
+@@ -96,7 +96,7 @@ sigset_t orig_signal_mask; // signal mask when started
+ static const char *control_socket_path = SYSCONTROLSOCKET;
+ static std::string control_socket_str;
+ 
+-static const char *env_file_path = "/etc/dinit/environment";
++static const char *env_file_path = "@TERMUX_PREFIX@/etc/dinit/environment";
+ 
+ static const char *log_path = "/dev/log";
+ static bool log_is_syslog = true; // if false, log is a file
+diff --git a/src/dinitctl.cc b/src/dinitctl.cc
+index 7a964f6..7fa1cef 100644
+--- a/src/dinitctl.cc
++++ b/src/dinitctl.cc
+@@ -531,7 +531,7 @@ int dinitctl_main(int argc, char **argv)
+ 
+         service_dir_opts.build_paths(!user_dinit);
+         if (env_file == nullptr && !user_dinit) {
+-            env_file = "/etc/dinit/environment";
++            env_file = "@TERMUX_PREFIX@/etc/dinit/environment";
+         }
+ 
+         if (command == ctl_cmd::ENABLE_SERVICE || command == ctl_cmd::DISABLE_SERVICE) {
+diff --git a/src/options-processing.cc b/src/options-processing.cc
+index dac7565..1c48b45 100644
+--- a/src/options-processing.cc
++++ b/src/options-processing.cc
+@@ -77,15 +77,15 @@ void service_dir_opt::build_paths(bool am_system_init)
+         done_user_home:
+ 
+         if (home_service_dir_set) {
+-            service_dir_paths.emplace_back("/etc/dinit.d/user", false);
++            service_dir_paths.emplace_back("@TERMUX_PREFIX@/etc/dinit.d/user", false);
+-            service_dir_paths.emplace_back("/usr/lib/dinit.d/user", false);
++            service_dir_paths.emplace_back("@TERMUX_PREFIX@/lib/dinit.d/user", false);
+-            service_dir_paths.emplace_back("/usr/local/lib/dinit.d/user", false);
++            service_dir_paths.emplace_back("@TERMUX_PREFIX@/local/lib/dinit.d/user", false);
+         }
+         else {
+-            service_dir_paths.emplace_back("/etc/dinit.d", false);
+-            service_dir_paths.emplace_back("/run/dinit.d", false);
+-            service_dir_paths.emplace_back("/usr/local/lib/dinit.d", false);
+-            service_dir_paths.emplace_back("/lib/dinit.d", false);
++            service_dir_paths.emplace_back("@TERMUX_PREFIX@/etc/dinit.d", false);
++            service_dir_paths.emplace_back("@ANDRUX_RUN_DIR@/dinit.d", false);
++            service_dir_paths.emplace_back("@TERMUX_PREFIX@/local/lib/dinit.d", false);
++            service_dir_paths.emplace_back("@TERMUX_PREFIX@/lib/dinit.d", false);
+         }
+     }
+     else {

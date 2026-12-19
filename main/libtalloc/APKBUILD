@@ -1,0 +1,80 @@
+# libtalloc: converted from the seed's recipe (packages/libtalloc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libtalloc
+pkgver=2.5.0
+pkgrel=0
+pkgdesc="Hierarchical, reference counted memory pool system with destructors"
+url="https://talloc.samba.org/talloc/doc/html/index.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libtalloc-talloc-$pkgver.tar.gz::https://www.samba.org/ftp/talloc/talloc-$pkgver.tar.gz
+	"
+builddir="$srcdir/talloc-$pkgver"
+_build="$builddir"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	if $_ondevice; then
+		die "Package '$pkgname' is not safe for on-device builds.";
+	fi;
+	rm -f $_prefix/include/talloc.h;
+	rm $_prefix/lib/libtalloc* || true;
+	cd $builddir;
+	cat <<EOF > cross-answers.txt
+Checking uname sysname type: "Linux"
+Checking uname machine type: "dontcare"
+Checking uname release type: "dontcare"
+Checking uname version type: "dontcare"
+Checking simple C program: OK
+building library support: OK
+Checking for large file support: OK
+Checking for -D_FILE_OFFSET_BITS=64: OK
+Checking for WORDS_BIGENDIAN: OK
+Checking for C99 vsnprintf: OK
+Checking for HAVE_SECURE_MKSTEMP: OK
+rpath library support: OK
+-Wl,--version-script support: FAIL
+Checking correct behavior of strtoll: OK
+Checking correct behavior of strptime: OK
+Checking for HAVE_IFACE_GETIFADDRS: OK
+Checking for HAVE_IFACE_IFCONF: OK
+Checking for HAVE_IFACE_IFREQ: OK
+Checking getconf LFS_CFLAGS: OK
+Checking for large file support without additional flags: OK
+Checking for working strptime: OK
+Checking for HAVE_SHARED_MMAP: OK
+Checking for HAVE_MREMAP: OK
+Checking for HAVE_INCOHERENT_MMAP: OK
+Checking getconf large file support flags work: OK
+EOF
+
+	./configure --prefix=$_prefix --disable-rpath --disable-python --cross-compile --cross-answers=cross-answers.txt
+}
+_post_make_install() {
+	cd $builddir/bin/default;
+	$AR rcu libtalloc.a talloc*.o;
+	install -Dm600 libtalloc.a $pkgdir$_prefix/lib/libtalloc.a
+}
+
+sha512sums="
+4503e753ddc3bc4c4279a8a1c6a3c623a228bc1991b35f4d25658602dd9688fc6297d0d535ffd193dcb04a83ce9ac8dc35a8accd35fac329b139f59ceba6891f  libtalloc-talloc-2.5.0.tar.gz
+"

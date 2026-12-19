@@ -1,0 +1,13 @@
+{
+ "name": "tar",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "tar-doc"
+ ]
+}

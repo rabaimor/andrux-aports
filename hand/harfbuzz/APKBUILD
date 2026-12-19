@@ -1,0 +1,124 @@
+# harfbuzz: converted from the seed's recipe (packages/harfbuzz/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=harfbuzz
+pkgver=15.2.0
+pkgrel=0
+pkgdesc="OpenType text shaping engine"
+url="https://www.freedesktop.org/wiki/Software/HarfBuzz/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="freetype glib libcairo libgraphite"
+makedepends_build="cmake ninja"
+makedepends_host="
+	freetype
+	freetype-dev
+	glib
+	glib-dev
+	libcairo
+	libcairo-dev
+	libgraphite
+	libgraphite-dev
+	g-ir-scanner
+	glib-cross
+	"
+subpackages="
+	harfbuzz-icu:_split_harfbuzz_icu
+	harfbuzz-utils:_split_harfbuzz_utils
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	harfbuzz-$pkgver.tar.gz::https://github.com/harfbuzz/harfbuzz/archive/refs/tags/$pkgver.tar.gz
+	correct-shared-library-suffix.patch
+	hb-info.1
+	hb-shape.1
+	hb-subset.1
+	hb-vector.1
+	hb-view.1
+	"
+builddir="$srcdir/harfbuzz-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dcpp_std=c++17 -Ddocs=disabled -Dgobject=enabled -Dgraphite=enabled -Dintrospection=enabled -Dtests=disabled"
+
+prepare() {
+	_post_get_source
+	_patch correct-shared-library-suffix.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf share/gtk-doc
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	mv CMakeLists.txt CMakeLists.txt.unused;
+	local _SOVERSION=0;
+	local e=$(grep -oP "hb_so_version = '\K\d+" src/meson.build | uniq);
+	if [ ! "${e}" ] || [ "${_SOVERSION}" != "${e}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	termux_setup_gir;
+	termux_setup_glib_cross_pkg_config_wrapper
+}
+_post_make_install() {
+	install -Dm600 "$startdir"/hb-info.1 "$pkgdir$_prefix"/share/man/man1/hb-info.1;
+	install -Dm600 "$startdir"/hb-shape.1 "$pkgdir$_prefix"/share/man/man1/hb-shape.1;
+	install -Dm600 "$startdir"/hb-subset.1 "$pkgdir$_prefix"/share/man/man1/hb-subset.1;
+	install -Dm600 "$startdir"/hb-vector.1 "$pkgdir$_prefix"/share/man/man1/hb-vector.1;
+	install -Dm600 "$startdir"/hb-view.1 "$pkgdir$_prefix"/share/man/man1/hb-view.1
+}
+_split_harfbuzz_icu() {
+	pkgdesc="OpenType text shaping engine ICU backend"
+	depends="$pkgname=$pkgver-r$pkgrel libicu"
+	cd "$pkgdir"
+	amove $_PREFIX/include/harfbuzz/hb-icu.h $_LIBDIR/libharfbuzz-icu* $_LIBDIR/pkgconfig/harfbuzz-icu.pc
+}
+_split_harfbuzz_utils() {
+	pkgdesc="Tools using the harfbuzz library"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1
+}
+
+sha512sums="
+2d2aad3d45988b0ca7e774a6497cf8d00eced70ea37341f7511eecee26ad9766361ef42e82c1c0a5f302548ef979de99a74dfa8fe6a08ece6b90312f6a992d22  harfbuzz-15.2.0.tar.gz
+3db28f0e3fb97545e6155a2b50a7e3fcd5a28284bb0e2bd2370b994005bc91ed5ee844d14f7d9a82213f9f47a3d3f77dde392cbb47f09ec47915dc32b10483a3  correct-shared-library-suffix.patch
+c8613e0d9d7e5a7ef94bd0ae3cc907a001a3236c72b017ad0c199c3821fdbad0d1012c6c5abc44eab7fbfdf112b36808b1f91af0f041896fcc392845bf44afa2  hb-info.1
+0f4c727ce4de2cc3e204761cbf08056b848a367c6341b679e4df076ded6506f4ac5b75993986e33705b6fb6084f68724c7ff31fb6c618acd6557ac963db60479  hb-shape.1
+6ff94f086f5dd15ad573ca04b7fead4ab0707b1be91d6a70a746796b6bf465c13b909b062174f7ac9901ab7b42e179784ad5ec965ecc0c8ba58ea977c3d7d32d  hb-subset.1
+5fcd991a073ef1b86031e5d7303506c153d0064d9b5d12b573441c65ed5a317a97e84ea667395ff23b2517dfb71690fc5176ddec1051fd2bfadd92cfaa118b84  hb-vector.1
+33af26d88747592b284f3acebe6808739d7cf08f8f9a1ca74fa1b2a7c30f286a9766f45295e68d4d557e87386f4cae4bc5999f74f0c5328e75e126f4d2586f44  hb-view.1
+"

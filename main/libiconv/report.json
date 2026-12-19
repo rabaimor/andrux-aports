@@ -1,0 +1,16 @@
+{
+ "name": "libiconv",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "iconv",
+  "libiconv-static",
+  "libiconv-dev",
+  "libiconv-doc"
+ ]
+}

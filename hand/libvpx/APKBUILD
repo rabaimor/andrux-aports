@@ -1,0 +1,100 @@
+# libvpx: converted from the seed's recipe (packages/libvpx/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libvpx
+pkgver=1.17.0
+pkgrel=0
+pkgdesc="VP8 & VP9 Codec SDK"
+url="https://www.webmproject.org"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libc++"
+makedepends_host="libc++"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libvpx-v$pkgver.tar.gz::https://github.com/webmproject/libvpx/archive/refs/tags/v$pkgver.tar.gz
+	abi-test.c
+	build-make-configure.sh.patch
+	configure.patch
+	"
+builddir="$srcdir/libvpx-$pkgver"
+_build="$srcdir/build"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_post_get_source
+	_patch build-make-configure.sh.patch
+	_patch configure.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local abi=9;
+	local encabi=39;
+	local decabi=12;
+	mkdir -p termux-abi-test;
+	( cd termux-abi-test && gcc "$startdir"/abi-test.c -o abi-test -I../;
+	local abi_got eabi_got dabi_got;
+	IFS=' ' read -r abi_got eabi_got dabi_got < <(./abi-test);
+	if [[ "$abi_got $eabi_got $dabi_got" != "$abi $encabi $decabi" ]]; then
+		die "ABI version mismatch in libvpx, got $abi_got $eabi_got $dabi_got.";
+	fi );
+	rm -rf termux-abi-test
+}
+_configure() {
+	if [[ "$_ondevice" == "true" ]]; then
+		die "Package '$pkgname' is not safe for on-device builds.";
+	fi;
+	rm -rf "$_prefix/include/vpx";
+	local -a _CONFIGURE_TARGET=();
+	case "$_tarch" in 
+		"aarch64")
+			_CONFIGURE_TARGET=("--force-target=arm64-v8a-android-gcc")
+		;;
+		"arm")
+			_CONFIGURE_TARGET=("--target=armv7-android-gcc" "--disable-neon-asm")
+		;;
+		"i686")
+			_CONFIGURE_TARGET=("--target=x86-android-gcc")
+		;;
+		"x86_64")
+			_CONFIGURE_TARGET=("--target=x86_64-android-gcc")
+		;;
+		*)
+			die "Unsupported arch: $_tarch"
+		;;
+	esac;
+	"$builddir/configure" "${_CONFIGURE_TARGET[@]}" --prefix="$_prefix" --disable-examples --disable-realtime-only --disable-unit-tests --enable-pic --enable-postproc --enable-vp8 --enable-vp9 --enable-vp9-highbitdepth --enable-vp9-temporal-denoising --enable-vp9-postproc --enable-shared --enable-small --as=auto --extra-cflags="-fPIC"
+}
+_post_massage() {
+	local f;
+	local -a _SOVERSION_GUARD_FILES=("lib/libvpx.so.12");
+	for f in "${_SOVERSION_GUARD_FILES[@]}";
+	do
+		if [[ ! -e "${f}" ]]; then
+			die "file ${f} not found; please check if SOVERSION has changed.";
+		fi;
+	done
+}
+
+sha512sums="
+be98d1b913575e538fefefe657c9944df85118fe2d0558361495a72c75ac6a2251048cb645fca49e60d6941c823a923f31d4ebc4de9b778008c267c42805b339  libvpx-v1.17.0.tar.gz
+4d8672f81f30acb52980b46c0689fe54c855d0d01656f337ae04e831a4f2e74eb67f8352401b8421a8f2e16fe636fd40526fc0cbafa9de9d85e03eac42cdb143  abi-test.c
+c04c9c417e14223991067e7a50d7e9c212e66ef2b869f8594d93dabf6dff345ef0e52fea5c08051e0bbce8062a1af1c62b9e7d5596466cd276389d59c1bfb74d  build-make-configure.sh.patch
+44735e6e264c5ac33a3ce7839f98e4d494999e6ab92c02bffb21c9ab95ced547ee4f10add0859f61592f881a2aae923cddf54986a0ce1db5b59e96fcb765f969  configure.patch
+"

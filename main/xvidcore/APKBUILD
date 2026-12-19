@@ -1,0 +1,47 @@
+# xvidcore: converted from the seed's recipe (packages/xvidcore/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=xvidcore
+pkgver=1.3.7
+pkgrel=1
+pkgdesc="High performance and high quality MPEG-4 library"
+url="https://www.xvid.com/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="https://downloads.xvid.com/downloads/xvidcore-$pkgver.tar.gz"
+builddir="$srcdir/xvidcore"
+_build="$builddir"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if $_ondevice; then
+		die "Package '$pkgname' is not safe for on-device builds.";
+	fi;
+	rm -f $_prefix/lib/libxvid*;
+	export _build=$_build/build/generic;
+	export builddir=$_build;
+	if [ $_tarch = i686 ]; then
+		_configure_args="${_configure_args} --disable-assembly";
+	fi
+}
+
+sha512sums="
+b66b1b0c9ddf4cc48fddd3afc1a8382b21e8bc7dc8a50220bcf1a86e6a2dab9abdcbd3dc64e27a054087f6770a4731468c301351d166c1a19e7f419b04ba7b9b  xvidcore-1.3.7.tar.gz
+"

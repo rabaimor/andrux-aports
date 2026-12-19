@@ -1,0 +1,15 @@
+{
+ "name": "zlib",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 5,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "zlib-static",
+  "zlib-dev",
+  "zlib-doc"
+ ]
+}

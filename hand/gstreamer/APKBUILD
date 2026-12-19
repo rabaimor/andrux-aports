@@ -1,0 +1,65 @@
+# gstreamer: converted from the seed's recipe (packages/gstreamer/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gstreamer
+pkgver=1.28.9
+pkgrel=0
+pkgdesc="Open source multimedia framework"
+url="https://gstreamer.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="glib"
+makedepends_build="meson ninja"
+makedepends_host="
+	glib
+	glib-dev
+	bash-completion
+	bash-completion-dev
+	g-ir-scanner
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: gst-plugins-base gst-plugins-libav gst-plugins-good gst-plugins-bad gst-plugins-ugly
+source="
+	https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-$pkgver.tar.xz
+	"
+builddir="$srcdir/gstreamer-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dintrospection=enabled -Dcheck=disabled -Dtests=disabled -Dexamples=disabled -Dbenchmarks=disabled -Dlibunwind=disabled -Dlibdw=disabled"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	termux_setup_gir;
+	termux_setup_glib_cross_pkg_config_wrapper
+}
+
+sha512sums="
+64bb8511f46b0c937f138fa7c432784c78d543fe648311c1acf367634af8cdfa5d6592a6b41c93197e78a64f858c15af0b61b03727802a2b52b87a928cef5aed  gstreamer-1.28.9.tar.xz
+"

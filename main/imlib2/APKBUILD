@@ -1,0 +1,135 @@
+# imlib2: converted from the seed's recipe (packages/imlib2/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=imlib2
+pkgver=1.13.0
+pkgrel=0
+pkgdesc="Library that does image file loading and saving as well as rendering, manipulation, arbitrary polygon support"
+url="https://sourceforge.net/projects/enlightenment/"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="
+	freetype
+	gdk-pixbuf
+	giflib
+	glib
+	libandroid-shmem
+	libbz2
+	libcairo
+	libheif
+	libid3tag
+	libjpeg-turbo
+	libjxl
+	liblzma
+	libpng
+	librsvg
+	libtiff
+	libwebp
+	libx11
+	libxcb
+	libxext
+	openjpeg
+	zlib
+	"
+makedepends_host="
+	freetype
+	freetype-dev
+	gdk-pixbuf
+	gdk-pixbuf-dev
+	giflib
+	giflib-dev
+	glib
+	glib-dev
+	libandroid-shmem
+	libandroid-shmem-dev
+	libbz2
+	libbz2-dev
+	libcairo
+	libcairo-dev
+	libheif
+	libheif-dev
+	libid3tag
+	libid3tag-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	libjxl
+	libjxl-dev
+	liblzma
+	liblzma-dev
+	libpng
+	libpng-dev
+	librsvg
+	librsvg-dev
+	libtiff
+	libtiff-dev
+	libwebp
+	libwebp-dev
+	libx11
+	libx11-dev
+	libxcb
+	libxcb-dev
+	libxext
+	libxext-dev
+	openjpeg
+	openjpeg-dev
+	zlib
+	zlib-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://downloads.sourceforge.net/enlightenment/imlib2-$pkgver.tar.xz
+	0000-fix-mblen.patch
+	0002-fix-hardcoded-paths.patch
+	"
+builddir="$srcdir/imlib2-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch 0000-fix-mblen.patch
+	_patch 0002-fix-hardcoded-paths.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/COPYING-PLAIN" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+	install -Dm644 "$builddir/COPYING" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -landroid-shmem -lm";
+	autoreconf -fi
+}
+
+sha512sums="
+e7d1f7f6e694217aa136af1ee0f733177982ee2ce85c22f64bf8c55254f077139be2aee12366e9d90243da52d0e0d163ddb78c9f55cae7cf4878b6c4994d4dee  imlib2-1.13.0.tar.xz
+f927ab642647e2cb25fb219792bef396daf1d1b94c670d08156e534008c03a1d8aae7fb55742d242741b3ab88ca94ce7bfdb614326bde8e383bdb0bb68a3d55f  0000-fix-mblen.patch
+246033f53755ccae86be05df7236894fcc357939a970e4d5b2efb3856025760eab1afb450ecb8f53484831204b2487f65efa97e085c82858a2e9ce229e256157  0002-fix-hardcoded-paths.patch
+"

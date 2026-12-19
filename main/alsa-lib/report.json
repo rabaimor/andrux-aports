@@ -1,0 +1,14 @@
+{
+ "name": "alsa-lib",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "alsa-lib-dev",
+  "alsa-lib-doc"
+ ]
+}

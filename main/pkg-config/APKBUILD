@@ -1,0 +1,59 @@
+# pkg-config: converted from the seed's recipe (packages/pkg-config/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=pkg-config
+pkgver=0.29.2
+pkgrel=3
+pkgdesc="Helper tool used when compiling applications and libraries"
+url="https://www.freedesktop.org/wiki/Software/pkg-config/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="glib"
+makedepends_host="glib glib-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="https://pkgconfig.freedesktop.org/releases/pkg-config-$pkgver.tar.gz"
+builddir="$srcdir/pkg-config-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/*-pkg-config
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	export ac_cv_prog_LN='ln -s'
+}
+
+sha512sums="
+4861ec6428fead416f5cbbbb0bbad10b9152967e481d4b0ff2eb396a9f297f552984c9bb72f6864a37dcd8fca1d9ccceda3ef18d8f121938dbe4fdf2b870fe75  pkg-config-0.29.2.tar.gz
+"

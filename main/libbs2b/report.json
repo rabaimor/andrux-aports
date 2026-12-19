@@ -1,0 +1,15 @@
+{
+ "name": "libbs2b",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libbs2b-static",
+  "libbs2b-dev",
+  "libbs2b-doc"
+ ]
+}

@@ -1,0 +1,71 @@
+# ldns: converted from the seed's recipe (packages/ldns/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=ldns
+pkgver=1.9.2
+pkgrel=0
+pkgdesc="Library for simplifying DNS programming and supporting recent and experimental RFCs"
+url="https://www.nlnetlabs.nl/projects/ldns/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="openssl resolv-conf"
+makedepends_host="openssl openssl-dev resolv-conf"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://www.nlnetlabs.nl/downloads/ldns/ldns-$pkgver.tar.gz
+	fix-hardcoded-paths.patch
+	"
+builddir="$srcdir/ldns-$pkgver"
+_build="$builddir"
+_configure_args="--with-ssl=${_prefix} --disable-gost --with-drill"
+
+prepare() {
+	_patch fix-hardcoded-paths.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -fi
+}
+_post_make_install() {
+	mkdir -p $pkgdir$_prefix/lib/pkgconfig;
+	cp packaging/libldns.pc $pkgdir$_prefix/lib/pkgconfig/libldns.pc
+}
+
+sha512sums="
+a5f9c969a8d0d9359a77ef03614e17876ae237357508ec9525908069f34cf3fd00b1c2a31ca1b67767cf5cd920d1313651d50109769b2a36ad0c21774f03380e  ldns-1.9.2.tar.gz
+2064f6332bbe628a7a3c058819b05eb36366d090a7ab6f4b24419f1ec0992f40f71d257c4b6bcca80f5c090603b85d8c0f76aabd0a8aafda5a434693041087d7  fix-hardcoded-paths.patch
+"

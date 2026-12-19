@@ -1,0 +1,57 @@
+# libandroid-support: converted from the seed's recipe (packages/libandroid-support/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libandroid-support
+pkgver=29
+pkgrel=1
+pkgdesc="Library extending the Android C library (Bionic) for additional multibyte, locale and math support"
+url="https://github.com/termux/libandroid-support"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND MIT"
+subpackages="$pkgname-static $pkgname-doc"
+options="!check"
+source="
+	libandroid-support-v29.tar.gz::https://github.com/termux/libandroid-support/archive/refs/tags/v29.tar.gz
+	libandroid-support-v4.tar.gz::https://github.com/termux/wcwidth/archive/refs/tags/v4.tar.gz
+	"
+builddir="$srcdir/libandroid-support-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	cp wcwidth-${pkgver[1]}/wcwidth.c src/
+}
+_make() {
+	local c_file;
+	mkdir -p objects;
+	for c_file in $(find src -type f -iname \*.c);
+	do
+		$CC $CPPFLAGS $CFLAGS -std=c99 -DNULL=0 -fPIC -Iinclude -c $c_file -o ./objects/$(basename "$c_file").o;
+	done;
+	cd objects;
+	ar rcu ../libandroid-support.a *.o;
+	$CC $LDFLAGS -shared -o ../libandroid-support.so *.o
+}
+_make_install() {
+	install -Dm600 libandroid-support.a $pkgdir$_prefix/lib/libandroid-support.a;
+	install -Dm600 libandroid-support.so $pkgdir$_prefix/lib/libandroid-support.so
+}
+
+sha512sums="
+520180d6cbd42590c1ff0e0ac999175671bc689ffbfdac630fdbc65151994e133707ca2f71165af46915342dffd0f48c6a87bf6c27b985a04908da3870894587  libandroid-support-v29.tar.gz
+a33c7e449ac836b454b56c398b0db24510f9af9f51df8c3748a6880c20cb1f3169c64b1eb37286873112464a94320337b4b6c759781ba65cf1d46bc44b8c2a55  libandroid-support-v4.tar.gz
+"

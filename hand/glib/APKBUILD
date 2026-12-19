@@ -1,0 +1,199 @@
+# glib: converted from the seed's recipe (packages/glib/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=glib
+pkgver=2.90.2
+pkgrel=0
+pkgdesc="Library providing core building blocks for libraries and applications written in C"
+url="https://developer.gnome.org/glib/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="libandroid-support libffi libiconv pcre2 resolv-conf zlib python"
+makedepends_build="meson ninja"
+makedepends_host="
+	libandroid-support
+	libffi
+	libffi-dev
+	libiconv
+	libiconv-dev
+	pcre2
+	pcre2-dev
+	resolv-conf
+	zlib
+	zlib-dev
+	python
+	python-dev
+	"
+replaces="glib-bin"
+subpackages="glib-cross:_split_glib_cross $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://download.gnome.org/sources/glib/2.90/glib-$pkgver.tar.xz
+	gio-gdbusprivate.c.patch
+	gio-gkeyfilesettingsbackend.c.patch
+	gio-gnetworking.h.in.patch
+	gio-gunixmounts.c.patch
+	gio-xdgmime-xdgmime.c.patch
+	girepository-introspection-meson.build.patch
+	glib-compile-schemas-remove-warns.patch
+	glib-compile-schemas.alpm.hook
+	glib-gcharset.c.patch
+	glib-gspawn.c.patch
+	glib-gthread-posix.c.patch
+	glib-gthreadprivate.h.patch
+	glib-gtimezone.patch
+	glib-gutils.c.patch
+	glib-no-ovverride-host-binary.patch
+	glib-tests-meson.build.patch
+	meson.build.patch
+	"
+builddir="$srcdir/glib-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dintrospection=enabled -Druntime_dir=${_localstatedir}/run -Dlibmount=disabled -Dman-pages=enabled -Dtests=false"
+_hostbuild_args="-Ddefault_library=static -Dintrospection=disabled -Dlibmount=disabled -Dtests=false --prefix ${_prefix}/opt/glib/cross"
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_patch gio-gdbusprivate.c.patch
+	_patch gio-gkeyfilesettingsbackend.c.patch
+	_patch gio-gnetworking.h.in.patch
+	_patch gio-gunixmounts.c.patch
+	_patch gio-xdgmime-xdgmime.c.patch
+	_patch girepository-introspection-meson.build.patch
+	_patch glib-compile-schemas-remove-warns.patch
+	_patch glib-gcharset.c.patch
+	_patch glib-gspawn.c.patch
+	_patch glib-gthread-posix.c.patch
+	_patch glib-gthreadprivate.h.patch
+	_patch glib-gtimezone.patch
+	_patch glib-gutils.c.patch
+	_patch glib-no-ovverride-host-binary.patch
+	_patch glib-tests-meson.build.patch
+	_patch meson.build.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/glib-gettextize
+	rm -rf bin/gtester-report
+	rm -rf lib/locale
+	rm -rf share/gdb/auto-load
+	rm -rf share/glib-2.0/gdb
+	rm -rf share/glib-2.0/gettext
+	rm -rf share/gtk-doc
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	rm -rf $TERMUX_HOSTBUILD_MARKER;
+	CFLAGS="${CFLAGS} -D__BIONIC__=1";
+	_PREFIX="$_tmp/prefix";
+	local _WRAPPER_BIN="${_build}/_wrapper/bin";
+	rm -rf "$_PREFIX" "$_WRAPPER_BIN";
+	mkdir -p "$_PREFIX" "$_WRAPPER_BIN";
+	sed '/^export PKG_CONFIG_LIBDIR=/s|$|:'${_PREFIX}'/lib/pkgconfig|' "${TERMUX_STANDALONE_TOOLCHAIN}/bin/pkg-config" > "${_WRAPPER_BIN}/pkg-config";
+	chmod +x "${_WRAPPER_BIN}/pkg-config";
+	export PKG_CONFIG="${_WRAPPER_BIN}/pkg-config";
+	export PATH="${_WRAPPER_BIN}:${PATH}";
+	( _build="$_tmp/glib-build";
+	mkdir -p "$_build";
+	_configure_args="${_configure_args/"-Dintrospection=enabled"/"-Dintrospection=disabled"}";
+	termux_setup_gir;
+	cd "$_build";
+	_prefix="$_PREFIX" termux_step_configure;
+	cd "$_build";
+	termux_step_make;
+	cd "$_build";
+	termux_step_make_install );
+	( startdir="$TERMUX_SCRIPTDIR/packages/gobject-introspection";
+	_build="$_tmp/gobject-introspection-build";
+	builddir="$_tmp/gobject-introspection-src";
+	LDFLAGS="${LDFLAGS} -L${_PREFIX}/lib";
+	mkdir -p "$_build" "$builddir";
+	. "$startdir/build.sh";
+	cd "$srcdir";
+	termux_step_get_source;
+	termux_step_get_dependencies_python;
+	termux_step_patch_package;
+	termux_step_pre_configure;
+	cd "$_build";
+	_prefix="$_PREFIX" termux_step_configure;
+	cd "$_build";
+	termux_step_make;
+	cd "$_build";
+	termux_step_make_install );
+	termux_setup_gir;
+	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+}
+_post_make_install() {
+	local pc_files=$(ls "$pkgdir${_prefix}/opt/glib/cross/lib/x86_64-linux-gnu/pkgconfig");
+	for pc in ${pc_files};
+	do
+		echo "INFO: Patching cross pkgconfig ${pc}";
+		sed "s|\${bindir}|${_prefix}/opt/glib/cross/bin|g" "$pkgdir${_prefix}/lib/pkgconfig/${pc}" > "$pkgdir${_prefix}/opt/glib/cross/lib/x86_64-linux-gnu/pkgconfig/${pc}";
+	done
+}
+_post_massage() {
+	local _SOVERSION_GUARD_FILES=('lib/libgio-2.0.so.0' 'lib/libgirepository-2.0.so.0' 'lib/libglib-2.0.so.0' 'lib/libgmodule-2.0.so.0' 'lib/libgobject-2.0.so.0' 'lib/libgthread-2.0.so.0');
+	local f;
+	for f in "${_SOVERSION_GUARD_FILES[@]}";
+	do
+		[ -e "${f}" ] || die "SOVERSION guard check failed.";
+	done
+}
+_split_glib_cross() {
+	pkgdesc="glib for host (NOT for Termux)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_PREFIX/opt/glib/cross/*
+}
+
+sha512sums="
+a696dff41555d67fba4dd9f9105253886394852b2f4f654e016da87d3c0986592c6994dee3ba6c788c73769814dc5a22fec507145d54612298215144f3397dbf  glib-2.90.2.tar.xz
+50a47461c8497ff2887a4d7634464e8f053be7c04860edaccb42c938e0e66d6965733dfe16f7c95d1d0fedab6f4e9ed438eb9a7021a820123b8f4ae697bcc912  gio-gdbusprivate.c.patch
+767b8bae3910d94cc9c147b4e6448b69751e6f0733cadc8b43571c83de4900a108339bd38072261fe0f3771092e2dbf332b84bb8286e0144d7f2b4312febd990  gio-gkeyfilesettingsbackend.c.patch
+fe4c4bca1df955c2066f7169878c3eb54b0698a9fa8f8b5d3a47ff2bcabb45488fd8025d46b12eb3c7eb8a8583cf0c74f42d194f7302147853d5054e2a63777f  gio-gnetworking.h.in.patch
+bf51bc76f707b7a7e7b62f2b6347c9782de45bf496686b2362d182fbfc9cb67139784c2817697663ade0cca9cd94c915c952175d695acc37ee8eacb2138fed57  gio-gunixmounts.c.patch
+9e42a1f2d2de32eedf534d1a720d5c5bab1dab2b12db58be4dd89aa5cc1326aca9b2c725c0ad68823b2787ef9d787b961f32c64b29c63f14681cf257d89eeb35  gio-xdgmime-xdgmime.c.patch
+52938b5e5dc229bbc775d05124d665e1a65df1182d9985d75a246dd2a3a5398858591890b7697a15f8c4ddb63f75eda57bcf5d25a05d9cc67b4755e7f69db96c  girepository-introspection-meson.build.patch
+8c91c310bd9aa1d15db81953af18f19db5a217acc40f5e1f9fe1fb80d3a624081810f9c20002c078a5ba8f9476f0f90d905ae3fcf0d667e14d6a80c2d57187fd  glib-compile-schemas-remove-warns.patch
+660f8b5c38f78de23eb7af7fce09b227031372f9c2d315d775198ea315a982e5a36a0a1485d60d121ce347b0f21f84e9673ccd0948c75ca0e1e337abe14964f1  glib-compile-schemas.alpm.hook
+1a7d56c915c6ab33ecb4e23efe19aac33633b5a22114e98c4d27a45e9e78b4480b492124dcbd8a7138b2719e6a1dd478d960a1864d45ad9986862638eb94dfa3  glib-gcharset.c.patch
+b891153190ba423224ef3b52d54ea230186a6f52ba5430fd9419790b9126d5aaead96c6816ff830e8ebb6de3d61679905954b48ae80507049f09c0c075afe3cf  glib-gspawn.c.patch
+5e99ebb90f83e7abd557f4e76d938bb556e90c64667a3bfabdb481065e902becb44fac2c303d94e4db3224af73a80ef9902070ad3b65bf2721ec68ab9e168bea  glib-gthread-posix.c.patch
+0f7ba41c1aa839aed915b1e711642b539e723bb11aaa663cfde9947bd8c3c138e5058d6930d2e35fc27c5749378314a3d3dede19d5abcafe411c3623471a8dc8  glib-gthreadprivate.h.patch
+6e50d2e065b623d5e674ad1ea086728e13387966c425f0a700b30e7d23389a3db42363e0536abe2efafa55e1cf440a7f24b6d340bae65accc76a29e76bd021a4  glib-gtimezone.patch
+c0e32c17a0650b8386636e43f21f17856ac6f35eb9efa1e65b225337f2dc94b54452e5fb8ecfe2828a04d614f767ae6f8ee7d739d797289605b06462d168b709  glib-gutils.c.patch
+0d483e7b51e79795dd2d5f32e16a3f29ed45c446f6c40cf503ce69855f49661f007b367a34b32c2a68c698a09878fcd4a07ac27951189e60f2eda5f1481a0543  glib-no-ovverride-host-binary.patch
+cf5144a585b8dc197fa5bb27c2d0ef266100e4a1343cff947ab8fef4cb9909a26b3c15aaff009bf88979b2331acf71e9dc0e7a85099e6fe579b98c5e943b3ec2  glib-tests-meson.build.patch
+7d2f35b210d05245a8b27c5d169537aa893e1aeef331ee7c96422166deaec65fcbb9eb63c4cd6ecd9a288fbbbd936d53aa9e9e7e603010b4eaf70b8a15a59063  meson.build.patch
+"

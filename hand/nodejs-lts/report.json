@@ -1,0 +1,26 @@
+{
+ "name": "nodejs-lts",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 6,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand",
+  "a host build",
+  "Termux names left: TERMUX_HOST_LLVM_BASE_DIR"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 175: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:175: refused: an array assignment",
+  "APKBUILD:177: refused: an array assignment",
+  "APKBUILD:177: refused: x+=y: append-assignment",
+  "APKBUILD:179: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [
+  "ninja"
+ ],
+ "subpackages": [
+  "nodejs-lts-dev",
+  "nodejs-lts-doc"
+ ]
+}

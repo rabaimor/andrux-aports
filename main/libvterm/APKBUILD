@@ -1,0 +1,47 @@
+# libvterm: converted from the seed's recipe (packages/libvterm/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libvterm
+pkgver=0.3.3
+pkgrel=2
+pkgdesc="Terminal emulator library"
+url="https://www.leonerd.org.uk/code/libvterm/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://www.leonerd.org.uk/code/libvterm/libvterm-$pkgver.tar.gz
+	Makefile.patch
+	"
+builddir="$srcdir/libvterm-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch Makefile.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	make src/encoding/DECdrawing.inc src/encoding/uk.inc
+}
+_make_install() {
+	cd $builddir/src;
+	$CC -std=c99 -shared -fPIC $LDFLAGS -o $pkgdir$_prefix/lib/libvterm.so -Wl,-soname=libvterm.so *.c -I../include -I.;
+	cp ../include/*.h $pkgdir$_prefix/include/
+}
+
+sha512sums="
+0117f71988d2c3c1b5e46d0778ce491a8ab9033f3afc9a9905b6d52d0e2adb59ee101667826281470e4c9de5178cbe966f4ecb2c7673e9644c7ca3508491bb49  libvterm-0.3.3.tar.gz
+40622fdf2c5d00f29e1f19f83685d3e44fc7c8f2ea75e8dac1366776c7376bf3c8a699630b6cb76dadbab1151adc2cf600ec6e37312d3cd8dee8047364f1ea2b  Makefile.patch
+"

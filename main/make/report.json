@@ -1,0 +1,14 @@
+{
+ "name": "make",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "make-dev",
+  "make-doc"
+ ]
+}

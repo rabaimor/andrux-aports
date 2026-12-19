@@ -1,0 +1,65 @@
+# python-pip: converted from the seed's recipe (packages/python-pip/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=python-pip
+pkgver=26.3
+pkgrel=1
+pkgdesc="The PyPA recommended tool for installing Python packages"
+url="https://pip.pypa.io/"
+arch="noarch"
+license="MIT"
+depends="ca-certificates python>=3.11.1_p1"
+makedepends_host="ca-certificates python>=3.11.1_p1 python-dev"
+subpackages="$pkgname-doc"
+options="!check"
+# Termux recommends or suggests: clang make pkg-config
+source="
+	python-pip-$pkgver.tar.gz::https://github.com/pypa/pip/archive/refs/tags/$pkgver.tar.gz
+	android-api-abi.patch
+	fix-hardcoded-paths.patch
+	"
+builddir="$srcdir/pip-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch android-api-abi.patch
+	_patch fix-hardcoded-paths.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_post_make_install() {
+	if [ ! -e "$TERMUX_PYTHON_HOME/site-packages/pip-$pkgver.dist-info" ]; then
+		die "Package ${pkgname} doesn't build properly.";
+	fi;
+	( cd docs/;
+	python pip_sphinxext.py;
+	sphinx-build -b man -d build/doctrees/man man build/man -c html --tag man );
+	install -vDm 644 LICENSE.txt -t "$pkgdir$_prefix/share/licenses/python-pip/";
+	install -vDm 644 docs/build/man/*.1 -t "$pkgdir$_prefix/share/man/man1/";
+	install -vDm 644 NEWS.rst README.rst -t "$pkgdir$_prefix/share/doc/python-pip/";
+	local pip_cmd=(python -c "import sys; sys.path.insert(0, '$TERMUX_PYTHON_HOME/site-packages'); sys.argv[0] = 'pip'; from pip._internal.cli.main import main; sys.exit(main(sys.argv[1:]))");
+	"${pip_cmd[@]}" completion --bash | install -vDm 644 /dev/stdin "$pkgdir$_prefix"/share/bash-completion/completions/pip;
+	"${pip_cmd[@]}" completion --fish | install -vDm 644 /dev/stdin "$pkgdir$_prefix"/share/fish/vendor_completions.d/pip.fish;
+	local pip_certifi_ca_path="$pkgdir${_prefix}/lib/python${TERMUX_PYTHON_VERSION}/site-packages/pip/_vendor/certifi/cacert.pem";
+	local ca_certificates_ca_path="$pkgdir${_sysconfdir}/ssl/cert.pem";
+	rm "$pip_certifi_ca_path";
+	ln -s "$ca_certificates_ca_path" "$pip_certifi_ca_path"
+}
+
+sha512sums="
+d0b1d34f0e94e90914d1a407015dcab373537f54177579a1e311335f9ff00bd0efca3825075ada0b983e3bc70812bc70050f803e8d5c682f03ea0b3bf51b01ac  python-pip-26.3.tar.gz
+419d4993b3a4d71f4d48ed62c1154444825e757cd4c94ce303424257c04f74eb710c7093638219c59f555116998b88e310b8cc5ee9f90a0f9551bcaa6c79487e  android-api-abi.patch
+d052e5b8e8ddbf9d719df8b33551d4eb79771a3cd2cbfd87efed100f0ebf9db89376dc59032b15c5fbbe8646d4871b309475c6134dd591eb7fae3faae7bf96e7  fix-hardcoded-paths.patch
+"

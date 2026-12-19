@@ -1,0 +1,15 @@
+{
+ "name": "libxrandr",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxrandr-static",
+  "libxrandr-dev",
+  "libxrandr-doc"
+ ]
+}

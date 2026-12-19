@@ -1,0 +1,62 @@
+# libxinerama: converted from the seed's recipe (packages/libxinerama/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxinerama
+pkgver=1.1.6
+pkgrel=0
+pkgdesc="X11 Xinerama extension library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libx11 libxext"
+makedepends_host="
+	libx11
+	libx11-dev
+	libxext
+	libxext-dev
+	xorgproto
+	xorgproto-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libXinerama-$pkgver.tar.xz
+	"
+builddir="$srcdir/libXinerama-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-malloc0returnsnull"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+64bff837941625120da43b8876db4204bc5740bcf3147997fc4df1475f90d6d9e3f9caa8748c7ebbf69d681be8e5ab4bc40f82c56c367dddcec3ab27d1c71573  libXinerama-1.1.6.tar.xz
+"

@@ -1,0 +1,16 @@
+{
+ "name": "libtiff",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libtiff-utils",
+  "libtiff-static",
+  "libtiff-dev",
+  "libtiff-doc"
+ ]
+}

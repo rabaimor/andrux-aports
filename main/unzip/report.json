@@ -1,0 +1,13 @@
+{
+ "name": "unzip",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 13,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "unzip-doc"
+ ]
+}

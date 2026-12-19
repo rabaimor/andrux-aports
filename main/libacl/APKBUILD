@@ -1,0 +1,54 @@
+# libacl: converted from the seed's recipe (packages/libacl/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libacl
+pkgver=2.4.0
+pkgrel=0
+pkgdesc="Access control list shared library"
+url="http://savannah.nongnu.org/projects/acl"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1 AND GPL-2.0"
+depends="attr"
+makedepends_host="attr attr-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libacl-acl-$pkgver.tar.gz::https://download.savannah.gnu.org/releases/acl/acl-$pkgver.tar.gz
+	"
+builddir="$srcdir/acl-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+91f82d5620ca35977e917b7f678c86136a48c2500829b31a19aee7f5be8137a7a48a049dc4d51e5f8dc3328be248756bbfee77565eff6c8a4c8fc79cb850ee0c  libacl-acl-2.4.0.tar.gz
+"

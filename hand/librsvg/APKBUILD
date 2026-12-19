@@ -1,0 +1,117 @@
+# librsvg: converted from the seed's recipe (packages/librsvg/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=librsvg
+pkgver=2.63.4
+pkgrel=0
+pkgdesc="Library to render SVG files using cairo"
+url="https://gitlab.gnome.org/GNOME/librsvg"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="
+	fontconfig
+	freetype
+	gdk-pixbuf
+	glib
+	harfbuzz
+	libcairo
+	libdav1d
+	libpng
+	libxml2
+	pango
+	"
+makedepends_build="cargo cargo-c meson ninja"
+makedepends_host="
+	fontconfig
+	fontconfig-dev
+	freetype
+	freetype-dev
+	gdk-pixbuf
+	gdk-pixbuf-dev
+	glib
+	glib-dev
+	harfbuzz
+	harfbuzz-dev
+	libcairo
+	libcairo-dev
+	libdav1d
+	libdav1d-dev
+	libpng
+	libpng-dev
+	libxml2
+	libxml2-dev
+	pango
+	pango-dev
+	g-ir-scanner
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://download.gnome.org/sources/librsvg/2.63/librsvg-$pkgver.tar.xz
+	do-not-use-pkg-config-to-find-vapigen.patch
+	meson.build.patch
+	"
+builddir="$srcdir/librsvg-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Davif=enabled -Ddocs=disabled -Dintrospection=enabled -Dtests=false -Dvala=enabled -Dpixbuf-loader=enabled"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch do-not-use-pkg-config-to-find-vapigen.patch
+	_patch meson.build.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	termux_setup_gir;
+	: # termux_setup_meson: the build machine's (makedepends_build)
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	: # termux_setup_cargo_c: the build machine's (makedepends_build)
+	function termux_setup_meson () 
+	{ 
+		:
+	};
+	sed -i 's/@BUILD_TRIPLET@/'"$CARGO_TARGET_NAME"'/' "meson.build";
+	LDFLAGS="${LDFLAGS} -fuse-ld=lld";
+	if [ "$_tarch" = "arm" ]; then
+		LDFLAGS="${LDFLAGS} -Wl,-z,muldefs";
+	fi;
+	export RUST_TARGET=$CARGO_TARGET_NAME
+}
+_post_massage() {
+	find lib -name '*.la' -delete
+}
+
+sha512sums="
+ef9c4beedbff41678e870d0e55cd07164a01f3c9bbf5b4ddd24ab9772d0831e6a6fe13723503f2cbd7529cc4b9f1ebbc5b29f01deb23b45af27b73c3f8477df3  librsvg-2.63.4.tar.xz
+c14a6033726387efb474d8295418cfb328ac29703b3c3ff71ea4538e017f8747f09f9cce06ddd4d1d39865f15165d34c7364b7ec697dbf2150cdec44fb6aeebc  do-not-use-pkg-config-to-find-vapigen.patch
+74cd1975755951c4ed06821df161e2d59082cf1fc5abe7559863756aeee02aab442bbd99a3c10f300f9711065c7c07b4e008774b82047f84cb91a49c9453e026  meson.build.patch
+"

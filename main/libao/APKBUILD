@@ -1,0 +1,85 @@
+# libao: converted from the seed's recipe (packages/libao/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libao
+pkgver=1.2.2
+pkgrel=8
+pkgdesc="A cross platform audio library"
+url="https://www.xiph.org/ao/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="pulseaudio"
+makedepends_host="pulseaudio pulseaudio-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libao-$pkgver.tar.gz::https://github.com/xiph/libao/archive/refs/tags/$pkgver.tar.gz
+	ao_private.h.patch
+	ao_pulse.c.patch
+	configure.ac.patch
+	libao-1.2.2-fix-missing-nanosleep-decl.patch
+	"
+builddir="$srcdir/libao-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-pulse"
+
+prepare() {
+	_patch ao_private.h.patch
+	_patch ao_pulse.c.patch
+	_patch configure.ac.patch
+	_patch libao-1.2.2-fix-missing-nanosleep-decl.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	./autogen.sh
+}
+_post_make_install() {
+	mkdir -p $pkgdir$_sysconfdir/;
+	cat <<EOF > $pkgdir$_sysconfdir/libao.conf
+default_driver=pulse
+buffer_time=50
+quiet
+EOF
+
+}
+
+sha512sums="
+d2736d25b60862e7d7469611ce31b1df40a4366ab160e2ff1b46919ae91692d1596c8468e4f016303b306fc3ac1bddc7b727f535a362f403c3fe7c6532e9045a  libao-1.2.2.tar.gz
+3db94b4d838ea9beb826dc7c0c35572e4f9606b89c6d21755ae83bc68acf204975f792cedb2c740abbe4da3d6981c97ac89edabc9a6476f5870162f237c7771f  ao_private.h.patch
+94ac658b15038f5fd4d6c1d23955ac24785e141460cf273aea6ec25dae65bcb3c182181d9852708519c49e42a24365333a41913709c0b13b840a1c80097dce23  ao_pulse.c.patch
+57a686f1da5b8c7e64277b74f87a34351577ec0dbae59381d794448b99c2df4af545d8792f1728107885e2ffdff8dabec723f3e48a8e0b99661e42723ad3dd76  configure.ac.patch
+30659b8dd9d9b874bafa21f4e92c36a4020c659982228e97e88fc1c2842eb29bb65da23d0da2d4fba8b8f04193bf2dd3b91913ceb459d73cdd7a484dc593e9ec  libao-1.2.2-fix-missing-nanosleep-decl.patch
+"

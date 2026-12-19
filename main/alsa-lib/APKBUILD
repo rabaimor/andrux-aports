@@ -1,0 +1,73 @@
+# alsa-lib: converted from the seed's recipe (packages/alsa-lib/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=alsa-lib
+pkgver=1.2.16.1
+pkgrel=0
+pkgdesc="The Advanced Linux Sound Architecture (ALSA) - library"
+url="https://www.alsa-project.org"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="libandroid-sysv-semaphore libandroid-shmem"
+makedepends_host="
+	libandroid-sysv-semaphore
+	libandroid-sysv-semaphore-dev
+	libandroid-shmem
+	libandroid-shmem-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	alsa-lib-v$pkgver.tar.gz::https://github.com/alsa-project/alsa-lib/archive/refs/tags/v$pkgver.tar.gz
+	0001-path.patch
+	configure.ac.patch
+	"
+builddir="$srcdir/alsa-lib-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-static --with-versioned=no --with-tmpdir=${_tmpdir}"
+
+prepare() {
+	_patch 0001-path.patch
+	_patch configure.ac.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} -landroid-sysv-semaphore -landroid-shmem";
+	autoreconf -fi
+}
+
+sha512sums="
+9de428db87d8706e89c3985f338d9cf306b91427402ca2e4154b2da334033dc8a3aa365d41b2d831a0d9cedda0d5f833b31699c23be685f0d5ca457328f1b2b1  alsa-lib-v1.2.16.1.tar.gz
+fb9ba3e7b7ec6778be7c9e1a5a4bfc396138691296b1979edac321ece3588227f519176ad75e0cf80313a58b0991d3a3a91cad1fbd1438f0262b176b307b1099  0001-path.patch
+537cc510c378f027d7905cad944d922c827f3fc51cf6d6aae67aca11813bfaa6fc7069e9f77b3248c73b4a0ee8dd0733697b092317f2b0827dbc5d24e19cc898  configure.ac.patch
+"

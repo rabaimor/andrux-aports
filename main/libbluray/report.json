@@ -1,0 +1,19 @@
+{
+ "name": "libbluray",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libbluray-utils",
+  "libbluray-static",
+  "libbluray-dev",
+  "libbluray-doc"
+ ]
+}

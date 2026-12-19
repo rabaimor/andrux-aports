@@ -1,0 +1,98 @@
+# libsndfile: converted from the seed's recipe (packages/libsndfile/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libsndfile
+pkgver=1.2.2
+pkgrel=3
+pkgdesc="Library for reading/writing audio files"
+url="http://www.mega-nerd.com/libsndfile"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="libflac libmp3lame libmpg123 libogg libopus libvorbis"
+makedepends_host="
+	libflac
+	libflac-dev
+	libmp3lame
+	libmp3lame-dev
+	libmpg123
+	libmpg123-dev
+	libogg
+	libogg-dev
+	libopus
+	libopus-dev
+	libvorbis
+	libvorbis-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libsndfile-$pkgver.tar.gz::https://github.com/libsndfile/libsndfile/archive/refs/tags/$pkgver.tar.gz
+	0001-tmpdir.patch
+	0002-use-touch-if-autogen-is-not-available.patch
+	"
+builddir="$srcdir/libsndfile-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-sqlite --disable-alsa"
+
+prepare() {
+	_post_get_source
+	_patch 0001-tmpdir.patch
+	_patch 0002-use-touch-if-autogen-is-not-available.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/
+	rm -rf share/man/man1/
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	rm -f CMakeLists.txt;
+	local _SOVERSION=1;
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}=$(sed -En 's/^m4_define\(\['"${a,,}"'\],\s*\[([0-9]+)\].*/\1/p' configure.ac);
+	done;
+	local v=$(( _LT_CURRENT - _LT_AGE ));
+	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	autoreconf -fi
+}
+
+sha512sums="
+fb8b4d367240a8ac9d55be6f053cb19419890691c56a8552d1600d666257992b6e8e41a413a444c9f2d6c5d71406013222c92a3bfa67228944a26475444240a1  libsndfile-1.2.2.tar.gz
+af52f69582dd193c1e5ec4007da68e824e229c8b306bf0fa12c41a3e0ebcd0450b3b830bd4ecb362736286448aaa60a70e601bb0b872505dde34e165058b8a75  0001-tmpdir.patch
+2a863b2f50fcc527d26dd66b65dc88a3b840f932617524a559ed3c272a449008f947486c2d9d302ddd9b02df49d6dcc6f4a1e264a95d67e2d001f59ad49a9559  0002-use-touch-if-autogen-is-not-available.patch
+"

@@ -1,0 +1,15 @@
+{
+ "name": "libgcrypt",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 4,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgcrypt-static",
+  "libgcrypt-dev",
+  "libgcrypt-doc"
+ ]
+}

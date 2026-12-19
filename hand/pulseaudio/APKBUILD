@@ -1,0 +1,144 @@
+# pulseaudio: converted from the seed's recipe (packages/pulseaudio/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=pulseaudio
+pkgver=17.0
+pkgrel=5
+pkgdesc="A featureful, general-purpose sound server"
+url="https://www.freedesktop.org/wiki/Software/PulseAudio"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="
+	dbus
+	libandroid-stub
+	libandroid-execinfo
+	libandroid-glob
+	libc++
+	libltdl
+	libsndfile
+	libsoxr
+	libwebrtc-audio-processing
+	speexdsp
+	"
+makedepends_host="
+	dbus
+	dbus-dev
+	libandroid-stub
+	libandroid-execinfo
+	libandroid-execinfo-dev
+	libandroid-glob
+	libandroid-glob-dev
+	libc++
+	libltdl
+	libsndfile
+	libsndfile-dev
+	libsoxr
+	libsoxr-dev
+	libwebrtc-audio-processing
+	libwebrtc-audio-processing-dev
+	speexdsp
+	speexdsp-dev
+	libtool
+	libtool-dev
+	glib
+	glib-dev
+	check
+	check-dev
+	"
+replaces="libpulseaudio-dev libpulseaudio"
+subpackages="pulseaudio-glib:_split_pulseaudio_glib $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	git+https://github.com/pulseaudio/pulseaudio
+	fix-paths.patch
+	meson.patch
+	module-aaudio-sink.c
+	module-sles-sink.c
+	module-sles-source.c
+	no_priv_drop.patch
+	rlimit-nofile.patch
+	webrtc.cc.patch
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$srcdir/build"
+_configure_args="-D alsa=disabled -D x11=disabled -D gtk=disabled -D openssl=disabled -D gsettings=disabled -D doxygen=false -D database=simple"
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_patch fix-paths.patch
+	_patch meson.patch
+	_patch no_priv_drop.patch
+	_patch rlimit-nofile.patch
+	_patch webrtc.cc.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	if [ $API -lt 26 ]; then
+		local _libdir="$_tmp/libaaudio";
+		rm -rf "${_libdir}";
+		mkdir -p "${_libdir}";
+		cp "$TERMUX_STANDALONE_TOOLCHAIN/sysroot/usr/lib/$CHOST/26/libaaudio.so" "${_libdir}";
+		LDFLAGS="${LDFLAGS} -L${_libdir}";
+	fi;
+	mkdir $builddir/src/modules/sles;
+	cp $startdir/module-sles-sink.c $builddir/src/modules/sles;
+	cp $startdir/module-sles-source.c $builddir/src/modules/sles;
+	mkdir $builddir/src/modules/aaudio;
+	cp $startdir/module-aaudio-sink.c $builddir/src/modules/aaudio;
+	export LIBS="-landroid-glob -landroid-execinfo";
+	local _libgcc="$($CC -print-libgcc-file-name)";
+	LIBS="${LIBS} -L$(dirname $_libgcc) -l:$(basename $_libgcc)";
+	export LDFLAGS="${LDFLAGS} -Wl,--undefined-version";
+	sed -Ei "s/(webrtc-audio-(processing|coding)-)1/\12/g" $(grep -Esrl "webrtc-audio-(processing|coding)-1" $builddir)
+}
+_post_make_install() {
+	cd $pkgdir$_prefix/lib;
+	for lib in pulseaudio/lib*.so* pulseaudio/modules/lib*.so*;
+	do
+		ln -v -s -f "$lib" "$(basename "$lib")";
+	done;
+	sed -i $pkgdir$_sysconfdir/pulse/default.pa -e '/^load-module module-detect$/s/^/#/';
+	echo "load-module module-sles-sink" >> $pkgdir$_sysconfdir/pulse/default.pa;
+	echo "#load-module module-aaudio-sink" >> $pkgdir$_sysconfdir/pulse/default.pa
+}
+_post_massage() {
+	cd ${pkgdir}/${_prefix}/lib || exit 1;
+	if [ ! -e "./libpulse.so.0" ]; then
+		ln -sf libpulse.so libpulse.so.0;
+	fi
+}
+_split_pulseaudio_glib() {
+	pkgdesc="PulseAudio GLIB mainloop component"
+	depends="$pkgname=$pkgver-r$pkgrel glib"
+	cd "$pkgdir"
+	amove $_DATADIR/vala/vapi/libpulse-mainloop-glib.* $_PREFIX/include/pulse/glib-mainloop.h $_LIBDIR/libpulse-mainloop-glib.so $_LIBDIR/pkgconfig/libpulse-mainloop-glib.pc
+}
+
+sha512sums="
+9d9325385f669091bfaf5f80f5891ad8899a1db6a872fd9245ea23d4d9e4fedea4a2df93f6e48730078b0f462d73ec2b9ae8a8663e2a78d393cf8e950cb54784  fix-paths.patch
+bb7f61649c923ef18dca76e0288791a55789adf1baf745425154bd8ee275fb270b4bdb173b6645dd4f3430b68ca429ca8512c27d3ef4d1636350c1114c5e9345  meson.patch
+635a85f4493fa91867a0e9e00a30f93b03695d7d1c432c8577ed9602f84810ac4505ea222465a83dd540a619390f1a619fe2125acf15dde8c39816ae7a7b50a1  module-aaudio-sink.c
+f43051231a1fce3773e0dbdc5e84195b4480ad6eb8a9acca9f5802d5ad133b6f1606bd438c0c501888ef523641566d0d8e2c1314bda5f9a39b0a79a8d3f407a1  module-sles-sink.c
+07cc35362d565b13977b076063e82ba1a7d47999d8a4dfaf2275d0b5b41800b8f78fc5f845d1c8bde39b3da3b9bc32079f2061c9b8ca2a41eeed1b169ce34766  module-sles-source.c
+9d121277a031bbbad9c01749e8c2b88746e6c26b62deb1c619f3ff11de7b8286cfb659922fee9cbf75df27ce6bcaff66a15acf5859d50c7ef2e5f826a1c68ee8  no_priv_drop.patch
+6e9842af647911249263e81534bd757952b88e26cdd3b304220fd0c6d931a91fe1f8d22d2d85cfb67767ee70d7259e83efe16e89fb74dcf1ffd6cca0ce733017  rlimit-nofile.patch
+5756f163d7847e85233796635485bacd905925853163ee228f10ba942aed5b5ab308f34dda0e50b98cc0e78bf602b8cc58b485289d88e3307fee4abf2ee40e97  webrtc.cc.patch
+"

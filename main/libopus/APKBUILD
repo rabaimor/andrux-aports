@@ -1,0 +1,53 @@
+# libopus: converted from the seed's recipe (packages/libopus/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libopus
+pkgver=1.6.1
+pkgrel=0
+pkgdesc="Reference implementation of the Opus codec"
+url="https://www.opus-codec.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libopus-opus-$pkgver.tar.gz::https://downloads.xiph.org/releases/opus/opus-$pkgver.tar.gz
+	"
+builddir="$srcdir/opus-$pkgver"
+_build="$srcdir/build"
+_configure_args="--disable-extra-programs"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+93742e86b2eb222808a5055e62627d142e6e7347b3d5aebb4d39b45df78ed7d437746c51eb24d724a7c865d064e9d16f4541a4ce6a82fcf7dcc23427d2252e16  libopus-opus-1.6.1.tar.gz
+"

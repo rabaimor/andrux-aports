@@ -1,0 +1,16 @@
+{
+ "name": "libcurl",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "curl",
+  "libcurl-static",
+  "libcurl-dev",
+  "libcurl-doc"
+ ]
+}

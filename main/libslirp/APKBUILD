@@ -1,0 +1,56 @@
+# libslirp: converted from the seed's recipe (packages/libslirp/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libslirp
+pkgver=4.9.7
+pkgrel=0
+pkgdesc="A general purpose TCP-IP emulator"
+url="https://gitlab.freedesktop.org/slirp/libslirp"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause AND MIT"
+depends="glib"
+makedepends_build="meson ninja"
+makedepends_host="glib glib-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v$pkgver/libslirp-v$pkgver.tar.gz
+	resolvconf.patch
+	"
+builddir="$srcdir/libslirp-v$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch resolvconf.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+e7ab5bae9696a5b3f9bc0a846757a5d7a9dd24407c04f1c3483730baa0b0269fb9574c5f26569f1718a4b51023a62a5c4b8826a82e5c44b8d14a1ede5fb7e566  libslirp-v4.9.7.tar.gz
+5f9d2ee8d4b485ecda36f62a6c635861d580c64e2d584cf9c620229dbd7e87f84ab5af6fb2c218813322ae21dc6e43908cee2f3e71dd714707f07ae1fd42f56d  resolvconf.patch
+"

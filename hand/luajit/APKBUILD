@@ -1,0 +1,101 @@
+# luajit: converted from the seed's recipe (packages/luajit/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=luajit
+_ver="2.1.1795119671+g96f7b29"  # the upstream version; apk's form below
+pkgver=0
+pkgrel=0
+pkgdesc="Just-In-Time Compiler for Lua"
+url="https://luajit.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+replaces="libluajit-dev libluajit"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	git+https://github.com/LuaJIT/LuaJIT.git
+	Makefile.patch
+	etc-luajit.pc.patch
+	src-Makefile.patch
+	tmpdir-fix.patch
+	"
+builddir="$srcdir/$pkgname-$_ver"
+_build="$builddir"
+_make_args="amalg PREFIX=${_prefix}"
+
+prepare() {
+	_post_get_source
+	_patch Makefile.patch
+	_patch etc-luajit.pc.patch
+	_patch src-Makefile.patch
+	_patch tmpdir-fix.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local expected_commit="${_ver##*+g}";
+	local expected_timestamp="${_ver##*.}";
+	expected_timestamp="${expected_timestamp%+g*}";
+	git fetch --shallow-since="$expected_timestamp";
+	local actual_commit actual_timestamp;
+	actual_timestamp="$(git show --no-patch --pretty=format:%at "$expected_commit" --)";
+	actual_commit="$(git log --date=unix --before="$expected_timestamp" --after="$expected_timestamp" --pretty=format:"%H")";
+	if [[ "${actual_commit::7}" != "${expected_commit::7}" ]]; then
+		die <<-EOF
+
+ERROR: Expected and observed commit at timestamp don't match.
+Expected: '${expected_commit::7}' @$expected_timestamp ($(date -d "@$expected_timestamp" --utc '+%Y-%m-%dT%H:%M:%SZ'))
+Got:      '${actual_commit::7}' @$actual_timestamp ($(date -d "@$actual_timestamp" --utc '+%Y-%m-%dT%H:%M:%SZ'))
+EOF
+
+	fi
+	git checkout "$actual_commit"
+}
+_pre_configure() {
+	export HOST_CC="gcc";
+	if (( TERMUX_ARCH_BITS == 32 )); then
+		export HOST_CFLAGS="-m32";
+		export HOST_LDFLAGS="-m32";
+	fi;
+	export TARGET_FLAGS="$CFLAGS $CPPFLAGS $LDFLAGS";
+	export TARGET_SYS=Linux;
+	unset CFLAGS LDFLAGS
+}
+_make_install() {
+	local LUAJIT_MINOR_VERSION="${_ver:2:3}";
+	mkdir -p "$pkgdir$_prefix/include/luajit-${LUAJIT_MINOR_VERSION}/";
+	cp -f "$builddir"/src/lauxlib.h "$builddir"/src/lua.h "$builddir"/src/lua.hpp "$builddir"/src/luaconf.h "$builddir"/src/luajit.h "$builddir"/src/lualib.h "$pkgdir$_prefix/include/luajit-${LUAJIT_MINOR_VERSION}/";
+	rm -f "$pkgdir$_prefix"/lib/libluajit*;
+	install -Dm600 "$builddir/src/libluajit.so" "$pkgdir$_prefix/lib/libluajit-5.1.so.${LUAJIT_MINOR_VERSION}.0";
+	install -Dm600 "$builddir/src/libluajit.a" "$pkgdir$_prefix/lib/libluajit-5.1.a";
+	( cd "$pkgdir$_prefix/lib";
+	ln -sf "libluajit-5.1.so.${LUAJIT_MINOR_VERSION}.0" libluajit.so;
+	ln -sf "libluajit-5.1.so.${LUAJIT_MINOR_VERSION}.0" libluajit-5.1.so;
+	ln -sf "libluajit-5.1.so.${LUAJIT_MINOR_VERSION}.0" libluajit-5.1.so.2;
+	ln -sf libluajit-5.1.a libluajit.a );
+	install -Dm600 "$builddir/etc/luajit.1" "$pkgdir$_prefix/share/man/man1/luajit.1";
+	install -Dm600 "$builddir/etc/luajit.pc" "$pkgdir$_prefix/lib/pkgconfig/luajit.pc";
+	install -Dm700 "$builddir/src/luajit" "$pkgdir$_prefix/bin/luajit";
+	local TERMUX_LUAJIT_DIR="$pkgdir$_prefix/share/luajit-${LUAJIT_MINOR_VERSION}/jit";
+	mkdir -p "$TERMUX_LUAJIT_DIR";
+	cp -v "$builddir"/src/jit/*lua "$TERMUX_LUAJIT_DIR"
+}
+
+sha512sums="
+d2cffa421246ba45b57f91163905f0c079adbc10923b7cea40b51477cdfcdffad10d6458743b0ba30e3b2505881140686433c627b5bf4022eaa4b53de83f147f  Makefile.patch
+7fdb9426a8327605b113cd088c64c070754f55bedd23a48fc91ca97ac017d68396ddf2dab1bc2f0a00405af90893ab040a585146df29311b448f327fac9b109e  etc-luajit.pc.patch
+7a1bf26e9b218c196ec452b045d1018b8a55f8c2f40fbac1af9642e8ee6c56ee1a6599b7503844977b424c18f51e689b60340dde7dfbc3a485dea2280cb5141a  src-Makefile.patch
+4affefa842da6cf67c614b9951d2edcbc82506a46821eb2ef9c9260e2b10f7d7c025a09d7bf4e0c38e54490dfa4aa1fd660b971e03544b8daf727d2ab5a2fc29  tmpdir-fix.patch
+"

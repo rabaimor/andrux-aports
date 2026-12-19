@@ -1,0 +1,15 @@
+{
+ "name": "xcb-proto",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "python-xcbgen",
+  "xcb-proto-dev",
+  "xcb-proto-doc"
+ ]
+}

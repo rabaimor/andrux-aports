@@ -1,0 +1,16 @@
+{
+ "name": "libflac",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "flac",
+  "libflac-static",
+  "libflac-dev",
+  "libflac-doc"
+ ]
+}

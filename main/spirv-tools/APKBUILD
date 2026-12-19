@@ -1,0 +1,60 @@
+# spirv-tools: converted from the seed's recipe (packages/spirv-tools/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=spirv-tools
+pkgver=1.4.363.0
+pkgrel=0
+pkgdesc="SPIR-V Tools"
+url="https://github.com/KhronosGroup/SPIRV-Tools"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++ spirv-headers=1.4.363.0 spirv-headers-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	spirv-tools-vulkan-sdk-$pkgver.tar.gz::https://github.com/KhronosGroup/SPIRV-Tools/archive/refs/tags/vulkan-sdk-$pkgver.tar.gz
+	CMakeLists.txt.patch
+	"
+builddir="$srcdir/SPIRV-Tools-vulkan-sdk-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir} -DSPIRV-Headers_SOURCE_DIR=${_prefix} -DSPIRV_WERROR=OFF"
+
+prepare() {
+	_patch CMakeLists.txt.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+8237e02f950736ef8cff7a2cfaa4800f8beaf10e171624da02f0e73193da302afbba107e6d1840dbacebe81d1aeb0f22a69a20d504cd01371cc7302f83395ec0  spirv-tools-vulkan-sdk-1.4.363.0.tar.gz
+2f362350b532d25e81e0beb34e7f60f72bd88b0674f082bea415944249520b7052777d9db539e2307f80210c1bb9473c8ef605870fa348850a2d9a9e343792e5  CMakeLists.txt.patch
+"

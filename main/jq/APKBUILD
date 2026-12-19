@@ -1,0 +1,65 @@
+# jq: converted from the seed's recipe (packages/jq/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=jq
+pkgver=1.8.2
+pkgrel=0
+pkgdesc="Command-line JSON processor"
+url="https://jqlang.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="oniguruma"
+makedepends_host="oniguruma oniguruma-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/jqlang/jq/releases/download/jq-$pkgver/jq-$pkgver.tar.gz
+	"
+builddir="$srcdir/jq-$pkgver"
+_build="$builddir"
+_configure_args="--with-oniguruma"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=1;
+	local e=$(sed -En 's/^libjq_la_LDFLAGS\s*=.*\s+-version-info\s+([0-9]+):([0-9]+):([0-9]+).*/\1-\3/p' Makefile.am);
+	if [ ! "${e}" ] || [ "${_SOVERSION}" != "$(( "${e}" ))" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+d4058940cff1cd9946d7f2a9057316bf05915679385386685d140b7a82d870d43ae5b5b4d0a5560c864cf0ef2cc59d7b6ed3afb46b3aea0f4d35329678b2c328  jq-1.8.2.tar.gz
+"

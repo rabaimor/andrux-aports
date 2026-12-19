@@ -1,0 +1,53 @@
+# ca-certificates: converted from the seed's recipe (packages/ca-certificates/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=ca-certificates
+pkgver=2026.11.05
+pkgrel=1
+pkgdesc="Common CA certificates"
+url="https://curl.se/docs/caextract.html"
+arch="noarch"
+license="MPL-2.0"
+subpackages="ca-certificates-java:_split_ca_certificates_java $pkgname-doc"
+options="!check"
+source="
+	ca-certificates-cacert-2026-11-05.pem::https://curl.se/ca/cacert-2026-11-05.pem
+	"
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make_install() {
+	local CERTDIR=$pkgdir$_sysconfdir/ssl;
+	local CERTFILE=$CERTDIR/certs/ca-certificates.crt;
+	mkdir -p $CERTDIR/certs;
+	ln -sf certs/ca-certificates.crt "$CERTDIR/cert.pem";
+	termux_download $TERMUX_PKG_SRCURL $CERTFILE $TERMUX_PKG_SHA256;
+	touch $CERTFILE
+}
+_split_ca_certificates_java() {
+	pkgdesc="Common CA certificates (java keystore format)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	arch="noarch"
+	cd "$pkgdir"
+	amove $_SYSCONFDIR/ssl/certs/java/cacerts
+}
+
+sha512sums="
+
+"

@@ -1,0 +1,21 @@
+{
+ "name": "libmpfr",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: termux_download"
+ ],
+ "check": [
+  "APKBUILD:56: silent: [[ == glob ]]: ash expands the glob against the folder",
+  "APKBUILD:60: refused: declare",
+  "APKBUILD:73: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libmpfr-static",
+  "libmpfr-dev",
+  "libmpfr-doc"
+ ]
+}

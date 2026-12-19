@@ -1,0 +1,15 @@
+{
+ "name": "lua52",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "lua52-static",
+  "lua52-dev",
+  "lua52-doc"
+ ]
+}

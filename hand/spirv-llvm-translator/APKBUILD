@@ -1,0 +1,77 @@
+# spirv-llvm-translator: converted from the seed's recipe (packages/spirv-llvm-translator/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=spirv-llvm-translator
+pkgver=21.1.13
+pkgrel=0
+pkgdesc="SPIR-V LLVM Translator"
+url="https://github.com/KhronosGroup/SPIRV-LLVM-Translator"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="libc++ libllvm"
+makedepends_build="cmake ninja"
+makedepends_host="
+	libc++
+	libllvm
+	libllvm-dev
+	libllvm-static
+	libllvm-static-dev
+	spirv-tools
+	spirv-tools-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	spirv-llvm-translator-v$pkgver.tar.gz::https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/v$pkgver.tar.gz
+	spirv-llvm-translator-cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz::https://github.com/KhronosGroup/SPIRV-Headers/archive/cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz
+	"
+builddir="$srcdir/SPIRV-LLVM-Translator-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBASE_LLVM_VERSION="
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	mkdir -p "$builddir/spirv-headers";
+	tar -xf "$srcdir/$(basename "${TERMUX_PKG_SRCURL[1]}")" -C "$builddir/spirv-headers" --strip-components=1
+}
+_pre_configure() {
+	_configure_args="${_configure_args} -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=$builddir/spirv-headers"
+}
+
+sha512sums="
+37c7d49155a0c87328a6d6e74ccdc112d4b522ff166ad837d67f916a51d54c709c5b465093a940280f79e8f947b60a4a47f9fcdd5e9b7451ebaf612b406e7ae1  spirv-llvm-translator-v21.1.13.tar.gz
+66fb59a2e1ce535c9a9cd9e5364e423b2055d5d3e589bd95c6100c2390214a9dd8c34e0bb6308cd3b596b8af208daf4b85721a654594831cb0e2f2e602358114  spirv-llvm-translator-cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz
+"

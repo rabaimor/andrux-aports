@@ -1,0 +1,15 @@
+{
+ "name": "libunistring",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libunistring-static",
+  "libunistring-dev",
+  "libunistring-doc"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "name": "vulkan-loader",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": []
+}

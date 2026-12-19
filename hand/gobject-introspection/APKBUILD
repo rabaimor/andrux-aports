@@ -1,0 +1,92 @@
+# gobject-introspection: converted from the seed's recipe (packages/gobject-introspection/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gobject-introspection
+pkgver=1.86.0
+pkgrel=2
+pkgdesc="Uniform machine readable API"
+url="https://gi.readthedocs.io/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.0 AND GPL-2.0"
+depends="glib libffi"
+makedepends_build="meson ninja"
+makedepends_host="glib glib-dev libffi libffi-dev"
+subpackages="g-ir-scanner:_split_g_ir_scanner $pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: g-ir-scanner
+source="
+	https://download.gnome.org/sources/gobject-introspection/1.86/gobject-introspection-$pkgver.tar.xz
+	gi-cross-launcher-on-device.in
+	gi-cross-launcher.sh
+	meson-python.diff
+	meson.build.patch
+	"
+builddir="$srcdir/gobject-introspection-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dcairo_libname=libcairo-gobject.so -Dpython=python -Dbuild_introspection_data=true"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_patch meson.build.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	termux_setup_gir;
+	_configure_args="${_configure_args}""
+		-Dgi_cross_binary_wrapper=$GI_CROSS_LAUNCHER
+		";
+	unset GI_CROSS_LAUNCHER;
+	if [ "$_ondevice" = "false" ]; then
+		_configure_args="${_configure_args}""
+			-Dgi_cross_use_prebuilt_gi=true
+			-Dgi_cross_ldd_wrapper=$(command -v ldd)
+			";
+	fi;
+	echo "Applying meson-python.diff";
+	sed "s%@PYTHON_VERSION@%$TERMUX_PYTHON_VERSION%g" $startdir/meson-python.diff | patch --silent -p1;
+	CPPFLAGS="${CPPFLAGS}""
+		-I$_prefix/include/python${TERMUX_PYTHON_VERSION}
+		-I$_prefix/include/python${TERMUX_PYTHON_VERSION}/cpython
+		"
+}
+_split_g_ir_scanner() {
+	pkgdesc="A tool which generates GIR XML files"
+	depends="$pkgname=$pkgver-r$pkgrel ldd python"
+	cd "$pkgdir"
+	amove $_BINDIR/g-ir-scanner $_LIBDIR/gobject-introspection/giscanner/ $_DATADIR/man/man1/g-ir-scanner.1.gz
+}
+
+sha512sums="
+a9d2edbe1cea710e10ef1ea8059a45cf5689bace43b5d2a6861809e863a6de7114b4763db8df3916ad6202c9967f48f7997acd0810a86e5e88dea7e0be88b585  gobject-introspection-1.86.0.tar.xz
+d19f5f0ac189679f8cd791996517eed0705754a35734bda9fcab99fdc532befd1ac629a24a5060d8b06ae486c3e2d1f0957481d4bc53f92b817c0a3ebce3f48e  gi-cross-launcher-on-device.in
+28f2501c7b4fb32b6c117b06d7a4579b00aae16b4ba6e8caf173dfee5d5f54f8f47d0dcd1838fb0ae59979a7ed4194deb29b79b0bcc6ca9b6eb2df77a8b162cd  gi-cross-launcher.sh
+261076a3c9885c547021d90633030db8b2603757db20c70af1e9aa6229e9f018b995733a09d961287daf36f070e2993c686baaa7d62ec0b7d254df131d62d48a  meson-python.diff
+66a37b027f0dffbf2c2ff2c1a013d4b330f750ebb416fe0570ee5adb04eeec82f07b3508c2222260171485f6f30799a22267190b91be9a15d23384ab340b703f  meson.build.patch
+"

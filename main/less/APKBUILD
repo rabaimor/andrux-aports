@@ -1,0 +1,65 @@
+# less: converted from the seed's recipe (packages/less/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=less
+pkgver=710
+pkgrel=0
+pkgdesc="Terminal pager program used to view the contents of a text file one screen at a time"
+url="https://www.greenwoodsoftware.com/less/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0 AND custom"
+depends="ncurses pcre2"
+makedepends_host="ncurses ncurses-dev pcre2 pcre2-dev"
+replaces="lazyread"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://www.greenwoodsoftware.com/less/less-$pkgver.tar.gz
+	less.alternatives
+	"
+builddir="$srcdir/less-$pkgver"
+_build="$srcdir/build"
+_configure_args="--with-regex=pcre2 --with-editor=editor"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/LICENSE" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+	install -Dm644 "$builddir/COPYING" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_pre_configure() {
+	autoreconf -fi
+}
+
+sha512sums="
+e278fb1ffbfd95c801ae7f8d8e5b442ef25c7828bb7355efd9b6020b2ee3c94e61bae2291062e815c1e22efcf9c4ddc33fbc85cec38023f8cf4f03991c68a335  less-710.tar.gz
+9acfb6bf54a7a7bfdbf27481a181e9a70161d084890499086a726b40af5e3600bfca1f6aa1123a4777ff7e223428a058ef89fa16ae502c73a63d85921b8a5324  less.alternatives
+"

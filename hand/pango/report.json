@@ -1,0 +1,27 @@
+{
+ "name": "pango",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "termux_setup_gir: no mapping",
+  "termux_setup_glib_cross_pkg_config_wrapper: no mapping",
+  "Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 95: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:95: refused: an array assignment",
+  "APKBUILD:97: refused: an array element"
+ ],
+ "notes": [
+  "folder gir/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "pango-dev",
+  "pango-doc"
+ ]
+}

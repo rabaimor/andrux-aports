@@ -1,0 +1,66 @@
+# netcat-openbsd: converted from the seed's recipe (packages/netcat-openbsd/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=netcat-openbsd
+_ver="1.239-1"  # the upstream version; apk's form below
+pkgver=1.239_p1
+pkgrel=0
+pkgdesc="TCP/IP swiss army knife. OpenBSD variant."
+url="https://packages.debian.org/sid/netcat-openbsd"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libbsd"
+makedepends_host="libbsd libbsd-dev"
+provides="nc ncat netcat"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://salsa.debian.org/debian/netcat-openbsd/-/archive/debian/$_ver/netcat-openbsd-debian-$_ver.tar.gz
+	debian-patches-port-to-linux-with-libbsd.patch
+	netcat-openbsd.alternatives
+	"
+builddir="$srcdir/netcat-openbsd-debian-$_ver"
+_build="$builddir"
+
+prepare() {
+	_patch debian-patches-port-to-linux-with-libbsd.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_install_license
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	local p;
+	for p in $(< debian/patches/series);
+	do
+		echo "Applying debian/patches/$p";
+		patch -p1 -i "debian/patches/$p";
+	done;
+	sed -i -e 's@-lresolv@@g' -e 's@CFLAGS=@CFLAGS?=@g' Makefile;
+	CFLAGS="${CFLAGS} $CPPFLAGS $LDFLAGS"
+}
+_make_install() {
+	install -Dm700 nc "$pkgdir$_prefix/bin/netcat-openbsd";
+	install -Dm700 nc.1 "$pkgdir$_prefix/share/man/man1/netcat-openbsd.1"
+}
+_install_license() {
+	mkdir -p "$pkgdir$_prefix/share/doc/$pkgname";
+	head -n28 netcat.c | tail -n+2 > "$pkgdir$_prefix/share/doc/$pkgname/LICENSE"
+}
+
+sha512sums="
+b7a5a6702f11aea64850b55dbc2fd3caeb8a5c6195771a5c194d33b3df1724defe62e0e9f716885dcc2f523beec717c2826f8565d6a85c2e98bc00ba63fd5afa  netcat-openbsd-debian-1.239-1.tar.gz
+428bb055971cccbcf1592e3be8d41dbca093350e45999784dc0b2867770fddfe808cabf2eed6b25954b581be39924acfe8eef418ffec4f7f80d4d9226668f3ba  debian-patches-port-to-linux-with-libbsd.patch
+c7298a8204c7848ec500c978d11a4c1bbee35c987e26ee906ea44f4a96f6bfebd20c575eec95330503a1ff104f83ac3881e4730aa56f8acfbff9c63c082f85bf  netcat-openbsd.alternatives
+"

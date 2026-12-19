@@ -1,0 +1,65 @@
+# libsixel: converted from the seed's recipe (packages/libsixel/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libsixel
+pkgver=1.10.5
+pkgrel=1
+pkgdesc="Encoder/decoder implementation for DEC SIXEL graphics"
+url="https://saitoha.github.io/libsixel/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="gdk-pixbuf glib libcurl libgd libjpeg-turbo libpng"
+makedepends_build="meson ninja"
+makedepends_host="
+	gdk-pixbuf
+	gdk-pixbuf-dev
+	glib
+	glib-dev
+	libcurl
+	libcurl-dev
+	libgd
+	libgd-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	libpng
+	libpng-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libsixel-v$pkgver.tar.gz::https://github.com/libsixel/libsixel/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/libsixel-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dgd=enabled -Dgdk-pixbuf2=enabled -Djpeg=enabled -Dlibcurl=enabled -Dpng=enabled -Dpython=disabled"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+94fc972ee304885936d5d8fbc3dadc5feadebf1ab262bb49c9ae9b1eed19c528ed823f4d31c17326340f06a5b7ee28a1817be15ae55c3e9d0c4437cd36b3e49d  libsixel-v1.10.5.tar.gz
+"

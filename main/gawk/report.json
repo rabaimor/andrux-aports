@@ -1,0 +1,15 @@
+{
+ "name": "gawk",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "gawk-static",
+  "gawk-dev",
+  "gawk-doc"
+ ]
+}

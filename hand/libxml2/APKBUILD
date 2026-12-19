@@ -1,0 +1,100 @@
+# libxml2: converted from the seed's recipe (packages/libxml2/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxml2
+pkgver=2.15.4
+pkgrel=1
+pkgdesc="Library for parsing XML documents"
+url="https://gitlab.gnome.org/GNOME/libxml2/-/wikis/home"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libandroid-glob libiconv zlib"
+makedepends_host="
+	libandroid-glob
+	libandroid-glob-dev
+	libiconv
+	libiconv-dev
+	zlib
+	zlib-dev
+	doxygen
+	python
+	python-dev
+	readline
+	readline-dev
+	"
+subpackages="
+	libxml2-python:_split_libxml2_python
+	libxml2-utils:_split_libxml2_utils
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://download.gnome.org/sources/libxml2/2.15/libxml2-$pkgver.tar.xz
+	revert-Make-xmlFreeNodeList-non-recursive.patch
+	"
+builddir="$srcdir/libxml2-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Ddocs=enabled -Dhttp=enabled -Dlegacy=enabled -Dpython=enabled -Dhistory=enabled -Dreadline=enabled"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_patch revert-Make-xmlFreeNodeList-non-recursive.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf share/doc/libxml2/html
+	rm -rf share/doc/libxml2/xmlcatalog.html
+	rm -rf share/doc/libxml2/xmllint.html
+	_post_massage
+	_shebangs
+	_reroot
+}
+_configure() {
+	if [[ "$_ondevice" == "false" && -d "$_hostbuild/ubuntu_packages" ]]; then
+		export LD_LIBRARY_PATH="$_hostbuild/ubuntu_packages/usr/lib/x86_64-linux-gnu";
+		export PATH="$_hostbuild/ubuntu_packages/usr/bin:$PATH";
+	fi;
+	LDFLAGS="${LDFLAGS} -landroid-glob";
+	mkdir -p "$_build/python/doc/xml";
+	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+	termux_step_configure_meson
+}
+_post_massage() {
+	if ! readelf -d lib/libxml2.so | grep -q '(SONAME).*\[libxml2\.so\.'; then
+		die "SONAME for libxml2.so is not properly set.";
+	fi;
+	local _SOVERSION=16;
+	if [[ ! -e "lib/libxml2.so.${_SOVERSION}" ]]; then
+		echo "ERROR - Expected: lib/libxml2.so.${_SOVERSION}" 1>&2;
+		echo "ERROR - Found   : $(find lib/libxml2* -regex '.*so\.[0-9]+')" 1>&2;
+		die "Not proceeding with update.";
+	fi
+}
+_split_libxml2_python() {
+	pkgdesc="Python bindings for libxml2"
+	depends="$pkgname=$pkgver-r$pkgrel python"
+	cd "$pkgdir"
+	amove $_LIBDIR/python*
+}
+_split_libxml2_utils() {
+	pkgdesc="XML utilities"
+	depends="$pkgname=$pkgver-r$pkgrel readline"
+	cd "$pkgdir"
+	amove $_BINDIR/xmllint $_BINDIR/xmlcatalog $_DATADIR/man/man1/xmllint.1.gz $_DATADIR/man/man1/xmlcatalog.1.gz
+}
+
+sha512sums="
+e162ed16ad6fb6c6ef1c40c6bed66a5f76db177fc24410cc261c9ddc6b19e9b003315db67f67cbcadaf08e546f0672de87bf6f297014af50fe544a781647f584  libxml2-2.15.4.tar.xz
+9e4b4248fbcddbd7fc20e5758a4d0082b17893ff59bccf32d743ea1ad07c9d9e74f8ed707da1c925c46a4ea292ed9769dddca2ca0cec6cbe019f311d1a2bd1ed  revert-Make-xmlFreeNodeList-non-recursive.patch
+"

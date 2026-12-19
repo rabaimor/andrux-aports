@@ -1,0 +1,64 @@
+# ninja: converted from the seed's recipe (packages/ninja/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=ninja
+pkgver=1.13.2
+pkgrel=0
+pkgdesc="A small build system with a focus on speed"
+url="https://ninja-build.org"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="libandroid-spawn libc++"
+makedepends_build="ninja"
+makedepends_host="libandroid-spawn libandroid-spawn-dev libc++"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	ninja-v$pkgver.tar.gz::https://github.com/ninja-build/ninja/archive/refs/tags/v$pkgver.tar.gz
+	src-subprocess-posix.cc.patch
+	"
+builddir="$srcdir/ninja-$pkgver"
+_build="$srcdir/build"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_patch src-subprocess-posix.cc.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	CXXFLAGS="${CXXFLAGS} $CPPFLAGS";
+	LDFLAGS="${LDFLAGS} -landroid-spawn"
+}
+_configure() {
+	$builddir/configure.py
+}
+_make() {
+	if $_ondevice; then
+		$builddir/configure.py --bootstrap;
+	else
+		: # termux_setup_ninja: the build machine's (makedepends_build)
+		ninja -j $JOBS;
+	fi
+}
+_make_install() {
+	cp ninja $pkgdir$_prefix/bin
+}
+
+sha512sums="
+c0b401b4db91a2eea01a474ee979b2c6f1daa97b4c8d1f856871ce5f6d567c4b26d6246bc57e2a5f914329302abcd9c00ab0d4394a25f2ad502b6b00a07903d2  ninja-v1.13.2.tar.gz
+41b34f0cdf518d043e14c035d65a616ce90c7a372427ea30d22618380ef9d0aaac79183951fd89f68ef1d08cc19e3f96d5cec80513a2c06a4e258dc8cb8099a9  src-subprocess-posix.cc.patch
+"

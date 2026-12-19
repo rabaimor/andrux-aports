@@ -1,0 +1,63 @@
+# libvorbis: converted from the seed's recipe (packages/libvorbis/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libvorbis
+pkgver=1.3.7
+pkgrel=4
+pkgdesc="Library for using the Ogg Vorbis compressed audio format"
+url="https://xiph.org/vorbis/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libogg"
+makedepends_host="libogg libogg-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	http://downloads.xiph.org/releases/vorbis/libvorbis-$pkgver.tar.xz
+	configure.patch
+	lib-Makefile.in.patch32
+	"
+builddir="$srcdir/libvorbis-$pkgver"
+_build="$srcdir/build"
+_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+
+prepare() {
+	_patch configure.patch
+	[ "$_bits" != 32 ] || _patch lib-Makefile.in.patch32
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+bbf5f11f623d959b3ba98d6b52806521b0b918b59b867f0658c153ea1013293364eead4987e9e71f8798021379310860a2e548fcf89d10caf23d45e41aba45cd  libvorbis-1.3.7.tar.xz
+6b6412e91974cfcaec1376f769d1fbd434698c920db3e9ea40330e2532e2bc8234ce63d2129c8b1c62fca12c6a177cc224b2c10bc5ee3f3a967078cb02904f3b  configure.patch
+452c19f7e18b1860ac059a12cf67e772ba4c29e56830ac5f1669ed01f54d7f2f175169b203ea4fef55f7e6ca1183a2811b8d007f00341e1a2dfba0f9223db050  lib-Makefile.in.patch32
+"

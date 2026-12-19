@@ -1,0 +1,15 @@
+{
+ "name": "liblqr",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "liblqr-static",
+  "liblqr-dev",
+  "liblqr-doc"
+ ]
+}

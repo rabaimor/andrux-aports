@@ -1,0 +1,71 @@
+# libxcb: converted from the seed's recipe (packages/libxcb/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libxcb
+pkgver=1.17.0
+pkgrel=1
+pkgdesc="X11 client-side library"
+url="https://xcb.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="libxau libxdmcp"
+makedepends_host="
+	libxau
+	libxau-dev
+	libxdmcp
+	libxdmcp-dev
+	xcb-proto
+	xcb-proto-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: xorg-xauth
+source="
+	https://xorg.freedesktop.org/archive/individual/lib/libxcb-$pkgver.tar.xz
+	libxcb-1.12_src_xcb_util.c.patch
+	"
+builddir="$srcdir/libxcb-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch libxcb-1.12_src_xcb_util.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf lib/python*
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+945b1f28e8b407a4d0ebf88c99ef3cbef763fd75e6eaa8e971946e44ce8dbe9b478c56ae85aaaadab7fdb25987e88570d9d4fb9ad2febd6d6bf21d644a0e10d0  libxcb-1.17.0.tar.xz
+423fda8c2b52b42a0e5ddac866b568c7883ff77d45f0544bb5fce3bc92ea34273b2f35dc20392ab1643326bf48c7b5a8383db3fa04bce1eeed8d370f4f8ab114  libxcb-1.12_src_xcb_util.c.patch
+"

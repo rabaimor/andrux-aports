@@ -1,0 +1,15 @@
+{
+ "name": "libsodium",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libsodium-static",
+  "libsodium-dev",
+  "libsodium-doc"
+ ]
+}

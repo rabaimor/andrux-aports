@@ -1,0 +1,62 @@
+# libtasn1: converted from the seed's recipe (packages/libtasn1/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libtasn1
+pkgver=4.21.0
+pkgrel=0
+pkgdesc="This is GNU Libtasn1, a small ASN.1 library"
+url="https://www.gnu.org/software/libtasn1/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://mirrors.kernel.org/gnu/libtasn1/libtasn1-$pkgver.tar.gz
+	no-native.exec.patch
+	"
+builddir="$srcdir/libtasn1-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch no-native.exec.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -fi
+}
+
+sha512sums="
+6a581c4c072b168bf29a0dec7e59a9329a798e392b7d1033791d0e3166a5d1164e2a7065373a84018d500a01563657900c318b1fd437c227c3174b754f9998d3  libtasn1-4.21.0.tar.gz
+51d5aeb639164c4d4ac64612da34d621dc1f9b7beef61db921b2396c4d6c121d8b7397fd11b8a2a1f6e4780ace2d546e2fb98bd13db167f4af5848edbc4bc025  no-native.exec.patch
+"

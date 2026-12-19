@@ -1,0 +1,47 @@
+# root-repo: converted from the seed's recipe (packages/root-repo/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=root-repo
+pkgver=2.4
+pkgrel=2
+pkgdesc="Package repository containing programs for rooted devices"
+url="https://github.com/termux/termux-root-packages"
+arch="noarch"
+license="Apache-2.0"
+depends="termux-keyring"
+makedepends_host="termux-keyring"
+subpackages="$pkgname-doc"
+options="!check"
+source=""
+builddir="$srcdir/src"
+_build="$srcdir/build"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make_install() {
+	mkdir -p $pkgdir$_sysconfdir/apt/sources.list.d;
+	{ 
+		echo "# The root termux repository, with cloudflare cache";
+		echo "deb https://packages-cf.termux.dev/apt/termux-root/ root stable";
+		echo "# The root termux repository, without cloudflare cache";
+		echo "# deb https://packages.termux.dev/apt/termux-root/ root stable"
+	} > $pkgdir$_sysconfdir/apt/sources.list.d/root.list
+}
+
+sha512sums="
+
+"

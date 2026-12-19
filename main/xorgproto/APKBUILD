@@ -1,0 +1,78 @@
+# xorgproto: converted from the seed's recipe (packages/xorgproto/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=xorgproto
+pkgver=2026.1
+pkgrel=0
+pkgdesc="X.Org X11 Protocol headers"
+url="https://xorg.freedesktop.org/"
+arch="noarch"
+license="MIT"
+depends="xorg-util-macros !x11-proto"
+makedepends_host="xorg-util-macros xorg-util-macros-dev"
+replaces="x11-proto"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://xorg.freedesktop.org/archive/individual/proto/xorgproto-$pkgver.tar.xz
+	include-x11-Xos_r.h.patch
+	include-x11-Xpoll.h.in.patch
+	meson.build.patch
+	"
+builddir="$srcdir/xorgproto-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dlegacy=true"
+
+prepare() {
+	_patch include-x11-Xos_r.h.patch
+	_patch include-x11-Xpoll.h.in.patch
+	_patch meson.build.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf include/X11/extensions/apple*
+	rm -rf include/X11/extensions/windows*
+	rm -rf include/X11/extensions/XKBgeom.h
+	rm -rf lib/pkgconfig/applewmproto.pc
+	rm -rf lib/pkgconfig/windowswmproto.pc
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	rm -f "$builddir"/configure
+}
+
+sha512sums="
+5d89ffd23edb3c57cbc33d3572b20b356f83ca0cef5c82e66c9073734fb1962c9a28b3169c9517a4d960256883dfd553078a47fd1149e91e86189d58c5079aea  xorgproto-2026.1.tar.xz
+1b45e435cd2817c07350f54d0e8ad5d5776c646d35070ffe1eeaaea53df583aeef6d8ae7de92e7f95b4b2aa88bd8f54618da7a64ae82c1379c3510893df14934  include-x11-Xos_r.h.patch
+6dffad0f02b508d84e6851af26792fff6bbbc85ad6380cf53d20aa0869bc37bc742dfcbdc05786e1bf384bac10e9f5b54d094f32a6f1809ff3da6f03e42fb544  include-x11-Xpoll.h.in.patch
+89ae7a0d46f7ce09c85046645a7166089bf47cd49ddc7a2dfa5e0c48f593ab2eb1951eb8aa36d88e667708b56ea83ae6a351daa9c2081ef372ee3bb7a159ff9c  meson.build.patch
+"

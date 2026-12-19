@@ -1,0 +1,54 @@
+# liblqr: converted from the seed's recipe (packages/liblqr/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=liblqr
+pkgver=0.4.3
+pkgrel=1
+pkgdesc="Provides a C/C++ API for performing non-uniform resizing of images by the seam-carving technique"
+url="https://github.com/carlobaldassi/liblqr"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0 AND LGPL-3.0"
+depends="glib"
+makedepends_host="glib glib-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	liblqr-v$pkgver.tar.gz::https://github.com/carlobaldassi/liblqr/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/liblqr-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+f9b163e52c11589d3176a73287845e6377c6f30291a9e52d71d811b2b247a6a6f4a64f74a67fadda570585164cecb2eced14058d509359f089497a1d20035d38  liblqr-v0.4.3.tar.gz
+"

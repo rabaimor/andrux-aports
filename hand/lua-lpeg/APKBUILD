@@ -1,0 +1,114 @@
+# lua-lpeg: converted from the seed's recipe (packages/lua-lpeg/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=lua-lpeg
+pkgver=1.1.0
+pkgrel=6
+pkgdesc="Pattern-matching library for Lua 5.5"
+url="https://www.inf.puc-rio.br/~roberto/lpeg"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="lua55"
+makedepends_host="
+	lua55
+	lua55-dev
+	lua51
+	lua51-dev
+	lua52
+	lua52-dev
+	lua53
+	lua53-dev
+	lua54
+	lua54-dev
+	"
+subpackages="
+	lua51-lpeg:_split_lua51_lpeg
+	lua52-lpeg:_split_lua52_lpeg
+	lua53-lpeg:_split_lua53_lpeg
+	lua54-lpeg:_split_lua54_lpeg
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	lua-lpeg-lpeg-$pkgver-2.src.rock::https://luarocks.org/manifests/gvvaughan/lpeg-$pkgver-2.src.rock
+	LICENSE.patch
+	makefile.patch
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch LICENSE.patch
+	_patch makefile.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	declare -ag LUA=('5.1' '5.2' '5.3' '5.4' '5.5');
+	for lua in "${LUA[@]}";
+	do
+		cp -r "${builddir}" "${_build}/lpeg-${lua//./}";
+	done
+}
+_make() {
+	for lua in "${LUA[@]}";
+	do
+		cd "${_build}/lpeg-${lua//./}" || :;
+		make CC="$CC" CFLAGS="$CFLAGS -fPIC -I$_prefix/include/lua$lua" LDFLAGS="$LDFLAGS -L$_prefix/lib/lua/$lua -llua$lua" LUADIR="$_prefix/include/lua/$lua" LUAVER="$lua";
+	done
+}
+_make_install() {
+	sed -Ei 's|"(lp.+\.h)"|"lpeg/\1"|' "${builddir}"/*.h;
+	install -Dm600 -t "$pkgdir${_prefix}/include/lpeg" "${builddir}"/*.h;
+	for lua in "${LUA[@]}";
+	do
+		install -Dm600 lpeg-"${lua//./}"/liblpeg.so "$pkgdir$_prefix/lib/liblpeg-$lua".so;
+		mkdir -p "$pkgdir${_prefix}/lib/lua/$lua";
+		ln -sf "${_prefix}/lib/liblpeg-$lua.so" "$pkgdir${_prefix}/lib/lua/$lua/lpeg.so";
+		install -Dm600 lpeg-"${lua//./}"/re.lua "$pkgdir$_prefix/share/lua/$lua"/re.lua;
+	done;
+	ln -sf "${_prefix}/lib/liblpeg-5.5.so" "$pkgdir${_prefix}/lib/liblpeg.so"
+}
+_split_lua51_lpeg() {
+	pkgdesc="Pattern-matching library for Lua 5.1"
+	depends="lua51"
+	cd "$pkgdir"
+	amove $_LIBDIR/liblpeg-5.1.so $_LIBDIR/lua/5.1/lpeg.so $_DATADIR/lua/5.1/re.lua
+}
+_split_lua52_lpeg() {
+	pkgdesc="Pattern-matching library for Lua 5.2"
+	depends="lua52"
+	cd "$pkgdir"
+	amove $_LIBDIR/liblpeg-5.2.so $_LIBDIR/lua/5.2/lpeg.so $_DATADIR/lua/5.2/re.lua
+}
+_split_lua53_lpeg() {
+	pkgdesc="Pattern-matching library for Lua 5.3"
+	depends="lua53"
+	cd "$pkgdir"
+	amove $_LIBDIR/liblpeg-5.3.so $_LIBDIR/lua/5.3/lpeg.so $_DATADIR/lua/5.3/re.lua
+}
+_split_lua54_lpeg() {
+	pkgdesc="Pattern-matching library for Lua 5.4"
+	depends="lua54"
+	cd "$pkgdir"
+	amove $_LIBDIR/liblpeg-5.4.so $_LIBDIR/lua/5.4/lpeg.so $_DATADIR/lua/5.4/re.lua
+}
+
+sha512sums="
+e2c9dd2c8bdbb14dcedead7708dcc98c95e5c6a5f90ca0768886dfa16e97936283e6b433ffced1ef3f67f6e8f36a41615153dd570d1089e6b8fc446a59bb2fb1  lua-lpeg-lpeg-1.1.0-2.src.rock
+b471529b761749a88a630d32f96af8d232a0e7d3f53c49287c7cda35e9a07c8ca40970c6c91a3a0bc2ff83eddb861ea322fd7cdde5561716a1460b0f8f4d54ff  LICENSE.patch
+6e517aa12a61d69f631c5a86319af0385efcc85b91f57a3b36ad249960cf9f0a6db67fc9ab179840eb6643c665713acb4576d45b37d96235ee3039a2b9f851a2  makefile.patch
+"

@@ -1,0 +1,20 @@
+{
+ "name": "openexr",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [
+  "APKBUILD:68: refused: shopt",
+  "APKBUILD:74: refused: shopt"
+ ],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "openexr-dev",
+  "openexr-doc"
+ ]
+}

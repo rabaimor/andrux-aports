@@ -1,0 +1,14 @@
+{
+ "name": "bash-completion",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bash-completion-dev",
+  "bash-completion-doc"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "name": "littlecms",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "littlecms-utils",
+  "littlecms-static",
+  "littlecms-dev",
+  "littlecms-doc"
+ ]
+}

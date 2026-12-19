@@ -1,0 +1,93 @@
+# rsync: converted from the seed's recipe (packages/rsync/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=rsync
+pkgver=3.5.2
+pkgrel=0
+pkgdesc="Fast incremental file transfer utility"
+url="https://rsync.samba.org/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+depends="
+	libiconv
+	libidn2
+	liblz4
+	libpopt
+	openssh
+	openssl
+	openssl-tool
+	xxhash
+	zlib
+	zstd
+	"
+makedepends_host="
+	libiconv
+	libiconv-dev
+	libidn2
+	libidn2-dev
+	liblz4
+	liblz4-dev
+	libpopt
+	libpopt-dev
+	openssh
+	openssl
+	openssl-dev
+	openssl-tool
+	xxhash
+	xxhash-dev
+	zlib
+	zlib-dev
+	zstd
+	zstd-dev
+	"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://rsync.samba.org/ftp/rsync/src/rsync-$pkgver.tar.gz
+	rsync-3.1.3_lib_getpass.c.patch
+	rsync.h.patch
+	"
+builddir="$srcdir/rsync-$pkgver"
+_build="$builddir"
+_configure_args="--with-rsyncd-conf=${_sysconfdir}/rsyncd.conf --with-included-popt=no --with-included-zlib=no --enable-ipv6=yes --disable-debug --disable-xattr-support --enable-xxhash"
+
+prepare() {
+	_patch rsync-3.1.3_lib_getpass.c.patch
+	_patch rsync.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+751bf76d759d101d2b3a8f800d7512df1973753e0438885e75d4bdbda842e9f2cf265616aaebd48a1a6740903444b29338e54c66c793c3f2c080eb08802f8c14  rsync-3.5.2.tar.gz
+45c14dc63c4cfcdf3789202098936227401c7eed224a3d46f5c07e300ed4b76ca1ba0503a878f93bfe44091d4a402d98a7e0090496ccd7c86a58b51790a21798  rsync-3.1.3_lib_getpass.c.patch
+61c07cdcc8332482cdd8a2eb8b8b61fd9b88a6e16612551e4709effd58cea9a4c71b07cab8b4d06509a87291c2ad7a3b57a80ea3c57b3f515e7b437ba59845e1  rsync.h.patch
+"

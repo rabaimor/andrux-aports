@@ -1,0 +1,73 @@
+# graphene: converted from the seed's recipe (packages/graphene/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=graphene
+pkgver=1.10.8
+pkgrel=3
+pkgdesc="A thin layer of graphic data types"
+url="https://ebassi.github.io/graphene/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="glib !gst-plugins-base"
+makedepends_build="meson ninja"
+makedepends_host="glib glib-dev g-ir-scanner"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://download.gnome.org/sources/graphene/1.10/graphene-$pkgver.tar.xz
+	wrap-python.diff
+	"
+builddir="$srcdir/graphene-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dintrospection=enabled"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	termux_setup_gir;
+	if [ "$_ondevice" = "false" ]; then
+		local pywrap="$_build/_bin/python-wrapper";
+		mkdir -p "$(dirname "$pywrap")";
+		cat > "$pywrap" <<-EOF
+#!$(command -v bash-static || echo /bin/bash)
+unset LD_LIBRARY_PATH
+exec /usr/bin/python3 "\$@"
+EOF
+
+		chmod 0700 "$pywrap"
+		echo "Applying wrap-python.diff";
+		sed -e "s|@PYTHON_WRAPPER@|${pywrap}|g" "$startdir/wrap-python.diff" | patch --silent -p1 -d "$builddir";
+	fi
+}
+
+sha512sums="
+c56dab6712cf58387d0512a213cd0cd456679e46a495ee5cfd9bc25440cda2d72d56974af4e462f3c863869a1e2e506b702f468933045609d35fdf006212c67d  graphene-1.10.8.tar.xz
+f274e539c739413314e4bc6a1ff7b95033e462bc21fd7aa258accaf2716988375066c31317d7654e8744003eb9fbd1e1ea0416e415a97fcb938d3f7d4d72ad25  wrap-python.diff
+"

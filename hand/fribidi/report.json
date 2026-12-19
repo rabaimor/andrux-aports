@@ -1,0 +1,17 @@
+{
+ "name": "fribidi",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [
+  "APKBUILD:60: refused: ${x^^} or ${x,,}: case conversion"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "fribidi-static",
+  "fribidi-dev",
+  "fribidi-doc"
+ ]
+}

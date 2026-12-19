@@ -1,0 +1,87 @@
+# openjpeg: converted from the seed's recipe (packages/openjpeg/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=openjpeg
+pkgver=2.5.4
+pkgrel=0
+pkgdesc="JPEG 2000 image compression library"
+url="https://www.openjpeg.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+makedepends_build="cmake ninja"
+subpackages="openjpeg-tools:_split_openjpeg_tools $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	openjpeg-v$pkgver.tar.gz::https://github.com/uclouvain/openjpeg/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/openjpeg-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DBUILD_STATIC_LIBS=OFF"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _MAJOR_VERSION=2;
+	local _SOVERSION=7;
+	case "$pkgver" in 
+		${_MAJOR_VERSION}.* | *:${_MAJOR_VERSION}.*)
+
+		;;
+		*)
+			die "Version guard check failed."
+		;;
+	esac;
+	local v=$(sed -En 's/^.*set\(OPENJPEG_SOVERSION ([0-9]+).*$/\1/p' CMakeLists.txt);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	if $_ondevice; then
+		die "Package '$pkgname' is not safe for on-device builds.";
+	fi;
+	rm -Rf $_prefix/lib/libopenjp2.so*
+}
+_split_openjpeg_tools() {
+	pkgdesc="Command-line tools using the JPEG 2000 library"
+	depends="$pkgname=$pkgver-r$pkgrel libtiff littlecms libpng"
+	cd "$pkgdir"
+	amove $_BINDIR/
+}
+
+sha512sums="
+702a10e20caaf8209684ded7c9fcf32f5ba6a972cf2d9fcf2611cdc6a446d2c3bb60324205758e6b6f92278c8cf4ef0fbae511e6ffb45ed6e8df514db0c6ab25  openjpeg-v2.5.4.tar.gz
+"

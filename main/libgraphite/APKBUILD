@@ -1,0 +1,69 @@
+# libgraphite: converted from the seed's recipe (packages/libgraphite/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libgraphite
+pkgver=1.3.15
+pkgrel=0
+pkgdesc="Font system for multiple languages"
+url="https://github.com/silnrsi/graphite"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.0"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libgraphite-$pkgver.tar.gz::https://github.com/silnrsi/graphite/archive/refs/tags/$pkgver.tar.gz
+	src-CMakeLists.txt.patch
+	"
+builddir="$srcdir/graphite-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+	_patch src-CMakeLists.txt.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/gr2fonttest
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=3;
+	local v=$(sed -En 's/^set\(GRAPHITE_API_CURRENT\s+([0-9]+).*/\1/p' src/CMakeLists.txt);
+	if [ "${v}" != "${_SOVERSION}" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+eb1f1772bfc4457d9aa68e99236b8cd6a01c7d93e97ac97f4d93d26db363bc785d71bb780dfdbced28e6e10d3e24eb281e0ff2b678bf57eca722a61f08020dfb  libgraphite-1.3.15.tar.gz
+03fbf95050d2861ea78d0dd0ff3be39c6e673a429d8e41193e64d45971582b0fb12c50acb1728a8c80e88e76bf5c37e5fb3d2e2d72578e4e7a1588b441c5fca1  src-CMakeLists.txt.patch
+"

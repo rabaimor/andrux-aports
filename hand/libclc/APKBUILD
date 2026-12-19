@@ -1,0 +1,65 @@
+# libclc: converted from the seed's recipe (packages/libclc/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libclc
+pkgver=21.1.3
+pkgrel=1
+pkgdesc="Open source implementation of the library requirements of the OpenCL C programming language"
+url="https://libclc.llvm.org/"
+arch="noarch"
+license="Apache-2.0 AND NCSA"
+makedepends_host="
+	clang
+	libc++
+	libllvm
+	libllvm-dev
+	libllvm-static
+	libllvm-static-dev
+	lld
+	llvm
+	spirv-llvm-translator
+	spirv-llvm-translator-dev
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libclc-llvm-project-$pkgver.src.tar.xz::https://github.com/llvm/llvm-project/releases/download/llvmorg-$pkgver/llvm-project-$pkgver.src.tar.xz
+	libclc-v21.1.1.tar.gz::https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/v21.1.1.tar.gz
+	"
+builddir="$srcdir/llvm-project-$pkgver.src"
+_build="$srcdir/build"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	mkdir -p llvm/projects;
+	ln -fsv ../../SPIRV-LLVM-Translator-${pkgver[1]} llvm/projects
+}
+_configure() {
+	rm -rf $TERMUX_HOSTBUILD_MARKER
+}
+_make() {
+	:
+}
+_make_install() {
+	:
+}
+
+sha512sums="
+d3058e7c18ada2a6a6192c7e75970406520e0d2ba390dba3b89e99f05959198fd2976d38c200f8e6af37fb569d866b6367bf6e0e249fe4b340dfab74499e5723  libclc-llvm-project-21.1.3.src.tar.xz
+51c58fd4f518701d771a5787c1c571099b4bfcd845b71038a04d07bc356b53a3952a9f258f89244ebf514a33052699961f2bfe9c83f6462851d26f6c5b283ce4  libclc-v21.1.1.tar.gz
+"

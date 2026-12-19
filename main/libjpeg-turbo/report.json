@@ -1,0 +1,19 @@
+{
+ "name": "libjpeg-turbo",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libjpeg-turbo-progs",
+  "libjpeg-turbo-static",
+  "libjpeg-turbo-dev",
+  "libjpeg-turbo-doc"
+ ]
+}

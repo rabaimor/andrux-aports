@@ -1,0 +1,69 @@
+# libuv: converted from the seed's recipe (packages/libuv/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libuv
+pkgver=1.53.0
+pkgrel=0
+pkgdesc="Support library with a focus on asynchronous I/O"
+url="https://libuv.org"
+arch="aarch64 armv7 x86_64"
+license="MIT AND BSD 2-Clause AND ISC AND BSD 3-Clause"
+depends="libandroid-spawn"
+makedepends_host="libandroid-spawn libandroid-spawn-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://dist.libuv.org/dist/v$pkgver/libuv-v$pkgver.tar.gz
+	src-unix-fs.c.patch
+	src-unix-linux.c.patch
+	"
+builddir="$srcdir/libuv-v$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch src-unix-fs.c.patch
+	_patch src-unix-linux.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	export PLATFORM=android;
+	LDFLAGS="${LDFLAGS} -landroid-spawn";
+	sh autogen.sh
+}
+
+sha512sums="
+751837a07bc92e7938c3ebd94535461e65eec918e6ef9591481063107fc3b103dc0ea63e1192178b5107765492a0feb8012afcd984d98b2514afb7cdb0e4014e  libuv-v1.53.0.tar.gz
+c4c51d415d8f45f8a33a08204f4b41ead3b93189a69c94f5a8f9b454802d3fe21de5eb6df1dd13be617b79db251aba28754586cb7f23c7471d71ea282af1b5c1  src-unix-fs.c.patch
+d5b7ec957a58c9b856944bc8911b45d6d565699a8af86cbca26e7cb4eef67d822bf3f62afe6eca9440d7b39445c7716bbabdf89776876fa1fe631db832aa46ce  src-unix-linux.c.patch
+"

@@ -1,0 +1,13 @@
+{
+ "name": "psmisc",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "psmisc-doc"
+ ]
+}

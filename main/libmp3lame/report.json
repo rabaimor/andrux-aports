@@ -1,0 +1,16 @@
+{
+ "name": "libmp3lame",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "lame",
+  "libmp3lame-static",
+  "libmp3lame-dev",
+  "libmp3lame-doc"
+ ]
+}

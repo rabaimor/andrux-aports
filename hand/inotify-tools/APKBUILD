@@ -1,0 +1,47 @@
+# inotify-tools: converted from the seed's recipe (packages/inotify-tools/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=inotify-tools
+pkgver=4.26.291
+pkgrel=0
+pkgdesc="Programs providing a simple interface to inotify"
+url="https://github.com/rvoicilas/inotify-tools/wiki"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later"
+makedepends_build="cargo"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	inotify-tools-$pkgver.tar.gz::https://github.com/rvoicilas/inotify-tools/archive/refs/tags/$pkgver.tar.gz
+	android-libc-abi.patch
+	"
+builddir="$srcdir/inotify-tools-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch android-libc-abi.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	make TARGET="${CARGO_TARGET_NAME}" PROFILE=release
+}
+_make_install() {
+	make install TARGET="${CARGO_TARGET_NAME}" PROFILE=release DESTDIR="$pkgdir${_prefix}" prefix=/
+}
+
+sha512sums="
+f44d5e89b2a12ac9a8983032b432565d1eeb9173b7c96fac6a20dcb64401a486543f6078653b20977fa8446920fff439da04597c88980fd244d431c68414db4c  inotify-tools-4.26.291.tar.gz
+58cc4e461b218ee4007be2576ebc0a708920d0cc304a8aad4cb2b7e801a73e84c0e33e4cc4db42f00c0fcbe5af6b1682d2c2eb94b7a19738cca77c88032f8cb2  android-libc-abi.patch
+"

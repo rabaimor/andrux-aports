@@ -1,0 +1,15 @@
+{
+ "name": "libtalloc",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libtalloc-static",
+  "libtalloc-dev",
+  "libtalloc-doc"
+ ]
+}

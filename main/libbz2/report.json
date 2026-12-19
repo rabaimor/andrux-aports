@@ -1,0 +1,15 @@
+{
+ "name": "libbz2",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bzip2",
+  "libbz2-dev",
+  "libbz2-doc"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "name": "dinit",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "dinit-doc"
+ ]
+}

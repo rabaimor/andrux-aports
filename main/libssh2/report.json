@@ -1,0 +1,15 @@
+{
+ "name": "libssh2",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libssh2-static",
+  "libssh2-dev",
+  "libssh2-doc"
+ ]
+}

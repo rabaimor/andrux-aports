@@ -1,0 +1,15 @@
+{
+ "name": "libgpg-error",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgpg-error-static",
+  "libgpg-error-dev",
+  "libgpg-error-doc"
+ ]
+}

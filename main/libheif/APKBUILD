@@ -1,0 +1,111 @@
+# libheif: converted from the seed's recipe (packages/libheif/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libheif
+pkgver=1.23.7
+pkgrel=0
+pkgdesc="HEIF (HEIC/AVIF) image encoding and decoding library"
+url="https://github.com/strukturag/libheif"
+arch="aarch64 armv7 x86_64"
+license="LGPL-3.0 AND MIT"
+depends="
+	gdk-pixbuf
+	glib
+	libaom
+	libc++
+	libdav1d
+	libde265
+	librav1e
+	libx264
+	libx265
+	"
+makedepends_build="cmake ninja"
+makedepends_host="
+	gdk-pixbuf
+	gdk-pixbuf-dev
+	glib
+	glib-dev
+	libaom
+	libaom-dev
+	libc++
+	libdav1d
+	libdav1d-dev
+	libde265
+	libde265-dev
+	librav1e
+	librav1e-dev
+	libx264
+	libx264-dev
+	libx265
+	libx265-dev
+	libaom-static
+	libaom-static-dev
+	"
+subpackages="libheif-progs:_split_libheif_progs $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/strukturag/libheif/releases/download/v$pkgver/libheif-$pkgver.tar.gz
+	"
+builddir="$srcdir/libheif-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DENABLE_PLUGIN_LOADING=OFF"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	_configure_args="${_configure_args} -DCMAKE_SYSTEM_NAME=Linux"
+}
+_post_massage() {
+	local _SOVERSION_GUARD_FILES="lib/libheif.so.1";
+	local f;
+	for f in ${_SOVERSION_GUARD_FILES};
+	do
+		if [ ! -e "${f}" ]; then
+			die "SOVERSION guard check failed.";
+		fi;
+	done;
+	if ! readelf -d lib/libheif.so | grep -q '(SONAME).*\[libheif\.so\.'; then
+		die "SONAME for libheif.so is not properly set.";
+	fi
+}
+_split_libheif_progs() {
+	pkgdesc="Programs for manipulating HEIF (HEIC/AVIF) image files"
+	depends="$pkgname=$pkgver-r$pkgrel libjpeg-turbo libpng"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+953f2a59a426de6e2baf717801ee6248eb0713e22e1ccb5213ebd5fa199b1100f443a4e69ee19ff1eb9796ce4e5620a44e8762c03060649214105330df6ee62d  libheif-1.23.7.tar.gz
+"

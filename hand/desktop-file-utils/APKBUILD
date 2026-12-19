@@ -1,0 +1,53 @@
+# desktop-file-utils: converted from the seed's recipe (packages/desktop-file-utils/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=desktop-file-utils
+pkgver=0.29
+pkgrel=0
+pkgdesc="Command line utilities for working with desktop entries"
+url="https://www.freedesktop.org/wiki/Software/desktop-file-utils"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="glib"
+makedepends_build="meson ninja"
+makedepends_host="glib glib-dev"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://www.freedesktop.org/software/desktop-file-utils/releases/desktop-file-utils-$pkgver.tar.xz
+	update-desktop-database.alpm.hook
+	"
+builddir="$srcdir/desktop-file-utils-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+3fe17cc42dd43f3ba35c2a873de2d172dd19c506d439d6cfd73c753105f1b923c26507e93fa7c577ea14985612002e633b3e0e9168debb69110aa72c92dcbd80  desktop-file-utils-0.29.tar.xz
+b27298e17d9b624ac8247a08ba4e30a139e447d565b515240963d79e8171ba22efa58742cc3be60e7c6d3adcd70bfe8e254c32f29a74ab3b5ac6f4ce3e742bfb  update-desktop-database.alpm.hook
+"

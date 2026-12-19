@@ -1,0 +1,60 @@
+# libnfs: converted from the seed's recipe (packages/libnfs/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libnfs
+pkgver=8.1.0
+pkgrel=0
+pkgdesc="NFS client library"
+url="https://github.com/sahlberg/libnfs"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1 AND BSD 2-Clause AND GPL-3.0"
+depends="libgnutls"
+makedepends_build="cmake ninja"
+makedepends_host="libgnutls libgnutls-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/sahlberg/libnfs/archive/refs/tags/libnfs-$pkgver.tar.gz
+	add-timeh.patch
+	"
+builddir="$srcdir/libnfs-libnfs-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DENABLE_DOCUMENTATION=ON -DENABLE_MULTITHREADING=ON -DENABLE_UTILS=ON"
+
+prepare() {
+	_patch add-timeh.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+29a07c5fbba638738eb9b5443f4d1be0c424b8a5bf6982c40fb791123cbefdd930fff0b04d5debb21151991168f3ebaebab6e7f03bc1c64013e62040bb6a55f4  libnfs-8.1.0.tar.gz
+1c24899dfee9c431f727c83d64750d17e603ef827a4d49b2ac61f2ecbf5731507845b1911fcf090d6f5d3a66cb59da4e493f728fdf2b1600cb9c53bbf19dc87c  add-timeh.patch
+"

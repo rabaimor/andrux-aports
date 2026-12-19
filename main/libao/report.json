@@ -1,0 +1,15 @@
+{
+ "name": "libao",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libao-static",
+  "libao-dev",
+  "libao-doc"
+ ]
+}

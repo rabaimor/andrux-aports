@@ -1,0 +1,16 @@
+{
+ "name": "fontconfig",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "fontconfig-utils",
+  "fontconfig-static",
+  "fontconfig-dev",
+  "fontconfig-doc"
+ ]
+}

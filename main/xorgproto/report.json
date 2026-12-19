@@ -1,0 +1,14 @@
+{
+ "name": "xorgproto",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "xorgproto-dev",
+  "xorgproto-doc"
+ ]
+}

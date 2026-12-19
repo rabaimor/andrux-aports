@@ -1,0 +1,15 @@
+{
+ "name": "libtirpc",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libtirpc-static",
+  "libtirpc-dev",
+  "libtirpc-doc"
+ ]
+}

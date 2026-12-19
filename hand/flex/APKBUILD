@@ -1,0 +1,84 @@
+# flex: converted from the seed's recipe (packages/flex/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=flex
+pkgver=2.7.9
+pkgrel=0
+pkgdesc="Fast lexical analyser generator"
+url="https://github.com/westes/flex"
+arch="aarch64 armv7 x86_64"
+license="BSD 2-Clause"
+depends="m4 !flex-dev"
+makedepends_host="m4"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://github.com/westes/flex/releases/download/v$pkgver/flex-$pkgver.tar.gz
+	Makefile.in.patch
+	src-flexdef.h.patch
+	"
+builddir="$srcdir/flex-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_path_M4=${_prefix}/bin/m4"
+_hostbuild_args="CFLAGS=-D_GNU_SOURCE=1"
+_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+_hostbuild="$srcdir/host-build"
+
+prepare() {
+	_post_get_source
+	_patch Makefile.in.patch
+	_patch src-flexdef.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local _SOVERSION=2;
+	local e=$(sed -En 's/^SHARED_VERSION_INFO="?([0-9]+):([0-9]+):([0-9]+).*/\1-\3/p' configure.ac);
+	if [ ! "${e}" ] || [ "${_SOVERSION}" != "$(( "${e}" ))" ]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+_pre_configure() {
+	mkdir -p $_build/src/;
+	cp $_hostbuild/src/stage1flex $_build/src/stage1flex;
+	touch -d "next hour" $_build/src/stage1flex;
+	if [[ "$_ondevice" == "false" ]]; then
+		_make_args="${_make_args} m4=$(command -v m4)";
+	fi
+}
+
+sha512sums="
+1d22060dcda2557197d18a11c5fbc543d82611353c7f41f9ab986e78c9be8effc4b06a0686f736eb1aca30244979989b960007be16f203f655fde82a34a1a3c7  flex-2.7.9.tar.gz
+5a3a66d1268b8a3e9116929498e9d5e1aa9fa251058ed363885cac27f555d8e9247af5b18d94b176fa110934eab547999f7598a255e563ff7c330631dba5bf92  Makefile.in.patch
+9be7658c5db5761f3ae369cc8800fb6ba36a6b96ae4a68d68e71bc42fde340aa4e7a9b17982e51ee3e049f9a8e76db71231debae6178f40edb6c818e066aee69  src-flexdef.h.patch
+"

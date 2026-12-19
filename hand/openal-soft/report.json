@@ -1,0 +1,19 @@
+{
+ "name": "openal-soft",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 2,
+ "hand": [
+  "Termux names left: TERMUX_STANDALONE_TOOLCHAIN"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "openal-soft-dev",
+  "openal-soft-doc"
+ ]
+}

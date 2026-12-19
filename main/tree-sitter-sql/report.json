@@ -1,0 +1,17 @@
+{
+ "name": "tree-sitter-sql",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "nodejs",
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-sql-dev",
+  "tree-sitter-sql-doc"
+ ]
+}

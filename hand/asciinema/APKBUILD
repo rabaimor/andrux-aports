@@ -1,0 +1,54 @@
+# asciinema: converted from the seed's recipe (packages/asciinema/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=asciinema
+pkgver=3.2.1
+pkgrel=0
+pkgdesc="Record and share your terminal sessions, the right way"
+url="https://asciinema.org/"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0"
+makedepends_build="cargo"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	asciinema-v$pkgver.tar.gz::https://github.com/asciinema/asciinema/archive/refs/tags/v$pkgver.tar.gz
+	locale.rs.patch
+	"
+builddir="$srcdir/asciinema-$pkgver"
+_build="$builddir"
+
+prepare() {
+	_patch locale.rs.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_make() {
+	rm -rf gen;
+	export ASCIINEMA_GEN_DIR="$_build/gen";
+	: # termux_setup_rust: the build machine's (makedepends_build)
+	cargo build --jobs $JOBS --target $CARGO_TARGET_NAME --release
+}
+_make_install() {
+	install -Dm700 -t "$pkgdir$_prefix/bin" "target/${CARGO_TARGET_NAME}/release/asciinema";
+	install -Dm600 -t "$pkgdir$_prefix/share/man/man1" gen/man/*;
+	install -Dm600 -t "$pkgdir${_prefix}/share/bash-completion/completions" gen/completion/asciinema.bash;
+	install -Dm600 -t "$pkgdir${_prefix}/share/fish/vendor_completions.d" gen/completion/asciinema.fish;
+	install -Dm600 -t "$pkgdir${_prefix}/share/elvish/lib" gen/completion/asciinema.elv;
+	install -Dm600 -t "$pkgdir${_prefix}/share/zsh/site-functions" gen/completion/_asciinema
+}
+
+sha512sums="
+6972aab36c7363b53079bb3ec0a6ce00184697f949e0309d0d50b00c400b3586609c6b18d3a6df988a4e8104da4e43ed07e84125233bed9454ff6e8bb3a3c040  asciinema-v3.2.1.tar.gz
+a2a31dbf509a6d48dd9d9f62aca07c57af8a5ef485e45ad4cfa9daf068b517fb03c8803ae2abe739c0b81860eaee94ed4b0daaf58a5c0af59d2568d6f3360c95  locale.rs.patch
+"

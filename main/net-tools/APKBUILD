@@ -1,0 +1,73 @@
+# net-tools: converted from the seed's recipe (packages/net-tools/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=net-tools
+pkgver=2.10.0
+pkgrel=2
+pkgdesc="Configuration tools for Linux networking"
+url="https://net-tools.sourceforge.net/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://sourceforge.net/projects/net-tools/files/net-tools-2.10.tar.xz
+	arp.c.patch
+	ifconfig.c.patch
+	lib-inet.c.patch
+	lib-inet6.c.patch
+	lib-inet6_sr.c.patch
+	lib-pathnames.h.patch
+	nameif.c.patch
+	rarp.c.patch
+	slattach.c.patch
+	unknown_state.patch
+	"
+builddir="$srcdir/net-tools-2.10"
+_build="$builddir"
+_make_args="BINDIR=${_prefix}/bin SBINDIR=${_prefix}/bin HAVE_HOSTNAME_TOOLS=0"
+
+prepare() {
+	_patch arp.c.patch
+	_patch ifconfig.c.patch
+	_patch lib-inet.c.patch
+	_patch lib-inet6.c.patch
+	_patch lib-inet6_sr.c.patch
+	_patch lib-pathnames.h.patch
+	_patch nameif.c.patch
+	_patch rarp.c.patch
+	_patch slattach.c.patch
+	_patch unknown_state.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_configure() {
+	CFLAGS="$CFLAGS -D_LINUX_IN6_H -Dindex=strchr -Drindex=strrchr";
+	sed -i "s#/usr#$_prefix#" "$builddir/man/Makefile";
+	yes "" | make config || true
+}
+
+sha512sums="
+aa8f631772da6c16b165065fc5929a206504f2dce19e74a4ffc680f09b40f3a9180bd4bbeaac67e0b32693358b01383bae4fbfcb6061180c130e9e0801d536bf  net-tools-2.10.tar.xz
+87ab7fed2a73b31fac6e890a51dfafa8dc4129059d3205f9388cc91c08a336f7f5d8e970bb5f95be1329330315c3b0c88beb3b93b6c931565a17c2c878892cb7  arp.c.patch
+6066778d0afb572b752cbafb4d22cdf1f368d34c0523b44f8d14c5bdef9c58a1ac474a0e2452a57ef0aba973708ffe78265c20fc7419588cb1767ef321c302d9  ifconfig.c.patch
+09a2ab2e5556534d1ad7e770d401e2aac3428255f8b95c4bf69882a2cc6ceb7ff2a591e9615203d87299f73051fdbba4bb49ae668b024d692b25058b94814902  lib-inet.c.patch
+c6544111c7eee41567a2376aae2b4e0241696f3d516827cedbb3bf4a15ba8c66d4ebc21ebb9306e6484a11c5955aab8f8c73393845b1660997f18095e3ef999a  lib-inet6.c.patch
+c2627f1e54031c72c18dcaa1211f0527d209727861136f2981f9b8a953371a28903c3069ebb2da59cd60e893b4257d6aed8451d40a3322208a67a583761db763  lib-inet6_sr.c.patch
+71a80abaff768f221ae56210c482c326a4a4a1dfdfe5f39e81b530df8fa709b3d0539057bfb632f51b6b0d024a3a890c2c6b2be23d1627a1b2f7ecb6bc467360  lib-pathnames.h.patch
+2f49014041c1a37cbc70f367f36c74fe5e405a6ab7cecfd6760259f4cb1893634ab492af17b98afe79a2f1dc5ed3e018c23dba0687231839568f494ac5599b52  nameif.c.patch
+def95bf3141176241ba5c03b2397f98179d6cf732a5aab35c1c6ae5f87c71b7de2eaa02de01c9d7138b360a338b0e754a95d8a5d10a7817584b96c3b9d2dc5bc  rarp.c.patch
+843a9c056bbce3faa058ee60a88829fe65dfc20b8dc0158cee1ddb0f2d906d7592f44e005c8c5d7ee2ef249548ec5e36a5b8fdd7e7e45efe3dd4ee187eb8b4e6  slattach.c.patch
+9878c9fe64837ac4a9cb028c5423fe287ee7de87a4864c95da63a416b9cb4a27688578bcd775ffd523ae3656579d5e9859c2ce68eb03440d58a3752cf459aca3  unknown_state.patch
+"

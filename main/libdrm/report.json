@@ -1,0 +1,17 @@
+{
+ "name": "libdrm",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libdrm-dev",
+  "libdrm-doc"
+ ]
+}

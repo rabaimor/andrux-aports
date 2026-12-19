@@ -1,0 +1,69 @@
+# libngtcp2: converted from the seed's recipe (packages/libngtcp2/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libngtcp2
+pkgver=1.26.0
+pkgrel=0
+pkgdesc="Implementation of IETF QUIC protocol"
+url="https://github.com/ngtcp2/ngtcp2"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="openssl"
+makedepends_build="cmake ninja"
+makedepends_host="openssl openssl-dev brotli brotli-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	libngtcp2-ngtcp2-$pkgver.tar.gz::https://github.com/ngtcp2/ngtcp2/releases/download/v$pkgver/ngtcp2-$pkgver.tar.gz
+	"
+builddir="$srcdir/ngtcp2-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DENABLE_GNUTLS=false -DENABLE_OPENSSL=true -DENABLE_LIB_ONLY=true -DHAVE_LIBBROTLIENC=true -DHAVE_LIBBROTLIDEC=true -DLIBBROTLIENC_LIBRARIES=${_prefix}/lib/libbrotlienc.so -DLIBBROTLIDEC_LIBRARIES=${_prefix}/lib/libbrotlidec.so"
+
+prepare() {
+	_post_get_source
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+}
+_post_get_source() {
+	local a;
+	for a in LT_CURRENT LT_AGE;
+	do
+		local _${a}="$(sed -nE "s/^set\(${a}\s*([0-9]+)\)/\1/p" CMakeLists.txt)";
+	done;
+	local _SOVERSION=16 v="$(( _LT_CURRENT - _LT_AGE ))";
+	if [[ ! -n "${_LT_CURRENT}" || "${v}" != "${_SOVERSION}" ]]; then
+		die "SOVERSION guard check failed.";
+	fi
+}
+
+sha512sums="
+5aba496615e0fdf4e301e88a528b103c51602804cf61e9cf1524d6e5168ff69789fa9df19b2e5f81b3bc3f928b4bb87638dfb13be11217797eba41fae00c2a0d  libngtcp2-ngtcp2-1.26.0.tar.gz
+"

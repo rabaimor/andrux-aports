@@ -1,0 +1,19 @@
+{
+ "name": "libplacebo",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: termux_download"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libplacebo-dev",
+  "libplacebo-doc"
+ ]
+}

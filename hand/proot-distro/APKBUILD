@@ -1,0 +1,43 @@
+# proot-distro: converted from the seed's recipe (packages/proot-distro/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=proot-distro
+pkgver=5.10.3
+pkgrel=0
+pkgdesc="Termux official utility for managing proot'ed Linux distributions"
+url="https://github.com/termux/proot-distro"
+arch="noarch"
+license="GPL-3.0"
+depends="proot>=5.1.107_p71 python python-pip"
+makedepends_build="py3-pip"
+makedepends_host="proot>=5.1.107_p71 python python-dev python-pip"
+subpackages="$pkgname-doc"
+options="!check"
+# Termux recommends or suggests: bash-completion termux-api zsh-completions
+source="
+	proot-distro-v$pkgver.tar.gz::https://github.com/termux/proot-distro/archive/refs/tags/v$pkgver.tar.gz
+	"
+builddir="$srcdir/proot-distro-$pkgver"
+_build="$builddir"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	: # termux_setup_python_pip: the build machine's (makedepends_build)
+}
+
+sha512sums="
+a23420e9abb78d2d6d176b59b3283839d15693b98ca5b9d5ffe0218c8dcf9d00f2dd018c42e75be4d6a730c6c0ad2615de2a7437052d05c8aebe963115a68c19  proot-distro-v5.10.3.tar.gz
+"

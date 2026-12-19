@@ -1,0 +1,92 @@
+# libopenmpt: converted from the seed's recipe (packages/libopenmpt/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libopenmpt
+pkgver=0.8.10
+pkgrel=0
+pkgdesc="Library to render tracker music formats to a PCM audio stream"
+url="https://lib.openmpt.org/libopenmpt/"
+arch="aarch64 armv7 x86_64"
+license="BSD 3-Clause"
+depends="libc++ libvorbis libmpg123 zlib"
+makedepends_host="
+	libc++
+	libvorbis
+	libvorbis-dev
+	libmpg123
+	libmpg123-dev
+	zlib
+	zlib-dev
+	libflac
+	libflac-dev
+	libogg
+	libogg-dev
+	libsndfile
+	libsndfile-dev
+	pulseaudio
+	pulseaudio-dev
+	"
+subpackages="
+	openmpt123:_split_openmpt123
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-$pkgver+release.autotools.tar.gz
+	"
+builddir="$srcdir/libopenmpt-$pkgver+release.autotools"
+_build="$srcdir/build"
+_configure_args="--without-portaudio --without-portaudiocpp"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	LDFLAGS="${LDFLAGS} $($CC -print-libgcc-file-name)";
+	CXXFLAGS="${CXXFLAGS} -std=c++17"
+}
+_post_configure() {
+	sed -i 's/ -shared / -Wl,--as-needed\0/g' ./libtool
+}
+_split_openmpt123() {
+	pkgdesc="libopenmpt based command-line player for tracker music formats"
+	depends="$pkgname=$pkgver-r$pkgrel libflac libsndfile pulseaudio"
+	cd "$pkgdir"
+	amove $_BINDIR/openmpt123 $_DATADIR/man/man1/openmpt123.1.gz
+}
+
+sha512sums="
+c6eba868e1f9b65a1c8a4829b461ffe8a1411527336de31131e1f2494f271d2f364ec6f884cbcd93bea7dedb85e18a601fb4537ebdee8f7a3c1eb6116ca7d592  libopenmpt-0.8.10+release.autotools.tar.gz
+"

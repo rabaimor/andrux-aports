@@ -1,0 +1,73 @@
+# debianutils: converted from the seed's recipe (packages/debianutils/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=debianutils
+pkgver=5.24
+pkgrel=0
+pkgdesc="Small utilities which are used primarily by the installation scripts of Debian packages"
+url="https://packages.debian.org/debianutils"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+subpackages="$pkgname-doc"
+options="!check"
+source="
+	https://deb.debian.org/debian/pool/main/d/debianutils/debianutils_$pkgver.tar.xz
+	Makefile.am.patch
+	"
+builddir="$srcdir/debianutils-$pkgver"
+_build="$srcdir/build"
+
+prepare() {
+	_patch Makefile.am.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	rm -rf bin/add-shell
+	rm -rf bin/installkernel
+	rm -rf bin/remove-shell
+	rm -rf bin/update-shells
+	rm -rf bin/which
+	rm -rf share/man/man1/which.1
+	rm -rf share/man/man8/add-shell.8
+	rm -rf share/man/man8/installkernel.8
+	rm -rf share/man/man8/remove-shell.8
+	rm -rf share/man/man8/update-shells.8
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	autoreconf -vfi
+}
+
+sha512sums="
+808d80aa706f616ab365acffdd8671410eb159656c69e54acfc4ffed209a873d0106635443612f2a25bde83cb4f036ed62f198fe605fb4d364189d3dd288ac88  debianutils_5.24.tar.xz
+7807d577b91c660cb0c0f77ea37ecc078e3b40a4032373c052f3d7e1951fddeb5f5cfe267fb263ee065e9af026d2e6b47e5cdfc596571ba83bda5c1465bc9281  Makefile.am.patch
+"

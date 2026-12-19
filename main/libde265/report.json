@@ -1,0 +1,17 @@
+{
+ "name": "libde265",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libde265-dev",
+  "libde265-doc"
+ ]
+}

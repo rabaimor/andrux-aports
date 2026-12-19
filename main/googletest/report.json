@@ -1,0 +1,17 @@
+{
+ "name": "googletest",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "googletest-dev",
+  "googletest-doc"
+ ]
+}

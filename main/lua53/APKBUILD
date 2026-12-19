@@ -1,0 +1,98 @@
+# lua53: converted from the seed's recipe (packages/lua53/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=lua53
+pkgver=5.3.6
+pkgrel=10
+pkgdesc="Lua scripting language 5.3.x"
+url="https://www.lua.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_host="readline readline-dev"
+replaces="liblua-dev liblua53"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	lua53-lua-$pkgver.tar.gz::https://www.lua.org/ftp/lua-$pkgver.tar.gz
+	LICENSE.patch
+	Makefile.patch
+	fix-lua_tmpnametemplate.patch
+	lua.pc.in
+	lua53.alternatives
+	src-Makefile.patch
+	src-loslib.c.patch
+	src-luaconf.h.patch
+	"
+builddir="$srcdir/lua-$pkgver"
+_build="$builddir"
+_tmp="$srcdir/tmp"
+
+prepare() {
+	mkdir -p "$_tmp"
+	_patch LICENSE.patch
+	_patch Makefile.patch
+	_patch fix-lua_tmpnametemplate.patch
+	_patch src-Makefile.patch
+	_patch src-loslib.c.patch
+	_patch src-luaconf.h.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	OLDAR="$AR";
+	AR="${AR} rcu";
+	cp -vrf "${builddir}" "${_tmp}/lua++-${pkgver}"
+}
+_configure() {
+	sed -e "s|%VER%|${pkgver%.*}|g" -e "s|%REL%|${pkgver}|g" -e "s|@TERMUX_PREFIX@|$_prefix|" "$startdir/lua.pc.in" > lua.pc;
+	sed -e "s|%VER%|${pkgver%.*}|g" -e "s|%REL%|${pkgver}|g" -e "s|-llua|-llua++|g" -e "s|@TERMUX_PREFIX@|$_prefix|" "$startdir/lua.pc.in" > "${_tmp}/lua++-${pkgver}/lua++.pc"
+}
+_make() {
+	local LUA_VERSION="${pkgver%.*}";
+	make -j "$JOBS" MYCFLAGS="$CFLAGS -DLUA_COMPAT_5_2 -fPIC" MYLDFLAGS="$LDFLAGS" LUA_A="liblua${LUA_VERSION}.a" LUA_SO="liblua${LUA_VERSION}.so" linux;
+	cd "${_tmp}/lua++-${pkgver}" && make -j "$JOBS" CC="$CXX" MYCFLAGS="$CXXFLAGS -DLUA_COMPAT_5_2 -fPIC" MYLDFLAGS="$LDFLAGS" LUA_A="liblua++${LUA_VERSION}.a" LUA_SO="liblua++${LUA_VERSION}.so" linux
+}
+_make_install() {
+	local LUA_VERSION="${pkgver%.*}";
+	make TO_BIN="lua${LUA_VERSION} luac${LUA_VERSION}" TO_LIB="liblua${LUA_VERSION}.so liblua${LUA_VERSION}.so.${LUA_VERSION} liblua${LUA_VERSION}.so.${pkgver} liblua${LUA_VERSION}.a" INSTALL_DATA="cp -d" INSTALL_TOP="$_prefix" INSTALL_INC="$_prefix/include/lua${LUA_VERSION}" INSTALL_MAN="$_prefix/share/man/man1" install;
+	install -vDm600 lua.pc "$pkgdir$_prefix/lib/pkgconfig/lua${LUA_VERSION/.}.pc";
+	ln -vsf "lua${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua${LUA_VERSION}.pc";
+	ln -vsf "lua${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua-${LUA_VERSION}.pc";
+	cd "${_tmp}/lua++-${pkgver}" && make TO_BIN="lua${LUA_VERSION} luac${LUA_VERSION}" TO_LIB="liblua++${LUA_VERSION}.so liblua++${LUA_VERSION}.so.${LUA_VERSION} liblua++${LUA_VERSION}.so.${pkgver} liblua++${LUA_VERSION}.a" INSTALL_DATA='cp -d' INSTALL_BIN="null" INSTALL_INC="null" INSTALL_MAN="../null" install;
+	install -vDm600 lua++.pc "$pkgdir$_prefix/lib/pkgconfig/lua++${LUA_VERSION/.}.pc";
+	ln -vsf "lua++${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua++${LUA_VERSION}.pc";
+	ln -vsf "lua++${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua++-${LUA_VERSION}.pc"
+}
+_post_make_install() {
+	local LUA_VERSION="${pkgver%.*}";
+	mv -f "$pkgdir$_prefix/share/man/man1/lua.1" "$pkgdir$_prefix/share/man/man1/lua${LUA_VERSION}.1";
+	mv -f "$pkgdir$_prefix/share/man/man1/luac.1" "$pkgdir$_prefix/share/man/man1/luac${LUA_VERSION}.1";
+	export AR="$OLDAR"
+}
+
+sha512sums="
+ccc380d5e114d54504de0bfb0321ca25ec325d6ff1bfee44b11870b660762d1a9bf120490c027a0088128b58bb6b5271bbc648400cab84d2dc22b512c4841681  lua53-lua-5.3.6.tar.gz
+2f2b10f5e25cb792df096fd9483fc896c69f92bbde34f40ebf6dc5c7cd24a5005fe8d2477c8df9ca0ed68175d24b118786c82e307a23c21e1f1cfe8138a5be8a  LICENSE.patch
+503e817c124be6eaba8ce757bee959af8e9b505f021e808bad89c7f569696318614a9c2aa41a4b2067c635de5668ba15de6a6ff29ed0c1fde1c4978af4f88eed  Makefile.patch
+e3fa249be4e33bdf42d99bf5bd6bcc653508bce03cea2ff57687748e69751efd5650d267992c1de39576717a9b28f394c12663c5deaa58caf8e397c2e4452e79  fix-lua_tmpnametemplate.patch
+ad701622c5a477cd0668167698026035017bd4f81750fea87a82e6cf4f44a0b8484dceab0d99316aeae7c0d8c8e8592fee3b7a3d13a7ec32d2279aa80021c24e  lua.pc.in
+3491029ae2e5ee375aaad1dc6a5cae8dc35384d5ed0ff6593b7021623d27b02e968597eee6b67dbdc430a38262307e396d928879a3e21a31eb278488f706b18e  lua53.alternatives
+c6d70fe1fda5d6460db1054223f16d1b66c5e4827a9eee9a54b6030cdf3d7188fe6db24b1585156a25bc22734435695f0c05ced606b5497822d52900b03b2704  src-Makefile.patch
+3b47b1647bc5dfe9287e542e03f2b9454ff9f8efa76fcf5099a854b01eb79e1b413f4d5b1524ef4ed50916388f41cb93f31dcd42efcdc8037294c394cef96fcb  src-loslib.c.patch
+67ccf8cac611dce2a0337ebdc7a8d2c33cc5ad848e6f129cce2f7d4dbae9120f034257754769e0301e3153fc8ae327edf59a52caaa4b3f453d1dcdb0e5fdcb9b  src-luaconf.h.patch
+"

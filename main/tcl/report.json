@@ -1,0 +1,14 @@
+{
+ "name": "tcl",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "tcl-dev",
+  "tcl-doc"
+ ]
+}

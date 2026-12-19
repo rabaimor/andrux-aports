@@ -1,0 +1,77 @@
+# libtiff: converted from the seed's recipe (packages/libtiff/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libtiff
+pkgver=4.7.2
+pkgrel=0
+pkgdesc="Support for the Tag Image File Format (TIFF) for storing image data"
+url="http://www.simplesystems.org/libtiff/"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libc++ libjpeg-turbo liblzma zlib zstd"
+makedepends_host="
+	libc++
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	liblzma
+	liblzma-dev
+	zlib
+	zlib-dev
+	zstd
+	zstd-dev
+	"
+subpackages="
+	libtiff-utils:_split_libtiff_utils
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	libtiff-tiff-$pkgver.tar.xz::https://download.osgeo.org/libtiff/tiff-$pkgver.tar.xz
+	"
+builddir="$srcdir/tiff-$pkgver"
+_build="$srcdir/build"
+_configure_args="--enable-cxx --disable-webp"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/LICENSE.md" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_split_libtiff_utils() {
+	pkgdesc="Tools for working with tiff files"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_PREFIX/bin $_DATADIR/man
+}
+
+sha512sums="
+884dbd26f9eebcff4676696757ac315836c460696d403609a3f804368be3571f5f0e99a96dd7cc9fedc5dc2adfc087175d5d6823dca9eba10c733aa1676d78de  libtiff-tiff-4.7.2.tar.xz
+"

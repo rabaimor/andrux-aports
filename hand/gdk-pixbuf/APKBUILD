@@ -1,0 +1,88 @@
+# gdk-pixbuf: converted from the seed's recipe (packages/gdk-pixbuf/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=gdk-pixbuf
+pkgver=2.44.8
+pkgrel=1
+pkgdesc="Library for image loading and manipulation"
+url="https://wiki.gnome.org/Projects/GdkPixbuf"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1"
+depends="glib libpng libtiff libjpeg-turbo zstd"
+makedepends_build="meson ninja"
+makedepends_host="
+	glib
+	glib-dev
+	libpng
+	libpng-dev
+	libtiff
+	libtiff-dev
+	libjpeg-turbo
+	libjpeg-turbo-dev
+	zstd
+	zstd-dev
+	g-ir-scanner
+	"
+subpackages="$pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://download.gnome.org/sources/gdk-pixbuf/2.44/gdk-pixbuf-$pkgver.tar.xz
+	gdk-pixbuf-query-loaders.alpm.hook
+	tiff-dup-fd.patch
+	"
+builddir="$srcdir/gdk-pixbuf-$pkgver"
+_build="$srcdir/build"
+_configure_args="-Dandroid=disabled -Dgtk_doc=false -Dintrospection=enabled -Dgio_sniffing=false -Dothers=enabled -Dtests=false"
+
+prepare() {
+	_patch tiff-dup-fd.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	termux_setup_gir;
+	termux_setup_glib_cross_pkg_config_wrapper;
+	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+}
+_post_massage() {
+	local _SOVERSION_GUARD_FILES="lib/libgdk_pixbuf-2.0.so.0";
+	local f;
+	for f in ${_SOVERSION_GUARD_FILES};
+	do
+		[ -e "${f}" ] || die "SOVERSION guard check failed.";
+	done
+}
+
+sha512sums="
+5fa8066abbfc29d7d9f07d95af2cfa2668e90381ecf1055ea449d35661b997d55e84e64ae1dedc14cf13d66912d05b1398075c560ce1aeeea7ae60a7d73c873a  gdk-pixbuf-2.44.8.tar.xz
+0bd909a35c48038e103e81e04c0429077f5cdcada603eefce4957656458f069c7845660142c72024ba3c34893f297b984ec39b73f4ca626cc6a7299c7854fd18  gdk-pixbuf-query-loaders.alpm.hook
+19953efc1af91f7074a3cd8b9538664435a2f8c6aa0d03536687cba889df08810a5277d49c2c5f3fd19a30d68d8db9a5678fc68ada8a97ba705fd606524c4cc9  tiff-dup-fd.patch
+"

@@ -1,0 +1,14 @@
+{
+ "name": "libsm",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libsm-dev",
+  "libsm-doc"
+ ]
+}

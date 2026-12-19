@@ -1,0 +1,23 @@
+{
+ "name": "readline",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [
+  "Termux names left: termux_download"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 67: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:65: refused: (( )): an arithmetic command",
+  "APKBUILD:67: refused: an array assignment",
+  "APKBUILD:67: refused: local with an option",
+  "APKBUILD:77: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "readline-static",
+  "readline-dev",
+  "readline-doc"
+ ]
+}

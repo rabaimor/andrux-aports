@@ -1,0 +1,17 @@
+{
+ "name": "abseil-cpp",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "abseil-cpp-dev",
+  "abseil-cpp-doc"
+ ]
+}

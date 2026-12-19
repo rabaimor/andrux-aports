@@ -1,0 +1,93 @@
+# libx11: converted from the seed's recipe (packages/libx11/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libx11
+pkgver=1.8.14
+pkgrel=0
+pkgdesc="X11 client-side library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT AND X11"
+depends="libandroid-support libxcb xorgproto"
+makedepends_host="
+	libandroid-support
+	libxcb
+	libxcb-dev
+	xorgproto
+	xorgproto-dev
+	xorg-util-macros
+	xorg-util-macros-dev
+	xtrans
+	xtrans-dev
+	"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+# Termux recommends or suggests: xorg-xauth
+source="
+	https://xorg.freedesktop.org/releases/individual/lib/libX11-$pkgver.tar.xz
+	src-CrGlCur.c.patch
+	src-XlibInt.c.patch
+	"
+builddir="$srcdir/libX11-$pkgver"
+_build="$srcdir/build"
+_configure_args="ac_cv_path_RAWCPP=/usr/bin/cpp --enable-malloc0returnsnull"
+
+prepare() {
+	_patch src-CrGlCur.c.patch
+	_patch src-XlibInt.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
+	mkdir -p "$_build"
+	cd "$_build"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_post_massage() {
+	local f;
+	for f in share/X11/locale/*/XLC_LOCALE;
+	do
+		if [ ! -f "${f}" ]; then
+			die "File not found: ${f}";
+		fi;
+		if LC_ALL=C grep -E 'ct_encoding.*;\s*$' "${f}"; then
+			die "Broken XLC_LOCALE file found: ${f}";
+		fi;
+	done;
+	cd ${pkgdir}/${_prefix}/lib || exit 1;
+	if [ ! -e "./libX11.so.6" ]; then
+		ln -sf libX11.so libX11.so.6;
+	fi
+}
+
+sha512sums="
+4d61596d06235791d6afab823d0457dc42d2769717eb80d4c7e5bc825bb08db6fae46a75561547c679b5f892f24ebd0e1129b60bd4a574f7d1edb3cbfc91df0c  libX11-1.8.14.tar.xz
+40c44875217ef23c342591ad78b5ae3dc52a86060ed67b51aace14059936e2862f60dc66d0f4aee58d91f07934d8454e2c6cb7f30576b5ac0cc0801a53ab9107  src-CrGlCur.c.patch
+0666a837f2abc9f4e282c51fcfdad87a47293a0fb5071cc5c61674566482dee320c1efacd4c2c2ad981732bbd759b12f82e3d2a683fa8e029aff086985aef761  src-XlibInt.c.patch
+"

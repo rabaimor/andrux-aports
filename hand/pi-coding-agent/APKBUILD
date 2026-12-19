@@ -1,0 +1,73 @@
+# pi-coding-agent: converted from the seed's recipe (packages/pi-coding-agent/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=pi-coding-agent
+pkgver=1.8.0
+pkgrel=0
+pkgdesc="pi, the coding agent CLI, run by Node from its locked npm tree"
+url="https://github.com/earendil-works/pi"
+arch="noarch"
+license="MIT"
+depends="nodejs"
+makedepends_build="nodejs"
+makedepends_host="nodejs"
+subpackages="$pkgname-doc"
+options="!check"
+# Termux recommends or suggests: fd ripgrep
+source=""
+builddir="$srcdir/src"
+_build="$builddir"
+
+unpack() {
+	fetch
+	mkdir -p "$builddir"
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	_configure
+	_make
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	_make_install
+	_shebangs
+	_reroot
+}
+_configure() {
+	:
+}
+_make() {
+	: # termux_setup_nodejs: the build machine's (makedepends_build)
+	export npm_config_cache=$srcdir/npm-cache;
+	printf '%s' "$_PI_OWN_INTEGRITY" | node -e '
+		const fs = require("fs");
+		const l = JSON.parse(fs.readFileSync("package-lock.json"));
+		for (const line of fs.readFileSync(0, "utf8").split("\n")) {
+			const [n, i] = line.trim().split(" ");
+			if (!n) continue;
+			const e = l.packages["node_modules/@earendil-works/" + n];
+			if (!e || e.integrity) { console.error("lock: " + n + " missing, or holding a sum already"); process.exit(1); }
+			e.integrity = i;
+		}
+		const bare = Object.keys(l.packages).filter(k => k && !l.packages[k].integrity);
+		if (bare.length) { console.error("lock: no integrity for " + bare.join(", ")); process.exit(1); }
+		fs.writeFileSync("package-lock.json", JSON.stringify(l, null, "\t") + "\n");
+	';
+	npm ci --ignore-scripts --omit=dev --no-audit --no-fund;
+	npm audit signatures;
+	rm -rf node_modules/@earendil-works/pi-tui/native/*/prebuilds;
+	! find node_modules -name '*.node' | grep . || die "a native module left in pi's tree"
+}
+_make_install() {
+	local _dir=$pkgdir$_prefix/lib/pi;
+	rm -rf "$_dir";
+	install -d "$_dir";
+	cp -a package.json package-lock.json node_modules "$_dir/";
+	ln -sf ../lib/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js "$pkgdir$_prefix/bin/pi"
+}
+
+sha512sums="
+
+"

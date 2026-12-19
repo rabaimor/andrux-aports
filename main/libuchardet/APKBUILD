@@ -1,0 +1,67 @@
+# libuchardet: converted from the seed's recipe (packages/libuchardet/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libuchardet
+pkgver=0.0.8
+pkgrel=2
+pkgdesc="An encoding detector library"
+url="https://www.freedesktop.org/wiki/Software/uchardet/"
+arch="aarch64 armv7 x86_64"
+license="custom"
+depends="libc++"
+makedepends_build="cmake ninja"
+makedepends_host="libc++"
+subpackages="
+	uchardet:_split_uchardet
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check"
+source="
+	libuchardet-uchardet-$pkgver.tar.xz::https://www.freedesktop.org/software/uchardet/releases/uchardet-$pkgver.tar.xz
+	"
+builddir="$srcdir/uchardet-$pkgver"
+_build="$srcdir/build"
+_configure_args="-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	mkdir -p "$_build"
+	cd "$_build"
+	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
+	cmake \
+		-G "Ninja" \
+		-S "$builddir" \
+		-B "$_build" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
+		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
+		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
+		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF \
+		$_configure_args
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	_shebangs
+	_reroot
+	install -Dm644 "$builddir/COPYING" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
+}
+_split_uchardet() {
+	pkgdesc="An encoding detector utility"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_BINDIR/ $_DATADIR/man/man1/
+}
+
+sha512sums="
+4a5dcc9ff021352f3b252e103ff1475cec62c974294b264ee9243f024633c3ae44be8c7733608624066113e635f8b156ecb08c8ff87c736d04b07641eb166382  libuchardet-uchardet-0.0.8.tar.xz
+"

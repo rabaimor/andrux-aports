@@ -1,0 +1,134 @@
+# pacman: converted from the seed's recipe (packages/pacman/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=pacman
+pkgver=7.1.0
+pkgrel=9
+pkgdesc="A library-based package manager with dependency support"
+url="https://archlinux.org/pacman/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="
+	bash
+	curl
+	gpgme
+	libandroid-glob
+	libarchive
+	libcurl
+	openssl
+	termux-licenses
+	termux-keyring
+	"
+makedepends_host="
+	bash
+	bash-dev
+	curl
+	gpgme
+	libandroid-glob
+	libandroid-glob-dev
+	libarchive
+	libarchive-dev
+	libcurl
+	libcurl-dev
+	openssl
+	openssl-dev
+	termux-licenses
+	termux-keyring
+	doxygen
+	asciidoc
+	nettle
+	"
+subpackages="$pkgname-dev"
+options="!check"
+source="
+	https://gitlab.archlinux.org/pacman/pacman/-/releases/v$pkgver/downloads/pacman-$pkgver.tar.xz
+	pacman-v1.0.1.tar.gz::https://github.com/termux-pacman/pacman-alternatives/archive/refs/tags/v1.0.1.tar.gz
+	add.c.patch
+	check.c.patch
+	diskspace.c.patch
+	doc-meson.build.patch
+	executable_meson.build.patch
+	makepkg.conf.in.patch
+	makepkg.sh.in.patch
+	mirrorlist
+	pacman-key.sh.in.patch
+	pacman.c.patch
+	pacman.conf.in.patch
+	repo-add.sh.in.patch
+	trans.c.patch
+	util.c.patch
+	"
+builddir="$srcdir/$pkgname-$pkgver"
+_build="$srcdir/build"
+_configure_args="--prefix=${_prefix} --sysconfdir=${_sysconfdir} --localstatedir=${_localstatedir} -Dpkg-ext=.pkg.tar.xz -Dscriptlet-shell=${_prefix}/bin/bash -Dmakepkg-template-dir=${_prefix}/share/makepkg-template -Di18n=false"
+_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
+
+prepare() {
+	_patch add.c.patch
+	_patch check.c.patch
+	_patch diskspace.c.patch
+	_patch doc-meson.build.patch
+	_patch executable_meson.build.patch
+	_patch makepkg.conf.in.patch
+	_patch makepkg.sh.in.patch
+	_patch pacman-key.sh.in.patch
+	_patch pacman.c.patch
+	_patch pacman.conf.in.patch
+	_patch repo-add.sh.in.patch
+	_patch trans.c.patch
+	_patch util.c.patch
+}
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	_post_configure
+	make $_make_args
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cd "$_build"
+	_post_make_install
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	rm -f ./scripts/libmakepkg/executable/sudo.sh.in;
+	rm -f ./scripts/libmakepkg/executable/fakeroot.sh.in;
+	sed -i "s/@TERMUX_ARCH@/${_tarch}/" ./etc/pacman.conf.in ./etc/makepkg.conf.in
+}
+_post_configure() {
+	sed -i 's/$ARGS -o $out $in $LINK_ARGS/$ARGS -o $out $in $LINK_ARGS -landroid-glob/' ${_build}/build.ninja
+}
+_post_make_install() {
+	mkdir -p $pkgdir$_sysconfdir/pacman.d;
+	install -m644 $startdir/mirrorlist $pkgdir$_sysconfdir/pacman.d/mirrorlist;
+	cd $builddir/pacman-alternatives-$_PALT_VERSION/;
+	make DEF_OS="android" PREFIX="$_prefix" SYSDIR="$_prefix/";
+	for dir in var/lib/pacman/sync var/lib/pacman/local var/lib/pacman/alternatives var/cache/pacman/pkg share/pacman-alternatives;
+	do
+		dir="$pkgdir${_prefix}/${dir}";
+		mkdir -p ${dir};
+		touch ${dir}/.placeholder;
+	done
+}
+
+sha512sums="
+fee110eb50c6ced99230b973992b38cbdfd5c7975f1d8db0744913db48501f28a8cf5ec6c85d72fe5a9debb047f1a9bd382a4a43328f7c6498ee25f695ba9c10  add.c.patch
+960a45b9d0429aafc0c1e4de12c6b7f605c04911d5a8180dbcfd3dd8c0138f3c259666f8672a7cf90b7ab75cb31fe78bbdf742afb62d59fe882d9295a2cb6f19  check.c.patch
+c823e2eba3d66d368f6d459e8c4e5a36b3365d59eed8e8a66c5ecb90553c05f6ff22781ff1b2b40d754c45cbdddb645e79b629e52d5f9f06a2ef259292facdbd  diskspace.c.patch
+f0df835587f2b3f21238270f11c89b14b46a8c2049b928179ce332b0d1c4af6fb5a7bac6612131b296e8ba6171761d9c6ce770f5e2ef810f50e003f29fb10c61  doc-meson.build.patch
+4863eb2c6910c4bbfe19d0797591a514b66372d178e0043d8e22cf5aca91bb94057cfb972b80e703c38f12c253a49c754b7c735364eb5bc63e4b3d46d5a0944c  executable_meson.build.patch
+f1efc8a2bb34a6babbd323a3359d7aef3398aecb6bc51a7257d380e20df32148e90de9f603f79f744170d6d09976e71cd74aba484c8f2ef1410e38851881a592  makepkg.conf.in.patch
+663412286c02f47eec3f6b3ba4cee276c46dd6a7bd48317f2242638564e99a6ff20a9efd0ff0dc1b80ddd415bbfb936b9454c8a0c22adf8621dfef431162e53a  makepkg.sh.in.patch
+5053dc2d866dc8a906408eacf07991685bb41c47165c58a68671e2e592c23cf6b869ef9bae8326393367b7f0cce2176f00a16a19ff2abc192cd60da0f54400aa  mirrorlist
+5e55ebc4dd3af376552350349f3f05c4208bfeef188fcfaacf1c2895bba5c06cf0655275baa9e406eeb3225b575fa9052095b2429184f50fc57f3de0f025be40  pacman-key.sh.in.patch
+2055fb9f1efa580e6e8ad295a2e5589779d915a7a981b9f24fd354a1283d88a1d02f48d7225a1241b644cdf6369ead43391e5468a48ed4daaa0f1275a2737aab  pacman.c.patch
+4d974d6df8d8ee50aa6d756e488cdb9482a6eea0eb9868849fe6356dc52d321cae2d001aca2647afbed113c2dbf5fc53490403d437514a30898e03ab6fda700f  pacman.conf.in.patch
+d5e7eff5fc46aa987fee52f34f953523fcf11e3023da8257b7e4a8a1e25c904d4f5d7198c7c1c33e2307566cef458c872eb64d74b08017935f7dd3e75c2c4077  repo-add.sh.in.patch
+fd656929e6dbf9d5bfbdf1fa048233535f7b7f4aa5990fa3d7201a81de120219819cb0b97c96d9840cff953c697e7c1eb3698d7af8755a3026a79ca2496b5166  trans.c.patch
+94d91b23cc4b780866cc2ae8c7a3529004afbbe47d4c45ea002610cf80dd63dc2481a94aa10315b4fada167f72b151a5a9719fff8bcae487f7e7521771e78971  util.c.patch
+"
