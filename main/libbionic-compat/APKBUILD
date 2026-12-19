@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=9
+pkgrel=10
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
@@ -51,6 +51,16 @@ source="$source musl-$_musl-wordexp.c::$_muslgit/src/misc/wordexp.c?h=$_musl
 	musl-$_musl-sem_open.c::$_muslgit/src/thread/sem_open.c?h=$_musl
 	musl-$_musl-sem_unlink.c::$_muslgit/src/thread/sem_unlink.c?h=$_musl
 	musl-$_musl-shm_open.c::$_muslgit/src/mman/shm_open.c?h=$_musl"
+# musl's stub resolver, for lookups while Android's dnsproxyd is absent
+# (resolver.c in COMPAT_SRC): its files under src/network, each compiled
+# as its own unit with musl-net.h ahead (gai_strerror stays bionic's)
+_muslnet="dn_expand.c dns_parse.c freeaddrinfo.c getaddrinfo.c gethostbyaddr.c
+	gethostbyaddr_r.c gethostbyname2.c gethostbyname2_r.c gethostbyname.c
+	gethostbyname_r.c getnameinfo.c inet_aton.c lookup_ipliteral.c lookup_name.c
+	lookup_serv.c res_mkquery.c res_msend.c resolvconf.c res_query.c res_send.c"
+for _f in $_muslnet lookup.h; do
+	source="$source musl-$_musl-net-$_f::$_muslgit/src/network/$_f?h=$_musl"
+done
 for _f in $_libm64 $_libm $_libmh; do
 	source="$source bionic-$_bionic-libm-${_f##*/}.b64::$_gitiles/libm/$_f?format=TEXT"
 done
@@ -98,6 +108,18 @@ prepare() {
 	done
 	: > "$builddir/musl/lock.h"
 	: > "$builddir/musl/fork_impl.h"
+	# musl's resolver: the root's etc where musl names /etc, as the layout
+	# forces; its internal headers are musl-net.h's
+	mkdir -p "$builddir/musl/net"
+	for f in $_muslnet lookup.h; do
+		sed 's|"/etc/|"'"$_ROOT/$_SYSCONFDIR"'/|g' "$srcdir/musl-$_musl-net-$f" > "$builddir/musl/net/$f"
+	done
+	! grep -q '"/etc/' "$builddir"/musl/net/*.c || die "musl's resolver: an /etc path left"
+	[ "$(grep -l "\"$_ROOT/$_SYSCONFDIR/" "$builddir"/musl/net/*.c | wc -l)" = 4 ] ||
+		die "musl's resolver: the root's etc not written in its four files"
+	: > "$builddir/musl/net/syscall.h"
+	: > "$builddir/musl/net/stdio_impl.h"
+	: > "$builddir/musl/net/lock.h"
 	sed -e '/^#define __NEED_size_t$/d' -e 's|^#include <bits/alltypes.h>$|#include <stddef.h>|' \
 		"$srcdir/musl-$_musl-wordexp.h" > "$builddir/include/wordexp.h"
 	! grep -q 'alltypes\|__NEED' "$builddir/include/wordexp.h" || die "wordexp.h: a musl-internal include left"
@@ -118,6 +140,15 @@ build() {
 	for c in "$COMPAT_SRC"/*.c; do
 		$CC $CPPFLAGS $CFLAGS "$@" -c -DBIONIC_COMPAT_STATIC "$c" -o "${c##*/}.o"
 		objs="$objs ${c##*/}.o"
+	done
+	# musl's resolver, each file its own unit, into both libraries
+	for c in $_muslnet; do
+		$CC $CPPFLAGS $CFLAGS -include "$COMPAT_SRC/musl-net.h" -I"$builddir/musl/net" \
+			-fvisibility=hidden -c "$builddir/musl/net/$c" -o "musl-$c.o"
+		$CC $CPPFLAGS $CFLAGS -include "$COMPAT_SRC/musl-net.h" -I"$builddir/musl/net" \
+			-fPIC -fvisibility=hidden -c "$builddir/musl/net/$c" -o "musl-$c.pic.o"
+		objs="$objs musl-$c.o"
+		pics="$pics musl-$c.pic.o"
 	done
 	$AR rcs libbionic-compat.a $objs
 	# C++ as bionic's own is, with no C++ runtime: the shared library alone
@@ -174,6 +205,27 @@ ba6bbdeb3525cf0dbf26a5a211473b1c7e73a2b90567e5ccc80350eca39bce6b8234a8e412f91cb2
 cbecaef385812db9ef467103877086555c52474b76a117a28603428d22de43ac59ffd84e9e55547656842abafb5d5d2347c126ef4a620190f9c759ba4d904556  musl-v1.2.6-sem_open.c
 fad1935924586ef42e0b1f0f323e7739e72ae161bf4ebfe593b39f9a6b30657ba82440202bfad8478e5356314860779bd2d8c395d28adfa49d1faf826dd4a23c  musl-v1.2.6-sem_unlink.c
 3e84d0aa84060a973ed5919e8563b03502d3fdb7f1462a187da89a4923354c8aa37647f5c539f3bf2e34e2be74479f53d67b96c230864afeff28e01d688a68c7  musl-v1.2.6-shm_open.c
+992cb6f03c00d02192aa06331ed485a2a3e2546ded0b4f7da742d48b0d745a52eeeb2a5bde111e08d064c8c9c17ce66df01bdde6c2ba88ae271a314ded363eb9  musl-v1.2.6-net-dn_expand.c
+3e49d2e2f7e4a11b0ae157e0e561398af6fe0d7d2c3f77da56b3829833646ee3e68feb6ddeb14453ee3d1e7cd5565eaf63e4159e921e5c08bf8658cba949a689  musl-v1.2.6-net-dns_parse.c
+818f6f0924cad64ad2f43bbb91ea3db1f3fa65ca65a4b3ed2ed4de4f4e06eded5f659551418e1d1192766899f00426ec7099d1f05a8e54e1f91d2cbc62af8bd9  musl-v1.2.6-net-freeaddrinfo.c
+6d523f6ac3ba0f44b616c924f46dc2bbbbbf87e1e99eddde75ecacc4a7787d4bb406ffa23901b1b9bddc806ac98ee7bfc6731857df2b58ad7d6384dd625cd367  musl-v1.2.6-net-getaddrinfo.c
+778e2b04113ab51ff1c5bf02d840913a77afff121f32482acbf0da32b1e180ba306a0b032ef04dd8e391b9153b65bb0a97dda11c688cbe1f2ebd1b96e7c143c0  musl-v1.2.6-net-gethostbyaddr.c
+9b75f9ef41ac9a96b7b55af65666c21fd32a838e702d0aa592aadbdf2a0076e22ee613452e8c892783f2a80e2f70fa75ccc75e4601732847c4b39d332b28630a  musl-v1.2.6-net-gethostbyaddr_r.c
+6c7ef6906b580500e3e694701bb8548224f5646240210f1f063386c44830bc4bca214e81c552cf653105216d2a989983acfbd61af3fd658ff04c78b26a9b7e45  musl-v1.2.6-net-gethostbyname2.c
+ab1e5053acbfbaa3ed47ca8b89bc7bfda44ae5247f7f9622230cd221601ffd0fba8f8a663dd04342c05367eaf7ffaef3e645c5e0a0b06a30f0609e2a70bb61f3  musl-v1.2.6-net-gethostbyname2_r.c
+590a680a037b237353e61fa305b13980cc19ce56f4e7f20c7f03deaf0bc0619e073c85c53e08a6f353ca84a31afe65eec0c3b12bbacf67c28c2c636e24342fda  musl-v1.2.6-net-gethostbyname.c
+0873418e07ec3fe956f66bc2a523d80fc806f3a77c9e8536b03e076a83ec892ce8715aa242a0d9e7f376c49a322d8f9cb2f796f94054361016b8178aab93420d  musl-v1.2.6-net-gethostbyname_r.c
+9a0cfde7e0bee05cf1fb542c6e8581733f61babbaaa9075c4fd8a21f365be7e0c10577ae843598957aa538af9d806f6be0f0a6a84d0d3376751bb3e256225b2f  musl-v1.2.6-net-getnameinfo.c
+758796ffb21a71fb276fdcfe0265dcf3291c1c96301e506c5f766746a0c93ed71c440c71e28247d08229ddb2378d96362e3a0f588d5db2261c6c5f588bc90d2e  musl-v1.2.6-net-inet_aton.c
+06502d569505976034997459c48f0816087845a0fdbfc7925f62971b9240bc792101f58f2f8034f513642e208637bb14f1d2a2009c1ee628f58a59ee9ec17069  musl-v1.2.6-net-lookup_ipliteral.c
+324bbc769c839995f4b3738b17e6253ecb00c379886519c36c8da382d9d03240e4c70718253ce51e7f62f419b71e61507da1f66ce9c3b5ec0ef3d5271b049286  musl-v1.2.6-net-lookup_name.c
+1fc68525bc55f6543f9666b6797bb8c7ab181318f7a8b63e128a0594fb850a44d928e23ab0fffa6e51c71c395d13f989052a525ad89f643eb14570efd4a170f2  musl-v1.2.6-net-lookup_serv.c
+00c4c45ceae4ffd4a50ee736bd23305453119474b6f74408a19e72a52a179b852c511181a49b43105e2cff8a39b739bbe01f34f37acb1df2929773ba1915a0cc  musl-v1.2.6-net-res_mkquery.c
+0c63d0f5e01eb76b5d1916225f4bce9b08913527e5d3c44f6733de2be3e31b9e4af4b6e718dcde6e17e39e3388870e2b2782ad1dc69c6cf29531466d6f219c1c  musl-v1.2.6-net-res_msend.c
+4f916ba610c2af414bf99634ae7fe705baef81a4867f254bcc102ae46d7cc6d1c728e730c353ea1d71390307366f482efff66ea725c2646668581038d3b7b9e1  musl-v1.2.6-net-resolvconf.c
+f9ea386fe207325f494840726c0c62690aca8920270bff17fb539defae92befbf510c0f3c12236bf78b9d0b777b64d0b83b420276f4633b9ab91a61008d3bb91  musl-v1.2.6-net-res_query.c
+696247749cfdb56bc09b0a51787ce08f983f3db2ad8ca93a98208e209fe230d0633716c6119d491236e6be89ed578c23b3e99439cbac829eeee22e050bb115c2  musl-v1.2.6-net-res_send.c
+8906f94270f94c1906316575fc1740a5e0144b0cd0faadf6dae95df82137d19dfde5a16a8bc9d01643094c8c1fba448a14f11a2d7edf58a22be5a83c5910b19a  musl-v1.2.6-net-lookup.h
 effe6a35c1f4de75c3c1cbb988788285244fc954541e1d0e59bd045acc96ecc6921a1f7ad68e791b152cef49e3828cee48911dea5948475f6f4c2dc4010f2b6c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_clogl.c.b64
 29d8c8f77d994cb1b1cfc671e02d096e1ae1dc2d3d395b177051141da277f6fc7aefa51244484ea7666c8228161841855f7fc31dca0a8d0bed5563108b2543b4  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-catrigl.c.b64
 ec401315664d1f2bb0a444bc692a019a2c85289e94d52d4bcac4adea20ac6c4048b727690cdfd725e3992d6e7be388af5818a555fc5bc9d2e6a88bce4b770984  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-invtrig.c.b64
