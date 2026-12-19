@@ -1,0 +1,26 @@
+# libc++: by hand, the seed's recipe (packages/libc++/build.sh): the NDK's
+# own libc++_shared.so, the C++ library every C++ program built with the
+# NDK's clang needs, taken from the builder's toolchain, the NDK r30 every
+# package is built with, so its version is the NDK's. Termux's recipe
+# fetches the NDK only when building on the phone; here it is the
+# toolchain's. Mode 755, as Alpine's libraries, not Termux's 700.
+. "$startdir/../layout.sh"
+pkgname=libc++
+pkgver=30
+pkgrel=0
+pkgdesc="C++ Standard Library"
+url="https://libcxx.llvm.org/"
+arch="aarch64 armv7 x86_64"
+license="NCSA"
+options="!check !strip"
+source=""
+
+package() {
+	local t
+	case $CARCH in
+	aarch64) t=aarch64-linux-android ;;
+	armv7) t=arm-linux-androideabi ;;
+	x86_64) t=x86_64-linux-android ;;
+	esac
+	install -D -m 755 "${NDK:?the toolchain of the builder}/sysroot/usr/lib/$t/libc++_shared.so" "$pkgdir/$_LIBDIR/libc++_shared.so"
+}

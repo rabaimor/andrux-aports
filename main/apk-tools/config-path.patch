@@ -1,0 +1,29 @@
+--- a/src/apk.c
++++ b/src/apk.c
+@@ -532,6 +532,15 @@
+ 	return 0;
+ }
+ 
++/* The owner's config file and the distribution's, full paths: a system
++ * whose root is not / compiles its own in */
++#ifndef APK_CONFIG_FILE
++#define APK_CONFIG_FILE "/etc/apk/config"
++#endif
++#ifndef APK_DIST_CONFIG_FILE
++#define APK_DIST_CONFIG_FILE "/lib/apk/config"
++#endif
++
+ static int load_config(struct apk_ctx *ac)
+ {
+ 	struct apk_out *out = &ac->out;
+@@ -540,8 +549,8 @@
+ 	apk_blob_t space = APK_BLOB_STRLIT(" "), line, value;
+ 	int r;
+ 
+-	is = apk_istream_from_file(AT_FDCWD, getenv("APK_CONFIG") ?: "/etc/apk/config");
+-	if (is == ERR_PTR(-ENOENT)) is = apk_istream_from_file(AT_FDCWD, "/lib/apk/config");
++	is = apk_istream_from_file(AT_FDCWD, getenv("APK_CONFIG") ?: APK_CONFIG_FILE);
++	if (is == ERR_PTR(-ENOENT)) is = apk_istream_from_file(AT_FDCWD, APK_DIST_CONFIG_FILE);
+ 	if (IS_ERR(is)) return PTR_ERR(is);
+ 
+ 	while (apk_istream_get_delim(is, newline, &line) == 0) {
