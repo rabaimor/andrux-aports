@@ -133,6 +133,14 @@ def make(kind, V, bsys):
     if kind == "make" and not V.get("TERMUX_PKG_EXTRA_MAKE_ARGS") and not (
             V.get("TERMUX_PKG_BUILD_IN_SRC") == "true" and (bsys or {}).get("makefile")):
         return None, None
+    # Termux's default cargo install, run where the build folder holds
+    # Cargo.toml, the source's own folder; its target and linker the
+    # builder's (config.sh's RUST)
+    if kind == "cargo":
+        if V.get("TERMUX_PKG_BUILD_IN_SRC") != "true":
+            return None, None
+        return None, ('\tcargo install --jobs "${JOBS:-1}" --path . --force --locked --no-track \\\n'
+                      '\t\t--target "$CARGO_TARGET_NAME" --root "$pkgdir$_prefix" $_configure_args')
     target = V.get("TERMUX_PKG_MAKE_INSTALL_TARGET") or "install"
     return "\tmake $_make_args", f'\tmake -j1 DESTDIR="$pkgdir" $_make_args {target}'
 
@@ -178,7 +186,7 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
     kind = "own" if "configure" in steps else system(bsys, V, pre)
     if kind is None:
         hand.append("the source archive is not in the seed's cache: its build system unknown")
-    elif kind in ("cabal", "cargo", "python") and "configure" not in steps:
+    elif kind in ("cabal", "python") and "configure" not in steps:
         hand.append(f"Termux's default {kind} build")
     if kind in ("cmake",):
         tools += ["cmake", "ninja"] if V.get("TERMUX_PKG_CMAKE_BUILD", "Ninja") == "Ninja" else ["cmake"]

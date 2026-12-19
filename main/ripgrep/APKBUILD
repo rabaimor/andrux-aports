@@ -26,7 +26,6 @@ build() {
 	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
-	make $_make_args
 }
 package() {
 	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
@@ -34,7 +33,8 @@ package() {
 	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
 		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	cargo install --jobs "${JOBS:-1}" --path . --force --locked --no-track \
+		--target "$CARGO_TARGET_NAME" --root "$pkgdir$_prefix" $_configure_args
 	cd "$_build"
 	_post_make_install
 	_shebangs

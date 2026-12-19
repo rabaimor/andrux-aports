@@ -16,7 +16,11 @@
 #
 # ARCH is aarch64, armv7 or x86_64. From the environment: LAYOUT, the layout
 # file; API, the toolchain's API level; PACKAGER and PACKAGER_PRIVKEY, the
-# signing key's (without them, a trial key made here, never one to ship).
+# signing key's (without them, a trial key made here, never one to ship);
+# RUST, a folder holding rustup-home/ with one Rust toolchain for the build
+# machine and the targets' standard libraries, and cargo-home/ (the seed's
+# tools/, its rust-setup.sh checked against rust-lang's signed manifest),
+# for cargo builds; without it, none.
 # Holds no path of its own.
 set -eu
 [ $# = 2 ] || { echo "usage: LAYOUT= API= [PACKAGER= PACKAGER_PRIVKEY=] config.sh ARCH BUILDER" >&2; exit 2; }
@@ -25,9 +29,9 @@ arch=$1
 B=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 case $arch in
-aarch64) chost=aarch64-linux-android march= ;;
-armv7) chost=armv7a-linux-androideabi march="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb" ;;
-x86_64) chost=x86_64-linux-android march= ;;
+aarch64) chost=aarch64-linux-android march= rtarget=aarch64-linux-android ;;
+armv7) chost=armv7a-linux-androideabi march="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb" rtarget=armv7-linux-androideabi ;;
+x86_64) chost=x86_64-linux-android march= rtarget=x86_64-linux-android ;;
 *) echo "$arch: aarch64, armv7 or x86_64" >&2; exit 2 ;;
 esac
 [ -x "$B/host/bin/abuild" ] || { echo "$B/host: run host-tools.sh first" >&2; exit 1; }
@@ -99,6 +103,26 @@ export CMAKE_TOOLCHAIN_FILE=$B/cross-$arch.cmake MESON_CROSS=$B/cross-$arch.meso
 # otherwise run the path compiled into them
 export M4=$B/host/bin/m4
 EOF
+if [ -n "${RUST:-}" ]; then
+	R=$(cd "$RUST" && pwd)
+	tc=$(ls "$R/rustup-home/toolchains")
+	[ "$(echo "$tc" | wc -l)" = 1 ] && [ -d "$R/rustup-home/toolchains/$tc/lib/rustlib/$rtarget" ] ||
+		{ echo "RUST: one toolchain with $rtarget wanted in $R/rustup-home" >&2; exit 1; }
+	rt=$(echo "$rtarget" | tr - _)
+	RT=$(echo "$rt" | tr a-z A-Z)
+	cat >> "$B/env-$arch.sh" <<EOF
+# cargo: the one Rust toolchain in RUST, never downloading; the target in
+# CARGO_TARGET_NAME, Termux's name, which recipes pass themselves, so cargo
+# run still builds for the build machine; the target's
+# linker and C compiler the toolchain's clang for $arch at the API, as
+# Termux's toolchain setup exports them, clang's config adding the sysroot,
+# RUNPATH and the compat library
+export RUSTUP_HOME=$R/rustup-home CARGO_HOME=$R/cargo-home RUSTUP_TOOLCHAIN=$tc RUSTUP_AUTO_INSTALL=0
+export PATH=$R/rustup-home/toolchains/$tc/bin:\$PATH
+export CARGO_TARGET_NAME=$rtarget CARGO_TARGET_${RT}_LINKER=$chost-clang
+export CC_$rt=$chost-clang CXX_$rt=$chost-clang++ AR_$rt=llvm-ar
+EOF
+fi
 # the target's own flags, the seed's (termux_setup_toolchain_30): clang
 # reads them from a file named by the target it builds for, beside it,
 # whenever it compiles for ARCH at the API, never for the build machine; a

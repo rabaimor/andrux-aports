@@ -1,11 +1,9 @@
 {
  "name": "asciinema",
- "class": "refused",
+ "class": "clean",
  "kind": "cargo",
  "rewritten": 0,
- "hand": [
-  "Termux's default cargo build"
- ],
+ "hand": [],
  "check": [],
  "notes": [
   "Termux's epoch dropped: apk has none"
