@@ -1,0 +1,133 @@
+"""header.py: a recipe's values as an APKBUILD's variables.
+
+version(v): Termux's version string to apk's (pkgver, and _ver when the
+upstream string differs and source URLs need it), or None when no apk form
+exists. deps(s): a Termux dependency list as apk names, an alternative's
+first choice kept, as Termux's own pacman output does. subpackages(...):
+which of abuild's splits a package gets, from what the seed's own package
+of the same name held: -dev for headers, pkg-config, .so links and the
+rest abuild's default_dev moves; -doc for documentation; -static only where
+the seed shipped one, since static archives are dropped unless a recipe
+opts in (12-15). abuild stops on an empty split, so nothing is guessed.
+"""
+import re
+
+APK_VER = re.compile(r"^[0-9]+(\.[0-9]+)*[a-z]?(_(alpha|beta|pre|rc|cvs|svn|git|hg|p)[0-9]*)*$")
+
+
+def version(v):
+    """(pkgver, upstream string or None, note or None); pkgver None: no form."""
+    note = None
+    up = v
+    if re.match(r"^\d+:", v):
+        v = v.split(":", 1)[1]
+        note = "Termux's epoch dropped: apk has none"
+    if "+really" in v:      # Termux's downgrade trick: the real version follows
+        v = v.split("+really", 1)[1]
+        note = (note + "; " if note else "") + "Termux's +really dropped: the real version kept"
+    if APK_VER.match(v):
+        return v, (up if up != v and ":" not in up and "+really" not in up else None), note
+    tries = [
+        v.replace("~", "_"),
+        re.sub(r"(\d)p(\d+)$", r"\1_p\2", v),              # 10.6p2: OpenBSD's patch level
+        re.sub(r"[.-](alpha|beta|pre|rc)\.?(\d*)$", r"_\1\2", v),
+        re.sub(r"-(\d+)$", r"_p\1", v),
+        re.sub(r"[-+~]", ".", v),
+        re.sub(r"^[A-Za-z]+", "", v),
+        re.sub(r"[-+~]", ".", re.sub(r"^[A-Za-z]+", "", v)),
+    ]
+    for t in tries:
+        if APK_VER.match(t):
+            return t, v, note
+    return None, v, note
+
+
+def deps(s):
+    out = []
+    for item in (s or "").split(","):
+        item = item.strip()
+        if not item:
+            continue
+        item = item.split("|")[0].strip()
+        m = re.match(r"([^\s(]+)\s*(?:\(\s*([<>=]+)\s*([^)]+)\))?", item)
+        name, op, ver = m.groups()
+        op = {"<<": "<", ">>": ">", "=": "="}.get(op, op)
+        if op and ver:
+            pv, _, _ = version(ver.strip())
+            out.append(name + (op + pv if pv else ""))
+        else:
+            out.append(name)
+    return list(dict.fromkeys(out))
+
+
+def bare(dep):
+    return re.split(r"[<>=~]", dep)[0]
+
+
+DEV_DIRS = ("usr/include/", "usr/lib/pkgconfig/", "usr/share/pkgconfig/", "usr/share/aclocal/",
+            "usr/share/gettext/", "usr/share/vala/vapi/", "usr/lib/cmake/", "usr/share/cmake/")
+DOC_DIRS = ("usr/share/doc/", "usr/share/man/", "usr/share/info/", "usr/share/html/",
+            "usr/share/sgml/", "usr/share/licenses/", "usr/share/gtk-doc/", "usr/share/devhelp/")
+
+
+def has_dev(files):
+    s = set(files)
+    # a .so beside its versioned file is the link default_dev moves
+    versioned = {g[:g.index(".so.") + 3] for g in s if ".so." in g}
+    links = any(re.match(r"usr/lib/[^/]*\.so$", f) and f in versioned for f in s)
+    return links or any(f.startswith(DEV_DIRS) or "/include/" in f or re.match(r"usr/bin/[^/]*-config$", f)
+                        or re.search(r"\.(a|prl)$", f) for f in files)
+
+
+def has_doc(files):
+    # licenses alone stay in the package, as abuild's default_doc leaves them
+    return any(f.startswith(DOC_DIRS) and not f.startswith("usr/share/licenses/") for f in files)
+
+
+def subpackages(name, termux_subs, seed):
+    """The split list: Termux's own first, so they take their files before
+    abuild's default splits look; then -static, -dev, -doc as the seed's
+    package of this name shows them."""
+    out = [s for s in termux_subs]
+    files = seed.get(name)
+    notes = []
+    if files is None:
+        notes.append("no seed package of this name: no -dev or -doc split")
+        return out, notes
+    if name + "-static" in seed and name + "-static" not in out:
+        out.append(name + "-static")
+    if has_dev(files) and name + "-dev" not in out:
+        out.append(name + "-dev")
+    if has_doc(files) and name + "-doc" not in out:
+        out.append(name + "-doc")
+    return out, notes
+
+
+def build_deps(names, seed, owner):
+    """Packages to build against: each dependency, and its -dev where the
+    seed's package held development files that our -dev split takes.
+    owner maps a subpackage name to its recipe; a Termux subpackage keeps
+    its own headers, so it never gets a -dev."""
+    out = []
+    for d in names:
+        b = bare(d)
+        out.append(d)
+        if owner.get(b, b) == b and has_dev(seed.get(b, [])):
+            out.append(b + "-dev")
+    return list(dict.fromkeys(out))
+
+
+def q(s):
+    """A value in double quotes, its own $ kept, quotes and backticks escaped."""
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`") + '"'
+
+
+def wrap(name, items):
+    """name="a b c", one item a line when long, as Alpine's APKBUILDs."""
+    items = [i for i in items if i]
+    if not items:
+        return None
+    one = f'{name}="' + " ".join(items) + '"'
+    if len(one) <= 78:
+        return one
+    return f'{name}="\n\t' + "\n\t".join(items) + '\n\t"'

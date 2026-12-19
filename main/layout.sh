@@ -9,6 +9,41 @@ unset _k _v
 # root set to ROOT; what they build has ROOT's full paths compiled in.
 # The system's library folder, where abuild looks for sonames to provide
 ldpath="/$_LIBDIR"
+# The folders as full paths, ROOT joined: what a package compiles in, and,
+# behind $pkgdir, where a DESTDIR install puts it
+_prefix=$_ROOT/$_PREFIX _sysconfdir=$_ROOT/$_SYSCONFDIR _localstatedir=$_ROOT/$_LOCALSTATEDIR
+_tmpdir=$_ROOT/$_TEMPDIR _libdir=$_ROOT/$_LIBDIR _libexecdir=$_ROOT/$_LIBEXECDIR
+_bindir=$_ROOT/$_BINDIR _sbindir=$_ROOT/$_SBINDIR _datadir=$_ROOT/$_DATADIR _rundir=$_ROOT/$_RUNSTATEDIR
+_includedir=$_ROOT/$_PREFIX/include _includesubdir=include _libsubdir=${_LIBDIR#"$_PREFIX"/}
+# _patch PATCH...: each patch beside the APKBUILD applied in the current
+# folder by patch -p1, as Termux's builder applies a recipe's patches: its
+# @TERMUX_PREFIX@ placeholder made the layout's prefix first, followed by
+# /etc, /var or /tmp the layout's own folder for them, as the seed's builder
+# fills them; @TERMUX_PREFIX_CLASSICAL@ the prefix, @ANDRUX_RUN_DIR@ run.
+_patch() {
+	local p
+	for p; do
+		echo "Applying $p, the layout's paths filled in"
+		sed -e "s%@TERMUX_PREFIX@/etc\$%$_sysconfdir%" -e "s%@TERMUX_PREFIX@/etc\([^A-Za-z0-9_]\)%$_sysconfdir\1%g" \
+			-e "s%@TERMUX_PREFIX@/var\$%$_localstatedir%" -e "s%@TERMUX_PREFIX@/var\([^A-Za-z0-9_]\)%$_localstatedir\1%g" \
+			-e "s%@TERMUX_PREFIX@/tmp\$%$_tmpdir%" -e "s%@TERMUX_PREFIX@/tmp\([^A-Za-z0-9_]\)%$_tmpdir\1%g" \
+			-e "s%@TERMUX_PREFIX@%$_prefix%g" -e "s%@TERMUX_PREFIX_CLASSICAL@%$_prefix%g" \
+			-e "s%@ANDRUX_RUN_DIR@%$_rundir%g" "$startdir/$p" | patch -p1 || return 1
+	done
+}
+# _shebangs [DIR]: every script's first line naming a program in some bin
+# folder made to name it in the tree's bin, as Termux's builder does for
+# every package: Android has no /usr/bin or /bin/sh. A line already naming
+# the root or Android's /system is kept. DIR is $pkgdir unless named.
+_shebangs() {
+	local f l
+	find "${1:-$pkgdir}" -type f | while read -r f; do
+		[ "$(head -c 2 "$f")" = "#!" ] || continue
+		l=$(head -n 1 "$f")
+		case $l in "#!$_ROOT/"* | "#!/system/"*) continue ;; esac
+		case $l in *"/bin/"*) sed -i "1s|^#! *[^ ]*/bin/|#!$_bindir/|" "$f" ;; esac
+	done
+}
 # _render [KEY=VALUE...] NAME...: each install script NAME made from NAME.in
 # beside the APKBUILD, every @KEY@ the layout's value (ROOT a full path, the
 # folders under it), or a recipe's own, given as KEY=VALUE, so a value the
