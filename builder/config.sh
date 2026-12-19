@@ -95,6 +95,9 @@ export PATH=$B/host/bin:$B/toolchain/bin:\$PATH
 export API=$API CONFIG_SITE=$here/config.site
 # cmake's and meson's cross setup, cross-files.sh's
 export CMAKE_TOOLCHAIN_FILE=$B/cross-$arch.cmake MESON_CROSS=$B/cross-$arch.meson
+# the build machine's m4, host-autotools.sh's, for flex and bison, which
+# otherwise run the path compiled into them
+export M4=$B/host/bin/m4
 EOF
 # the target's own flags, the seed's (termux_setup_toolchain_30): clang
 # reads them from a file named by the target it builds for, beside it,
