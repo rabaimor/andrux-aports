@@ -1,0 +1,5 @@
+# sysroot-base: packages every sysroot keeps installed once built, as an
+# Alpine sysroot keeps its libc: Android's own sonames and the library
+# every package links ahead of bionic; build.sh installs each as it is built
+android-system
+libbionic-compat

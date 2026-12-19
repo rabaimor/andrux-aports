@@ -1,0 +1,64 @@
+# libbionic-compat: what bionic lacks that Linux programs expect, linked
+# ahead of bionic in every package (the builder's LDFLAGS), its own build
+# the one without it; the seed's recipe (packages/libbionic-compat/build.sh)
+# as an APKBUILD. Its sources from COMPAT_SRC, a folder of its *.c, compat.h,
+# shadow.h and wrap.flags, until they have a home of their own.
+. "$startdir/../layout.sh"
+pkgname=libbionic-compat
+pkgver=2026.12.19
+pkgrel=0
+pkgdesc="What bionic lacks that Linux programs expect: users and groups from the system's files, the shadow file's functions"
+url="https://github.com/rabaimor/andrux"
+arch="aarch64 armv7 x86_64"
+license="custom"
+options="!check"
+subpackages="$pkgname-dev $pkgname-static"
+source=""
+
+prepare() {
+	default_prepare
+	[ -r "${COMPAT_SRC:?the compat library\'s sources}/compat.h" ] || die "COMPAT_SRC: no compat.h"
+	mkdir -p "$builddir/include"
+	sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "$COMPAT_SRC/shadow.h" > "$builddir/include/shadow.h"
+}
+
+build() {
+	set -- -I"$builddir/include" \
+		-DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" \
+		-DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" \
+		-DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\""
+	local c objs=
+	for c in "$COMPAT_SRC"/*.c; do
+		[ "$(wc -l < "$c")" -le 300 ] || die "${c##*/} is past 300 lines: split it by topic"
+	done
+	# the archive first: the builder links -lbionic-compat into everything,
+	# so this build's own .so finds its own archive by -L. on a first build,
+	# takes nothing from it, and --as-needed leaves no trace of it
+	for c in "$COMPAT_SRC"/*.c; do
+		$CC $CPPFLAGS $CFLAGS "$@" -c -DBIONIC_COMPAT_STATIC "$c" -o "${c##*/}.o"
+		objs="$objs ${c##*/}.o"
+	done
+	$AR rcs libbionic-compat.a $objs
+	$CC $CPPFLAGS $CFLAGS "$@" -shared -fPIC -fvisibility=hidden \
+		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c -o libbionic-compat.so -L. $LDFLAGS
+	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*bionic-compat' || die "the library needs itself"
+}
+
+package() {
+	install -Dm755 libbionic-compat.so "$pkgdir/$_LIBDIR/libbionic-compat.so"
+	install -Dm644 libbionic-compat.a "$pkgdir/$_LIBDIR/libbionic-compat.a"
+	install -Dm644 include/shadow.h "$pkgdir/$_PREFIX/include/shadow.h"
+	install -Dm644 "$COMPAT_SRC/wrap.flags" "$pkgdir/$_DATADIR/libbionic-compat/wrap.flags"
+}
+
+# the static archive and its --wrap flags, for a program linked statically
+static() {
+	pkgdesc="$pkgdesc (static library)"
+	amove "$_LIBDIR/libbionic-compat.a" "$_DATADIR/libbionic-compat"
+}
+
+dev() {
+	default_dev
+}
+
+sha512sums=""

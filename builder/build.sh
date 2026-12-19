@@ -1,0 +1,41 @@
+#!/bin/sh
+# build.sh RECIPE...: each recipe folder built by abuild for one
+# architecture, after env-ARCH.sh (config.sh's) is sourced: the packages it
+# builds against (makedepends_host, or makedepends when it names no host
+# ones) installed into the sysroot from the builder's own
+# repository by apk, as a virtual package; then abuild with -d, which
+# installs nothing itself, since abuild's own install wants root's apk on
+# an Alpine build machine; then the virtual package removed again. The
+# build machine's own tools (makedepends_build) come from the build
+# machine, never from apk. A package sysroot-base names stays installed
+# in the sysroot once built. Holds no path of its own.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+[ $# -ge 1 ] || { echo "usage: . env-ARCH.sh; build.sh RECIPE..." >&2; exit 2; }
+: "${ABUILD_USERDIR:?source env-ARCH.sh first}"
+. "$ABUILD_USERDIR/abuild.conf"
+for r in "$@"; do
+	r=$(cd "$r" && pwd)
+	# the recipe's own lists, read as abuild reads them: sourced in a
+	# subshell with startdir set
+	deps=$(cd "$r" && startdir=$r CARCH=$CARCH CTARGET_ARCH=$CARCH sh -c '
+		. ./APKBUILD > /dev/null
+		echo ${makedepends_host-$makedepends}' | tr ' ' '\n' | grep -v '^!' | sort -u | tr '\n' ' ')
+	name=$(basename "$r")
+	if [ -n "${deps% }" ]; then
+		echo "$name: into the sysroot: $deps"
+		$APK --root "$CBUILDROOT" --usermode --no-interactive \
+			--repository "$REPODEST/$(basename "$(dirname "$r")")" \
+			add --virtual ".makedepends-$name" $deps
+	fi
+	rc=0
+	(cd "$r" && abuild -d) || rc=$?
+	[ -z "${deps% }" ] || $APK --root "$CBUILDROOT" --no-interactive del ".makedepends-$name" > /dev/null
+	[ $rc = 0 ] || { echo "$name: abuild failed, $rc" >&2; exit $rc; }
+	echo "$name: built"
+	if grep -qx "$name" "$here/sysroot-base"; then
+		$APK --root "$CBUILDROOT" --usermode --no-interactive \
+			--repository "$REPODEST/$(basename "$(dirname "$r")")" add "$name" > /dev/null
+		echo "$name: kept in the sysroot, sysroot-base"
+	fi
+done

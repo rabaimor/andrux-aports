@@ -19,6 +19,8 @@ pkgdesc="Utilities for rescue and embedded systems"
 url="https://busybox.net"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0-only"
+# the compat library, linked statically: its archive, --wrap flags and shadow.h
+makedepends="libbionic-compat-dev libbionic-compat-static"
 # suid: busybox-suid's bbsuid is setuid root, 4111 (below); abuild refuses a
 # setuid file without it
 options="!check suid"
@@ -195,25 +197,21 @@ build() {
 	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin
 	PATH=$T:$TOOLS/bin:$PATH _selinux "$T" || return 1
 	cd "$builddir"
-	# the compat library, static, as its seed recipe builds it (COMPAT_SRC, its
-	# recipe folder): the lookups, and the shadow file's functions with
-	# shadow.h, the system's etc written in, which su and passwd need
-	# (getspnam_r); no --wrap for those, bionic having none of them
-	local c objs=
+	# the compat library from the sysroot (makedepends): the lookups, and the
+	# shadow file's functions with shadow.h, which su and passwd need
+	# (getspnam_r); no --wrap for those, bionic having none of them. Its
+	# archive alone in a folder of its own, which the final link alone takes,
+	# by LDLIBS: LDFLAGS go into every folder's partial link too, and an object
+	# there is linked twice
+	local cl=${CBUILDROOT:?the sysroot of the builder} wrap
 	mkdir -p "$srcdir/compatlib/include" &&
-		sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "${COMPAT_SRC:?the compat library}/shadow.h" > "$srcdir/compatlib/include/shadow.h" || return 1
-	for c in "$COMPAT_SRC"/*.c; do
-		"$T/$_pa-clang" -O2 -Wall -Wextra -I"$srcdir/compatlib/include" -DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC \
-			-c "$c" -o "$srcdir/compat-${c##*/}.o" || return 1
-		objs="$objs $srcdir/compat-${c##*/}.o"
-	done
-	# an archive the final link alone takes, by LDLIBS: LDFLAGS go into
-	# every folder's partial link too, and an object there is linked twice
-	"$T/llvm-ar" rcs "$srcdir/compatlib/libbionic-compat.a" $objs || return 1
+		cp "$cl/$_LIBDIR/libbionic-compat.a" "$srcdir/compatlib/" &&
+		cp "$cl/$_PREFIX/include/shadow.h" "$srcdir/compatlib/include/" &&
+		wrap=$(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") || return 1
 	sed -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" -e "s|@TERMUX_PREFIX@/var|$_ROOT/$_LOCALSTATEDIR|g" \
 		-e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" \
 		-e "s|@TERMUX_SYSROOT@||g" -e "s|@TERMUX_HOST_PLATFORM@-|$T/$_clang-|g" \
-		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include -I$srcdir/compatlib/include|g" -e "s|@TERMUX_LDFLAGS@|$(cat "$COMPAT_SRC/wrap.flags") -L$srcdir/compatlib -L$srcdir/sel/lib|g" \
+		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include -I$srcdir/compatlib/include|g" -e "s|@TERMUX_LDFLAGS@|$wrap -L$srcdir/compatlib -L$srcdir/sel/lib|g" \
 		-e "s|@TERMUX_LDLIBS@|bionic-compat pcre2-8|g" \
 		-e 's|^# CONFIG_SETFILES is not set$|CONFIG_SETFILES=y|' \
 		-e 's|^# CONFIG_GETFATTR is not set$|CONFIG_GETFATTR=y|' \
@@ -230,6 +228,9 @@ build() {
 	# never a library of the build machine's own
 	export PKG_CONFIG=false
 	export KCONFIG_NOTIMESTAMP=1
+	# its own flags alone, in .config above: abuild's are the builder's, for a
+	# dynamic program, and would reach busybox's host tools too
+	unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
 	# the settings above checked again after oldconfig, which drops one whose
 	# dependency is unmet
 	yes '' | PATH=$T:$TOOLS/bin:$PATH make HOSTCC="${TOOLS:?}/cc-build" oldconfig > /dev/null

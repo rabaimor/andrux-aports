@@ -1,0 +1,111 @@
+#!/bin/sh
+# config.sh ARCH BUILDER: one architecture's part of a builder, made once in
+# BUILDER beside host/ (host-tools.sh's) and toolchain/ (toolchain.sh's):
+#
+#   sysroot-ARCH/  the sysroot abuild cross-builds against: the toolchain's
+#                  own, hard-linked, and every package a recipe builds
+#                  against installed into it by apk, so the NDK's libc and
+#                  the packages' headers and libraries sit in one usr/, as
+#                  in an Alpine sysroot; data/sysroot (the layout's root)
+#                  links back to it, so the layout's absolute paths in .pc
+#                  and .la files resolve inside it
+#   abuild-ARCH/   abuild's config for ARCH
+#   toolchain/bin/<target>.cfg  the target's own flags, the seed's, which
+#                  clang reads for ARCH alone
+#   env-ARCH.sh    what to source before builder/build.sh
+#
+# ARCH is aarch64, armv7 or x86_64. From the environment: LAYOUT, the layout
+# file; API, the toolchain's API level; PACKAGER and PACKAGER_PRIVKEY, the
+# signing key's (without them, a trial key made here, never one to ship).
+# Holds no path of its own.
+set -eu
+[ $# = 2 ] || { echo "usage: LAYOUT= API= [PACKAGER= PACKAGER_PRIVKEY=] config.sh ARCH BUILDER" >&2; exit 2; }
+: "${LAYOUT:?the layout file}" "${API:?the API level}"
+arch=$1
+B=$(cd "$2" && pwd)
+case $arch in
+aarch64) chost=aarch64-linux-android march= ;;
+armv7) chost=armv7a-linux-androideabi march="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb" ;;
+x86_64) chost=x86_64-linux-android march= ;;
+*) echo "$arch: aarch64, armv7 or x86_64" >&2; exit 2 ;;
+esac
+[ -x "$B/host/bin/abuild" ] || { echo "$B/host: run host-tools.sh first" >&2; exit 1; }
+[ -x "$B/toolchain/bin/$chost-clang" ] || { echo "$B/toolchain: run toolchain.sh first, and name it toolchain" >&2; exit 1; }
+while IFS='=' read -r k v; do
+	case $k in ROOT|PREFIX|LIBDIR) eval "L_$k=\$v" ;; esac
+done < "$LAYOUT"
+S=$B/sysroot-$arch U=$B/abuild-$arch
+[ ! -e "$S" ] || { echo "$S exists: an architecture is set up once" >&2; exit 1; }
+mkdir -p "$U" "$B/repo" "$B/sources" "$B/keys"
+
+# the signing key: his, or a trial one
+if [ -z "${PACKAGER_PRIVKEY:-}" ]; then
+	PACKAGER="andrux trial <trial@localhost>"
+	PACKAGER_PRIVKEY=$B/trial-key/trial.rsa
+	if [ ! -f "$PACKAGER_PRIVKEY" ]; then
+		mkdir -p "$B/trial-key"
+		openssl genrsa -out "$PACKAGER_PRIVKEY" 4096 2> /dev/null
+		openssl rsa -in "$PACKAGER_PRIVKEY" -pubout -out "$PACKAGER_PRIVKEY.pub" 2> /dev/null
+		echo "a trial key, never one to ship: $PACKAGER_PRIVKEY"
+	fi
+fi
+cp "$PACKAGER_PRIVKEY.pub" "$B/keys/"
+
+# the sysroot: the toolchain's, hard-linked, its root a link back to it
+cp -al "$B/toolchain/sysroot" "$S"
+mkdir -p "$S/${L_ROOT%/*}"
+up=$(echo "${L_ROOT#/}" | sed 's|[^/]*|..|g')
+ln -s "$up" "$S$L_ROOT"
+"$B/host/bin/apk" --root "$S" --usermode --initdb --arch "$arch" --keys-dir "$B/keys" add > /dev/null
+echo "sysroot: $S, its $L_ROOT a link back to it"
+
+lib=$L_ROOT/$L_LIBDIR
+cat > "$U/abuild.conf" <<EOF
+# abuild's config for $arch, made by config.sh; abuild takes CC, CXX and LD
+# from the environment alone (env-$arch.sh), its cross build prefixing them
+PACKAGER="$PACKAGER"
+PACKAGER_PRIVKEY="$PACKAGER_PRIVKEY"
+CBUILD=$(cc -dumpmachine)
+CHOST=$chost
+CTARGET=$chost
+CARCH=$arch
+CLIBC=bionic
+CTARGET_ARCH=$arch
+CTARGET_LIBC=bionic
+CBUILDROOT=$S
+SRCDEST=$B/sources
+REPODEST=$B/repo
+APK="$B/host/bin/apk --keys-dir $B/keys"
+# flags that fit the build machine's own tools too, since abuild hands
+# them to those as HOSTCFLAGS and BUILDLDFLAGS, as Alpine's do; the target's
+# own are clang's config, below
+CFLAGS="-fstack-protector-strong -Oz"
+CXXFLAGS="\$CFLAGS"
+CPPFLAGS=""
+LDFLAGS="-Wl,-z,relro,-z,now"
+EOF
+cat > "$B/env-$arch.sh" <<EOF
+# sourced before builder/build.sh for $arch; made by config.sh
+export ABUILD_USERDIR=$U LAYOUT=$LAYOUT CC=clang CXX=clang++ LD=ld
+# the rest of the binary tools as the seed exports them, llvm's
+export AR=llvm-ar RANLIB=llvm-ranlib NM=llvm-nm STRIP=llvm-strip OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf
+export PATH=$B/host/bin:$B/toolchain/bin:\$PATH
+EOF
+# the target's own flags, the seed's (termux_setup_toolchain_30): clang
+# reads them from a file named by the target it builds for, beside it,
+# whenever it compiles for ARCH at the API, never for the build machine; a
+# line starting with $ only when it links. Android 7's loader reads RUNPATH;
+# the compat library ahead of bionic in every package, kept by --as-needed
+# only where a program looks a user up
+cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-target-triple).cfg
+{
+	echo "# $arch's own flags for every package, made by config.sh"
+	for f in $march; do echo "$f"; done
+	echo "\$-L$S/$L_LIBDIR"
+	echo "\$-Wl,-rpath=$lib"
+	echo "\$-Wl,--enable-new-dtags"
+	echo "\$-Wl,--as-needed"
+	echo "\$-lbionic-compat"
+} > "$cfg"
+echo "clang's config for $arch: $cfg"
+echo "done: . $B/env-$arch.sh, then builder/build.sh"
