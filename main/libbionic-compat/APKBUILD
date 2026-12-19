@@ -1,8 +1,8 @@
 # libbionic-compat: what bionic lacks that Linux programs expect, linked
-# ahead of bionic in every package (the builder's LDFLAGS), its own build
+# ahead of bionic in every package (the builder's clang config), its own build
 # the one without it; the seed's recipe (packages/libbionic-compat/build.sh)
-# as an APKBUILD. Its sources from COMPAT_SRC, a folder of its *.c, compat.h,
-# shadow.h and wrap.flags, until they have a home of their own.
+# as an APKBUILD. Its sources are andrux's own, libbionic-compat/ in the
+# project, named by COMPAT_SRC.
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
@@ -17,7 +17,7 @@ source=""
 
 prepare() {
 	default_prepare
-	[ -r "${COMPAT_SRC:?the compat library\'s sources}/compat.h" ] || die "COMPAT_SRC: no compat.h"
+	[ -r "${COMPAT_SRC:?the compat library\'s sources}/compat.h" ] || die "COMPAT_SRC: andrux's libbionic-compat/, the library's sources"
 	mkdir -p "$builddir/include"
 	sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "$COMPAT_SRC/shadow.h" > "$builddir/include/shadow.h"
 }
