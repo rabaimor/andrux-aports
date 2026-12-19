@@ -48,6 +48,11 @@ def one(args):
         return {"name": name, "class": "replaced", "hand": [f"Alpine's {header.ALPINE[name]} in its place"], "check": []}
     if name in header.FOLDED:
         return {"name": name, "class": "replaced", "hand": [f"folded into {header.FOLDED[name]}"], "check": []}
+    if name in header.LEFT_OUT:
+        for d in (main_dir, hand_dir):   # a converter-written folder goes
+            if os.path.isdir(d) and ours(d):
+                shutil.rmtree(d)
+        return {"name": name, "class": "left out", "hand": [header.LEFT_OUT[name]], "check": []}
     if os.path.isdir(main_dir) and not ours(main_dir):
         return {"name": name, "class": "kept", "hand": ["made by hand: never overwritten"], "check": []}
     tmp = os.path.join(aports, "hand", "." + name + ".new")

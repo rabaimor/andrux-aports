@@ -45,13 +45,27 @@ def version(v):
 # Termux's package name -> Alpine's, where andrux ships Alpine's package in
 # its place (his decision of 12-16 07:34, Alpine's names); all.py skips the
 # Termux recipe of each, its Alpine-made recipe living in main/ by hand
-ALPINE = {"pkg-config": "pkgconf"}
+ALPINE = {"pkg-config": "pkgconf",
+          # ncurses by hand as Alpine's (main/ncurses): Termux's two splits
+          # are Alpine's libraries' meta package and the main package
+          "ncurses-ui-libs": "ncurses-libs", "ncurses-utils": "ncurses"}
 # Termux's packages whose part Android forces lives in the one library,
 # libbionic-compat, which every package links (his word of 12-19 17:47, "one
 # library and one coretools"; the head's call (b), 21:4x): dropped from every
 # dependency list, abuild tracing so:libbionic-compat.so where a package uses
 # it; all.py skips their recipes as folded
 FOLDED = {lib: "libbionic-compat" for lib in ("libandroid-support", "libandroid-glob", "libandroid-spawn", "libandroid-utimes", "libandroid-execinfo", "libandroid-complex-math", "libandroid-wordexp", "libandroid-posix-semaphore")}
+# Termux's own plumbing, no upstream software: what andrux has in its place
+# (the head's yes of 12-19 23:4x); all.py leaves their recipes out, and a
+# dependency on one is dropped
+LEFT_OUT = {
+    "root-repo": "Termux's apt source: apk's repositories in its place",
+    "tur-repo": "Termux's apt source: apk's repositories in its place",
+    "x11-repo": "Termux's apt source: apk's repositories in its place",
+    "termux-keyring": "Termux's apt keys: apk's keys package in its place",
+    "termux-auth": "Termux's app login: andrux's real users and stock login in its place",
+    "command-not-found": "Termux's package-name database: Alpine ships none",
+}
 
 
 def folded(name):
@@ -68,7 +82,7 @@ def deps(s):
         item = item.split("|")[0].strip()
         m = re.match(r"([^\s(]+)\s*(?:\(\s*([<>=]+)\s*([^)]+)\))?", item)
         name, op, ver = m.groups()
-        if folded(name):
+        if folded(name) or name in LEFT_OUT:
             continue
         name = ALPINE.get(name, name)
         op = {"<<": "<", ">>": ">", "=": "="}.get(op, op)
