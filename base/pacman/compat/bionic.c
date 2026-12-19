@@ -1,6 +1,6 @@
 /* bionic.c: Linux's behaviour where bionic differs, below the
  * packages, so no package needs a patch for it; a placeholder name, linked
- * into static programs by --wrap, as the users' library is.
+ * into static programs by --wrap, as the compat library is.
  *
  * faccessat: bionic refuses every flag with EINVAL, since the old system
  * call took none (bionic/libc/bionic/faccessat.cpp). Linux's C libraries

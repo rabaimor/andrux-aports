@@ -1,11 +1,11 @@
 # pacman: Arch's own, 7.1.0 at Arch's patch-level commit with Arch's four
-# patches, static against bionic with the NDK, the users' library and the
+# patches, static against bionic with the NDK, the compat library and the
 # faccessat wrapper, by build-deps.sh and build-pacman.sh beside this file;
 # its libraries the versions the AUR's pacman-static pins, each checked by
 # sum and signature here. One patch of ours, 0001-scriptlet-tmpdir-option:
 # Android has no /tmp. Every folder compiled in from the layout; the install
 # scripts' shell Android's own sh until a bash package is in the base.
-# From the environment: LAYOUT, the layout file; NDK; PWDLIB_SRC, the users'
+# From the environment: LAYOUT, the layout file; NDK; COMPAT_SRC, the users'
 # library's source folder; TOOLS, the build machine's meson, ninja, pkgconf.
 . "$startdir/../layout.sh"
 pkgname=pacman

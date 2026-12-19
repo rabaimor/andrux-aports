@@ -1,11 +1,11 @@
 #!/bin/sh
 # build-openssh.sh LAYOUT CLANG HOST STAGE OUT: OpenSSH 10.6p2, static against
-# bionic with andrux's users' library, for one target: CLANG the NDK's clang
+# bionic with andrux's compat library, for one target: CLANG the NDK's clang
 # prefix (aarch64-linux-android37, armv7a-linux-androideabi37), HOST the
 # configure host, STAGE OpenSSL's, OUT where the stripped programs and the
 # configs go. Every path it compiles in comes from the layout file.
 # From the environment: NDK, SRC (the checked tarballs), WORK (scratch),
-# PWDLIB (libbionic-passwd's out folder and its wrap.flags beside it), PATCHES.
+# COMPAT_LIB (libbionic-compat's out folder and its wrap.flags beside it), PATCHES.
 #
 # Configure options are Arch's, less what Android lacks (PAM, Kerberos,
 # libedit, lastlog and utmp). The host is given as Linux, so OpenSSH's Linux
@@ -21,7 +21,7 @@
 # getrrsetbyname fallback reads. One patch, offered upstream: the seccomp
 # filter allows prctl(PR_SET_VMA), which bionic's allocator calls.
 set -u
-[ $# = 5 ] && [ -r "$1" ] && [ -n "${NDK:-}" ] && [ -n "${SRC:-}" ] && [ -n "${WORK:-}" ] && [ -n "${PWDLIB:-}" ] && [ -n "${PATCHES:-}" ] || { echo "usage: NDK= SRC= WORK= PWDLIB= PATCHES= build-openssh.sh <layout> <clang> <host> <stage> <out>" >&2; exit 1; }
+[ $# = 5 ] && [ -r "$1" ] && [ -n "${NDK:-}" ] && [ -n "${SRC:-}" ] && [ -n "${WORK:-}" ] && [ -n "${COMPAT_LIB:-}" ] && [ -n "${PATCHES:-}" ] || { echo "usage: NDK= SRC= WORK= COMPAT_LIB= PATCHES= build-openssh.sh <layout> <clang> <host> <stage> <out>" >&2; exit 1; }
 . "$1"
 here=$(cd "$(dirname "$0")" && pwd)
 T=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
@@ -45,7 +45,7 @@ for p in "$PATCHES"/*.patch; do git apply -p1 "$p" || exit 1; done
 	ac_cv_func_recallocarray=no ac_cv_member_struct___res_state_retrans=yes \
 	ac_cv_func_bzero=yes ac_cv_func_endgrent=yes ac_cv_func_fmt_scaled=no ac_cv_func_readpassphrase=no \
 	ac_cv_func_strnvis=no ac_cv_lib_crypt_crypt=no ac_cv_header_sys_un_h=yes \
-	LDFLAGS="-static $(cat "$PWDLIB/../wrap.flags")" LIBS="$PWDLIB/$pa/libbionic-passwd.a" \
+	LDFLAGS="-static $(cat "$COMPAT_LIB/../wrap.flags")" LIBS="$COMPAT_LIB/$pa/libbionic-compat.a" \
 	--prefix="$ROOT/$PREFIX" --bindir="$ROOT/$BINDIR" --sbindir="$ROOT/$SBINDIR" --libexecdir="$ROOT/$LIBEXECDIR/ssh" \
 	--datadir="$ROOT/$DATADIR" --sysconfdir="$E/ssh" --with-pid-dir="$ROOT/$RUNSTATEDIR" \
 	--with-privsep-path="$ROOT/$DATADIR/empty.sshd" --with-privsep-user=sshd \

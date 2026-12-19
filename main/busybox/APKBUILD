@@ -61,7 +61,7 @@ builddir="$srcdir/busybox-$pkgver"
 # defaults differ in two, CHECK_NAMES and SU_BLANK_PW_NEEDS_SECURE_TTY, off.
 # utmp and wtmp stay off, as Termux's: Android keeps no utmp. And nologin,
 # Alpine's three lines: the shell every untaken account names (the users'
-# library's BIONIC_PASSWD_NOLOGIN, the layout's sbin), a script busybox
+# library's BIONIC_COMPAT_NOLOGIN, the layout's sbin), a script busybox
 # embeds, bzip2-compressed by the build machine's bzip2 at build time.
 _users_on="FEATURE_SHADOWPASSWDS ADDGROUP FEATURE_ADDUSER_TO_GROUP ADDUSER FEATURE_CHECK_NAMES DELGROUP FEATURE_DEL_USER_FROM_GROUP DELUSER
 	CHPASSWD CRYPTPW MKPASSWD LOGIN LOGIN_SESSION_AS_CHILD LOGIN_SCRIPTS FEATURE_NOLOGIN FEATURE_SECURETTY PASSWD FEATURE_PASSWD_WEAK_CHECK
@@ -88,7 +88,7 @@ _users="${_users#;};s|^CONFIG_LAST_ID=.*|CONFIG_LAST_ID=$_last_id|;s|^CONFIG_FIR
 _users="$_users;s|^CONFIG_LAST_SYSTEM_ID=.*|CONFIG_LAST_SYSTEM_ID=$_last_system_id|;s|^CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=.*|CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=\"$_passwd_algo\"|"
 unset _a
 # each login setting in .config, and busybox's own lookup and shadow reader
-# off, so every lookup is the users' library's
+# off, so every lookup is the compat library's
 _users_check() {
 	local a
 	for a in $_users_on; do grep -qxF "CONFIG_$a=y" .config || return 1; done
@@ -195,25 +195,25 @@ build() {
 	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin
 	PATH=$T:$TOOLS/bin:$PATH _selinux "$T" || return 1
 	cd "$builddir"
-	# the users' library, static, as its seed recipe builds it (PWDLIB_SRC, its
+	# the compat library, static, as its seed recipe builds it (COMPAT_SRC, its
 	# recipe folder): the lookups, and the shadow file's functions with
 	# shadow.h, the system's etc written in, which su and passwd need
 	# (getspnam_r); no --wrap for those, bionic having none of them
 	local o
-	mkdir -p "$srcdir/pwdlib/include" &&
-		sed "s|@BIONIC_PASSWD_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "${PWDLIB_SRC:?the users\' library}/shadow.h" > "$srcdir/pwdlib/include/shadow.h" || return 1
+	mkdir -p "$srcdir/compatlib/include" &&
+		sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "${COMPAT_SRC:?the compat library}/shadow.h" > "$srcdir/compatlib/include/shadow.h" || return 1
 	for o in bionic-passwd bionic-shadow; do
-		"$T/$_pa-clang" -O2 -Wall -Wextra -I"$srcdir/pwdlib/include" -DBIONIC_PASSWD_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_PASSWD_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_PASSWD_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_PASSWD_STATIC \
-			-c "$PWDLIB_SRC/$o.c" -o "$srcdir/$o.o" || return 1
+		"$T/$_pa-clang" -O2 -Wall -Wextra -I"$srcdir/compatlib/include" -DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC \
+			-c "$COMPAT_SRC/$o.c" -o "$srcdir/$o.o" || return 1
 	done
 	# an archive the final link alone takes, by LDLIBS: LDFLAGS go into
 	# every folder's partial link too, and an object there is linked twice
-	"$T/llvm-ar" rcs "$srcdir/pwdlib/libbionic-passwd.a" "$srcdir/bionic-passwd.o" "$srcdir/bionic-shadow.o" || return 1
+	"$T/llvm-ar" rcs "$srcdir/compatlib/libbionic-compat.a" "$srcdir/bionic-passwd.o" "$srcdir/bionic-shadow.o" || return 1
 	sed -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" -e "s|@TERMUX_PREFIX@/var|$_ROOT/$_LOCALSTATEDIR|g" \
 		-e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" \
 		-e "s|@TERMUX_SYSROOT@||g" -e "s|@TERMUX_HOST_PLATFORM@-|$T/$_clang-|g" \
-		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include -I$srcdir/pwdlib/include|g" -e "s|@TERMUX_LDFLAGS@|$(cat "$PWDLIB_SRC/wrap.flags") -L$srcdir/pwdlib -L$srcdir/sel/lib|g" \
-		-e "s|@TERMUX_LDLIBS@|bionic-passwd pcre2-8|g" \
+		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include -I$srcdir/compatlib/include|g" -e "s|@TERMUX_LDFLAGS@|$(cat "$COMPAT_SRC/wrap.flags") -L$srcdir/compatlib -L$srcdir/sel/lib|g" \
+		-e "s|@TERMUX_LDLIBS@|bionic-compat pcre2-8|g" \
 		-e 's|^# CONFIG_SETFILES is not set$|CONFIG_SETFILES=y|' \
 		-e 's|^# CONFIG_GETFATTR is not set$|CONFIG_GETFATTR=y|' \
 		-e 's|^# CONFIG_SETFATTR is not set$|CONFIG_SETFATTR=y|' \

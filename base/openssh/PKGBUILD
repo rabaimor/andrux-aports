@@ -1,11 +1,11 @@
 # openssh: Arch's OpenSSH, 10.6p2, built static against bionic with the NDK
-# and andrux's users' library by build-openssh.sh, A-andrux-ssh-1's, OpenSSL
+# and andrux's compat library by build-openssh.sh, A-andrux-ssh-1's, OpenSSL
 # 4.1.1 built in; every path compiled in from the layout. Configs upstream's
 # with Alpine's internal-sftp and drop-in patches, forwarding left on (his
 # call 9, 12-16); privsep as Alpine's, its own user sshd, made by the install
 # script. Host keys are made at
 # install by the installer, never shipped.
-# From the environment: LAYOUT, the layout file; NDK; PWDLIB_SRC, the users'
+# From the environment: LAYOUT, the layout file; NDK; COMPAT_SRC, the users'
 # library's source folder.
 . "$startdir/../layout.sh"
 pkgname=openssh
@@ -41,13 +41,13 @@ build() {
 	_target
 	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin p=$srcdir/pwd
 	mkdir -p "$p/out/$_pa" "$srcdir/work"
-	cp "${PWDLIB_SRC:?the users\' library}/wrap.flags" "$p/"
-	"$T/$_pa-clang" -O2 -Wall -Wextra -DBIONIC_PASSWD_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_PASSWD_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_PASSWD_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_PASSWD_STATIC \
-		-c "$PWDLIB_SRC/bionic-passwd.c" -o "$p/bionic-passwd.o"
-	"$T/llvm-ar" rcs "$p/out/$_pa/libbionic-passwd.a" "$p/bionic-passwd.o"
+	cp "${COMPAT_SRC:?the compat library}/wrap.flags" "$p/"
+	"$T/$_pa-clang" -O2 -Wall -Wextra -DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC \
+		-c "$COMPAT_SRC/bionic-passwd.c" -o "$p/bionic-passwd.o"
+	"$T/llvm-ar" rcs "$p/out/$_pa/libbionic-compat.a" "$p/bionic-passwd.o"
 	NDK=$NDK SRC=$srcdir WORK=$srcdir/work sh "$startdir/build-openssl.sh" "$LAYOUT" $_ossl "$srcdir/ssl"
 	mkdir -p "$srcdir/patches" && cp "$startdir"/*.patch "$srcdir/patches/"
-	NDK=$NDK SRC=$srcdir WORK=$srcdir/work PWDLIB=$p/out PATCHES=$srcdir/patches \
+	NDK=$NDK SRC=$srcdir WORK=$srcdir/work COMPAT_LIB=$p/out PATCHES=$srcdir/patches \
 		sh "$startdir/build-openssh.sh" "$LAYOUT" $_clang $_host "$srcdir/ssl" "$srcdir/out"
 }
 

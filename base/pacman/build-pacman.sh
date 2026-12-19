@@ -1,14 +1,14 @@
 #!/bin/sh
 # build-pacman.sh LAYOUT ARCH: pacman 7.1.0 as Arch builds it, its tag, its
 # patch-level commit and Arch's four patches, static against bionic with the
-# NDK and the users' library, for one ARCH (aarch64 or armv7), with every
+# NDK and the compat library, for one ARCH (aarch64 or armv7), with every
 # folder it compiles in read from the layout file. Needs build-deps.sh's
-# stage for the same layout and ARCH; builds the users' library from its
-# source beside, in the users' library's folder (PWDLIB_SRC), for the layout. Installs into out/<layout>-<ARCH>/root
+# stage for the same layout and ARCH; builds the compat library from its
+# source beside, in the compat library's folder (COMPAT_SRC), for the layout. Installs into out/<layout>-<ARCH>/root
 # with Arch's pacman.conf and makepkg.conf, their /etc read from the layout.
 # Options are Arch's, less what Android lacks: no gettext (i18n), no docs;
 # the install scripts' shell Android's own sh, until a bash package is in
-# the base. BASE, SRC, TOOLS, ARCHFILES, COMMIT and PWDLIB_SRC from the
+# the base. BASE, SRC, TOOLS, ARCHFILES, COMMIT and COMPAT_SRC from the
 # environment, as the recipe's build gives them.
 # Holds no path of its own but its own folder; NDK from the environment.
 set -u
@@ -47,13 +47,13 @@ for p in patch-reproducible-builds 0001-libalpm-invalidate-curl-data-in-child 00
 done
 for p in "$here"/*.patch; do [ -f "$p" ] && { git apply "$p" || exit 1; }; done
 
-# the users' library, from its own source, its etc the layout's, static
-PW=$W/libbionic-passwd.a
-"$T/$pa-clang" -O2 -Wall -Wextra -DBIONIC_PASSWD_SYSCONFDIR="\"$ROOT/$SYSCONFDIR\"" -DBIONIC_PASSWD_HOMEDIR="\"$ROOT/home\"" -DBIONIC_PASSWD_NOLOGIN="\"$ROOT/$SBINDIR/nologin\"" -DBIONIC_PASSWD_STATIC -c "${PWDLIB_SRC:?the users' library}/bionic-passwd.c" -o bionic-passwd.o || exit 1
+# the compat library, from its own source, its etc the layout's, static
+PW=$W/libbionic-compat.a
+"$T/$pa-clang" -O2 -Wall -Wextra -DBIONIC_COMPAT_SYSCONFDIR="\"$ROOT/$SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$ROOT/$SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC -c "${COMPAT_SRC:?the compat library}/bionic-passwd.c" -o bionic-passwd.o || exit 1
 "$T/llvm-ar" rcs "$PW" bionic-passwd.o || exit 1
-# Linux's behaviour where bionic differs, wrapped as the users' library is
+# Linux's behaviour where bionic differs, wrapped as the compat library is
 "$T/$cc-clang" -O2 -Wall -Wextra -c "$here/compat/bionic.c" -o bionic.o || exit 1
-wrap=$(sed "s/^-Wl,//; s/,/', '-Wl,/g; s/^/'-Wl,/; s/\$/'/" "$PWDLIB_SRC/wrap.flags")
+wrap=$(sed "s/^-Wl,//; s/,/', '-Wl,/g; s/^/'-Wl,/; s/\$/'/" "$COMPAT_SRC/wrap.flags")
 cat > cross.ini <<EOF
 [binaries]
 c = '$T/$cc-clang'
