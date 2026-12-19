@@ -1,0 +1,68 @@
+# baselayout: the base folders and links, as Alpine's alpine-baselayout and
+# Arch's filesystem hold them; the base's PKGBUILD (base/baselayout) as an
+# APKBUILD, made by hand. Every folder is the layout's, by its key, so a
+# layout with other folders gets them with no change here; the links are
+# Linux's usual names (bin, sbin, lib, usr/sbin…) pointing at the layout's
+# folder for that role, made only where the layout puts the role elsewhere,
+# as on Arch, where all of them lead into usr/bin and usr/lib.
+# Owner and group are the layout's one value, OWNER, which the base package
+# reads too; tmp and root are root's on any system. Labels are no part of a
+# package: the root's file_contexts gives them. run, tmp and home are
+# folders here, as Arch and Alpine ship them, since a mount point must
+# exist; initrc mounts run and tmp, tmpfiles.d sets what is made in them,
+# and a user's home is made at first login.
+# etc/passwd and etc/group are no files of this package: the base package's
+# install script writes them from the phone's own ids. The root folder
+# itself is none of this package either: apk installs relative to it, so
+# the installer makes it, as Alpine's setup makes its root.
+. "$startdir/../layout.sh"
+pkgname=baselayout
+pkgver=2026.12.19
+pkgrel=0
+pkgdesc="The base folders and links"
+url="https://github.com/rabaimor"
+arch="noarch"
+# andrux's own code: no license chosen yet, its owner's call
+license="LicenseRef-none-chosen-yet"
+# keepdirs: the folders are the package, abuild would drop them empty;
+# !fhs: usr/local is one of them, which abuild refuses in any other package
+options="!check !fhs keepdirs"
+
+# _rel FROM TO: the relative link a link at FROM needs to reach TO, both
+# relative to the root: usr/sbin to usr/bin is bin, sbin to usr/bin usr/bin
+_rel() {
+	local d=${1%/*} up=
+	[ "$d" = "$1" ] && d=
+	while [ -n "$d" ]; do
+		case $2/ in "$d"/*) break ;; esac
+		up="../$up"
+		case $d in */*) d=${d%/*} ;; *) d= ;; esac
+	done
+	if [ -n "$d" ]; then echo "$up${2#"$d"/}"; else echo "$up$2"; fi
+}
+
+package() {
+	local o=${_OWNER:?OWNER: no such key in the layout file} p n t
+	mkdir -p "$pkgdir"
+	cd "$pkgdir"
+	# the layout's folders, each with its parents, the base's owner's
+	for p in "$_PREFIX" "$_BINDIR" "$_SBINDIR" "$_LIBDIR" "$_LIBEXECDIR" "$_DATADIR" "$_LOCALDIR" \
+		"$_SYSCONFDIR" "$_SYSCONFDIR/skel" "$_LOCALSTATEDIR" "$_LOCALSTATEDIR/lib" "$_LOCALSTATEDIR/log" \
+		"$_RUNSTATEDIR" home; do
+		install -d -m 755 -o "$o" -g "$o" "$p"
+		while case $p in */*) true ;; *) false ;; esac; do
+			p=${p%/*}
+			chown "$o:$o" "$p"
+		done
+	done
+	install -d -m 1777 -o 0 -g 0 "$_TEMPDIR"
+	install -d -m 700 -o 0 -g 0 root
+	# Linux's usual names for the bin and lib folders, each a link to the
+	# layout's folder for its role where the layout made no folder of it
+	for n in bin:"$_BINDIR" sbin:"$_SBINDIR" lib:"$_LIBDIR" usr/bin:"$_BINDIR" usr/sbin:"$_SBINDIR" usr/lib:"$_LIBDIR"; do
+		p=${n%%:*} t=${n#*:}
+		[ "$p" = "$t" ] || [ -e "$p" ] || [ -L "$p" ] && continue
+		[ -d "${p%/*}" ] || [ "${p%/*}" = "$p" ] || continue
+		ln -s "$(_rel "$p" "$t")" "$p" && chown -h "$o:$o" "$p" || return 1
+	done
+}
