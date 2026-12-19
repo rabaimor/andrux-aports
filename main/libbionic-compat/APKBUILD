@@ -6,14 +6,14 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=5
+pkgrel=6
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
 license="custom AND BSD-3-Clause"
 options="!check"
 subpackages="$pkgname-dev $pkgname-static"
-# bionic's own glob (FreeBSD's), posix_spawn and backtrace at one bionic
+# bionic's own glob (FreeBSD's), posix_spawn, backtrace and complex calls at one bionic
 # commit, the newest public one: what a phone with the newest Android runs
 # (glob.c, spawn.cpp and execinfo.cpp in COMPAT_SRC); their headers are the NDK's own, in the
 # toolchain with their level guards lifted (builder/toolchain.sh). gitiles
@@ -28,6 +28,23 @@ source="bionic-$_bionic-glob.c.b64::$_gitiles/libc/upstream-freebsd/lib/libc/gen
 	bionic-$_bionic-ScopedFd.h.b64::$_gitiles/libc/private/ScopedFd.h?format=TEXT
 	bionic-$_bionic-ErrnoRestorer.h.b64::$_gitiles/libc/private/ErrnoRestorer.h?format=TEXT
 	"
+# bionic's libm files for the complex calls of API 26 (complex.c in
+# COMPAT_SRC), by their path under libm/, with what they include; the
+# first line's three only on 64-bit, as bionic's lib64 list
+_libm64="upstream-freebsd/lib/msun/src/s_clogl.c upstream-freebsd/lib/msun/src/catrigl.c upstream-freebsd/lib/msun/ld128/invtrig.c"
+_libm="upstream-freebsd/lib/msun/src/s_clog.c upstream-freebsd/lib/msun/src/s_clogf.c
+	upstream-freebsd/lib/msun/src/s_cpow.c upstream-freebsd/lib/msun/src/s_cpowf.c
+	upstream-freebsd/lib/msun/src/s_cpowl.c
+	upstream-netbsd/lib/libm/complex/ccoshl.c upstream-netbsd/lib/libm/complex/ccosl.c
+	upstream-netbsd/lib/libm/complex/cephes_subrl.c upstream-netbsd/lib/libm/complex/cexpl.c
+	upstream-netbsd/lib/libm/complex/csinhl.c upstream-netbsd/lib/libm/complex/csinl.c
+	upstream-netbsd/lib/libm/complex/ctanhl.c upstream-netbsd/lib/libm/complex/ctanl.c"
+_libmh="freebsd-compat.h fpmath.h upstream-freebsd/lib/msun/src/math_private.h
+	upstream-freebsd/lib/msun/ld128/invtrig.h upstream-freebsd/android/include/machine/endian.h
+	upstream-netbsd/lib/libm/complex/cephes_subrl.h"
+for _f in $_libm64 $_libm $_libmh; do
+	source="$source bionic-$_bionic-libm-${_f##*/}.b64::$_gitiles/libm/$_f?format=TEXT"
+done
 
 # _bionic_file NAME DEST: one of bionic's files above, decoded
 _bionic_file() {
@@ -49,6 +66,14 @@ prepare() {
 	_bionic_file execinfo.cpp "$builddir/bionic/execinfo.cpp"
 	_bionic_file ScopedFd.h "$builddir/bionic/private/ScopedFd.h"
 	_bionic_file ErrnoRestorer.h "$builddir/bionic/private/ErrnoRestorer.h"
+	# libm's files under libm/, as bionic's tree has them; NetBSD's
+	# namespace.h is empty in bionic too
+	local f
+	for f in $_libm64 $_libm $_libmh; do
+		_bionic_file "libm-${f##*/}" "$builddir/bionic/libm/$f"
+	done
+	mkdir -p "$builddir/bionic/libm/upstream-netbsd/lib/libm/src"
+	: > "$builddir/bionic/libm/upstream-netbsd/lib/libm/src/namespace.h"
 }
 
 build() {
@@ -74,8 +99,19 @@ build() {
 			-c "$c" -o "${c##*/}.pic.o"
 		pics="$pics ${c##*/}.pic.o"
 	done
+	# bionic's libm files, each its own unit with libm's flags, as bionic
+	# builds them: the shared library alone
+	local m=$builddir/bionic/libm libm=$_libm
+	case $CARCH in aarch64|x86_64) libm="$_libm64 $libm" ;; esac
+	for c in $libm; do
+		$CC $CPPFLAGS $CFLAGS -I"$builddir/include" -include "$COMPAT_SRC/libm.h" \
+			-include "$m/freebsd-compat.h" -I"$m" -I"$m/upstream-freebsd/android/include" \
+			-I"$m/upstream-freebsd/lib/msun/src" -I"$m/upstream-freebsd/lib/msun/ld128" \
+			-fno-builtin -fno-math-errno -fPIC -fvisibility=hidden -c "$m/$c" -o "libm-${c##*/}.o"
+		pics="$pics libm-${c##*/}.o"
+	done
 	$CC $CPPFLAGS $CFLAGS "$@" -shared -fPIC -fvisibility=hidden \
-		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c $pics -o libbionic-compat.so -L. $LDFLAGS
+		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c $pics -o libbionic-compat.so -L. $LDFLAGS -lm
 	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*bionic-compat' || die "the library needs itself"
 	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*c++' || die "the library needs a C++ runtime"
 }
@@ -105,4 +141,26 @@ c443000a3f6b1eef089b6fab7c5593ccfba08b34e104fdcd07640757c7db335c749bec8bf51f19ce
 158960847f076a943bb9b37b8b50c1a5ba078a3324ac2978370fdeeff825ee7a3e100730206190485a300956d5512748c701e65dcc7412f915d1756bbf8dfe3c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-execinfo.cpp.b64
 1b39e6f740583378b60880945996d2836f6ce60afecf5eea239846cb0e35e785e284c4f9b964929fd1207810db76554874f07c594760c5ca23b4f1b29e6d8b19  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ScopedFd.h.b64
 cca6aea26f73a3f6b9d0565bdc155a3bf2d4b16786226d0a686215b13d6c65679dd50c3c5eba06bc92f627a2e8e044c6c84f3e8e07d2a20f0c981fa7ff70eaa3  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ErrnoRestorer.h.b64
+effe6a35c1f4de75c3c1cbb988788285244fc954541e1d0e59bd045acc96ecc6921a1f7ad68e791b152cef49e3828cee48911dea5948475f6f4c2dc4010f2b6c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_clogl.c.b64
+29d8c8f77d994cb1b1cfc671e02d096e1ae1dc2d3d395b177051141da277f6fc7aefa51244484ea7666c8228161841855f7fc31dca0a8d0bed5563108b2543b4  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-catrigl.c.b64
+ec401315664d1f2bb0a444bc692a019a2c85289e94d52d4bcac4adea20ac6c4048b727690cdfd725e3992d6e7be388af5818a555fc5bc9d2e6a88bce4b770984  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-invtrig.c.b64
+7e87c192150d388218ed5df6f07cfae275f532dcac6c86f82768ef288ca6be8c7b3b045bc1b51395b5add70529482d29e0b6f238fa756db8a468259f528e4d17  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_clog.c.b64
+98cd7e30dab6786b539e74594a06e6f73b97e1965e0de0e3eb8d2ba93c8cef8703f86f22be68f726da72be654ff985370b0639eb9d81c03c71b70e068b7ecb57  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_clogf.c.b64
+cfb77fc81e6d7eea1aaea3fc302e0fd556f85a58b62363cdc326e82f08f0b79358b63dde20e7d56d9b7d47dc71b62b8615bccc2f5120e0d4c422e52d532307f2  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_cpow.c.b64
+39b4e823f52f4942a8421c9a5359f1604a9b1534b49dcf2c8ec51af165e0fed8f6fece40ec53373ba9fe85d7e0b438a624aec78a97355ed8f85aedb816e389c6  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_cpowf.c.b64
+d7108edb195c623ad08513b0a0d659701b27fda5b22bfdc09aece72b8d6c5b4567ab9b07a64ff4203de25d9db1c42775c985611be46cc80720ee3452d06938fc  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_cpowl.c.b64
+1ea71c868377568ef1c17bbca1b6bc66986579d923372da76911b7f04b16a828375694d05b69ef4d332128e95bde738780355af8e061f4aeda80b3100bffc617  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-ccoshl.c.b64
+c17cca3335b494e15e764fbfd03e787a36f2e04c6ac84cc1cbe37ef07147a495c792f40ccc752b79870c88e7c3639f5e2cae4dac1b34631152239d32a0906dd4  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-ccosl.c.b64
+efbab5d063b8ee611f695bc27cad91696b56bca3cc61d2ec12916163b69507f6f37f2315e0f779b655e5cb47f1d6bc5d9682e7b86ff8e33a3a65d3d94f24f05d  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-cephes_subrl.c.b64
+04c8fd06cf3e92f708e0f3ad4004795fe25826b1bc9da95825e7e524fffb1aa55bf01971cc32629370067a78b976aab24e2a9b5a0c44ba456a31b2d6c6a08bf9  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-cexpl.c.b64
+d675d2884ca807ced3c1e59c444cc613d6bf0704ff3fb8b6d9ab6016107cb21aa10c45902c8619e9d7d4be9f19c92973909ab991793f501df7dadc1ab4c89aa1  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-csinhl.c.b64
+c68a24ed3afb042df52c0de7d8b0493f941ff46c4d6c0e812f4d8989a2c57acfc271dd1a945412aaef37b96048c1d456b93b29c8e8873384cf0bd7fd6b6da731  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-csinl.c.b64
+4dab42a48fc2e67ed01bd9dfec4d2706b494c834a465c77896c12df210b17041d5465d9eec66076a1abd833f8e27cb5f7ca1ba130c28f74b66b489f6d27b7f7a  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-ctanhl.c.b64
+b4b41ade982946c27cf808ff579c4dddb064a8f9e4346d0254e016b8b3e939b295f0d7d41ba7c0c149660aed703ca2471d4a104b18b1cc7c3d83c85e77cf4330  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-ctanl.c.b64
+73911b94d8da7263b354913b7b3838093cc2976cea004db944880f2187dda8e476a6d5fec5b0f4c986aa5cac0a35a05874295e6325923f27a3b2a40e7dfa9706  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-freebsd-compat.h.b64
+d022c52706b4d4288e85b4eed5acc91fedfd26b86ef2c4be9c57bf7064a2cc671e6f92d93e7a0165973303019fa4f0e7c488148b50f0cf6f7b34898832acf1ad  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-fpmath.h.b64
+b1dc3adc1830685756b79f0d7991bd13fe82ed35b44e1152d86915d231a08af208fefd73a4389f6f16f418deab05038b8cdc52603d3b4e0dea95fdea35ddb883  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-math_private.h.b64
+cdc9c831ebd99ac1d7af9475ff858f1cd68d5575c4a0a194d9f1f58e26f75c79b754ec1592f5c11a46323bf772c79288c2e83ae59f717e9e039a3888d89f25d0  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-invtrig.h.b64
+6825793d0733c1191e4b8e84db0ecbfe0661bf225e1273d78d1a320375564a5b7a8fe24cdabf6dc3dfb3d4652a97bf7dee49595447cce48f3a225e850bcf0629  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-endian.h.b64
+5a38bc140e4e3ba3244d099d308f2e09635b27cea49a9c4faa382906156dc50ebd71642f2e092e6558acf778d2ec1b9ba6f6aaada1b4d018cf38a30ec9faec78  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-cephes_subrl.h.b64
 "

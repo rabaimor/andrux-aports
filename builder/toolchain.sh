@@ -71,7 +71,7 @@ rm usr/include/sys/capability.h usr/include/sys/shm.h usr/include/sys/sem.h \
 # finds them at any API; a guarded __RENAME, a header alias of another name
 # with no symbol of its own (spawn.h's addchdir of API 34), keeps its guard,
 # since a configure test links the name itself
-for h in glob.h spawn.h execinfo.h; do
+for h in glob.h spawn.h execinfo.h complex.h; do
 	awk '/^#if __BIONIC_AVAILABILITY_GUARD\([0-9]+\)$/ { open = 1; block = $0 "\n"; plain = ""; next }
 		open && /^#endif/ {
 			open = 0
