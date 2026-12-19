@@ -18,15 +18,14 @@
 . "$startdir/../layout.sh"
 pkgname=apk-tools
 pkgver=3.0.13
-pkgrel=0
+pkgrel=1
 pkgdesc="Alpine Package Keeper - package manager for alpine"
 url="https://gitlab.alpinelinux.org/alpine/apk-tools"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0-only"
-# posix_spawn by libandroid-spawn, as every package of the tree takes it: the
-# seed's headers drop bionic's spawn.h, absent before API 28
-makedepends="openssl-dev openssl-libs-static zlib-dev zlib-static libbionic-compat-dev libbionic-compat-static
-	libandroid-spawn-dev libandroid-spawn-static"
+# posix_spawn from r30's libc.a, apk being static at API 29; its spawn.h the
+# toolchain's, the NDK's own with its level guards lifted
+makedepends="openssl-dev openssl-libs-static zlib-dev zlib-static libbionic-compat-dev libbionic-compat-static"
 makedepends_build="meson ninja"
 options="!check"
 source="https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v$pkgver/apk-tools-v$pkgver.tar.gz

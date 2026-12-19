@@ -6,29 +6,58 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=1
-pkgdesc="What bionic lacks that Linux programs expect: users and groups from the system's files, the shadow file's functions"
+pkgrel=5
+pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
-license="custom"
+license="custom AND BSD-3-Clause"
 options="!check"
 subpackages="$pkgname-dev $pkgname-static"
-source=""
+# bionic's own glob (FreeBSD's), posix_spawn and backtrace at one bionic
+# commit, the newest public one: what a phone with the newest Android runs
+# (glob.c, spawn.cpp and execinfo.cpp in COMPAT_SRC); their headers are the NDK's own, in the
+# toolchain with their level guards lifted (builder/toolchain.sh). gitiles
+# gives a file at a commit as base64, fixed by its commit
+_bionic=731631f300090436d7f5df80d50b6275c8c60a93
+_gitiles="https://android.googlesource.com/platform/bionic/+/$_bionic"
+source="bionic-$_bionic-glob.c.b64::$_gitiles/libc/upstream-freebsd/lib/libc/gen/glob.c?format=TEXT
+	bionic-$_bionic-spawn.cpp.b64::$_gitiles/libc/bionic/spawn.cpp?format=TEXT
+	bionic-$_bionic-ScopedSignalBlocker.h.b64::$_gitiles/libc/private/ScopedSignalBlocker.h?format=TEXT
+	bionic-$_bionic-macros.h.b64::$_gitiles/libc/platform/bionic/macros.h?format=TEXT
+	bionic-$_bionic-execinfo.cpp.b64::$_gitiles/libc/bionic/execinfo.cpp?format=TEXT
+	bionic-$_bionic-ScopedFd.h.b64::$_gitiles/libc/private/ScopedFd.h?format=TEXT
+	bionic-$_bionic-ErrnoRestorer.h.b64::$_gitiles/libc/private/ErrnoRestorer.h?format=TEXT
+	"
+
+# _bionic_file NAME DEST: one of bionic's files above, decoded
+_bionic_file() {
+	mkdir -p "${2%/*}"
+	base64 -d "$srcdir/bionic-$_bionic-$1.b64" > "$2"
+}
 
 prepare() {
 	default_prepare
 	[ -r "${COMPAT_SRC:?the compat library\'s sources}/compat.h" ] || die "COMPAT_SRC: andrux's libbionic-compat/, the library's sources"
 	mkdir -p "$builddir/include"
 	sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "$COMPAT_SRC/shadow.h" > "$builddir/include/shadow.h"
+	# bionic's sources beside the empty collate.h it builds glob.c with
+	_bionic_file glob.c "$builddir/bionic/glob.c"
+	: > "$builddir/bionic/collate.h"
+	_bionic_file spawn.cpp "$builddir/bionic/spawn.cpp"
+	_bionic_file ScopedSignalBlocker.h "$builddir/bionic/private/ScopedSignalBlocker.h"
+	_bionic_file macros.h "$builddir/bionic/platform/bionic/macros.h"
+	_bionic_file execinfo.cpp "$builddir/bionic/execinfo.cpp"
+	_bionic_file ScopedFd.h "$builddir/bionic/private/ScopedFd.h"
+	_bionic_file ErrnoRestorer.h "$builddir/bionic/private/ErrnoRestorer.h"
 }
 
 build() {
-	set -- -I"$builddir/include" \
+	set -- -I"$builddir/include" -I"$builddir" -I"$builddir/bionic" \
 		-DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" \
 		-DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" \
 		-DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\""
-	local c objs=
-	for c in "$COMPAT_SRC"/*.c; do
+	local c objs= pics=
+	for c in "$COMPAT_SRC"/*.c "$COMPAT_SRC"/*.cpp; do
 		[ "$(wc -l < "$c")" -le 300 ] || die "${c##*/} is past 300 lines: split it by topic"
 	done
 	# the archive first: the builder links -lbionic-compat into everything,
@@ -39,9 +68,16 @@ build() {
 		objs="$objs ${c##*/}.o"
 	done
 	$AR rcs libbionic-compat.a $objs
+	# C++ as bionic's own is, with no C++ runtime: the shared library alone
+	for c in "$COMPAT_SRC"/*.cpp; do
+		$CXX $CPPFLAGS $CXXFLAGS "$@" -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -fno-threadsafe-statics -fvisibility-inlines-hidden \
+			-c "$c" -o "${c##*/}.pic.o"
+		pics="$pics ${c##*/}.pic.o"
+	done
 	$CC $CPPFLAGS $CFLAGS "$@" -shared -fPIC -fvisibility=hidden \
-		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c -o libbionic-compat.so -L. $LDFLAGS
+		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c $pics -o libbionic-compat.so -L. $LDFLAGS
 	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*bionic-compat' || die "the library needs itself"
+	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*c++' || die "the library needs a C++ runtime"
 }
 
 package() {
@@ -61,4 +97,12 @@ dev() {
 	default_dev
 }
 
-sha512sums=""
+sha512sums="
+2458e1245da7b654a1114a2d994a82cc62462062db2e48e302996cffa3b52311a3a5cf92de4b803300d3fb333bb482ec1adc99374127f43cbabbdc9b7df9fc05  bionic-731631f300090436d7f5df80d50b6275c8c60a93-glob.c.b64
+c443000a3f6b1eef089b6fab7c5593ccfba08b34e104fdcd07640757c7db335c749bec8bf51f19ce0f3bcaebca2edc514dd9581b8155368070bc95c3d062c9b2  bionic-731631f300090436d7f5df80d50b6275c8c60a93-spawn.cpp.b64
+05677566cce571e8faebed485776299428abd8a57d36f76edd79a9bf17f095b56e6d9bb7919ac8a1b909a8fa132853dc95c5b43325fdc2005f5a33c705fb9bf1  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ScopedSignalBlocker.h.b64
+1d480f25fa9b0d6c906e99487a530060d2e6f6b4ef41fe0a8b25a8894598a1d5d64a3b360464aecf0af39503da644fe838d5b72797ece10d6b1ca695f242ced8  bionic-731631f300090436d7f5df80d50b6275c8c60a93-macros.h.b64
+158960847f076a943bb9b37b8b50c1a5ba078a3324ac2978370fdeeff825ee7a3e100730206190485a300956d5512748c701e65dcc7412f915d1756bbf8dfe3c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-execinfo.cpp.b64
+1b39e6f740583378b60880945996d2836f6ce60afecf5eea239846cb0e35e785e284c4f9b964929fd1207810db76554874f07c594760c5ca23b4f1b29e6d8b19  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ScopedFd.h.b64
+cca6aea26f73a3f6b9d0565bdc155a3bf2d4b16786226d0a686215b13d6c65679dd50c3c5eba06bc92f627a2e8e044c6c84f3e8e07d2a20f0c981fa7ff70eaa3  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ErrnoRestorer.h.b64
+"

@@ -61,10 +61,30 @@ echo "applied $n NDK $ver patches"
 cp "$NDK_PATCHES/libintl.h" "$NDK_PATCHES/langinfo.h" usr/include/
 
 # headers a package provides, out of the NDK's: libcap, libandroid-shmem,
-# libandroid-glob, libiconv, zlib, libicu, mesa, libandroid-execinfo, vulkan
+# libiconv, zlib, libicu, mesa, vulkan
 rm usr/include/sys/capability.h usr/include/sys/shm.h usr/include/sys/sem.h \
-	usr/include/glob.h usr/include/iconv.h usr/include/spawn.h usr/include/zlib.h \
-	usr/include/zconf.h usr/include/KHR/khrplatform.h usr/include/execinfo.h
+	usr/include/iconv.h usr/include/zlib.h \
+	usr/include/zconf.h usr/include/KHR/khrplatform.h
+# headers whose calls libbionic-compat gives below the level bionic has
+# them, its levels.c done as the seed's stdlib.h patch does: the NDK's own,
+# the level guard lifted from every call the library exports, so a recipe
+# finds them at any API; a guarded __RENAME, a header alias of another name
+# with no symbol of its own (spawn.h's addchdir of API 34), keeps its guard,
+# since a configure test links the name itself
+for h in glob.h spawn.h execinfo.h; do
+	awk '/^#if __BIONIC_AVAILABILITY_GUARD\([0-9]+\)$/ { open = 1; block = $0 "\n"; plain = ""; next }
+		open && /^#endif/ {
+			open = 0
+			if (block ~ /__RENAME\(/) printf "%s%s\n", block, $0
+			else printf "%s", plain
+			next
+		}
+		open { block = block $0 "\n"; line = $0; gsub(/ __INTRODUCED_IN\([0-9]+\)/, "", line); plain = plain line "\n"; next }
+		{ print }' "usr/include/$h" > "usr/include/$h.new"
+	! grep -v '__RENAME(' "usr/include/$h.new" | grep -q '__INTRODUCED_IN' ||
+		{ echo "$h: a level guard left after lifting them" >&2; exit 1; }
+	mv "usr/include/$h.new" "usr/include/$h"
+done
 for u in char16ptr platform ptypes putil stringoptions ubidi ubrk uchar uconfig ucpmap \
 	udisplaycontext uenum uldnames ulocdata uloc umachine unorm2 urename uscript ustring \
 	utext utf16 utf8 utf utf_old utypes uvernum uversion; do

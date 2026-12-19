@@ -7,8 +7,8 @@
 # installs nothing itself, since abuild's own install wants root's apk on
 # an Alpine build machine; then the virtual package removed again. The
 # build machine's own tools (makedepends_build) come from the build
-# machine, never from apk. A package sysroot-base names stays installed
-# in the sysroot once built. Holds no path of its own.
+# machine, never from apk. A package sysroot-base names, the recipe's own
+# or one of its subpackages, stays installed in the sysroot once built. Holds no path of its own.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 [ $# -ge 1 ] || { echo "usage: . env-ARCH.sh; build.sh RECIPE..." >&2; exit 2; }
@@ -43,9 +43,11 @@ for r in "$@"; do
 		exit 1
 	fi
 	echo "$name: built"
-	if grep -qx "$name" "$here/sysroot-base"; then
+	# the recipe's packages sysroot-base names, its -dev too
+	keep=$(grep -x -e "$name" -e "$name-[a-z0-9-]*" "$here/sysroot-base" | tr '\n' ' ')
+	if [ -n "$keep" ]; then
 		$APK --root "$CBUILDROOT" --usermode --no-interactive \
-			--repository "$REPODEST/$(basename "$(dirname "$r")")" add --upgrade "$name" > /dev/null
-		echo "$name: kept in the sysroot, sysroot-base, its new build in place"
+			--repository "$REPODEST/$(basename "$(dirname "$r")")" add --upgrade $keep > /dev/null
+		echo "$name: kept in the sysroot, sysroot-base, its new build in place: $keep"
 	fi
 done
