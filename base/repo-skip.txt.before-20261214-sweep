@@ -1,4 +1,0 @@
-# names kept out of the repository, one a line, with the reason after
-openssh-sftp-server Termux's split of its openssh; the base openssh carries sftp-server
-runit his word of 13:30, zero runit: busybox's chpst drops users; out of the base, the release and the repository
-runit-static runit's static-library half, with it
