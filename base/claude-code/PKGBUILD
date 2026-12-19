@@ -1,0 +1,44 @@
+# claude-code: Claude Code, Anthropic's linux-arm64-musl build from npm, run by
+# our musl; built for glibc and musl alone, it is the program AGENTS.md lets
+# musl in for. The head's yes of 2026-12-14, route a, his word of 12-13 10:05.
+# Its source: npm's @anthropic-ai/claude-code-linux-arm64-musl, checked by the
+# sha512 the registry gives as its integrity, and shipped untouched: his call
+# of 2026-12-14 18:18, no modified build distributed. Only on the device, in
+# its install step, patchelf sets the program's interpreter to our musl's
+# loader, so its own starts of itself through /proc/self/exe work (started by
+# the loader instead, /proc/self/exe is the loader: measured, rg fails); the
+# C library it names, libc.musl-aarch64.so.1, that loader takes as itself.
+# As the AUR's claude-code: the program in a folder of its own and a launcher
+# that turns Claude Code's own updater and install checks off
+# (DISABLE_UPDATES, DISABLE_INSTALLATION_CHECKS), so pacman owns the version;
+# bash its dependency, for Claude Code's shell tool. The launcher started by
+# busybox's sh, the base's own shell, its path from the layout.
+# From the environment: LAYOUT, the layout file.
+. "$startdir/../layout.sh"
+pkgname=claude-code
+pkgver=2.1.346
+pkgrel=2
+pkgdesc="An agentic coding tool that lives in your terminal"
+arch=(aarch64)
+url='https://github.com/anthropics/claude-code'
+license=('LicenseRef-claude-code')
+depends=(musl bash busybox patchelf)
+optdepends=('git: allow Claude to use git' 'ripgrep: enhanced file search' 'tmux: agent team split panes')
+options=(!strip)
+install=claude-code.install
+source=("claude-code-linux-arm64-musl-$pkgver.tgz::https://registry.npmjs.org/@anthropic-ai/claude-code-linux-arm64-musl/-/claude-code-linux-arm64-musl-$pkgver.tgz")
+sha512sums=('5698a52f55f0df5421af82e36ef6476c5f5d10f4e70f6c222cde9080a847f05f9d9cc61e7efde427a2e187cf7a91d9bd77a61d302183222796a25961eb7cba24')
+
+package() {
+	cd "$srcdir/package"
+	_parents
+	local r=$pkgdir$_ROOT d=$_LIBDIR/claude-code
+	install -D -m 755 claude "$r/$d/claude"
+	install -d -m 755 "$r/$_BINDIR"
+	printf '%s\n' "#!$_ROOT/$_BINDIR/busybox sh" \
+		"# claude: Claude Code with its own updater off, pacman owning its version, as the AUR's" \
+		"export DISABLE_UPDATES=1" "export DISABLE_INSTALLATION_CHECKS=1" \
+		"exec $_ROOT/$d/claude \"\$@\"" > "$r/$_BINDIR/claude"
+	chmod 755 "$r/$_BINDIR/claude"
+	install -D -m 644 LICENSE.md "$r/$_DATADIR/licenses/$pkgname/LICENSE.md"
+}

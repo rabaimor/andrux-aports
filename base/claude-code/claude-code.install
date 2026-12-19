@@ -1,0 +1,23 @@
+# claude-code's install step: Anthropic's program is shipped untouched, by the
+# registry's sha512; only here, on the device, its interpreter is set to our
+# musl's loader, so it starts as itself and its own starts of itself, as rg,
+# find it again through /proc/self/exe. His call of 2026-12-14 18:18: no
+# modified build is ever distributed. pacman -Qkk names the file as changed.
+_claude_interp() {
+	p=@ROOT@/@BINDIR@/patchelf
+	f=@ROOT@/@LIBDIR@/claude-code/claude
+	i=@ROOT@/@LIBDIR@/musl/lib/ld-musl-aarch64.so.1
+	if "$p" --set-interpreter "$i" "$f" && [ "$("$p" --print-interpreter "$f")" = "$i" ]; then
+		echo "claude-code: its interpreter set to $i"
+	else
+		echo "claude-code: its interpreter could not be set: claude will not start" >&2
+	fi
+}
+
+post_install() {
+	_claude_interp
+}
+
+post_upgrade() {
+	_claude_interp
+}

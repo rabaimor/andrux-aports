@@ -1,0 +1,72 @@
+# openssh: Arch's OpenSSH, 10.6p2, built static against bionic with the NDK
+# and andrux's users' library by build-openssh.sh, A-andrux-ssh-1's, OpenSSL
+# 4.1.1 built in; every path compiled in from the layout. Configs upstream's
+# with Alpine's internal-sftp and drop-in patches, forwarding left on (his
+# call 9, 12-16); privsep as Alpine's, its own user sshd, made by the install
+# script. Host keys are made at
+# install by the installer, never shipped.
+# From the environment: LAYOUT, the layout file; NDK; PWDLIB_SRC, the users'
+# library's source folder.
+. "$startdir/../layout.sh"
+pkgname=openssh
+pkgver=10.6p2
+pkgrel=3
+_sslver=4.1.1
+pkgdesc="SSH protocol implementation for remote login, command execution and file transfer"
+arch=(aarch64 armv7h x86_64)
+url='https://www.openssh.com/portable.html'
+license=(0BSD BSD-2-Clause BSD-3-Clause ISC LicenseRef-Public-Domain MIT)
+depends=(baselayout busybox) # its install script makes sshd with busybox's adduser
+install=openssh.install
+backup=("$_R/$_SYSCONFDIR/ssh/ssh_config" "$_R/$_SYSCONFDIR/ssh/sshd_config")
+source=("https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/$pkgname-$pkgver.tar.gz"{,.asc}
+        "https://github.com/openssl/openssl/releases/download/openssl-$_sslver/openssl-$_sslver.tar.gz"{,.asc})
+sha256sums=('9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b' 'SKIP'
+            'cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62' 'SKIP')
+validpgpkeys=('7168B983815A5EEF59A4ADFD2A3F414E736060BA'  # Damien Miller
+              'B146647E45A7B33947AB226B2A2C87D161692D40') # OpenSSL release key
+noextract=("$pkgname-$pkgver.tar.gz" "openssl-$_sslver.tar.gz")
+
+# the configure host is Linux's, as build-openssh.sh's own header says, so
+# OpenSSH's Linux setup applies, its seccomp sandbox among it
+_target() {
+	case $CARCH in
+	aarch64) _clang=aarch64-linux-android37 _host=aarch64-linux-gnu _ossl=android-arm64 _pa=aarch64-linux-android29 ;;
+	armv7h) _clang=armv7a-linux-androideabi37 _host=armv7a-linux-gnueabi _ossl=android-arm _pa=armv7a-linux-androideabi29 ;;
+	x86_64) _clang=x86_64-linux-android37 _host=x86_64-linux-gnu _ossl=android-x86_64 _pa=x86_64-linux-android29 ;;
+	esac
+}
+
+build() {
+	_target
+	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin p=$srcdir/pwd
+	mkdir -p "$p/out/$_pa" "$srcdir/work"
+	cp "${PWDLIB_SRC:?the users\' library}/wrap.flags" "$p/"
+	"$T/$_pa-clang" -O2 -Wall -Wextra -DBIONIC_PASSWD_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_PASSWD_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_PASSWD_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_PASSWD_STATIC \
+		-c "$PWDLIB_SRC/bionic-passwd.c" -o "$p/bionic-passwd.o"
+	"$T/llvm-ar" rcs "$p/out/$_pa/libbionic-passwd.a" "$p/bionic-passwd.o"
+	NDK=$NDK SRC=$srcdir WORK=$srcdir/work sh "$startdir/build-openssl.sh" "$LAYOUT" $_ossl "$srcdir/ssl"
+	mkdir -p "$srcdir/patches" && cp "$startdir"/*.patch "$srcdir/patches/"
+	NDK=$NDK SRC=$srcdir WORK=$srcdir/work PWDLIB=$p/out PATCHES=$srcdir/patches \
+		sh "$startdir/build-openssh.sh" "$LAYOUT" $_clang $_host "$srcdir/ssl" "$srcdir/out"
+}
+
+package() {
+	local o=$srcdir/out r=$pkgdir$_ROOT b
+	_parents
+	install -D -m 755 -t "$r/$_SBINDIR" "$o/sshd"
+	for b in ssh ssh-keygen ssh-keyscan ssh-agent ssh-add scp sftp; do install -D -m 755 -t "$r/$_BINDIR" "$o/$b"; done
+	for b in sshd-session sshd-auth sftp-server; do install -D -m 755 -t "$r/$_LIBEXECDIR/ssh" "$o/$b"; done
+	install -D -m 644 -t "$r/$_SYSCONFDIR/ssh" "$o/sshd_config" "$o/ssh_config" "$o/moduli"
+	install -d -m 755 "$r/$_SYSCONFDIR/ssh/ssh_config.d" "$r/$_SYSCONFDIR/ssh/sshd_config.d" "$r/$_DATADIR/empty.sshd"
+	# Arch's sshd.service and sshdgenkeys.service as dinit services, in the
+	# folder dinit reads packages' services from; installed, not enabled
+	install -d -m 755 "$r/$_LIBDIR/dinit.d"
+	printf '%s\n' "# sshd: OpenSSH's daemon, as Arch's sshd.service runs it; installed, not enabled" \
+		"type = process" "command = $_ROOT/$_SBINDIR/sshd -D" "waits-for = sshdgenkeys" "waits-for = sshd-environ" "restart = yes" \
+		> "$r/$_LIBDIR/dinit.d/sshd"
+	printf '%s\n' "# sshdgenkeys: the host keys sshd lacks, as Arch's sshdgenkeys.service makes them" \
+		"type = scripted" "command = $_ROOT/$_BINDIR/ssh-keygen -A" \
+		> "$r/$_LIBDIR/dinit.d/sshdgenkeys"
+	chmod 644 "$r/$_LIBDIR/dinit.d/sshd" "$r/$_LIBDIR/dinit.d/sshdgenkeys"
+}

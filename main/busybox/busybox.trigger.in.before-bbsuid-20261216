@@ -1,0 +1,14 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's busybox.trigger: a package removed from the bin folder, busybox's
+# applet takes its name back. Kernel modules, the rest of Alpine's, andrux
+# has none of.
+@ROOT@/@BINDIR@/busybox --install -s @ROOT@/@BINDIR@ || exit 1
+# The applets sud starts, linked from lib/sud to busybox by the package: their
+# names in the bin are bionicbox's stand-ins, so a link to busybox there goes
+b=@ROOT@/@BINDIR@/busybox
+for l in @ROOT@/@LIBDIR@/sud/*; do
+	[ -L "$l" ] && [ "$($b realpath "$l")" = "$($b realpath $b)" ] || continue
+	n=@ROOT@/@BINDIR@/${l##*/}
+	[ -L "$n" ] && [ "$($b readlink "$n")" = "$b" ] && $b rm -f "$n"
+done
+exit 0

@@ -1,0 +1,6 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's busybox.post-install: every applet linked where no file stands.
+# busybox's own folders are /bin and /sbin, Android's, so the tree's bin is
+# named, the one folder of a merged layout (BINDIR and SBINDIR alike).
+@ROOT@/@BINDIR@/busybox --install -s @ROOT@/@BINDIR@ || exit 1
+exit 0

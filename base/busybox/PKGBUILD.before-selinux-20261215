@@ -1,0 +1,102 @@
+# busybox: BusyBox 1.38.0, Termux's version, static against bionic with the
+# NDK and andrux's users' library, so its applets look users up as every
+# andrux program does; a base package, put in place by the installer.
+# As Arch's busybox: the one program, busybox, and its manual, no applet
+# linked onto PATH, so GNU's tools stay the commands; an applet is run as
+# busybox <applet>, as the door runs chpst.
+# Termux's config and those of its patches that bionic, the NDK or clang
+# need: 0000 to 0003, 0010 to 0014 and 0016. Left out, each being Termux's
+# answer to running without root: 0004, which makes the identity change a
+# no-op on Android, where chpst -u must drop for real; 0005 and 0006,
+# crond's and crontab's owner checks; 0007 and 0009, ftpd's and tftpd's
+# chroot; 0008, httpd's port 8080. And 0015 with SELinux itself, which
+# needs a static libselinux; Android's toybox keeps the labels.
+# getfattr and setfattr on, which Termux's config leaves off: they read and
+# write the security.selinux attribute directly, as chcon does, with no
+# libselinux, so the door needs busybox alone (switch-1, 2026-12-14 16:00).
+# Ours, 0017: busybox's own getsid, sethostname and adjtimex only below the
+# API levels bionic has them from, which a static link would find twice.
+# Ours, 0018, A-busybox-2's: chpst -u takes runit's numeric form, :uid:gid:...,
+# (its final text of 13:5x: the code the same as 1.38.0-2 was built from)
+# and sets the supplementary groups, every spec valid before giving the same
+# ids (measured on the a53: 14 of 14 specs as runit 2.3.1's chpst). His
+# decision of 2026-12-14 11:53, relayed: an exception to AGENTS.md's
+# no-patch rule while the patch waits upstream, not sent yet; runit's chpst
+# stays packaged as the fallback.
+# Patched by Arch's patch in TOOLS, unpacked as its meson is, the Dell having none.
+# From the environment: LAYOUT, the layout file; NDK; PWDLIB_SRC, the
+# users' library's source folder; TOOLS, pack.sh's, its cc-build the
+# compiler for the build's own helper programs.
+. "$startdir/../layout.sh"
+pkgname=busybox
+pkgver=1.38.0
+pkgrel=3
+pkgdesc="Utilities for rescue and embedded systems"
+arch=(aarch64 armv7h x86_64)
+url='https://busybox.net'
+license=(GPL-2.0-only)
+depends=(filesystem)
+source=("https://busybox.net/downloads/$pkgname-$pkgver.tar.bz2"{,.sig}
+        busybox.config
+        0000-use-clang.patch 0001-clang-fix.patch 0002-hardcoded-paths-fix.patch 0003-strchrnul-fix.patch
+        0010-util-linux-mount-no-addmntent.patch 0011-busybox-1.36.1-kernel-6.8.patch 0012-fix-segfault.patch
+        0013-fix-ipv6.patch 0014-fix-ipv6-2.patch 0016-explicit_bzero.patch
+        0017-static-bionic.patch
+        0018-chpst-runit-groups.patch)
+sha256sums=('34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2' 'SKIP'
+            SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP
+            '4dd7643d89579ec9ffb30274ae103cf7870d95f88f05fb944dcad3717f761739')
+validpgpkeys=('C9E9416F76E610DBD09D040F47B70C55ACC9965B') # Denys Vlasenko, as Arch's busybox
+
+_target() {
+	case $CARCH in
+	aarch64) _clang=aarch64-linux-android37 _pa=aarch64-linux-android29 ;;
+	armv7h) _clang=armv7a-linux-androideabi37 _pa=armv7a-linux-androideabi29 ;;
+	x86_64) _clang=x86_64-linux-android37 _pa=x86_64-linux-android29 ;;
+	esac
+}
+
+prepare() {
+	cd "$pkgname-$pkgver"
+	local p
+	for p in "$srcdir"/0*.patch; do
+		# Termux's placeholders, the layout's folders: tmp, etc, then the prefix
+		sed -e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" \
+			-e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" "$p" | "${TOOLS:?}/usr/bin/patch" -p1 -N -s || { echo "patch failed: ${p##*/}"; return 1; }
+	done
+}
+
+build() {
+	_target
+	cd "$pkgname-$pkgver"
+	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin
+	"$T/$_pa-clang" -O2 -Wall -Wextra -DBIONIC_PASSWD_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_PASSWD_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_PASSWD_STATIC \
+		-c "${PWDLIB_SRC:?the users\' library}/bionic-passwd.c" -o "$srcdir/bionic-passwd.o"
+	# an archive the final link alone takes, by LDLIBS: LDFLAGS go into
+	# every folder's partial link too, and an object there is linked twice
+	mkdir -p "$srcdir/pwdlib" && "$T/llvm-ar" rcs "$srcdir/pwdlib/libbionic-passwd.a" "$srcdir/bionic-passwd.o"
+	sed -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" -e "s|@TERMUX_PREFIX@/var|$_ROOT/$_LOCALSTATEDIR|g" \
+		-e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" \
+		-e "s|@TERMUX_SYSROOT@||g" -e "s|@TERMUX_HOST_PLATFORM@-|$T/$_clang-|g" \
+		-e "s|@TERMUX_CFLAGS@|-O2|g" -e "s|@TERMUX_LDFLAGS@|$(cat "$PWDLIB_SRC/wrap.flags") -L$srcdir/pwdlib|g" \
+		-e "s|@TERMUX_LDLIBS@|bionic-passwd|g" \
+		-e 's|^CONFIG_SELINUX=y$|# CONFIG_SELINUX is not set|' \
+		-e 's|^# CONFIG_GETFATTR is not set$|CONFIG_GETFATTR=y|' \
+		-e 's|^# CONFIG_SETFATTR is not set$|CONFIG_SETFATTR=y|' \
+		-e 's|^# CONFIG_STATIC is not set$|CONFIG_STATIC=y|' \
+		-e 's|^CONFIG_BUILD_LIBBUSYBOX=y$|# CONFIG_BUILD_LIBBUSYBOX is not set|' \
+		-e 's|^CONFIG_FEATURE_SHARED_BUSYBOX=y$|# CONFIG_FEATURE_SHARED_BUSYBOX is not set|' \
+		"$srcdir/busybox.config" > .config
+	grep -q '^CONFIG_STATIC=y$' .config && grep -q '^CONFIG_GETFATTR=y$' .config && grep -q '^CONFIG_SETFATTR=y$' .config && ! grep -q '@TERMUX' .config || { echo ".config: a setting not taken"; return 1; }
+	export KCONFIG_NOTIMESTAMP=1
+	yes '' | PATH=$T:$TOOLS/bin:$PATH make HOSTCC="${TOOLS:?}/cc-build" oldconfig > /dev/null
+	PATH=$T:$TOOLS/bin:$PATH make HOSTCC="$TOOLS/cc-build" -j3 busybox docs/busybox.1
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+	_parents
+	local r=$pkgdir$_ROOT
+	install -D -m 755 busybox "$r/$_BINDIR/busybox"
+	install -D -m 644 docs/busybox.1 "$r/$_DATADIR/man/man1/busybox.1"
+}

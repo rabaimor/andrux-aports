@@ -1,0 +1,17 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's busybox.post-upgrade: a link to busybox whose applet the new
+# busybox no longer has is removed, then every applet linked again.
+b=@ROOT@/@BINDIR@/busybox
+cd @ROOT@/@BINDIR@ || exit 1
+for l in *; do
+	[ -L "$l" ] && [ "$($b readlink "$l")" = "$b" ] || continue
+	$b --list | $b grep -qxF "$l" || $b rm -f "$l"
+done
+$b --install -s @ROOT@/@BINDIR@ || exit 1
+# The applets sud starts, through busybox-suid's lib/sud: their names in the
+# bin are bionicbox's stand-ins, so a link to busybox there goes
+for n in @SUD_APPLETS@; do
+	n=@ROOT@/@BINDIR@/$n
+	[ -L "$n" ] && [ "$($b readlink "$n")" = "$b" ] && $b rm -f "$n"
+done
+exit 0

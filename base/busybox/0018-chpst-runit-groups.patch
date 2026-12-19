@@ -1,0 +1,223 @@
+From adaf28f3ebc6d9b64dee3d3a74620c4a9e061d6e Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?R=C3=A1bai=20M=C3=B3r?= <rabaimor@protonmail.com>
+Date: Mon, 14 Dec 2026 13:05:15 +0100
+Subject: [PATCH 1/2] chpst: support runit's lists of groups in -u and -U
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+runit's chpst takes "-u [:]USER[:GRP]...": every listed GRP becomes
+a supplementary group, the first of them the gid, and after a leading
+':' all fields are numbers which are not looked up. busybox's chpst
+took only USER[:GRP] and always called setgroups() with that one gid,
+so it could not start a program which needs supplementary groups.
+
+Take the whole list. USER and each GRP can be a name or a number, as
+before; after a leading ':' only numbers are taken, at least one GID
+is required and nothing is looked up. Every spec which was valid
+before gives the same ids. setuidgid and envuidgid share this code
+and take the same specs.
+
+function                                             old     new   delta
+chpst_main                                           754     934    +180
+packed_usage                                       36410   36452     +42
+------------------------------------------------------------------------------
+(add/remove: 0/0 grow/shrink: 2/0 up/down: 222/0)             Total: 222 bytes
+
+Claude Mythos 5.2 Max wrote this code, with Opus 5.5 High laying the
+groundwork, and directing the flow.
+
+Signed-off-by: Rábai Mór <rabaimor@protonmail.com>
+---
+ runit/chpst.c         | 54 ++++++++++++++++++++++++-------
+ testsuite/chpst.tests | 75 +++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 118 insertions(+), 11 deletions(-)
+ create mode 100755 testsuite/chpst.tests
+
+diff --git a/runit/chpst.c b/runit/chpst.c
+index 3d04ee50d..c69a8d918 100644
+--- a/runit/chpst.c
++++ b/runit/chpst.c
+@@ -74,12 +74,13 @@ ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ //kbuild:lib-$(CONFIG_SOFTLIMIT) += chpst.o
+ 
+ //usage:#define chpst_trivial_usage
+-//usage:       "[-vP012] [-u USER[:GRP]] [-U USER[:GRP]] [-e DIR]\n"
++//usage:       "[-vP012] [-u USER[:GRP]...] [-U USER[:GRP]] [-e DIR]\n"
+ //usage:       "	[-/ DIR] [-n NICE] [-m BYTES] [-d BYTES] [-o N]\n"
+ //usage:       "	[-p N] [-f BYTES] [-c BYTES] PROG ARGS"
+ //usage:#define chpst_full_usage "\n\n"
+ //usage:       "Change the process state, run PROG\n"
+-//usage:     "\n	-u USER[:GRP]	Set uid and gid"
++//usage:     "\n	-u USER[:GRP]...	Set uid, gid and supplementary groups"
++//usage:     "\n	-u :UID:GID...	Same with numbers, nothing is looked up"
+ //usage:     "\n	-U USER[:GRP]	Set $UID and $GID in environment"
+ //usage:     "\n	-e DIR		Set environment variables as specified by files"
+ //usage:     "\n			in DIR: file=1st_line_of_file"
+@@ -156,7 +157,8 @@ Only softlimit and chpst are taking options:
+ -r BYTES        Limit resident set size
+ -t N            Limit CPU time
+ # chpst
+--u USER[:GRP]   Set uid and gid
++-u USER[:GRP]... Set uid, gid and supplementary groups
++-u :UID:GID...  Same with numbers, nothing is looked up
+ -U USER[:GRP]   Set $UID and $GID in environment
+ -e DIR          Set environment variables as specified by files in DIR
+ -/ DIR          Chroot to DIR
+@@ -277,7 +279,8 @@ static void limit(int what, long l)
+ int chpst_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+ int chpst_main(int argc UNUSED_PARAM, char **argv)
+ {
+-	struct bb_uidgid_t ugid;
++	gid_t *ids = NULL; // -u/-U: uid, gid, more groups
++	unsigned nids = 0;
+ 	char *set_user = set_user; /* for compiler */
+ 	char *env_dir = env_dir;
+ 	char *root;
+@@ -449,15 +452,44 @@ int chpst_main(int argc UNUSED_PARAM, char **argv)
+ 	if (opt & OPT_e)
+ 		edir(env_dir);
+ 
+-	if (opt & (OPT_u|OPT_U))
+-		xget_uidgid(&ugid, set_user);
++	if (opt & (OPT_u|OPT_U)) {
++		// [:]USER[:GRP]...
++		// With leading ':', all are numbers and nothing is looked up
++		smallint numeric = 0;
++
++		if (*set_user == ':') {
++			set_user++;
++			numeric = 1;
++		}
++		do {
++			char *tok = strsep(&set_user, ":");
++
++			ids = xrealloc_vector(ids, 2, nids);
++			if (nids == 0 && !numeric) {
++				// USER: sets ids[0] = uid, ids[1] = its gid
++				xget_uidgid((struct bb_uidgid_t*)ids, tok);
++			} else {
++				unsigned v = bb_strtou(tok, NULL, 10);
++				if (errno)
++					v = numeric ? xatou(tok) /* dies */ : xgroup2gid(tok);
++				ids[nids] = v;
++			}
++			nids++;
++		} while (set_user);
++		if (nids == 1) {
++			// No GRP
++			if (numeric)
++				bb_show_usage();
++			nids++; // ids[1] is USER's own gid
++		}
++	}
+ 
+ 	// chrooted jail must have /etc/passwd if we move this after chroot.
+ 	// OTOH chroot fails for non-roots.
+ 	// Solution: cache uid/gid before chroot, apply uid/gid after.
+ 	if (opt & OPT_U) {
+-		xsetenv("GID", utoa(ugid.gid));
+-		xsetenv("UID", utoa(ugid.uid));
++		xsetenv("GID", utoa(ids[1]));
++		xsetenv("UID", utoa(ids[0]));
+ 	}
+ 
+ 	if (opt & OPT_root) {
+@@ -473,10 +505,10 @@ int chpst_main(int argc UNUSED_PARAM, char **argv)
+ 	}
+ 
+ 	if (opt & OPT_u) {
+-		if (setgroups(1, &ugid.gid) == -1)
++		if (setgroups(nids - 1, ids + 1) == -1)
+ 			bb_simple_perror_msg_and_die("setgroups");
+-		xsetgid(ugid.gid);
+-		xsetuid(ugid.uid);
++		xsetgid(ids[1]);
++		xsetuid(ids[0]);
+ 	}
+ 
+ 	if (opt & OPT_0)
+diff --git a/testsuite/chpst.tests b/testsuite/chpst.tests
+new file mode 100755
+index 000000000..71dda82d1
+--- /dev/null
++++ b/testsuite/chpst.tests
+@@ -0,0 +1,75 @@
++#!/bin/sh
++# Licensed under GPLv2, see file LICENSE in this source tree.
++
++. ./testing.sh
++
++# testing "test name" "command" "expected result" "file input" "stdin"
++
++# -U needs no privileges and goes through the same parser as -u
++
++testing "chpst -U USER" \
++	"chpst -U root printenv UID GID" \
++	"0\n0\n" "" ""
++
++testing "chpst -U USER:GRP" \
++	"chpst -U root:5 printenv UID GID" \
++	"0\n5\n" "" ""
++
++testing "chpst -U USER:GRP:GRP" \
++	"chpst -U 5:root:6 printenv UID GID" \
++	"5\n0\n" "" ""
++
++testing "chpst -U :UID:GID" \
++	"chpst -U :5:6 printenv UID GID" \
++	"5\n6\n" "" ""
++
++testing "chpst -U :UID:GID:GID" \
++	"chpst -U :5:6:7 printenv UID GID" \
++	"5\n6\n" "" ""
++
++testing "chpst -U :UID needs GID" \
++	"chpst -U :5 true 2>/dev/null; echo \$?" \
++	"1\n" "" ""
++
++testing "chpst -U :UID:GID takes only numbers" \
++	"chpst -U :5:root true 2>&1; echo \$?" \
++	"chpst: invalid number 'root'\n1\n" "" ""
++
++testing "chpst -U USER:GRP:GRP with unknown GRP" \
++	"chpst -U root:5:nosuchgrp true 2>&1; echo \$?" \
++	"chpst: unknown group nosuchgrp\n1\n" "" ""
++
++optional ENVUIDGID
++testing "envuidgid USER" \
++	"envuidgid root printenv UID GID" \
++	"0\n0\n" "" ""
++SKIP=
++
++# Changing ids needs root.
++# id -G prints gid first, then the other groups
++test x"`id -u`" = x"0" || SKIP=1
++
++testing "chpst -u :UID:GID:GID sets uid" \
++	"chpst -u :5:7:6:9 id -u" \
++	"5\n" "" ""
++
++testing "chpst -u :UID:GID:GID sets gid and groups" \
++	"chpst -u :5:7:6:9 id -G" \
++	"7 6 9\n" "" ""
++
++testing "chpst -u USER:GRP:GRP sets gid and groups" \
++	"chpst -u root:root:5 id -G" \
++	"0 5\n" "" ""
++
++testing "chpst -u USER leaves one group" \
++	"chpst -u root id -G" \
++	"0\n" "" ""
++
++optional SETUIDGID
++test x"`id -u`" = x"0" || SKIP=1
++testing "setuidgid USER leaves one group" \
++	"setuidgid root id -G" \
++	"0\n" "" ""
++SKIP=
++
++exit $FAILCOUNT
+-- 
+2.56.1
+

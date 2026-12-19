@@ -1,0 +1,12 @@
+# openssh: sshd's privilege separation user, sshd, as Alpine builds openssh
+# (--with-privsep-user=sshd), made as Alpine's packages make their accounts:
+# busybox's addgroup -S and adduser -S, a system id of 101-999, no home made,
+# the system's nologin; an existing sshd is left as it is
+pre_install() {
+	b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+	$b grep -q '^sshd:' $e/group || $b addgroup -S sshd
+	$b grep -q '^sshd:' $e/passwd || $b adduser -S -D -H -h @ROOT@/@DATADIR@/empty.sshd -s @ROOT@/@SBINDIR@/nologin -G sshd -g sshd sshd
+}
+pre_upgrade() {
+	pre_install
+}

@@ -1,0 +1,16 @@
+# binsh: owns the root's bin/sh, which abuild makes every package with a
+# script depend on (Alpine's busybox-binsh); here a link to Android's shell
+pkgname=binsh
+pkgver=1
+pkgrel=0
+pkgdesc="apk trial: the root's /bin/sh"
+url="https://example.invalid"
+arch="noarch"
+license="0BSD"
+options="!check"
+provides="/bin/sh"
+
+package() {
+	mkdir -p "$pkgdir"/bin
+	ln -s /system/bin/sh "$pkgdir"/bin/sh
+}

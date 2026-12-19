@@ -1,0 +1,63 @@
+# andrux: the door, su and andrux's own tools, from its tree, as the
+# installer copies them today. Its install script writes etc/passwd and
+# etc/group from the phone's own ids when they are missing, andrux-layout's
+# own two lines, so they are the system's files, never this package's.
+# From the environment: LAYOUT, the layout file; PROJECT, andrux's project.
+. "$startdir/../layout.sh"
+pkgname=andrux
+pkgver=2026.12.13
+pkgrel=11
+pkgdesc="andrux: Android completed toward a Linux system, its door and tools"
+arch=(aarch64 armv7h x86_64)
+url='https://github.com/rabaimor'
+license=('LicenseRef-none-chosen-yet') # andrux's own code: no license chosen yet, its owner's call
+depends=(filesystem busybox opentmpfiles) # the door drops users through busybox's chpst; initrc runs tmpfiles
+install=andrux.install
+
+package() {
+	_parents
+	local s=${PROJECT:?andrux\'s project}/tree r=$pkgdir$_ROOT f
+	(cd "$s" && find . -type f) | sort | while read -r f; do
+		f=${f#./}
+		install -D -m "$(stat -c %a "$s/$f")" -o 0 -g 0 "$s/$f" "$r/$f"
+	done
+	# every script of the tree that starts with busybox's sh, the base's own
+	# shell, the door and the boot's among them, gets the layout's busybox,
+	# written in the tree for the default layout
+	local n=0
+	while read -r f; do
+		head -1 "$r/$f" | grep -q '^#!.*/busybox sh$' || continue
+		sed -i "1s|^#!.*/busybox sh\$|#!$_ROOT/$_BINDIR/busybox sh|" "$r/$f"
+		head -1 "$r/$f" | grep -qx "#!$_ROOT/$_BINDIR/busybox sh" || { echo "$f: its shebang not written"; return 1; }
+		n=$((n + 1))
+	done <<-EOF
+	$(cd "$r" && find . -type f | sed 's|^\./||')
+	EOF
+	[ $n -gt 0 ] || { echo "no busybox sh script found in the tree"; return 1; }
+	# etc/profile, Alpine's: its profile.d loop names the folder by its full
+	# path, written in the tree for the default layout; the layout's, as the
+	# shebangs above
+	sed -i "s|^for script in .*/etc/profile\.d/\*\.sh ; do\$|for script in $_ROOT/$_SYSCONFDIR/profile.d/*.sh ; do|" "$r/etc/profile"
+	grep -qx "for script in $_ROOT/$_SYSCONFDIR/profile.d/\*\.sh ; do" "$r/etc/profile" || { echo "etc/profile: its profile.d loop not written"; return 1; }
+	# andrux's tmp, on /data, survives a restart, where Linux's /tmp does not:
+	# emptied once a boot by its tmpfiles rule, as Arch's tmp.conf does /tmp
+	install -d -m 755 "$r/$_LIBDIR/tmpfiles.d"
+	printf '%s\n' "# andrux: its tmp emptied once a boot, as Arch's tmp.conf empties /tmp" \
+		"D! $_ROOT/$_TEMPDIR 1777 root root -" > "$r/$_LIBDIR/tmpfiles.d/tmp.conf"
+	chmod 644 "$r/$_LIBDIR/tmpfiles.d/tmp.conf"
+	# dinit's services for what Android forces, installed, not enabled:
+	local d=$r/$_LIBDIR/dinit.d u
+	install -d -m 755 "$d"
+	# a user's own dinit, dinit --user, its user services, as systemd's
+	# user@ with linger runs them on Arch: dinitctl enable dinit-user@bin.
+	# The door enters the user's session, since dinit 0.23 gives the
+	# service's argument to command but to no run-as; the door execs all the
+	# way down, so stopping the service ends that dinit and all under it
+	# (measured on the a53 by A-andrux-switch-1, his yes of 11:02)
+	printf '%s\n' "# dinit-user@<user>: that user's own dinit and its user services, as Arch's user@ with linger; installed, not enabled" \
+		"type = process" "command = $_ROOT/$_SBINDIR/enter \$1 -c \"exec $_ROOT/$_BINDIR/dinit --user\"" \
+		"restart = yes" "log-type = buffer" > "$d/dinit-user"
+	# no sshd-environ and no tmpfiles-setup: sshd-start left the tree on 12-15,
+	# initrc writes sshd's file and runs tmpfiles' rules before dinit starts
+	chmod 644 "$d/dinit-user"
+}

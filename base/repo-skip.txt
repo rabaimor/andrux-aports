@@ -1,0 +1,11 @@
+# names kept out of the repository, one a line, with the reason after
+openssh-sftp-server Termux's split of its openssh; the base openssh carries sftp-server
+runit his word of 13:30, zero runit: busybox's chpst drops users; out of the base, the release and the repository
+runit-static runit's static-library half, with it
+command-not-found Termux's own handler, calling its libexec/termux helper; Arch has none by default (the sweep, 2026-12-14)
+x11-repo Termux's apt source for its x11 repository (the sweep)
+root-repo Termux's apt source for its root repository (the sweep)
+tur-repo Termux's user repository's source and signing key (the sweep)
+termux-keyring Termux's pacman signing keys, which would make andrux's pacman trust them; only the repo packages above needed it (the sweep)
+termux-auth Termux's passwd and pwlogin, its password hash in ~/.termux_authinfo and a "Termux password:" prompt; nothing depends on it, and the users are the users' library's (the sweep)
+proot-distro Termux's installer of distributions into proot, written for its paths; no container (AGENTS.md); proot's suggestion of it removed (the sweep)

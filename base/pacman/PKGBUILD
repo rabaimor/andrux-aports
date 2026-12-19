@@ -1,0 +1,160 @@
+# pacman: Arch's own, 7.1.0 at Arch's patch-level commit with Arch's four
+# patches, static against bionic with the NDK, the users' library and the
+# faccessat wrapper, by build-deps.sh and build-pacman.sh beside this file;
+# its libraries the versions the AUR's pacman-static pins, each checked by
+# sum and signature here. One patch of ours, 0001-scriptlet-tmpdir-option:
+# Android has no /tmp. Every folder compiled in from the layout; the install
+# scripts' shell Android's own sh until a bash package is in the base.
+# From the environment: LAYOUT, the layout file; NDK; PWDLIB_SRC, the users'
+# library's source folder; TOOLS, the build machine's meson, ninja, pkgconf.
+. "$startdir/../layout.sh"
+pkgname=pacman
+pkgver=7.1.0.r9.g54d9411
+pkgrel=2
+_commit=54d94116164b0b2202c6061c4a59c6f3e70820d8
+pkgdesc="A library-based package manager with dependency support"
+arch=(aarch64 armv7h x86_64)
+options=(!staticlibs !libtool) # Arch ships libalpm.so alone
+url="https://www.archlinux.org/pacman/"
+license=(GPL-2.0-or-later)
+depends=(andrux)
+backup=("$_R/$_SYSCONFDIR/pacman.conf" "$_R/$_SYSCONFDIR/makepkg.conf" "$_R/$_SYSCONFDIR/andrux/conf/alpm-uid")
+install=pacman.install
+source=("git+https://gitlab.archlinux.org/pacman/pacman.git#tag=v7.1.0?signed"
+        "revertme-makepkg-remove-libdepends-and-libprovides.patch::https://gitlab.archlinux.org/pacman/pacman/-/commit/354a300cd26bb1c7e6551473596be5ecced921de.patch"
+        "patch-reproducible-builds.patch::https://gitlab.archlinux.org/pacman/pacman/-/commit/f4bdb77470528019aaba4d8b8f947e918c6db17d.patch"
+        "0001-libalpm-invalidate-curl-data-in-child.patch::https://gitlab.archlinux.org/archlinux/packaging/packages/pacman/-/raw/main/0001-libalpm-invalidate-curl-data-in-child.patch"
+        "0002-libalpm-use-curl-s-effective-url-without-authenticat.patch::https://gitlab.archlinux.org/archlinux/packaging/packages/pacman/-/raw/main/0002-libalpm-use-curl-s-effective-url-without-authenticat.patch"
+        "pacman.conf::https://gitlab.archlinux.org/archlinux/packaging/packages/pacman/-/raw/main/pacman.conf"
+        "makepkg.conf::https://gitlab.archlinux.org/archlinux/packaging/packages/pacman/-/raw/main/makepkg.conf"
+        "nghttp2-1.71.0.tar.xz::https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz"
+        "curl-8.24.0.tar.gz::https://curl.se/download/curl-8.24.0.tar.gz"
+        "curl-8.24.0.tar.gz.asc::https://curl.se/download/curl-8.24.0.tar.gz.asc"
+        "openssl-4.1.1.tar.gz::https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+        "openssl-4.1.1.tar.gz.asc::https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+        "zlib-1.4.tar.gz::https://zlib.net/zlib-1.4.tar.gz"
+        "zlib-1.4.tar.gz.asc::https://zlib.net/zlib-1.4.tar.gz.asc"
+        "xz-5.8.5.tar.xz::https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.xz"
+        "xz-5.8.5.tar.xz.sig::https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.xz.sig"
+        "bzip2-1.0.8.tar.gz::https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+        "bzip2-1.0.8.tar.gz.sig::https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz.sig"
+        "zstd-1.6.0.tar.zst::https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.zst"
+        "zstd-1.6.0.tar.zst.sig::https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.zst.sig"
+        "libgpg-error-1.62.tar.bz2::https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.62.tar.bz2"
+        "libgpg-error-1.62.tar.bz2.sig::https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.62.tar.bz2.sig"
+        "libassuan-3.0.0.tar.bz2::https://gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.0.tar.bz2"
+        "libassuan-3.0.0.tar.bz2.sig::https://gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.0.tar.bz2.sig"
+        "gpgme-2.3.1.tar.bz2::https://www.gnupg.org/ftp/gcrypt/gpgme/gpgme-2.3.1.tar.bz2"
+        "gpgme-2.3.1.tar.bz2.sig::https://www.gnupg.org/ftp/gcrypt/gpgme/gpgme-2.3.1.tar.bz2.sig"
+        "libarchive-3.8.11.tar.xz::https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz"
+        "libarchive-3.8.11.tar.xz.asc::https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz.asc"
+        "libseccomp-2.6.2.tar.gz::https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz"
+        "libseccomp-2.6.2.tar.gz.asc::https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz.asc")
+sha256sums=('SKIP'
+            'b3bce9d662e189e8e49013b818f255d08494a57e13fc264625f852f087d3def2'
+            'de428b496a825772ef49ec5555a386a4b23ffa10b9dfd9907f0671d5c1dc2178'
+            '9a734e5d75be603d58aa92e8d29a15466b3ac2af6b7d6f6728dd5c3e5ed8758d'
+            '021893dd44ec23251cfc0f2b81c12d832927ea60095d4d2956d9760e8bbfaa58'
+            'd6f6ca86104df026462ab634efa1ecc850bccfa748ed5a6a88283e7659ec90c5'
+            '20497c90cbb678a9ca1a71eca66cf2a1d0c991c3e695f7b7d10fb68fc0ac4f12'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+sha512sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            '3e8702d86ce7fd85e578bf04fcf1283a090d369e9d6530144212726c07c70a5efc53afde16bac877ffc7e8ea7eabc65868e9156e67ce7c424ab5849f4f79cac0'
+            '54c0058c610a200316afec2871524bec6ad4a27359c5544f8b3885ba94a99d4dd97e2ce9e3f3dd1c4f94f23c50dab8df0156b539c0f5a44600425d16d444cbe4'
+            'SKIP'
+            '2199b86eb2a40b9b033645cb15e303da3f1618d21b146d9047e727b12ad4529615bb659edeaf43079d3921936c38247c3dd89b8a01171d2b70d9ef114ff85956'
+            'SKIP'
+            '13f02285da85956ff722d814695b96807aff7a511ebf4b6d98cf708c353920666093cc18b6653cd7992c8e75c103f7b4baf2de3a105c2db9dcd62bab2c940859'
+            'SKIP'
+            '4fb7d2b086786e2d42faddc5afd48e644306a9352efed282e8c40a963e18090fdb0951f6ac0a300241001113cdae231fe1565ed8e00132b1f16afbf5d70bd598'
+            'SKIP'
+            '083f5e675d73f3233c7930ebe20425a533feedeaaa9d8cc86831312a6581cefbe6ed0d08d2fa89be81082f2a5abdabca8b3c080bf97218a1bd59dc118a30b9f3'
+            'SKIP'
+            '8eb9a87e15659709afd367def86dc0529575375c9dc8a407caac6d5ec15333feadda4d301798e01d37013aec97f261822241f07beb509688b0a4aa52e7225b36'
+            'SKIP'
+            '4af42ce0f63883cb3ce235562d9a360ed71528473ff2ae6efddffe61ee4cbb7954c55909b4b770243971b9e3eef8eed363fcd326320a929b6fc447baa61375e4'
+            'SKIP'
+            '7c5c95c1b85bef2d4890c068a5a8ea8a1fe0d8def6ab09e5f34fc2746d8808bbb0fc168e3bd66d52ee5ed799dcf9f258f4125cda98c8384f6411bcad8d8b3139'
+            'SKIP'
+            '8af9de2977422b223b4b596bd70f790d6c5a1f41b2c19ff0717356b82e0b449f1bf601d0f7b7d9d65186ba182acfb57cf34975461db6feb5e1c4e29bbe858d66'
+            'SKIP'
+            '7e9145c51d389ae5fa4e64c9a791dcbe4960ae064ebefa40d73d6079180af17795d7d0f9dffc939f9d050b9be2669f45115bb89a9466f43617e731edab57ccf1'
+            'SKIP'
+            'fffad60003ba2e098d0a3e7df6bf194eaf38fd597b0711c02c9c52e5263f680a1effbc34e11d9b200691b60784e911fc08c21f0b478f964cc185e8a1c86f9bd8'
+            'SKIP')
+validpgpkeys=('6645B0A8C7005E78DB1D7864F99FFE0FEAE999BD'
+              'B8151B117037781095514CA7BBDFFC92306B1121'
+              '27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2'
+              '8657ABB260F056B1E5190839D9C4D26D0E604491'
+              '7953AC1FBC3DC8B3B292393ED5E9E43F7DF9EE8C'
+              'A21FAB74B0088AA361152586B8EF1A6BA9DA2D5C'
+              'EFC0A467D613CB83C7ED6D30D894E2CE8B3D79F5'
+              'BA5473A2B0587B07FB27CF2D216094DFD0CB81EF'
+              'B146647E45A7B33947AB226B2A2C87D161692D40'
+              '5ED46A6721D365587791E2AA783FCD8E58BCAFBA'
+              '3690C240CE51B4670D30AD1C38EE757D69184620'
+              'EC3CFE88F6CA0788774F5C1D1AA44BE649DE760A'
+              '4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD'
+              'D8692123C4065DEA5E0F3AB5249B39D24F25E3B6'
+              '031EC2536E580D8EA286A9F22071B08A33BD3F06'
+              '6DAA6E64A76D2840571B4902528897B826403ADA'
+              'AC8E115BF73E2D8D47FA9908E98E9B2D19C6C8BD'
+              'DB2C7CF1B4C265FAEF56E3FC5848A18B8F14184B'
+              '659C84C0E23EA1FA97E0B58CC040B508D63D2B36'
+              '7100AADFAE6E6E940D2E0AD655E45A5AE8CA7C8A'
+              '47A68FCE37C7D7024FD65E11356CE62C2B524099')
+noextract=("nghttp2-1.71.0.tar.xz" "curl-8.24.0.tar.gz" "openssl-4.1.1.tar.gz" "zlib-1.4.tar.gz" "xz-5.8.5.tar.xz" "bzip2-1.0.8.tar.gz" "zstd-1.6.0.tar.zst" "libgpg-error-1.62.tar.bz2" "libassuan-3.0.0.tar.bz2" "gpgme-2.3.1.tar.bz2" "libarchive-3.8.11.tar.xz" "libseccomp-2.6.2.tar.gz")
+
+_arch() {
+	case $CARCH in aarch64) echo aarch64 ;; armv7h) echo armv7 ;; x86_64) echo x86_64 ;; esac
+}
+
+build() {
+	mkdir -p "$srcdir/b/src" "$srcdir/b/arch"
+	ln -sf "$srcdir"/*.tar.* "$srcdir/b/src/"
+	ln -sfn "$srcdir/pacman" "$srcdir/b/src/pacman"
+	cp "$srcdir"/*.patch "$srcdir/pacman.conf" "$srcdir/makepkg.conf" "$srcdir/b/arch/"
+	BASE=$srcdir/b SRC=$srcdir/b/src ARCHFILES=$srcdir/b/arch COMMIT=$_commit \
+		sh "$startdir/build-deps.sh" "$LAYOUT" "$(_arch)"
+	BASE=$srcdir/b SRC=$srcdir/b/src ARCHFILES=$srcdir/b/arch COMMIT=$_commit \
+		sh "$startdir/build-pacman.sh" "$LAYOUT" "$(_arch)"
+}
+
+package() {
+	_parents
+	local L; L=$(basename "$LAYOUT" .layout)
+	install -d "$pkgdir$_ROOT"
+	cp -a "$srcdir/b/out/$L-$(_arch)/root$_ROOT/." "$pkgdir$_ROOT/"
+	chown -R 0:0 "$pkgdir$_ROOT"
+	install -D -m 644 /dev/null "$pkgdir$_ROOT/$_SYSCONFDIR/andrux/conf/alpm-uid"
+	echo 9990 > "$pkgdir$_ROOT/$_SYSCONFDIR/andrux/conf/alpm-uid"
+	install -d -m 755 "$pkgdir$_ROOT/$_LOCALSTATEDIR/lib/pacman" "$pkgdir$_ROOT/$_LOCALSTATEDIR/cache/pacman/pkg"
+}

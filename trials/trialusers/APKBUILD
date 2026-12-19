@@ -1,0 +1,16 @@
+# trialusers: a package declaring a system user the sysusers.d way, with a
+# pre-install script as Alpine's packages have; contents relative to the root
+pkgname=trialusers
+pkgver=1
+pkgrel=0
+pkgdesc="apk trial: a sysusers.d file and install scripts"
+url="https://example.invalid"
+arch="noarch"
+license="0BSD"
+options="!check"
+install="$pkgname.pre-install $pkgname.post-install"
+
+package() {
+	mkdir -p "$pkgdir"/usr/lib/sysusers.d
+	echo 'u trial - "apk trial user" /var/empty' > "$pkgdir"/usr/lib/sysusers.d/trial.conf
+}

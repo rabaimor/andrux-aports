@@ -1,0 +1,15 @@
+# sysusers-trigger: how sysusers.d would run under apk: a trigger on the
+# folder, run once per transaction with the folders that changed
+pkgname=sysusers-trigger
+pkgver=1
+pkgrel=0
+pkgdesc="apk trial: a trigger on usr/lib/sysusers.d"
+url="https://example.invalid"
+arch="noarch"
+license="0BSD"
+options="!check"
+triggers="$pkgname.trigger=/usr/lib/sysusers.d"
+
+package() {
+	mkdir -p "$pkgdir"/usr/lib/sysusers.d
+}

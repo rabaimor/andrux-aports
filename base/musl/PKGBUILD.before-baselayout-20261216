@@ -1,0 +1,86 @@
+# musl: our musl-android project's musl 1.2.6 as a package, for programs that
+# exist only as a musl build, Claude Code's first (AGENTS.md: musl only for
+# such a program). Built on the Dell by the NDK's clang for aarch64-linux-musl,
+# as the project builds it on a phone by the system's clang.
+# The project's release tarball, checked against its keyring of musl's key
+# (8364 8929 0BB6 B70F 99FF DA05 56BC DB59 3020 450F, as Arch's musl), and its
+# patch 0001, upstream's fix for CVE-2026-6042. Not its 0002, the run-time
+# search of resolv.conf beside the loader: here the layout's paths are
+# compiled in, as every andrux build has its system's paths (the head's word
+# of 2026-12-14): every quoted /etc/ of the files that read etc, passwd,
+# group, shadow and tcb's, resolv.conf, hosts, services, shells, localtime; the
+# time zones' folder, the folder of tmpfile() and tmpnam(), the loader's path
+# file and its default search path; and Android's own /system/bin/sh for system(),
+# popen() and wordexp(), the one POSIX sh every phone has.
+# The loader is libc itself, usr/lib/musl/lib/libc.so, with
+# ld-musl-aarch64.so.1 a link to it, as Arch's musl lays it out; a program's
+# libc.musl-aarch64.so.1 the loader takes as itself (ldso/dynlink.c's
+# reserved names), so a program needs only its interpreter set.
+# From the environment: LAYOUT, the layout file; NDK; MUSL_ANDROID, the
+# project; TOOLS, pack.sh's, its bin/make Arch's.
+. "$startdir/../layout.sh"
+pkgname=musl
+pkgver=1.2.6
+pkgrel=2
+pkgdesc="Lightweight implementation of C standard library, for programs built only for musl"
+arch=(aarch64)
+url='https://www.musl-libc.org/'
+license=(MIT)
+depends=(filesystem resolv-conf) # its resolver reads the layout's etc/resolv.conf, Android having none
+options=(!strip)
+
+build() {
+	local P=${MUSL_ANDROID:?the musl-android project} T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin
+	gpgv --keyring "$P/musl.gpg" "$P/musl-$pkgver.tar.gz.asc" "$P/musl-$pkgver.tar.gz" || return 1
+	rm -rf "$srcdir/musl-$pkgver" && tar -xzf "$P/musl-$pkgver.tar.gz" -C "$srcdir" || return 1
+	cd "$srcdir/musl-$pkgver"
+	"${TOOLS:?}/usr/bin/patch" -p1 -s < "$P/patches/0001-upstream-CVE-2026-6042-iconv-gb18030.patch" || return 1
+	local e=$_ROOT/$_SYSCONFDIR f n
+	for f in src/passwd/getpw_a.c src/passwd/getpwent.c src/passwd/getspnam_r.c src/passwd/getgrouplist.c \
+		src/passwd/getgr_a.c src/passwd/getgrent.c src/network/resolvconf.c src/network/lookup_serv.c \
+		src/network/lookup_name.c src/network/getnameinfo.c src/legacy/getusershell.c src/time/__tz.c; do
+		sed -i "s#\"/etc/#\"$e/#g" "$f"
+		! grep -n '"/etc/' "$f" || { echo "$f: an /etc path left"; return 1; }
+	done
+	for f in src/stdio/popen.c src/process/system.c src/misc/wordexp.c; do
+		sed -i 's#"/bin/sh"#"/system/bin/sh"#g' "$f"
+		! grep -n '"/bin/sh"' "$f" || { echo "$f: /bin/sh left"; return 1; }
+	done
+	# the rest of musl's fixed places, the layout's too: the time zones' folder
+	# (tzdata's, in the layout's share) in place of /usr/share/zoneinfo and
+	# /share/zoneinfo, /etc/zoneinfo in the layout's etc; the folder of tmpfile()
+	# and tmpnam(); the loader's path file in the layout's etc, where it looked
+	# beside the loader's own folder, and its default search path
+	local z=$_ROOT/$_DATADIR/zoneinfo t=$_ROOT/$_TEMPDIR l=$_ROOT/$_LIBDIR
+	sed -i "s#\"/usr/share/zoneinfo/\\\\0/share/zoneinfo/\\\\0/etc/zoneinfo/\\\\0\"#\"$z/\\\\0$e/zoneinfo/\\\\0\"#" src/time/__tz.c
+	sed -i "s#\"/tmp/tmp\\(file\\|nam\\)_XXXXXX\"#\"$t/tmp\\1_XXXXXX\"#" src/stdio/tmpfile.c src/stdio/tmpnam.c
+	sed -i "s#if (!prefix) {#prefix = 0; if (!prefix) {#; s#\"%.\\*s/etc/ld-musl-\"#\"%.*s$e/ld-musl-\"#; s#sizeof \"/etc/ld-musl-\"#sizeof \"$e/ld-musl-\"#; s#sys_path = \"/lib:/usr/local/lib:/usr/lib\"#sys_path = \"$l/musl/lib:$l\"#" ldso/dynlink.c
+	grep -q "\"$z/" src/time/__tz.c && grep -q "\"$t/tmpfile_" src/stdio/tmpfile.c && grep -q "\"$t/tmpnam_" src/stdio/tmpnam.c &&
+		grep -q "\"$e/ld-musl-" ldso/dynlink.c && grep -q "\"$l/musl/lib:$l\"" ldso/dynlink.c ||
+		{ echo "a fixed path of musl was not replaced"; return 1; }
+	! grep -n '"/usr/share/zoneinfo\|"/tmp/tmp\|"/lib:/usr/local' src/time/__tz.c src/stdio/tmpfile.c src/stdio/tmpnam.c ldso/dynlink.c ||
+		{ echo "a fixed path of musl is left"; return 1; }
+	local libcc
+	libcc=$(echo "$T"/../lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a)
+	[ -f "$libcc" ] || { echo "no compiler runtime at $libcc"; return 1; }
+	./configure --target=aarch64-linux-musl --prefix=/usr --syslibdir=/lib --disable-static \
+		CC="$T/clang --target=aarch64-linux-musl" CFLAGS=-mno-outline-atomics LDFLAGS=-fuse-ld=lld \
+		AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" LIBCC="$libcc" || return 1
+	PATH=$T:$TOOLS/bin:$PATH make -j3 || return 1
+	! "$T/llvm-readelf" -d lib/libc.so | grep -q NEEDED || { echo "the loader needs another library"; return 1; }
+	n=$("$T/llvm-readelf" -W --dyn-syms lib/libc.so | awk '$7 == "UND" && $8 != "" && $5 != "WEAK"')
+	[ -z "$n" ] || { echo "undefined in the loader: $n"; return 1; }
+	grep -a -q "$e/resolv.conf" lib/libc.so || { echo "$e/resolv.conf is not in the loader"; return 1; }
+	for n in "$z/" "$t/tmpfile_" "$e/ld-musl-" "$l/musl/lib:$l"; do
+		grep -a -q -F "$n" lib/libc.so || { echo "$n is not in the loader"; return 1; }
+	done
+}
+
+package() {
+	cd "$srcdir/musl-$pkgver"
+	_parents
+	local r=$pkgdir$_ROOT/$_LIBDIR/musl/lib
+	install -D -m 755 lib/libc.so "$r/libc.so"
+	ln -s libc.so "$r/ld-musl-aarch64.so.1"
+	install -D -m 644 COPYRIGHT "$pkgdir$_ROOT/$_DATADIR/licenses/$pkgname/COPYRIGHT"
+}

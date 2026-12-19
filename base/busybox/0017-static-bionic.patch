@@ -1,0 +1,31 @@
+--- a/libbb/missing_syscalls.c	2026-12-14 11:31:04.879086472 +0100
++++ b/libbb/missing_syscalls.c	2026-12-14 11:31:04.933641218 +0100
+@@ -10,21 +10,23 @@
+ #if defined(ANDROID) || defined(__ANDROID__)
+ /*# include <linux/timex.h> - for struct timex, but may collide with <time.h> */
+ # include <sys/syscall.h>
+-pid_t getsid(pid_t pid)
+-{
+-	return syscall(__NR_getsid, pid);
+-}
+-
++/* bionic declares getsid at every API level, sethostname from 23 and
++ * adjtimex from 24 (its unistd.h and sys/timex.h): defined here only
++ * below those, so a static link against bionic finds each once */
++# if __ANDROID_API__ < 23
+ int sethostname(const char *name, size_t len)
+ {
+ 	return syscall(__NR_sethostname, name, len);
+ }
++# endif
+ 
++# if __ANDROID_API__ < 24
+ struct timex;
+ int adjtimex(struct timex *buf)
+ {
+ 	return syscall(__NR_adjtimex, buf);
+ }
++# endif
+ 
+ int pivot_root(const char *new_root, const char *put_old)
+ {

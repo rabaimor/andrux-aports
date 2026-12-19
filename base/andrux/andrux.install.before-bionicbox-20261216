@@ -1,0 +1,11 @@
+# The system's users' files, from the phone's own ids, when missing: the
+# lines andrux-layout's table gives kind u. Its root below is the layout's,
+# put in by the package's build.
+post_install() {
+	r=@ROOT@
+	for f in passwd group; do
+		[ -e "$r/etc/$f" ] && continue
+		"$r/usr/sbin/andrux-layout" $f --root "$r" > "$r/etc/$f.new" && [ -s "$r/etc/$f.new" ] &&
+			chmod 644 "$r/etc/$f.new" && mv "$r/etc/$f.new" "$r/etc/$f" || { rm -f "$r/etc/$f.new"; echo "andrux: etc/$f not written"; }
+	done
+}

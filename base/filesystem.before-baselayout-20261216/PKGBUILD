@@ -1,0 +1,56 @@
+# filesystem: the base folders and links, as Arch's filesystem holds its
+# own: a list of its own, no table read. usr/sbin, sbin and bin are links
+# into usr/bin, lib into usr/lib, as on Arch. Owner and group of the base
+# are the layout's one value, OWNER, which the base package reads too; tmp
+# and root are root's on any system. Labels are no part of a package: the
+# root's file_contexts gives them. run, tmp and home are folders here, as
+# Arch ships them, since a mount point must exist; initrc mounts run and tmp,
+# tmpfiles.d sets what is made in them, and a user's home is useradd's.
+# etc/passwd and etc/group are no files of this package: the base package's
+# install script writes them from the phone's own ids. The folders above the
+# root as Android has them (/data 1000:1000 0771), so pacman finds no
+# difference there.
+# From the environment: LAYOUT, the layout file.
+. "$startdir/../layout.sh"
+pkgname=filesystem
+pkgver=2026.12.13
+pkgrel=4
+pkgdesc="The base folders and links"
+arch=(aarch64 armv7h x86_64)
+url='https://github.com/rabaimor'
+license=('LicenseRef-none-chosen-yet') # andrux's own code: no license chosen yet, its owner's call
+
+package() {
+	local o=${_OWNER:?OWNER: no such key in the layout file} r=$pkgdir$_ROOT
+	_parents
+	# path, mode, owner (group the same); a mode of l makes a link to the
+	# fourth word
+	local p m u to
+	while read -r p m u to; do
+		[ "$u" = OWNER ] && u=$o
+		if [ "$m" = l ]; then
+			ln -s "$to" "$r/$p" && chown -h "$u:$u" "$r/$p"
+		else
+			install -d -m "$m" -o "$u" -g "$u" "$r/$p"
+		fi
+	done <<'LIST'
+.         755  OWNER
+usr       755  OWNER
+usr/bin   755  OWNER
+usr/sbin  l    OWNER bin
+usr/lib   755  OWNER
+usr/local 755  OWNER
+bin       l    OWNER usr/bin
+sbin      l    OWNER usr/bin
+lib       l    OWNER usr/lib
+etc       755  OWNER
+etc/skel  755  OWNER
+var       755  OWNER
+var/lib   755  OWNER
+var/log   755  OWNER
+run       755  OWNER
+tmp       1777 0
+home      755  OWNER
+root      700  0
+LIST
+}

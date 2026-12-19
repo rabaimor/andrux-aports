@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "pre-install: uid=$(id -u) cwd=$(pwd) args=$* root-has-usr=$(ls -d usr 2>/dev/null)" >> /data/local/tmp/apkt/markers

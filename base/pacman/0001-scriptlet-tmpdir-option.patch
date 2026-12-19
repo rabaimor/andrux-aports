@@ -1,0 +1,49 @@
+diff --git a/lib/libalpm/trans.c b/lib/libalpm/trans.c
+index a545a03..6b784fd 100644
+--- a/lib/libalpm/trans.c
++++ b/lib/libalpm/trans.c
+@@ -357,14 +357,14 @@ int _alpm_runscriptlet(alpm_handle_t *handle, const char *filepath,
+ 	strcpy(arg0, SCRIPTLET_SHELL);
+ 	strcpy(arg1, "-c");
+ 
+-	/* create a directory in $root/tmp/ for copying/extracting the scriptlet */
+-	len = strlen(handle->root) + strlen("tmp/alpm_XXXXXX") + 1;
++	/* create a directory in $root/SCRIPTLET_TMPDIR for copying/extracting the scriptlet */
++	len = strlen(handle->root) + strlen(SCRIPTLET_TMPDIR) + strlen("alpm_XXXXXX") + 1;
+ 	MALLOC(tmpdir, len, RET_ERR(handle, ALPM_ERR_MEMORY, -1));
+-	snprintf(tmpdir, len, "%stmp/", handle->root);
++	snprintf(tmpdir, len, "%s%s", handle->root, SCRIPTLET_TMPDIR);
+ 	if(access(tmpdir, F_OK) != 0) {
+ 		_alpm_makepath_mode(tmpdir, 01777);
+ 	}
+-	snprintf(tmpdir, len, "%stmp/alpm_XXXXXX", handle->root);
++	snprintf(tmpdir, len, "%s%salpm_XXXXXX", handle->root, SCRIPTLET_TMPDIR);
+ 	if(mkdtemp(tmpdir) == NULL) {
+ 		_alpm_log(handle, ALPM_LOG_ERROR, _("could not create temp directory\n"));
+ 		free(tmpdir);
+diff --git a/meson.build b/meson.build
+index 5ec5ba5..950592b 100644
+--- a/meson.build
++++ b/meson.build
+@@ -66,6 +66,7 @@ conf.set_quoted('PACKAGE',  meson.project_name())
+ conf.set_quoted('PACKAGE_VERSION', PACKAGE_VERSION)
+ conf.set_quoted('LOCALEDIR', LOCALEDIR)
+ conf.set_quoted('SCRIPTLET_SHELL', get_option('scriptlet-shell'))
++conf.set_quoted('SCRIPTLET_TMPDIR', get_option('scriptlet-tmpdir'))
+ conf.set_quoted('LDCONFIG', LDCONFIG)
+ conf.set_quoted('LIB_VERSION', libalpm_version)
+ conf.set_quoted('SYSHOOKDIR', join_paths(DATAROOTDIR, 'libalpm/hooks/'))
+diff --git a/meson_options.txt b/meson_options.txt
+index d004002..5c01640 100644
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -17,6 +17,9 @@ option('src-ext', type : 'string', value : '.src.tar.gz',
+ option('scriptlet-shell', type : 'string', value : '/bin/sh',
+        description : 'The full path of the shell used to run install scriptlets')
+ 
++option('scriptlet-tmpdir', type : 'string', value : 'tmp/',
++       description : 'folder under the root where install scriptlets are extracted, ending in a slash')
++
+ option('ldconfig', type : 'string', value : '/sbin/ldconfig',
+        description : 'set the full path to ldconfig')
+ 

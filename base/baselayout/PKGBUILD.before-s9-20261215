@@ -1,0 +1,33 @@
+# filesystem: andrux's base folders and links, as Arch's filesystem holds
+# its own, made from andrux's layout table, usr/lib/andrux/layout: every
+# line of kind d and l. Owners and modes as the table has them; labels are
+# no part of a package, so the installer's table pass gives them. etc/passwd
+# and etc/group are no files of this package: the andrux package's install
+# script writes them from the phone's own ids. /data itself as Android has
+# it, 1000:1000 0771, so pacman finds no difference there.
+# From the environment: LAYOUT, the layout file; PROJECT, andrux's project.
+. "$startdir/../layout.sh"
+pkgname=filesystem
+pkgver=2026.12.13
+pkgrel=3
+pkgdesc="andrux's base folders and links"
+arch=(aarch64 armv7h x86_64)
+url='https://github.com/rabaimor'
+license=('LicenseRef-none-chosen-yet') # andrux's own code: no license chosen yet, its owner's call
+
+package() {
+	local t=${PROJECT:?andrux\'s project}/tree/usr/lib/andrux/layout r=$pkgdir$_ROOT
+	_parents
+	local base=0 p k o g m l to
+	while read -r p k o g m l to; do
+		case $p in ''|'#'*) continue ;; '=') [ "$k" = base ] && base=$o; continue ;; esac
+		case $k in d|l) ;; *) continue ;; esac
+		case $p in home/*) continue ;; esac
+		[ "$o" = base ] && o=$base; [ "$g" = base ] && g=$base
+		if [ $k = d ]; then
+			install -d -m "$m" -o "$o" -g "$g" "$r/$p"
+		else
+			ln -s "$to" "$r/$p" && chown -h "$o:$g" "$r/$p"
+		fi
+	done < "$t"
+}

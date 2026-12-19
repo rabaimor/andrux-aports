@@ -1,0 +1,15 @@
+# alpm, Arch's download user, as Arch's pacman makes it by its sysusers
+# file: its uid the one value in etc/andrux/conf/alpm-uid, its primary group
+# inet, 3003, since pacman's sandbox drops every other group and Android
+# lets only inet's members open a socket. The folders below are the
+# layout's, put in by the package's build.
+post_install() {
+	e=@ROOT@/@SYSCONFDIR@
+	uid=$(cat "$e/andrux/conf/alpm-uid" 2>/dev/null)
+	case $uid in ''|*[!0-9]*) echo "pacman: no uid in $e/andrux/conf/alpm-uid, alpm not added"; return 0 ;; esac
+	[ -e "$e/passwd" ] || { echo "pacman: no $e/passwd, alpm not added"; return 0; }
+	grep -q '^alpm:' "$e/passwd" || echo "alpm:x:$uid:3003::/:" >> "$e/passwd"
+}
+post_upgrade() {
+	post_install
+}

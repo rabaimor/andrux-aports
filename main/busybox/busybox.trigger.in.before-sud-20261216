@@ -1,0 +1,5 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's busybox.trigger: a package removed from the bin folder, busybox's
+# applet takes its name back. Kernel modules, the rest of Alpine's, andrux
+# has none of.
+exec @ROOT@/@BINDIR@/busybox --install -s @ROOT@/@BINDIR@

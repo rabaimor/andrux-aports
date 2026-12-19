@@ -1,0 +1,34 @@
+# opentmpfiles: OpenRC's tmpfiles, plain sh, the stock tool for tmpfiles.d
+# without systemd; the head's pick of 2026-12-14. dinit's boot runs andrux's
+# tmpfiles-setup, which runs it. Two lines from the layout, as Termux's
+# builder fills its paths: the shebang, busybox's sh, since Android has no
+# /bin/sh; and tmpfiles_dirs, the layout's three tmpfiles.d folders. Only
+# tmpfiles.sh, as usr/bin/tmpfiles; OpenRC's init scripts in openrc/ not.
+# Its source: GitHub's archive of the tag 0.3.1, which equals the tag's tree
+# file for file (measured 2026-12-14); upstream signs nothing, the tag is a
+# plain one, and no distribution pins it any more.
+# From the environment: LAYOUT, the layout file.
+. "$startdir/../layout.sh"
+pkgname=opentmpfiles
+pkgver=0.3.1
+pkgrel=1
+pkgdesc="A standalone utility to process systemd-style tmpfiles.d files"
+arch=(any)
+url='https://github.com/OpenRC/opentmpfiles'
+license=(BSD-2-Clause)
+depends=(filesystem busybox)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
+sha256sums=('47d651ccda53a204463285044a9d34b1bd54d927509dac43994a9d6341be084a')
+
+package() {
+	cd "$pkgname-$pkgver"
+	_parents
+	local r=$pkgdir$_ROOT d="$_ROOT/$_LIBDIR/tmpfiles.d $_ROOT/$_RUNSTATEDIR/tmpfiles.d $_ROOT/$_SYSCONFDIR/tmpfiles.d"
+	sed -e "1s|^#!/bin/sh\$|#!$_ROOT/$_BINDIR/busybox sh|" \
+		-e "s|^tmpfiles_dirs='/usr/lib/tmpfiles.d /run/tmpfiles.d /etc/tmpfiles.d'\$|tmpfiles_dirs='$d'|" \
+		tmpfiles.sh > "$srcdir/tmpfiles"
+	head -1 "$srcdir/tmpfiles" | grep -qx "#!$_ROOT/$_BINDIR/busybox sh" && grep -qx "tmpfiles_dirs='$d'" "$srcdir/tmpfiles" ||
+		{ echo "tmpfiles.sh: a line not changed"; return 1; }
+	install -D -m 755 "$srcdir/tmpfiles" "$r/$_BINDIR/tmpfiles"
+	install -D -m 644 LICENSE "$r/$_DATADIR/licenses/$pkgname/LICENSE"
+}

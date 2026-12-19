@@ -1,0 +1,20 @@
+# android-system: Android's own libraries, which every phone has in its
+# system partition and no package ships: a package with no files that
+# provides their sonames, so abuild's dependency tracing and apk's solver
+# find an owner for libc.so and its kin (the NDK's stable list, API 24)
+pkgname=android-system
+pkgver=24
+pkgrel=0
+pkgdesc="Android's own system libraries, provided by the phone"
+url="https://developer.android.com/ndk/guides/stable_apis"
+arch="aarch64"
+license="Apache-2.0"
+options="!check"
+_libs="libandroid.so libcamera2ndk.so libc.so libdl.so libEGL.so libGLESv1_CM.so libGLESv2.so libGLESv3.so libjnigraphics.so liblog.so libmediandk.so libm.so libOpenMAXAL.so libOpenSLES.so libstdc++.so libvulkan.so libz.so"
+provides=""
+for _l in $_libs; do provides="$provides so:$_l=0"; done
+unset _l
+
+package() {
+	mkdir -p "$pkgdir"
+}

@@ -1,0 +1,262 @@
+# busybox: the base's PKGBUILD (andrux-base/busybox) as an APKBUILD; its
+# comments there hold every why. Converted: source and sums in abuild's form
+# (sha512, every file, local ones too), the signatures checked in prepare(),
+# Arch's armv7h as Alpine's armv7, builddir, the POSIX layout.sh.
+# The base's own login tools since 12-16, Alpine's way (his yes of 06:1x):
+# su, passwd, login, adduser, addgroup, deluser, delgroup, chpasswd, cryptpw
+# and mkpasswd, with shadow support, looking users up through the users'
+# library (busybox's own lookup off, which would read the files alone and
+# lose Android's users); their files and literals moved into the tree; the
+# root's sh a split of its own, as Alpine's busybox-binsh. Every applet
+# linked in the tree's bin by the install scripts, as Alpine's busybox, no
+# longer Arch's one binary; and Alpine's securetty.
+. "$startdir/../layout.sh"
+pkgname=busybox
+pkgver=1.38.0
+pkgrel=5
+subpackages="$pkgname-doc $pkgname-binsh::noarch"
+pkgdesc="Utilities for rescue and embedded systems"
+url="https://busybox.net"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-only"
+options="!check"
+# the scripts' paths are the tree's: made from their .in by the layout
+_render $pkgname.post-install $pkgname.post-upgrade $pkgname.trigger || return 1
+install="$pkgname.post-install $pkgname.post-upgrade"
+# the folder apk watches, as the root holds it (packages are relative to it)
+triggers="$pkgname.trigger=/$_BINDIR"
+[ "$_SBINDIR" = "$_BINDIR" ] || triggers="$triggers:/$_SBINDIR"
+source="https://busybox.net/downloads/busybox-$pkgver.tar.bz2
+	https://busybox.net/downloads/busybox-$pkgver.tar.bz2.sig
+	busybox.config
+	securetty
+	0000-use-clang.patch 0001-clang-fix.patch 0002-hardcoded-paths-fix.patch 0003-strchrnul-fix.patch
+	0010-util-linux-mount-no-addmntent.patch 0011-busybox-1.36.1-kernel-6.8.patch 0012-fix-segfault.patch
+	0013-fix-ipv6.patch 0014-fix-ipv6-2.patch 0016-explicit_bzero.patch
+	0017-static-bionic.patch
+	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libselinux-3.12.1.tar.gz
+	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libselinux-3.12.1.tar.gz.asc
+	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libsepol-3.12.1.tar.gz
+	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libsepol-3.12.1.tar.gz.asc
+	https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2
+	https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2.sig
+	"
+builddir="$srcdir/busybox-$pkgver"
+
+# The login tools, on (Termux's config has them all off), shadow support, and
+# each tool's options as Alpine's config sets them, all on; busybox's own
+# defaults differ in two, CHECK_NAMES and SU_BLANK_PW_NEEDS_SECURE_TTY, off.
+# utmp and wtmp stay off, as Termux's: Android keeps no utmp. And nologin,
+# Alpine's three lines: the shell every untaken account names (the users'
+# library's BIONIC_PASSWD_NOLOGIN, the layout's sbin), a script busybox
+# embeds, bzip2-compressed by the build machine's bzip2 at build time.
+_users_on="FEATURE_SHADOWPASSWDS ADDGROUP FEATURE_ADDUSER_TO_GROUP ADDUSER FEATURE_CHECK_NAMES DELGROUP FEATURE_DEL_USER_FROM_GROUP DELUSER
+	CHPASSWD CRYPTPW MKPASSWD LOGIN LOGIN_SESSION_AS_CHILD LOGIN_SCRIPTS FEATURE_NOLOGIN FEATURE_SECURETTY PASSWD FEATURE_PASSWD_WEAK_CHECK
+	SU FEATURE_SU_SYSLOG FEATURE_SU_CHECKS_SHELLS FEATURE_SU_BLANK_PW_NEEDS_SECURE_TTY
+	FEATURE_SH_EMBEDDED_SCRIPTS NOLOGIN NOLOGIN_DEPENDENCIES"
+# The ids adduser and addgroup give (his calls of 12-16, via H-android-42):
+# system accounts from 101, as shadow's recipe; new people 89000-89999,
+# exactly 1000, 70000-88999 left to Android (his word of 08:47), as shadow's
+# login.defs in the recommended preset. busybox has no first id for
+# people: a plain adduser counts up from LAST_SYSTEM_ID + 1, so that is 88999,
+# and LAST_ID, the top of both, 89999. adduser -S takes the first free id
+# from 101 (bionic names none of 101-999), and -u takes no number above
+# 89999: an Android user is taken by hand, its lines appended.
+_first_system_id=101
+_last_system_id=88999
+_last_id=89999
+# The hash passwd, chpasswd and cryptpw write: "" in Termux's config, which
+# busybox reads as MD5 ($1$); yescrypt is the users' file's own, and shadow's
+_passwd_algo=yescrypt
+_users=
+for _a in $_users_on; do _users="$_users;s|^# CONFIG_$_a is not set\$|CONFIG_$_a=y|"; done
+_users="${_users#;};s|^CONFIG_LAST_ID=.*|CONFIG_LAST_ID=$_last_id|;s|^CONFIG_FIRST_SYSTEM_ID=.*|CONFIG_FIRST_SYSTEM_ID=$_first_system_id|"
+_users="$_users;s|^CONFIG_LAST_SYSTEM_ID=.*|CONFIG_LAST_SYSTEM_ID=$_last_system_id|;s|^CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=.*|CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=\"$_passwd_algo\"|"
+unset _a
+# each login setting in .config, and busybox's own lookup and shadow reader
+# off, so every lookup is the users' library's
+_users_check() {
+	local a
+	for a in $_users_on; do grep -qxF "CONFIG_$a=y" .config || return 1; done
+	grep -qxF "CONFIG_LAST_ID=$_last_id" .config && grep -qxF "CONFIG_FIRST_SYSTEM_ID=$_first_system_id" .config &&
+		grep -qxF "CONFIG_LAST_SYSTEM_ID=$_last_system_id" .config && grep -qxF "CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=\"$_passwd_algo\"" .config &&
+		grep -qxF 'CONFIG_USE_BB_CRYPT_YES=y' .config &&
+		grep -qxF '# CONFIG_USE_BB_PWD_GRP is not set' .config && grep -qxF '# CONFIG_USE_BB_SHADOW is not set' .config
+}
+
+# Android 7, API 24, is the oldest andrux runs on (his word, 12-16 07:34).
+# A static program's compile level picks declarations only: its libc is r30's
+# libc.a, Android 37's, at any level. So busybox compiles at 37 and its
+# libraries at 29, where each links clean (libselinux needs fgets_unlocked,
+# declared from 28); whether libc.a's code runs on an API 24 kernel is a run
+# on such a phone, not a compile level.
+_target() {
+	case $CARCH in
+	aarch64) _clang=aarch64-linux-android37 _pa=aarch64-linux-android29 ;;
+	armv7) _clang=armv7a-linux-androideabi37 _pa=armv7a-linux-androideabi29 ;;
+	x86_64) _clang=x86_64-linux-android37 _pa=x86_64-linux-android29 ;;
+	esac
+}
+
+prepare() {
+	# abuild checks sha512 only: each tarball's signature here, against the
+	# base's keyring (GNUPGHOME), the three keys the PKGBUILD pinned
+	local s
+	for s in busybox-$pkgver.tar.bz2.sig libselinux-3.12.1.tar.gz.asc libsepol-3.12.1.tar.gz.asc pcre2-10.49.tar.bz2.sig; do
+		gpgv --keyring "${GNUPGHOME:?the keyring of the base}/pubring.kbx" "$srcdir/$s" "$srcdir/${s%.*}" 2>/dev/null || { error "$s: bad signature"; return 1; }
+	done
+	cd "$builddir"
+	local p
+	for p in "$srcdir"/0*.patch; do
+		# Termux's placeholders, the layout's folders: tmp, etc, then the prefix
+		sed -e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" \
+			-e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" "$p" | "${TOOLS:?}/usr/bin/patch" -p1 -N -s || { echo "patch failed: ${p##*/}"; return 1; }
+	done
+	# Every /etc the code names is the tree's etc, as the layout compiles
+	# paths in: Termux's patches move some, and bionic's paths.h names none of
+	# the users' files, so libbb.h's /etc/passwd fallbacks, the login tools'
+	# securetty, nologin, motd, shells and skel, ash's and hush's profile,
+	# fstab, hosts, resolv.conf and the rest would read Android's /etc. One
+	# sed over the code, comment lines aside (opening with "* ", "*/", /* or //;
+	# a line opening with a pointer's * is code),
+	# then none left.
+	local e=$_ROOT/$_SYSCONFDIR b=$_ROOT/$_BINDIR s=$_ROOT/$_SBINDIR rp ro f
+	for f in $(grep -rlE --include='*.c' --include='*.h' '"/etc/' . | grep -vE '^\./(scripts|examples|testsuite|docs)/'); do
+		sed -i -E "/^[[:space:]]*(\*([[:space:]]|\/|$)|\/\*|\/\/)/!s|\"/etc/|\"$e/|g" "$f" || return 1
+	done
+	! grep -rnE --include='*.c' --include='*.h' '"/etc/' . | grep -vE '^\./(scripts|examples|testsuite|docs)/' |
+		grep -vE '^[^:]+:[0-9]+:[[:space:]]*(\*([[:space:]]|/|$)|/\*|//)' || { echo "a path left in /etc"; return 1; }
+	# and in the scripts busybox embeds (applets_sh: nologin's nologin.txt)
+	for f in applets_sh/*; do sed -i "s|/etc/|$e/|g" "$f" || return 1; done
+	! grep -nE '(^|[^[:alnum:]_.-])/etc/' applets_sh/* | grep -vF "$e/" || { echo "a script's path left in /etc"; return 1; }
+	# busybox's PATH for root, login and su -l, and ash's when none is set:
+	# the tree's sbin and bin, to which busybox on Android appends Android's
+	# own (platform.h). bb_default_path, a user's, is the same string past
+	# its sbin part, by sizeof: both move together, one folder when the
+	# layout's sbin is its bin.
+	if [ "$s" = "$b" ]; then rp="PATH=$b" ro=PATH; else rp="PATH=$s:$b" ro="PATH=$s"; fi
+	sed -i -e "s|\"PATH=/sbin:/usr/sbin:/bin:/usr/bin\"|\"$rp\"|" -e "s|sizeof(\"PATH=/sbin:/usr/sbin\")|sizeof(\"$ro\")|" include/libbb.h &&
+	# adduser: the homes' folder and -S's shell (busybox's false, stock, in
+	# the tree's bin); -S's group stays nogroup, a name, which the system's
+	# etc/group must hold for -S without -G
+	sed -i -e "s|concat_path_file(\"/home\"|concat_path_file(\"$_ROOT/home\"|" -e "s|\"/bin/false\"|\"$b/false\"|" loginutils/adduser.c || return 1
+	local w
+	for w in "include/libbb.h|\"$e/passwd\"" "include/libbb.h|\"$e/shadow\"" "include/libbb.h|\"$e/motd\"" "include/libbb.h|\"$rp\"" \
+		"include/libbb.h|sizeof(\"$ro\")" "libbb/securetty.c|\"$e/securetty\"" "loginutils/login.c|\"$e/nologin\"" \
+		"shell/ash.c|\"$e/profile\"" "loginutils/adduser.c|\"$e/skel\"" "loginutils/adduser.c|\"$_ROOT/home\"" "loginutils/adduser.c|\"$b/false\""; do
+		f=${w%%|*}
+		grep -qF -- "${w#*|}" "$f" || { echo "$f: ${w#*|} not taken"; return 1; }
+	done
+	! grep -nE '"/bin/false"|"PATH=/sbin' include/libbb.h loginutils/adduser.c || { echo "a path left outside the tree"; return 1; }
+}
+
+# libselinux, libsepol and PCRE2, static, into $srcdir/sel, for this build alone
+_selinux() {
+	local T=$1 cc="$1/$_pa-clang" s=$srcdir/sel lp= srcs
+	case $CARCH in aarch64|x86_64) lp=-D_FILE_OFFSET_BITS=64 ;; esac
+	rm -rf "$s" && mkdir -p "$s/lib" "$s/include" || return 1
+	(cd "$srcdir/pcre2-10.49" && ./configure --host="${_pa%[0-9][0-9]}" --prefix="$s" --disable-shared --enable-static \
+		CC="$cc" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" > /dev/null && make -j3 libpcre2-8.la > /dev/null &&
+		make install-libLTLIBRARIES install-nodist_includeHEADERS install-includeHEADERS > /dev/null) || { echo "pcre2 failed"; return 1; }
+	make -C "$srcdir/libsepol-3.12.1/src" -j3 CC="$cc" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" DISABLE_CIL=y libsepol.a > /dev/null &&
+		cp "$srcdir/libsepol-3.12.1/src/libsepol.a" "$s/lib/" && cp -r "$srcdir/libsepol-3.12.1/include/sepol" "$s/include/" || { echo "libsepol failed"; return 1; }
+	srcs=$(cd "$srcdir/libselinux-3.12.1/src" && ls *.c | grep -vx -e audit2why.c -e selinux_restorecon.c -e label_backends_android.c | tr '\n' ' ')
+	make -C "$srcdir/libselinux-3.12.1/src" -j3 CC="$cc" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" USE_PCRE2=y DISABLE_SETRANS=y DISABLE_BOOL=y \
+		"SRCS=$srcs" LFS_CFLAGS="$lp" EXTRA_CFLAGS="$lp -I$s/include" PCRE_CFLAGS="-DUSE_PCRE2 -DPCRE2_CODE_UNIT_WIDTH=8 -I$s/include" libselinux.a > /dev/null &&
+		cp "$srcdir/libselinux-3.12.1/src/libselinux.a" "$s/lib/" && cp -r "$srcdir/libselinux-3.12.1/include/selinux" "$s/include/" || { echo "libselinux failed"; return 1; }
+}
+
+build() {
+	_target
+	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin
+	PATH=$T:$TOOLS/bin:$PATH _selinux "$T" || return 1
+	cd "$builddir"
+	# the users' library, static, as its seed recipe builds it (PWDLIB_SRC, its
+	# recipe folder): the lookups, and the shadow file's functions with
+	# shadow.h, the system's etc written in, which su and passwd need
+	# (getspnam_r); no --wrap for those, bionic having none of them
+	local o
+	mkdir -p "$srcdir/pwdlib/include" &&
+		sed "s|@BIONIC_PASSWD_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "${PWDLIB_SRC:?the users\' library}/shadow.h" > "$srcdir/pwdlib/include/shadow.h" || return 1
+	for o in bionic-passwd bionic-shadow; do
+		"$T/$_pa-clang" -O2 -Wall -Wextra -I"$srcdir/pwdlib/include" -DBIONIC_PASSWD_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_PASSWD_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_PASSWD_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_PASSWD_STATIC \
+			-c "$PWDLIB_SRC/$o.c" -o "$srcdir/$o.o" || return 1
+	done
+	# an archive the final link alone takes, by LDLIBS: LDFLAGS go into
+	# every folder's partial link too, and an object there is linked twice
+	"$T/llvm-ar" rcs "$srcdir/pwdlib/libbionic-passwd.a" "$srcdir/bionic-passwd.o" "$srcdir/bionic-shadow.o" || return 1
+	sed -e "s|@TERMUX_PREFIX@/etc|$_ROOT/$_SYSCONFDIR|g" -e "s|@TERMUX_PREFIX@/var|$_ROOT/$_LOCALSTATEDIR|g" \
+		-e "s|@TERMUX_PREFIX@/tmp|$_ROOT/$_TEMPDIR|g" -e "s|@TERMUX_PREFIX@|$_ROOT/$_PREFIX|g" \
+		-e "s|@TERMUX_SYSROOT@||g" -e "s|@TERMUX_HOST_PLATFORM@-|$T/$_clang-|g" \
+		-e "s|@TERMUX_CFLAGS@|-O2 -I$srcdir/sel/include -I$srcdir/pwdlib/include|g" -e "s|@TERMUX_LDFLAGS@|$(cat "$PWDLIB_SRC/wrap.flags") -L$srcdir/pwdlib -L$srcdir/sel/lib|g" \
+		-e "s|@TERMUX_LDLIBS@|bionic-passwd pcre2-8|g" \
+		-e 's|^# CONFIG_SETFILES is not set$|CONFIG_SETFILES=y|' \
+		-e 's|^# CONFIG_GETFATTR is not set$|CONFIG_GETFATTR=y|' \
+		-e 's|^# CONFIG_SETFATTR is not set$|CONFIG_SETFATTR=y|' \
+		-e 's|^# CONFIG_STATIC is not set$|CONFIG_STATIC=y|' \
+		-e 's|^CONFIG_BUILD_LIBBUSYBOX=y$|# CONFIG_BUILD_LIBBUSYBOX is not set|' \
+		-e 's|^CONFIG_FEATURE_SHARED_BUSYBOX=y$|# CONFIG_FEATURE_SHARED_BUSYBOX is not set|' \
+		-e "$_users" \
+		"$srcdir/busybox.config" > .config
+	grep -q '^CONFIG_STATIC=y$' .config && grep -q '^CONFIG_GETFATTR=y$' .config && grep -q '^CONFIG_SETFATTR=y$' .config &&
+		grep -q '^CONFIG_SELINUX=y$' .config && grep -q '^CONFIG_SETFILES=y$' .config && grep -q '^# CONFIG_RESTORECON is not set$' .config &&
+		! grep -q '@TERMUX' .config && _users_check || { echo ".config: a setting not taken"; return 1; }
+	# no pkg-config: busybox then links selinux and sepol by name, from sel/,
+	# never a library of the build machine's own
+	export PKG_CONFIG=false
+	export KCONFIG_NOTIMESTAMP=1
+	# the settings above checked again after oldconfig, which drops one whose
+	# dependency is unmet
+	yes '' | PATH=$T:$TOOLS/bin:$PATH make HOSTCC="${TOOLS:?}/cc-build" oldconfig > /dev/null
+	_users_check || { echo ".config: oldconfig dropped a login tool's setting"; return 1; }
+	PATH=$T:$TOOLS/bin:$PATH make HOSTCC="$TOOLS/cc-build" -j3 busybox docs/busybox.1
+}
+
+# the package's paths are relative to the root, as apk installs it there
+package() {
+	cd "$builddir"
+	install -D -m 755 busybox "$pkgdir/$_BINDIR/busybox"
+	install -D -m 644 docs/busybox.1 "$pkgdir/$_DATADIR/man/man1/busybox.1"
+	# Alpine's: the terminals root may log in on, and su's blank password
+	# needs (SU_BLANK_PW_NEEDS_SECURE_TTY); Android's terminals, pts, are
+	# none of them
+	install -D -m 644 "$srcdir/securetty" "$pkgdir/$_SYSCONFDIR/securetty"
+}
+
+# The root's sh, ash, as Alpine's busybox-binsh: a link to busybox, which
+# su and login run for an empty shell field, and which abuild makes every
+# package with a script depend on (/bin/sh, the root's bin a link to usr/bin).
+# An unversioned provide is virtual: the priority lets apk pick it alone.
+# The depend is the one abuild's symlink scan adds for Alpine's, written out.
+binsh() {
+	pkgdesc="busybox ash as the system's sh"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	provides="/bin/sh"
+	provider_priority=100
+	install -d "$subpkgdir/$_BINDIR"
+	ln -s busybox "$subpkgdir/$_BINDIR/sh"
+}
+
+sha512sums="
+ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00  busybox-1.38.0.tar.bz2
+f21ace1bf8a3883175b318a225460642d5356e184173a394620e681664745ea7a2e766f5d4b1712c2029872e2353bc33b4cfcddf5961d4d862854d83ade9c7be  busybox-1.38.0.tar.bz2.sig
+ac7a4481527a067b15f27dba4c69910963d6e4ceb803424f87f6677d89471ff6f65e86498cb3892fbaef07cb852abd456376f6e06feecdea2fd26fd6e1bf0543  busybox.config
+38d6ce0dfff65ce7ec644f5d7aca70de943f4d5fb8820c772f5d945926b678de280f19831d3f3d0dc0dcda16812841748b57eaa745b784a5e216a59657afbd71  securetty
+0bbc0197bbbe00fe542a7ecc9daa0aa42bbcae51bb8a6a9ef628053a760185cf7272d35060c524e1adcf3ad85c478941de79eabe22881ac14be2999c52e008ca  0000-use-clang.patch
+a25001004c2bb8e4ac5018e49c32f86b9f4311512a9396c64bcf009cb51d182c6967e52fc45c40d898501bc409aab8c57b353718f8f8aa230ea571bf40acb4f7  0001-clang-fix.patch
+d08c1f26c11d68d544d37bd7d9f5509edfca63e7fd91cd94739d74a8154f4735425b83f5ea9e9bcf74ce7f1b71cd3ac08b38e7e08c757ebd24fb6e37e3336b5c  0002-hardcoded-paths-fix.patch
+a28237a3ce041c9a6c498305b0ecdd539175414430bb9994f6ccc30ddf43efc2ca56d38a549a4e62811b6f6fc1352bc4ee180f98329af91d43c2fd9e66dc8676  0003-strchrnul-fix.patch
+cc75850efbb9183e1342d05eef86e7477f35254c5d11ea67e470f286992402d72e3a781e604ae5e67f158ec29525a3aa64621c2547227308bc08ba6cf2e09dd2  0010-util-linux-mount-no-addmntent.patch
+3627f802eb71794e7b4c7edc914687d53a037deae0bb9f28f3b92a3c1bf8ad11abcff8f3bc747ebc76c3add4e2b90c9523bcc4658908528da101ab64effc4f07  0011-busybox-1.36.1-kernel-6.8.patch
+4713fb08ac180580d3b98318320a3ba17c3ecc69b633eb13f46b0c208cf531730363a5d6855b0058002c372cba9be228857065160a4d250147395a378153dee9  0012-fix-segfault.patch
+90a4032005a37b7e44492a7e474b4fe8f5b6972d9b127c25d097478f5eabdfe6629650241bab4548e8333d731b1c3dc168a0efb0d8c5bf4e3a3bb39800a7b002  0013-fix-ipv6.patch
+78bf394b1f1cddd2be37532d1931ecf36086cfe38dc899f2d238121be6d76bebc740e1c0cfabd550af99154dedd44d69bb411a8f07f003cd0b0c215574a4cda4  0014-fix-ipv6-2.patch
+bc9ac30545c18a3db26cab89ee5b5815fc278d15977766f6eead850510a005acf42bb00d5b1335ff00dbc0a00ec7eb24a28abac79e2981b5a011fdbce8cfa822  0016-explicit_bzero.patch
+dbe73edacf7715f70b62a747233d0d914493c7ebb689e9b2bb584482357436367b4623e9fb2f8d41de1404224491a53b44070cae844b26ccbc9f2d22eb45eab7  0017-static-bionic.patch
+ba36c8e353251d892c4e141089ed333806ed09550acedd5c8f2ac6f21361a46d13a1cff75cc010a1c14ce3a49e05c5a35c50e84c397bce30258554769336845a  libselinux-3.12.1.tar.gz
+dc5075bb60c8df2dff0a95e571610d531368161ac644056d95e4f0db41d82719d82c96e6944db5282ec31ace93d6e422e9a5aad0c7807973c3eb68412e731fbb  libselinux-3.12.1.tar.gz.asc
+f27ea1fd751865d91f423252585b9a65aa45cb83fd6a39cb7946bda016457d16739a184ca527e5bd6d58e74feede834bdd37ad97678e4fe063bc7d76a532d518  libsepol-3.12.1.tar.gz
+8b9aeee894f0ca56ab5157d00e5fb393f45b923477b9387d5f9c57abec063bac7ae81d1b6319d35701b924ccc13cfd52c86b99958b39b27d87b1f2b5412f30ea  libsepol-3.12.1.tar.gz.asc
+eb8351788a479cb24bcc263243d6a00d28cc7285f26901d7f6001826aba7f7171a5bb3e7c944725432df6f303c10a794fd3a398429483bf4c1104df3de159687  pcre2-10.49.tar.bz2
+eaec4edfce0be339d4e61986c2461b8aca1700af499b0e16611d5320500dc201c70d5d91a76242fc7504f1f47fbfdfd7919b78e6176f9c0262fa9c4da537a433  pcre2-10.49.tar.bz2.sig
+"
