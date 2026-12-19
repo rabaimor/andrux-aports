@@ -7,14 +7,8 @@ pkgdesc="Utilities that give information about processes using the /proc filesys
 url="https://gitlab.com/procps-ng/procps"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.0"
-depends="libandroid-glob libandroid-support ncurses"
-makedepends_host="
-	libandroid-glob
-	libandroid-glob-dev
-	libandroid-support
-	ncurses
-	ncurses-dev
-	"
+depends="libandroid-glob ncurses"
+makedepends_host="libandroid-glob libandroid-glob-dev ncurses ncurses-dev"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 source="
@@ -57,7 +51,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"
@@ -120,7 +113,7 @@ _pre_configure() {
 	"${CC}" ${CPPFLAGS} ${CFLAGS} -c "${startdir}"/strverscmp.c;
 	"${AR}" cru libstrverscmp.a strverscmp.o;
 	LDFLAGS="${LDFLAGS} -l:libstrverscmp.a";
-	LDFLAGS="${LDFLAGS} -landroid-support";
+	LDFLAGS="${LDFLAGS}";
 	LDFLAGS="${LDFLAGS} -landroid-glob";
 	CPPFLAGS="${CPPFLAGS} -DMOCK_STAT_FILE=\\\"$_localstatedir/procps/stat\\\"";
 	autoreconf -fi

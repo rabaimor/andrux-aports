@@ -7,16 +7,8 @@ pkgdesc="The Kerberos network authentication system"
 url="https://web.mit.edu/kerberos"
 arch="aarch64 armv7 x86_64"
 license="custom"
-depends="
-	libandroid-support
-	libandroid-glob
-	libresolv-wrapper
-	readline
-	openssl
-	libdb
-	"
+depends="libandroid-glob libresolv-wrapper readline openssl libdb"
 makedepends_host="
-	libandroid-support
 	libandroid-glob
 	libandroid-glob-dev
 	libresolv-wrapper
@@ -51,7 +43,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

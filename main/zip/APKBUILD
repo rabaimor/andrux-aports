@@ -7,8 +7,8 @@ pkgdesc="Tools for working with zip files"
 url="https://sourceforge.net/projects/infozip/"
 arch="aarch64 armv7 x86_64"
 license="BSD"
-depends="libandroid-support libbz2"
-makedepends_host="libandroid-support libbz2 libbz2-dev"
+depends="libbz2"
+makedepends_host="libbz2 libbz2-dev"
 subpackages="$pkgname-doc"
 options="!check"
 source="
@@ -25,7 +25,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	_configure

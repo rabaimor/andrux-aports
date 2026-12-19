@@ -8,8 +8,8 @@ pkgdesc="Application used in shell scripts which displays text user interface wi
 url="https://invisible-island.net/dialog/"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1"
-depends="libandroid-support ncurses"
-makedepends_host="libandroid-support ncurses ncurses-dev"
+depends="ncurses"
+makedepends_host="ncurses ncurses-dev"
 subpackages="$pkgname-static $pkgname-doc"
 options="!check"
 source="https://invisible-mirror.net/archives/dialog/dialog-$_ver.tgz"
@@ -19,7 +19,6 @@ _configure_args="--with-ncursesw --enable-widec --with-pkg-config"
 
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

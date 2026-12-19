@@ -10,7 +10,6 @@ license="custom"
 depends="
 	gdbm
 	libandroid-posix-semaphore
-	libandroid-support
 	libbz2
 	libxcrypt
 	libexpat
@@ -29,7 +28,6 @@ makedepends_host="
 	gdbm
 	gdbm-dev
 	libandroid-posix-semaphore
-	libandroid-support
 	libbz2
 	libbz2-dev
 	libxcrypt
@@ -102,7 +100,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

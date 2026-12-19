@@ -202,8 +202,6 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
     prep = func("prepare", "\n".join(P)) if P else ""
 
     B = ['\texport PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them']
-    if "libandroid-support" in deps:
-        B.append('\tLDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it')
     if "pre_configure" in steps:
         B += ['\tcd "$builddir"', "\t_pre_configure"]
     B += ['\tmkdir -p "$_build"', '\tcd "$_build"']

@@ -7,11 +7,11 @@
   "Termux names left: TERMUX_HOST_LLVM_MAJOR_VERSION, termux_download"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 108: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:106: refused: (( )): an arithmetic command",
-  "APKBUILD:108: refused: an array assignment",
-  "APKBUILD:108: refused: local with an option",
-  "APKBUILD:132: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 101: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:99: refused: (( )): an arithmetic command",
+  "APKBUILD:101: refused: an array assignment",
+  "APKBUILD:101: refused: local with an option",
+  "APKBUILD:125: refused: an array element"
  ],
  "notes": [],
  "tools": [],

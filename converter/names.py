@@ -119,6 +119,9 @@ def _search(text):
 
 
 def rename(text, install=False):
+    # libandroid-support's part is the one library's, which every package
+    # links already (header.FOLDED): its own link flag goes
+    text = re.sub(r"[ \t]*-landroid-support\b", "", text)
     for a, b in _ALL:
         text = _sub_name(text, a, b)
     for a, b in COMMANDS.items():

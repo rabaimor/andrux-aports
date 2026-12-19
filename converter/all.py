@@ -46,6 +46,8 @@ def one(args):
     main_dir, hand_dir = os.path.join(aports, "main", name), os.path.join(aports, "hand", name)
     if name in header.ALPINE:
         return {"name": name, "class": "replaced", "hand": [f"Alpine's {header.ALPINE[name]} in its place"], "check": []}
+    if name in header.FOLDED:
+        return {"name": name, "class": "replaced", "hand": [f"folded into {header.FOLDED[name]}"], "check": []}
     if os.path.isdir(main_dir) and not ours(main_dir):
         return {"name": name, "class": "kept", "hand": ["made by hand: never overwritten"], "check": []}
     tmp = os.path.join(aports, "hand", "." + name + ".new")

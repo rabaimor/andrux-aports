@@ -7,8 +7,8 @@ pkgdesc="Command which searches one or more input files for lines containing a m
 url="https://www.gnu.org/software/grep/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libandroid-support pcre2"
-makedepends_host="libandroid-support pcre2 pcre2-dev"
+depends="pcre2"
+makedepends_host="pcre2 pcre2-dev"
 subpackages="$pkgname-doc"
 options="!check"
 source="
@@ -24,7 +24,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	# --runstatedir only where configure knows it, as Termux passes it

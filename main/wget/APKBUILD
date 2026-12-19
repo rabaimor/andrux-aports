@@ -7,9 +7,8 @@ pkgdesc="Commandline tool for retrieving files using HTTP, HTTPS and FTP"
 url="https://www.gnu.org/software/wget/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libandroid-support libiconv libidn2 libuuid openssl pcre2 zlib"
+depends="libiconv libidn2 libuuid openssl pcre2 zlib"
 makedepends_host="
-	libandroid-support
 	libiconv
 	libiconv-dev
 	libidn2
@@ -37,7 +36,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	# --runstatedir only where configure knows it, as Termux passes it

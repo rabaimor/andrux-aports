@@ -7,16 +7,8 @@ pkgdesc="ELF object file access library"
 url="https://sourceware.org/elfutils/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="libandroid-support zlib zstd json-c !libelf-dev"
-makedepends_host="
-	libandroid-support
-	zlib
-	zlib-dev
-	zstd
-	zstd-dev
-	json-c
-	json-c-dev
-	"
+depends="zlib zstd json-c !libelf-dev"
+makedepends_host="zlib zlib-dev zstd zstd-dev json-c json-c-dev"
 subpackages="
 	elfutils:_split_elfutils
 	libasm-static:_split_libasm_static
@@ -69,7 +61,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

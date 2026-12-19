@@ -7,9 +7,8 @@ pkgdesc="X11 client-side library"
 url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
 license="MIT AND X11"
-depends="libandroid-support libxcb xorgproto"
+depends="libxcb xorgproto"
 makedepends_host="
-	libandroid-support
 	libxcb
 	libxcb-dev
 	xorgproto
@@ -37,7 +36,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	# --runstatedir only where configure knows it, as Termux passes it

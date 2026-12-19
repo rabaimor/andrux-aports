@@ -13,7 +13,8 @@
 # would free twice; res.h, the one part of glibc's resolver state the
 # getrrsetbyname fallback reads. Compiled at the builder's API, 24, for a
 # dynamic program runs on the phone's libc: so no memset_explicit (API 34),
-# OpenSSH's own explicit_bzero in its place, as Termux's.
+# OpenSSH's own explicit_bzero in its place, by memset, Termux's patch, as
+# bionic declares no bzero.
 # Patches: the seccomp filter allows prctl(PR_SET_VMA), which bionic's
 # allocator calls (offered upstream, his word); Alpine's internal-sftp and
 # its drop-in folders included first; Alpine's third, forwarding off, left
@@ -45,6 +46,7 @@ source="https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$_myver.tar
 	0001-seccomp-allow-prctl-PR_SET_VMA.patch
 	default-internal-sftp.patch
 	include-config-dir.patch
+	openbsd-compat_explicit_bzero.c.patch
 	res.h
 	"
 builddir="$srcdir/openssh-$_myver"
@@ -58,7 +60,8 @@ prepare() {
 		"$srcdir/openssh-$_myver.tar.gz.asc" "$srcdir/openssh-$_myver.tar.gz" 2> /dev/null |
 		grep -q "^\[GNUPG:\] VALIDSIG $_signer " || { error "openssh-$_myver.tar.gz: no good signature by $_signer"; return 1; }
 	cd "$builddir"
-	_patch 0001-seccomp-allow-prctl-PR_SET_VMA.patch default-internal-sftp.patch include-config-dir.patch
+	_patch 0001-seccomp-allow-prctl-PR_SET_VMA.patch default-internal-sftp.patch include-config-dir.patch \
+		openbsd-compat_explicit_bzero.c.patch
 }
 
 build() {
@@ -116,5 +119,6 @@ sha512sums="
 e8f97bb7bc506e46c3c85b9030db178cc7d3c61833752c7083d1641905cedd021f738a555a2f2207ba9421bd7f3772f03c5c1f39ca68d7b4361bf8d2b6a42935  0001-seccomp-allow-prctl-PR_SET_VMA.patch
 1fb55aae445dfd9ededeba1f204a0c3e4a752128ad0a388f473ace074e68b040112f309192243621fd4f16b0d1cce4f083612b1639c3e18166abf92babe52c93  default-internal-sftp.patch
 ff73563e6018e94a1b2dd320cf32426f3945c0f4aa509eeb95783c34dd5c5c8dec91f6d71e4d538c4735539a4d8c724cf61d71513887d8a96b84109ae3a5562e  include-config-dir.patch
+e27270598611bebd4fcc3cacc6466f6309b3c3fa443a1eb13f2906b9a334a5a38b511a6372fd0fd4b02833666f4370e6175e8efb219934e115cca13468e6ddd1  openbsd-compat_explicit_bzero.c.patch
 05fed82ce589964fcf959509eace3c14acd18087c223db233b7250b7ae7b03fe5d5a6ed27944ee37989cdf8415cc7405a07373a8b5fd31a6d022b8f564f0545d  res.h
 "

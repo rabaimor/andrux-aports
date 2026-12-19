@@ -7,16 +7,8 @@ pkgdesc="Programming language designed for text processing"
 url="https://www.gnu.org/software/gawk/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libandroid-support libgmp libmpfr readline"
-makedepends_host="
-	libandroid-support
-	libgmp
-	libgmp-dev
-	libmpfr
-	libmpfr-dev
-	readline
-	readline-dev
-	"
+depends="libgmp libmpfr readline"
+makedepends_host="libgmp libgmp-dev libmpfr libmpfr-dev readline readline-dev"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 source="
@@ -42,7 +34,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

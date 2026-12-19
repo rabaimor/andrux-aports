@@ -7,14 +7,8 @@ pkgdesc="A sh-compatible shell that incorporates useful features from the Korn s
 url="https://www.gnu.org/software/bash/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libandroid-support libiconv readline>=8.3"
-makedepends_host="
-	libandroid-support
-	libiconv
-	libiconv-dev
-	readline>=8.3
-	readline-dev
-	"
+depends="libiconv readline>=8.3"
+makedepends_host="libiconv libiconv-dev readline>=8.3 readline-dev"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
 # Termux recommends or suggests: bash-completion
@@ -57,7 +51,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

@@ -45,7 +45,7 @@ for r in "$@"; do
 	echo "$name: built"
 	if grep -qx "$name" "$here/sysroot-base"; then
 		$APK --root "$CBUILDROOT" --usermode --no-interactive \
-			--repository "$REPODEST/$(basename "$(dirname "$r")")" add "$name" > /dev/null
-		echo "$name: kept in the sysroot, sysroot-base"
+			--repository "$REPODEST/$(basename "$(dirname "$r")")" add --upgrade "$name" > /dev/null
+		echo "$name: kept in the sysroot, sysroot-base, its new build in place"
 	fi
 done

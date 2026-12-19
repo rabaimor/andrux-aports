@@ -7,10 +7,9 @@ pkgdesc="Library providing core building blocks for libraries and applications w
 url="https://developer.gnome.org/glib/"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1"
-depends="libandroid-support libffi libiconv pcre2 resolv-conf zlib python"
+depends="libffi libiconv pcre2 resolv-conf zlib python"
 makedepends_build="meson ninja"
 makedepends_host="
-	libandroid-support
 	libffi
 	libffi-dev
 	libiconv
@@ -73,7 +72,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

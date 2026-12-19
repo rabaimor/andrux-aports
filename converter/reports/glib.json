@@ -10,9 +10,9 @@
   "Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_MESON_ENABLE_SOVERSION, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 170: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:170: refused: an array assignment",
-  "APKBUILD:172: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 168: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:168: refused: an array assignment",
+  "APKBUILD:170: refused: an array element"
  ],
  "notes": [
   "folder gir/ copied beside the APKBUILD, outside source=",

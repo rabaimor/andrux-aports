@@ -7,14 +7,8 @@ pkgdesc="Small, free and friendly text editor"
 url="https://www.nano-editor.org/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libandroid-support ncurses libmagic"
-makedepends_host="
-	libandroid-support
-	ncurses
-	ncurses-dev
-	libmagic
-	libmagic-dev
-	"
+depends="ncurses libmagic"
+makedepends_host="ncurses ncurses-dev libmagic libmagic-dev"
 subpackages="$pkgname-doc"
 options="!check"
 source="
@@ -31,7 +25,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	# --runstatedir only where configure knows it, as Termux passes it

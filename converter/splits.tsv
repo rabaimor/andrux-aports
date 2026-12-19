@@ -6,3 +6,5 @@ libtalloc libtalloc-doc
 utf8proc utf8proc-static
 xvidcore xvidcore-static
 xvidcore xvidcore-dev
+ocl-icd ocl-icd-dev
+ocl-icd ocl-icd-doc

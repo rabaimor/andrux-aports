@@ -8,7 +8,6 @@ url="https://neovim.io/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0 AND VIM License"
 depends="
-	libandroid-support
 	libiconv
 	libmsgpack
 	libunibilium
@@ -24,7 +23,6 @@ depends="
 	"
 makedepends_build="cmake ninja"
 makedepends_host="
-	libandroid-support
 	libiconv
 	libiconv-dev
 	libmsgpack
@@ -67,7 +65,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE

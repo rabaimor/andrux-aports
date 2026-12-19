@@ -5,12 +5,12 @@
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
- "tools": [],
- "subpackages": [
-  "ocl-icd-dev",
-  "ocl-icd-doc"
+ "notes": [
+  "ocl-icd-dev: empty in our own build, left out",
+  "ocl-icd-doc: empty in our own build, left out"
  ],
+ "tools": [],
+ "subpackages": [],
  "sources": [
   [
    "ocl-icd-v2.3.5.tar.gz",

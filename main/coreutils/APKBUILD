@@ -7,17 +7,10 @@ pkgdesc="Basic file, shell and text manipulation utilities from the GNU project"
 url="https://www.gnu.org/software/coreutils/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="
-	libandroid-selinux
-	libandroid-support
-	libgmp
-	libiconv
-	openssl>=3.5.0_p1
-	"
+depends="libandroid-selinux libgmp libiconv openssl>=3.5.0_p1"
 makedepends_host="
 	libandroid-selinux
 	libandroid-selinux-dev
-	libandroid-support
 	libgmp
 	libgmp-dev
 	libiconv
@@ -57,7 +50,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"

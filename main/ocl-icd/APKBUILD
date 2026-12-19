@@ -7,7 +7,6 @@ pkgdesc="OpenCL ICD Loader"
 url="https://github.com/OCL-dev/ocl-icd"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
-subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
 source="
 	ocl-icd-v$pkgver.tar.gz::https://github.com/OCL-dev/ocl-icd/archive/refs/tags/v$pkgver.tar.gz

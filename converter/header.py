@@ -46,6 +46,12 @@ def version(v):
 # its place (his decision of 12-16 07:34, Alpine's names); all.py skips the
 # Termux recipe of each, its Alpine-made recipe living in main/ by hand
 ALPINE = {"pkg-config": "pkgconf"}
+# Termux's packages whose part Android forces lives in the one library,
+# libbionic-compat, which every package links (his word of 12-19 17:47, "one
+# library and one coretools"; the head's call (b), 21:4x): dropped from every
+# dependency list, abuild tracing so:libbionic-compat.so where a package uses
+# it; all.py skips their recipes as folded
+FOLDED = {"libandroid-support": "libbionic-compat"}
 
 
 def deps(s):
@@ -57,6 +63,8 @@ def deps(s):
         item = item.split("|")[0].strip()
         m = re.match(r"([^\s(]+)\s*(?:\(\s*([<>=]+)\s*([^)]+)\))?", item)
         name, op, ver = m.groups()
+        if name in FOLDED:
+            continue
         name = ALPINE.get(name, name)
         op = {"<<": "<", ">>": ">", "=": "="}.get(op, op)
         if op and ver:

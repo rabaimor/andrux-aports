@@ -18,7 +18,7 @@ source="
 	"
 builddir="$srcdir/doxygen-Release_1_18_0"
 _build="$srcdir/build"
-_configure_args="-DBISON_EXECUTABLE= -DCMAKE_BUILD_TYPE=Release -DFLEX_EXECUTABLE= -DPYTHON_EXECUTABLE=/usr/bin/python3 -Dbuild_parse=yes -Dbuild_xmlparser=yes"
+_configure_args="-DBISON_EXECUTABLE=/w16/solo/build/andrux-builder/host/bin/bison -DCMAKE_BUILD_TYPE=Release -DFLEX_EXECUTABLE=/w16/solo/build/andrux-builder/host/bin/flex -DPYTHON_EXECUTABLE=/usr/bin/python3 -Dbuild_parse=yes -Dbuild_xmlparser=yes"
 
 prepare() {
 	_patch 0001-disable-ipo.patch

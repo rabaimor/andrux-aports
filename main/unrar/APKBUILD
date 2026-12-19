@@ -7,8 +7,8 @@ pkgdesc="Tool for extracting files from .rar archives"
 url="https://www.rarlab.com/"
 arch="aarch64 armv7 x86_64"
 license="non-free"
-depends="libandroid-support libc++"
-makedepends_host="libandroid-support libc++"
+depends="libc++"
+makedepends_host="libc++"
 options="!check"
 source="
 	https://www.rarlab.com/rar/unrarsrc-$pkgver.tar.gz
@@ -24,7 +24,6 @@ prepare() {
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	LDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it
 	mkdir -p "$_build"
 	cd "$_build"
 	make $_make_args
