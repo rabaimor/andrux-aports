@@ -1,0 +1,20 @@
+{
+ "name": "xorgproto",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "xorgproto-dev",
+  "xorgproto-doc"
+ ],
+ "sources": [
+  [
+   "xorgproto-2026.1.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/xorgproto/cache/xorgproto-2026.1.tar.xz"
+  ]
+ ]
+}

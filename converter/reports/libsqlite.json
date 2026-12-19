@@ -1,0 +1,22 @@
+{
+ "name": "libsqlite",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 9,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libsqlite-tcl",
+  "sqlite",
+  "libsqlite-static",
+  "libsqlite-dev"
+ ],
+ "sources": [
+  [
+   "libsqlite-sqlite-src-3540100.zip",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libsqlite/cache/sqlite-src-3540100.zip"
+  ]
+ ]
+}

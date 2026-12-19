@@ -1,0 +1,20 @@
+{
+ "name": "libnpth",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libnpth-static",
+  "libnpth-dev"
+ ],
+ "sources": [
+  [
+   "libnpth-npth-1.8.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libnpth/cache/npth-1.8.tar.bz2"
+  ]
+ ]
+}

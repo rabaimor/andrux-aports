@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-c",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-c-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-c-v0.24.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-c/cache/v0.24.2.tar.gz"
+  ]
+ ]
+}

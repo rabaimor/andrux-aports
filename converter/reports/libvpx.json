@@ -1,0 +1,34 @@
+{
+ "name": "libvpx",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 64: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:64: refused: an array assignment",
+  "APKBUILD:64: refused: local with an option",
+  "APKBUILD:67: refused: an array assignment",
+  "APKBUILD:70: refused: an array assignment",
+  "APKBUILD:73: refused: an array assignment",
+  "APKBUILD:76: refused: an array assignment",
+  "APKBUILD:82: refused: an array element",
+  "APKBUILD:86: refused: an array assignment",
+  "APKBUILD:86: refused: local with an option",
+  "APKBUILD:87: refused: an array element"
+ ],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [],
+ "subpackages": [
+  "libvpx-static",
+  "libvpx-dev"
+ ],
+ "sources": [
+  [
+   "libvpx-v1.17.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libvpx/cache/v1.17.0.tar.gz"
+  ]
+ ]
+}

@@ -8,7 +8,7 @@ url="https://github.com/derekstride/tree-sitter-sql"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="nodejs tree-sitter-cli"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	tree-sitter-sql-v$pkgver.tar.gz::https://github.com/derekstride/tree-sitter-sql/archive/refs/tags/v$pkgver.tar.gz

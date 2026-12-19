@@ -1,0 +1,20 @@
+{
+ "name": "libbz2",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bzip2",
+  "libbz2-dev"
+ ],
+ "sources": [
+  [
+   "libbz2-bzip2-1.0.8.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libbz2/cache/bzip2-1.0.8.tar.xz"
+  ]
+ ]
+}

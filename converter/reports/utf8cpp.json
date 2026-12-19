@@ -1,0 +1,24 @@
+{
+ "name": "utf8cpp",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "utf8cpp-dev"
+ ],
+ "sources": [
+  [
+   "utf8cpp-v5.0.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/utf8cpp/cache/v5.0.0.tar.gz"
+  ]
+ ]
+}

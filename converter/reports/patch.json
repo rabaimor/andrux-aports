@@ -1,0 +1,19 @@
+{
+ "name": "patch",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "patch-doc"
+ ],
+ "sources": [
+  [
+   "patch-2.8.1.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/patch/cache/patch-2.8.1.tar.xz"
+  ]
+ ]
+}

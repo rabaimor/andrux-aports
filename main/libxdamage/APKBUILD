@@ -16,7 +16,7 @@ makedepends_host="
 	xorgproto
 	xorgproto-dev
 	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://xorg.freedesktop.org/releases/individual/lib/libXdamage-$pkgver.tar.xz
@@ -44,7 +44,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

@@ -10,7 +10,7 @@ license="GPL-2.0"
 depends="libandroid-posix-semaphore libc++"
 makedepends_build="cmake ninja"
 makedepends_host="libandroid-posix-semaphore libc++"
-subpackages="x265:_split_x265 $pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="x265:_split_x265 $pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libx265-x265_$pkgver.tar.gz::https://github.com/Multicorewareinc/x265/releases/download/$pkgver/x265_$pkgver.tar.gz

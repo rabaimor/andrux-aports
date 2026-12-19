@@ -1,0 +1,22 @@
+{
+ "name": "libpixman",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libpixman-dev"
+ ],
+ "sources": [
+  [
+   "libpixman-pixman-0.46.4.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libpixman/cache/pixman-0.46.4.tar.gz"
+  ]
+ ]
+}

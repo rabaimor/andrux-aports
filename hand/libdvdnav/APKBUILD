@@ -1,0 +1,64 @@
+# libdvdnav: converted from the seed's recipe (packages/libdvdnav/build.sh) by converter/convert.py
+. "$startdir/../layout.sh"
+pkgname=libdvdnav
+pkgver=7.0.0
+pkgrel=0
+pkgdesc="A library that allows easy use of sophisticated DVD navigation features"
+url="https://www.videolan.org/developers/libdvdnav.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0"
+depends="libdvdread"
+makedepends_build="meson ninja"
+makedepends_host="libdvdread libdvdread-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+options="!check"
+source="
+	https://code.videolan.org/videolan/libdvdnav/-/archive/$pkgver/libdvdnav-$pkgver.tar.gz
+	"
+builddir="$srcdir/libdvdnav-$pkgver"
+_build="$srcdir/build"
+
+build() {
+	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	cd "$builddir"
+	_pre_configure
+	mkdir -p "$_build"
+	cd "$_build"
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
+}
+package() {
+	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	cd "$_build"
+	DESTDIR="$pkgdir" ninja install
+	cd "$pkgdir$_prefix"
+	_post_massage
+	_shebangs
+	_reroot
+}
+_pre_configure() {
+	export TERMUX_MESON_ENABLE_SOVERSION=1
+}
+_post_massage() {
+	local _GUARD_FILE="lib/libdvdnav.so.4";
+	if [ ! -e "${_GUARD_FILE}" ]; then
+		die "file ${_GUARD_FILE} not found.";
+	fi
+}
+
+sha512sums="
+fc417e5481b9d1e770815baba067115c8f0c0ff682f326488ef9d5f6095e9431dd9546ec3666e39cba2540f1cf6d30866d45e59697adafdd62f09665dcca4827  libdvdnav-7.0.0.tar.gz
+"

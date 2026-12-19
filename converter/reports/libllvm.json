@@ -1,0 +1,44 @@
+{
+ "name": "libllvm",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 8,
+ "hand": [
+  "TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture",
+  "a host build",
+  "Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 220: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:220: refused: an array assignment",
+  "APKBUILD:220: refused: local with an option",
+  "APKBUILD:222: refused: an array element",
+  "APKBUILD:226: refused: an array assignment",
+  "APKBUILD:226: refused: local with an option",
+  "APKBUILD:227: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "clang",
+  "libcompiler-rt",
+  "libpolly",
+  "lld",
+  "lldb",
+  "llvm-tools",
+  "llvm",
+  "mlir",
+  "libllvm-static",
+  "libllvm-dev",
+  "libllvm-doc"
+ ],
+ "sources": [
+  [
+   "libllvm-llvm-project-21.1.8.src.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libllvm/cache/llvm-project-21.1.8.src.tar.xz"
+  ]
+ ]
+}

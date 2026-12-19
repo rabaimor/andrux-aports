@@ -8,7 +8,7 @@ url="https://github.com/neovim/unibilium"
 arch="aarch64 armv7 x86_64"
 license="LGPL-3.0"
 makedepends_build="cmake ninja"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libunibilium-v$pkgver.tar.gz::https://github.com/neovim/unibilium/archive/refs/tags/v$pkgver.tar.gz

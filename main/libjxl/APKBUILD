@@ -45,7 +45,7 @@ makedepends_host="
 	littlecms
 	littlecms-dev
 	"
-subpackages="libjxl-progs:_split_libjxl_progs $pkgname-dev $pkgname-doc"
+subpackages="libjxl-progs:_split_libjxl_progs $pkgname-dev"
 options="!check"
 # Termux recommends or suggests: gdk-pixbuf
 source="

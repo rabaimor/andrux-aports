@@ -1,0 +1,23 @@
+{
+ "name": "libsamplerate",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libsamplerate-dev",
+  "libsamplerate-doc"
+ ],
+ "sources": [
+  [
+   "libsamplerate-0.2.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libsamplerate/cache/0.2.2.tar.gz"
+  ]
+ ]
+}

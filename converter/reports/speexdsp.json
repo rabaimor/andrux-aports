@@ -1,0 +1,20 @@
+{
+ "name": "speexdsp",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "speexdsp-static",
+  "speexdsp-dev"
+ ],
+ "sources": [
+  [
+   "SpeexDSP-1.2.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/speexdsp/cache/SpeexDSP-1.2.1.tar.gz"
+  ]
+ ]
+}

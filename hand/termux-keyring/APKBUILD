@@ -7,7 +7,6 @@ pkgdesc="GPG public keys for the official Termux repositories"
 url="https://github.com/termux"
 arch="noarch"
 license="Apache-2.0"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	2096779623.gpg

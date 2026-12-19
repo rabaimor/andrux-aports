@@ -1,0 +1,25 @@
+{
+ "name": "ruby",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 3,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [
+  "folder tests/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "ruby-ri",
+  "ruby-dev",
+  "ruby-doc"
+ ],
+ "sources": [
+  [
+   "ruby-4.0.10.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ruby/cache/ruby-4.0.10.tar.xz"
+  ]
+ ]
+}

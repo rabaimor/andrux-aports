@@ -18,7 +18,7 @@ makedepends_host="
 	zlib
 	zlib-dev
 	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://archive.apache.org/dist/serf/serf-$pkgver.tar.bz2

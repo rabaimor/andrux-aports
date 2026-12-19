@@ -42,6 +42,12 @@ def version(v):
     return None, v, note
 
 
+# Termux's package name -> Alpine's, where andrux ships Alpine's package in
+# its place (his decision of 12-16 07:34, Alpine's names); all.py skips the
+# Termux recipe of each, its Alpine-made recipe living in main/ by hand
+ALPINE = {"pkg-config": "pkgconf"}
+
+
 def deps(s):
     out = []
     for item in (s or "").split(","):
@@ -51,6 +57,7 @@ def deps(s):
         item = item.split("|")[0].strip()
         m = re.match(r"([^\s(]+)\s*(?:\(\s*([<>=]+)\s*([^)]+)\))?", item)
         name, op, ver = m.groups()
+        name = ALPINE.get(name, name)
         op = {"<<": "<", ">>": ">", "=": "="}.get(op, op)
         if op and ver:
             pv, _, _ = version(ver.strip())
@@ -80,8 +87,10 @@ def has_dev(files):
 
 
 def has_doc(files):
-    # licenses alone stay in the package, as abuild's default_doc leaves them
-    return any(f.startswith(DOC_DIRS) and not f.startswith("usr/share/licenses/") for f in files)
+    # licenses stay in the package: abuild's default_doc leaves them, and
+    # share/doc/<name>/copyright alone is Termux's own copy of the licence
+    return any(f.startswith(DOC_DIRS) and not f.startswith("usr/share/licenses/")
+               and not (f.startswith("usr/share/doc/") and f.endswith("/copyright")) for f in files)
 
 
 def subpackages(name, termux_subs, seed):

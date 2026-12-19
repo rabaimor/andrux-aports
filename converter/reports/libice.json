@@ -1,0 +1,20 @@
+{
+ "name": "libice",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libice-dev",
+  "libice-doc"
+ ],
+ "sources": [
+  [
+   "libICE-1.1.2.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libice/cache/libICE-1.1.2.tar.xz"
+  ]
+ ]
+}

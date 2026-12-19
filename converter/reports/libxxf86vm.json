@@ -1,0 +1,20 @@
+{
+ "name": "libxxf86vm",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxxf86vm-dev",
+  "libxxf86vm-doc"
+ ],
+ "sources": [
+  [
+   "libXxf86vm-1.1.7.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxxf86vm/cache/libXxf86vm-1.1.7.tar.xz"
+  ]
+ ]
+}

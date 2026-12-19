@@ -7,7 +7,7 @@ pkgdesc="Terminal emulator library"
 url="https://www.leonerd.org.uk/code/libvterm/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	https://www.leonerd.org.uk/code/libvterm/libvterm-$pkgver.tar.gz

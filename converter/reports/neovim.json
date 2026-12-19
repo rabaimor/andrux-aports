@@ -1,0 +1,24 @@
+{
+ "name": "neovim",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "neovim-doc"
+ ],
+ "sources": [
+  [
+   "neovim-v0.12.6.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/neovim/cache/v0.12.6.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "tailscale",
+ "class": "refused",
+ "kind": null,
+ "rewritten": 2,
+ "hand": [
+  "a git source: abuild fetches archives only",
+  "the source archive is not in the seed's cache: its build system unknown",
+  "Termux names left: TERMUX_PKG_GIT_BRANCH"
+ ],
+ "check": [],
+ "notes": [
+  "the source folder's name not read: builddir a guess",
+  "tailscale: not in the seed's cache, sum by abuild checksum after a fetch"
+ ],
+ "tools": [
+  "go"
+ ],
+ "subpackages": [],
+ "sources": []
+}

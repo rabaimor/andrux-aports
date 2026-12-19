@@ -1,0 +1,23 @@
+{
+ "name": "flex",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "flex-static",
+  "flex-dev",
+  "flex-doc"
+ ],
+ "sources": [
+  [
+   "flex-2.7.9.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/flex/cache/flex-2.7.9.tar.gz"
+  ]
+ ]
+}

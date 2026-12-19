@@ -1,0 +1,29 @@
+{
+ "name": "libelf",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 5,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "folder search/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "elfutils",
+  "libasm-static",
+  "libasm",
+  "libdebuginfod",
+  "libdw-static",
+  "libdw",
+  "libelf-static",
+  "libelf-dev",
+  "libelf-doc"
+ ],
+ "sources": [
+  [
+   "libelf-elfutils-0.197.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libelf/cache/elfutils-0.197.tar.bz2"
+  ]
+ ]
+}

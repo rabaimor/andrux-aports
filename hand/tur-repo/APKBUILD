@@ -7,7 +7,6 @@ pkgdesc="A single and trusted place for all unofficial/less popular termux packa
 url="https://github.com/termux-user-repository/tur"
 arch="noarch"
 license="Apache-2.0"
-subpackages="$pkgname-doc"
 options="!check"
 source="tur.gpg"
 builddir="$srcdir/src"

@@ -1,0 +1,21 @@
+{
+ "name": "chafa",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "chafa-static",
+  "chafa-dev",
+  "chafa-doc"
+ ],
+ "sources": [
+  [
+   "chafa-1.18.3.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/chafa/cache/chafa-1.18.3.tar.xz"
+  ]
+ ]
+}

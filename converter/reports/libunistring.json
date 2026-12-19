@@ -1,0 +1,21 @@
+{
+ "name": "libunistring",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libunistring-static",
+  "libunistring-dev",
+  "libunistring-doc"
+ ],
+ "sources": [
+  [
+   "libunistring-1.5.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libunistring/cache/libunistring-1.5.tar.xz"
+  ]
+ ]
+}

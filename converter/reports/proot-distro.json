@@ -1,0 +1,22 @@
+{
+ "name": "proot-distro",
+ "class": "refused",
+ "kind": "python",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand",
+  "Termux's default python build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "py3-pip"
+ ],
+ "subpackages": [],
+ "sources": [
+  [
+   "proot-distro-v5.10.3.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/proot-distro/cache/v5.10.3.tar.gz"
+  ]
+ ]
+}

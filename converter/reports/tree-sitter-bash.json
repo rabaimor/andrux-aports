@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-bash",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-bash-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-bash-v0.25.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-bash/cache/v0.25.1.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "libopus",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libopus-static",
+  "libopus-dev",
+  "libopus-doc"
+ ],
+ "sources": [
+  [
+   "libopus-opus-1.6.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libopus/cache/opus-1.6.1.tar.gz"
+  ]
+ ]
+}

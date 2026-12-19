@@ -20,7 +20,7 @@ makedepends_host="
 	libxrandr-dev
 	"
 provides="vulkan-loader-android"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 # Termux recommends or suggests: vulkan-icd
 source="

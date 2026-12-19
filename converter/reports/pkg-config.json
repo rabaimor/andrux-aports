@@ -1,0 +1,20 @@
+{
+ "name": "pkg-config",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "pkg-config-dev",
+  "pkg-config-doc"
+ ],
+ "sources": [
+  [
+   "pkg-config-0.29.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/pkg-config/cache/pkg-config-0.29.2.tar.gz"
+  ]
+ ]
+}

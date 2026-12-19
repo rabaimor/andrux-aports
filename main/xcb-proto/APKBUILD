@@ -9,7 +9,7 @@ arch="noarch"
 license="MIT"
 depends="!xcbproto"
 replaces="xcbproto"
-subpackages="python-xcbgen:_split_python_xcbgen $pkgname-dev $pkgname-doc"
+subpackages="python-xcbgen:_split_python_xcbgen $pkgname-dev"
 options="!check"
 source="
 	https://xorg.freedesktop.org/archive/individual/proto/xcb-proto-$pkgver.tar.xz

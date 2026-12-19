@@ -89,7 +89,7 @@ package() {
 _pre_configure() {
 	termux_setup_gir;
 	termux_setup_glib_cross_pkg_config_wrapper;
-	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+	export TERMUX_MESON_ENABLE_SOVERSION=1
 }
 _post_massage() {
 	local _SOVERSION_GUARD_FILES=('lib/libpango-1.0.so.0' 'lib/libpangocairo-1.0.so.0' 'lib/libpangoft2-1.0.so.0' 'lib/libpangoxft-1.0.so.0');

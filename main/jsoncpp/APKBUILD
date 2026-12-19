@@ -10,7 +10,7 @@ license="MIT"
 depends="libc++"
 makedepends_build="cmake ninja"
 makedepends_host="libc++"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	jsoncpp-$pkgver.tar.gz::https://github.com/open-source-parsers/jsoncpp/archive/refs/tags/$pkgver.tar.gz

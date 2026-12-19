@@ -8,7 +8,7 @@ url="https://github.com/msgpack/msgpack-c/"
 arch="aarch64 armv7 x86_64"
 license="BSL-1.0"
 makedepends_build="cmake ninja"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libmsgpack-msgpack-c-$pkgver.tar.gz::https://github.com/msgpack/msgpack-c/releases/download/c-$pkgver/msgpack-c-$pkgver.tar.gz

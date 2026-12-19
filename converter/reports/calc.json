@@ -1,0 +1,22 @@
+{
+ "name": "calc",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [
+  "TERMUX_PKG_EXTRA_MAKE_ARGS differs per architecture"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "calc-dev",
+  "calc-doc"
+ ],
+ "sources": [
+  [
+   "calc-v2.17.0.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/calc/cache/v2.17.0.2.tar.gz"
+  ]
+ ]
+}

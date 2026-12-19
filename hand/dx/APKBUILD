@@ -7,7 +7,6 @@ pkgdesc="Command which takes in Java class files and converts them to format exe
 url="http://developer.android.com/tools/help/index.html"
 arch="noarch"
 license="Apache-2.0"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	https://github.com/termux/distfiles/releases/download/2021.01.04/dx-android-$pkgver.jar

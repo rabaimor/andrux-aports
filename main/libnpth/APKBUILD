@@ -7,7 +7,7 @@ pkgdesc="New GNU Portable Threads Library"
 url="https://www.gnupg.org/related_software/npth/"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.0"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libnpth-npth-$pkgver.tar.bz2::https://www.gnupg.org/ftp/gcrypt/npth/npth-$pkgver.tar.bz2
@@ -37,7 +37,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

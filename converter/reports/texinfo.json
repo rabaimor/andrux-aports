@@ -1,0 +1,26 @@
+{
+ "name": "texinfo",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"
+ ],
+ "tools": [],
+ "subpackages": [
+  "update-info-dir",
+  "texinfo-doc"
+ ],
+ "sources": [
+  [
+   "texinfo-7.3.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/texinfo/cache/texinfo-7.3.tar.xz"
+  ],
+  [
+   "texinfo-debian-7.3-1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/texinfo/cache/texinfo-debian-7.3-1.tar.gz"
+  ]
+ ]
+}

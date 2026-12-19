@@ -1,0 +1,33 @@
+{
+ "name": "perl",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [
+  "several versions, one per source: an array",
+  "Termux names left: TERMUX_STANDALONE_TOOLCHAIN"
+ ],
+ "check": [
+  "APKBUILD:64: refused: an array element",
+  "APKBUILD:69: refused: an array element",
+  "APKBUILD:70: refused: an array element"
+ ],
+ "notes": [
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"
+ ],
+ "tools": [],
+ "subpackages": [
+  "perl-dev",
+  "perl-doc"
+ ],
+ "sources": [
+  [
+   "perl-5.44.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/perl/cache/perl-5.44.0.tar.xz"
+  ],
+  [
+   "perl-1.6.5.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/perl/cache/1.6.5.tar.gz"
+  ]
+ ]
+}

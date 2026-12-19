@@ -7,7 +7,7 @@ pkgdesc="Open source implementation of the Adaptive Multi Rate (AMR) speech code
 url="https://sourceforge.net/projects/opencore-amr/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libopencore-amr-download::https://sourceforge.net/projects/opencore-amr/files/opencore-amr/opencore-amr-$pkgver.tar.gz/download
@@ -35,7 +35,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

@@ -1,0 +1,26 @@
+{
+ "name": "desktop-file-utils",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [],
+ "notes": [
+  "folder hooks/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "desktop-file-utils-doc"
+ ],
+ "sources": [
+  [
+   "desktop-file-utils-0.29.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/desktop-file-utils/cache/desktop-file-utils-0.29.tar.xz"
+  ]
+ ]
+}

@@ -18,7 +18,7 @@ makedepends_host="
 	spirv-tools
 	spirv-tools-dev
 	"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	spirv-llvm-translator-v$pkgver.tar.gz::https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/v$pkgver.tar.gz

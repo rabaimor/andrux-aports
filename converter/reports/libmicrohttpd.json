@@ -1,0 +1,21 @@
+{
+ "name": "libmicrohttpd",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libmicrohttpd-static",
+  "libmicrohttpd-dev",
+  "libmicrohttpd-doc"
+ ],
+ "sources": [
+  [
+   "libmicrohttpd-1.0.11.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libmicrohttpd/cache/libmicrohttpd-1.0.11.tar.gz"
+  ]
+ ]
+}

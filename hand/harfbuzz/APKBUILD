@@ -25,7 +25,6 @@ subpackages="
 	harfbuzz-icu:_split_harfbuzz_icu
 	harfbuzz-utils:_split_harfbuzz_utils
 	$pkgname-dev
-	$pkgname-doc
 	"
 options="!check"
 source="

@@ -1,0 +1,21 @@
+{
+ "name": "libxtst",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxtst-static",
+  "libxtst-dev",
+  "libxtst-doc"
+ ],
+ "sources": [
+  [
+   "libXtst-1.2.6.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxtst/cache/libXtst-1.2.6.tar.xz"
+  ]
+ ]
+}

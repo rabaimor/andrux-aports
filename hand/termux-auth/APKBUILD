@@ -10,7 +10,7 @@ license="GPL-3.0"
 depends="openssl"
 makedepends_build="cmake ninja"
 makedepends_host="openssl openssl-dev"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	termux-auth-v$pkgver.tar.gz::https://github.com/termux/termux-auth/archive/refs/tags/v$pkgver.tar.gz

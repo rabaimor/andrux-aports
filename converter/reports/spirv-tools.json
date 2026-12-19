@@ -1,0 +1,22 @@
+{
+ "name": "spirv-tools",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "spirv-tools-dev"
+ ],
+ "sources": [
+  [
+   "spirv-tools-vulkan-sdk-1.4.363.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/spirv-tools/cache/vulkan-sdk-1.4.363.0.tar.gz"
+  ]
+ ]
+}

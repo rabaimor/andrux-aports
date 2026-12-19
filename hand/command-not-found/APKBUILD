@@ -10,7 +10,6 @@ license="Apache-2.0"
 depends="libc++"
 makedepends_build="cmake ninja nodejs"
 makedepends_host="libc++"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	command-not-found-v$pkgver.tar.gz::https://github.com/termux/command-not-found/archive/refs/tags/v$pkgver.tar.gz

@@ -1,0 +1,21 @@
+{
+ "name": "libuv",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libuv-static",
+  "libuv-dev",
+  "libuv-doc"
+ ],
+ "sources": [
+  [
+   "libuv-v1.53.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libuv/cache/libuv-v1.53.0.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "name": "less",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "less-doc"
+ ],
+ "sources": [
+  [
+   "less-710.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/less/cache/less-710.tar.gz"
+  ]
+ ]
+}

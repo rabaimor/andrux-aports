@@ -56,12 +56,12 @@ fribidi	refused	autotools	0	refused: ${x^^} or ${x,,}: case conversion
 game-music-emu	clean	cmake	0	
 gawk	rewritten	autotools	1	
 gdbm	clean	autotools	0	
-gdk-pixbuf	refused	meson	0	Debian install scripts, to be .post-install by hand; termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper
+gdk-pixbuf	refused	meson	0	Debian install scripts, to be .post-install by hand; termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper
 gettext	rewritten	autotools	2	
 gh	refused	make	0	Debian install scripts, to be .post-install by hand
 giflib	clean	make	0	
 git	refused	meson	0	Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET
-glib	refused	meson	2	Debian install scripts, to be .post-install by hand; a host build; termux_setup_gir: no mapping; Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure; ash -n: APKBUILD: line 165: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+glib	refused	meson	2	Debian install scripts, to be .post-install by hand; a host build; termux_setup_gir: no mapping; Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_MESON_ENABLE_SOVERSION, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure; ash -n: APKBUILD: line 165: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 glslang	refused	cmake	1	Termux names left: termux_step_configure, termux_step_make, termux_step_make_install
 gobject-introspection	refused	meson	3	termux_setup_gir: no mapping; Termux names left: TERMUX_PYTHON_VERSION, termux_setup_gir
 golang	refused	make	4	Termux names left: TERMUX_ARCH_BITS, TERMUX_GODIR, TERMUX_GOLANG_DIRNAME; refused: (( )): an arithmetic command
@@ -98,7 +98,7 @@ libandroid-posix-semaphore	clean	make	0
 libandroid-selinux	refused	None	0	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: termux_build
 libandroid-shmem	clean	make	0	
 libandroid-spawn	clean	make	0	
-libandroid-stub	refused	make	0	ash -n: APKBUILD: line 43: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
+libandroid-stub	refused	make	0	ash -n: APKBUILD: line 42: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
 libandroid-support	refused	make	0	several versions, one per source: an array; refused: an array element
 libandroid-sysv-semaphore	rewritten	make	4	
 libandroid-utimes	clean	make	0	
@@ -109,13 +109,13 @@ libarchive	clean	autotools	0
 libass	clean	autotools	0	
 libassuan	clean	autotools	0	
 libavif	clean	cmake	0	
-libbluray	clean	meson	0	
+libbluray	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libbs2b	rewritten	autotools	1	
 libbsd	rewritten	autotools	1	
 libbz2	rewritten	own	3	
 libc++	refused	None	0	its own get_source; the source archive is not in the seed's cache: its build system unknown
 libcaca	refused	autotools	0	a host build
-libcairo	refused	meson	1	ash -n: APKBUILD: line 108: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+libcairo	refused	meson	1	Termux names left: TERMUX_MESON_ENABLE_SOVERSION; ash -n: APKBUILD: line 108: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 libcap-ng	clean	autotools	0	
 libclc	refused	own	0	several versions, one per source: an array; a host build; Termux names left: TERMUX_HOSTBUILD_MARKER; refused: an array element
 libcurl	rewritten	autotools	1	
@@ -123,8 +123,8 @@ libdav1d	rewritten	meson	1
 libdb	rewritten	make	1	
 libde265	clean	cmake	0	
 libdrm	clean	meson	0	
-libdvdnav	clean	meson	0	
-libdvdread	clean	meson	0	
+libdvdnav	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
+libdvdread	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libedit	rewritten	autotools	1	
 libelf	rewritten	autotools	5	
 libepoxy	clean	meson	0	
@@ -135,7 +135,7 @@ libflac	clean	autotools	0
 libgc	clean	autotools	0	
 libgcrypt	rewritten	autotools	4	
 libgd	clean	autotools	0	
-libglvnd	clean	meson	0	
+libglvnd	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libgmp	rewritten	autotools	1	
 libgnutls	rewritten	autotools	1	
 libgpg-error	clean	autotools	0	
@@ -177,7 +177,7 @@ libopencore-amr	clean	autotools	0
 libopenmpt	rewritten	autotools	2	
 libopus	clean	autotools	0	
 libpixman	clean	meson	0	
-libplacebo	refused	meson	0	Termux names left: termux_download
+libplacebo	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_download
 libpng	clean	autotools	0	
 libpopt	rewritten	autotools	1	
 libprotobuf	clean	cmake	0	
@@ -204,7 +204,7 @@ libtiff	clean	autotools	0
 libtirpc	rewritten	autotools	1	
 libtool	rewritten	autotools	1	
 libuchardet	clean	cmake	0	
-libudfread	clean	meson	0	
+libudfread	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libunbound	clean	autotools	0	
 libunibilium	rewritten	cmake	1	
 libunistring	clean	autotools	0	
@@ -232,7 +232,7 @@ libxfixes	clean	autotools	0
 libxft	clean	autotools	0	
 libxi	clean	autotools	0	
 libxinerama	clean	autotools	0	
-libxml2	refused	own	1	a host build; Termux names left: termux_step_configure_meson
+libxml2	refused	own	1	a host build; Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_step_configure_meson
 libxrandr	clean	autotools	0	
 libxrender	clean	autotools	0	
 libxshmfence	clean	autotools	0	
@@ -249,7 +249,7 @@ libzmq	rewritten	autotools	1
 libzopfli	clean	cmake	0	
 littlecms	clean	autotools	0	
 lsof	clean	autotools	0	
-lua-lpeg	refused	make	0	several versions, one per source: an array; Termux functions overridden: termux_extract_src_archive; ash -n: APKBUILD: line 60: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: declare; refused: an array element; refused: an array element; refused: an array element
+lua-lpeg	refused	make	0	several versions, one per source: an array; Termux functions overridden: termux_extract_src_archive; ash -n: APKBUILD: line 59: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: declare; refused: an array element; refused: an array element; refused: an array element
 lua51	rewritten	own	1	
 lua52	rewritten	own	1	
 lua53	rewritten	own	1	
@@ -283,13 +283,13 @@ opentmpfiles	clean	own	0
 opusfile	clean	autotools	0	
 p11-kit	refused	autotools	1	a host build
 pacman	refused	None	2	makepkg.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; makepkg.sh.in.patch: placeholders _patch does not fill: @TERMUX_BASE_DIR@, @TERMUX_HOME@; pacman.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; Debian install scripts, to be .post-install by hand; the source archive is not in the seed's cache: its build system unknown
-pango	refused	meson	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper; ash -n: APKBUILD: line 95: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+pango	refused	meson	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper; ash -n: APKBUILD: line 95: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 patch	rewritten	autotools	1	
 patchelf	clean	cmake	0	
 pcre2	rewritten	autotools	1	
 perl	refused	own	0	several versions, one per source: an array; Termux names left: TERMUX_STANDALONE_TOOLCHAIN; refused: an array element; refused: an array element; refused: an array element
 pi-coding-agent	refused	own	0	its own get_source
-pkg-config	clean	autotools	0	
+pkg-config	replaced	None	0	Alpine's pkgconf in its place
 procps	rewritten	autotools	6	
 proot	rewritten	make	1	
 proot-distro	refused	python	0	Debian install scripts, to be .post-install by hand; Termux's default python build

@@ -1,0 +1,21 @@
+{
+ "name": "libnghttp2",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libnghttp2-static",
+  "libnghttp2-dev",
+  "libnghttp2-doc"
+ ],
+ "sources": [
+  [
+   "libnghttp2-nghttp2-1.71.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libnghttp2/cache/nghttp2-1.71.0.tar.xz"
+  ]
+ ]
+}

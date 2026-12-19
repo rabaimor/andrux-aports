@@ -1,0 +1,29 @@
+{
+ "name": "util-linux",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "blk-utils",
+  "fdisk",
+  "libblkid",
+  "libfdisk",
+  "libmount",
+  "libsmartcols",
+  "libuuid",
+  "mount-utils",
+  "uuid-utils",
+  "util-linux-static",
+  "util-linux-doc"
+ ],
+ "sources": [
+  [
+   "util-linux-2.42.4.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/util-linux/cache/util-linux-2.42.4.tar.xz"
+  ]
+ ]
+}

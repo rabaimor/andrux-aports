@@ -1,0 +1,22 @@
+{
+ "name": "tree-sitter-css",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "nodejs",
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-css-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-css-v0.25.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-css/cache/v0.25.0.tar.gz"
+  ]
+ ]
+}

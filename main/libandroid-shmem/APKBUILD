@@ -7,7 +7,7 @@ pkgdesc="System V shared memory emulation on Android using ashmem"
 url="https://github.com/termux/libandroid-shmem"
 arch="aarch64 armv7 x86_64"
 license="BSD 3-Clause"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libandroid-shmem-v$pkgver.tar.gz::https://github.com/termux/libandroid-shmem/archive/refs/tags/v$pkgver.tar.gz

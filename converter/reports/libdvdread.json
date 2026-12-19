@@ -1,0 +1,26 @@
+{
+ "name": "libdvdread",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libdvdread-static",
+  "libdvdread-dev",
+  "libdvdread-doc"
+ ],
+ "sources": [
+  [
+   "libdvdread-7.1.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libdvdread/cache/libdvdread-7.1.1.tar.gz"
+  ]
+ ]
+}

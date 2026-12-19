@@ -1,0 +1,21 @@
+{
+ "name": "libxi",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxi-static",
+  "libxi-dev",
+  "libxi-doc"
+ ],
+ "sources": [
+  [
+   "libXi-1.8.4.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxi/cache/libXi-1.8.4.tar.xz"
+  ]
+ ]
+}

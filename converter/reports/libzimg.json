@@ -1,0 +1,21 @@
+{
+ "name": "libzimg",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libzimg-static",
+  "libzimg-dev",
+  "libzimg-doc"
+ ],
+ "sources": [
+  [
+   "libzimg-release-3.0.6.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libzimg/cache/release-3.0.6.tar.gz"
+  ]
+ ]
+}

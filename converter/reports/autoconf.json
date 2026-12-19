@@ -1,0 +1,19 @@
+{
+ "name": "autoconf",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "autoconf-doc"
+ ],
+ "sources": [
+  [
+   "autoconf-2.73.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/autoconf/cache/autoconf-2.73.tar.xz"
+  ]
+ ]
+}

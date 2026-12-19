@@ -1,0 +1,23 @@
+{
+ "name": "libslirp",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libslirp-dev",
+  "libslirp-doc"
+ ],
+ "sources": [
+  [
+   "libslirp-v4.9.7.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libslirp/cache/libslirp-v4.9.7.tar.gz"
+  ]
+ ]
+}

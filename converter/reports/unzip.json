@@ -1,0 +1,19 @@
+{
+ "name": "unzip",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 13,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "unzip-doc"
+ ],
+ "sources": [
+  [
+   "unzip60.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/unzip/cache/unzip60.tar.gz"
+  ]
+ ]
+}

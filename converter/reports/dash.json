@@ -1,0 +1,19 @@
+{
+ "name": "dash",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "dash-doc"
+ ],
+ "sources": [
+  [
+   "dash-0.5.13.6.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/dash/cache/dash-0.5.13.6.tar.gz"
+  ]
+ ]
+}

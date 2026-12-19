@@ -8,7 +8,7 @@ url="https://www.openjpeg.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
 makedepends_build="cmake ninja"
-subpackages="openjpeg-tools:_split_openjpeg_tools $pkgname-dev $pkgname-doc"
+subpackages="openjpeg-tools:_split_openjpeg_tools $pkgname-dev"
 options="!check"
 source="
 	openjpeg-v$pkgver.tar.gz::https://github.com/uclouvain/openjpeg/archive/refs/tags/v$pkgver.tar.gz

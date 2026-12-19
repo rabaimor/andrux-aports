@@ -8,7 +8,6 @@ url="https://github.com/go-gost/gost"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="go"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	gost-v$pkgver.tar.gz::https://github.com/go-gost/gost/archive/refs/tags/v$pkgver.tar.gz

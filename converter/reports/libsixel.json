@@ -1,0 +1,23 @@
+{
+ "name": "libsixel",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libsixel-dev",
+  "libsixel-doc"
+ ],
+ "sources": [
+  [
+   "libsixel-v1.10.5.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libsixel/cache/v1.10.5.tar.gz"
+  ]
+ ]
+}

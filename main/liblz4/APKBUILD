@@ -7,7 +7,7 @@ pkgdesc="Fast LZ compression algorithm library"
 url="https://lz4.github.io/lz4/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-subpackages="lz4:_split_lz4 $pkgname-dev $pkgname-doc"
+subpackages="lz4:_split_lz4 $pkgname-dev"
 options="!check"
 source="
 	liblz4-v$pkgver.tar.gz::https://github.com/lz4/lz4/archive/refs/tags/v$pkgver.tar.gz

@@ -1,0 +1,29 @@
+{
+ "name": "golang",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 4,
+ "hand": [
+  "Termux names left: TERMUX_ARCH_BITS, TERMUX_GODIR, TERMUX_GOLANG_DIRNAME"
+ ],
+ "check": [
+  "APKBUILD:61: refused: (( )): an arithmetic command"
+ ],
+ "notes": [
+  "Termux's epoch dropped: apk has none",
+  "folder patch-script/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [
+  "go"
+ ],
+ "subpackages": [
+  "golang-doc",
+  "golang-dev"
+ ],
+ "sources": [
+  [
+   "golang-go1.27.4.src.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/golang/cache/go1.27.4.src.tar.gz"
+  ]
+ ]
+}

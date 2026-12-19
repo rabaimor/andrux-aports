@@ -17,7 +17,6 @@ makedepends_host="
 	python-numpy-dev
 	python-pip
 	"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	python-pandas-pandas::git+https://github.com/pandas-dev/pandas

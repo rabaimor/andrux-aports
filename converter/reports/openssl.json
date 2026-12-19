@@ -1,0 +1,25 @@
+{
+ "name": "openssl",
+ "class": "refused",
+ "kind": "own",
+ "rewritten": 1,
+ "hand": [
+  "Termux names left: TERMUX_OPENSSL_PLATFORM"
+ ],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [],
+ "subpackages": [
+  "openssl-tool",
+  "openssl-static",
+  "openssl-dev"
+ ],
+ "sources": [
+  [
+   "openssl-3.6.5.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/openssl/cache/openssl-3.6.5.tar.gz"
+  ]
+ ]
+}

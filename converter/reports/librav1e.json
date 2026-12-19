@@ -1,0 +1,26 @@
+{
+ "name": "librav1e",
+ "class": "refused",
+ "kind": "cargo",
+ "rewritten": 0,
+ "hand": [
+  "Termux's default cargo build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo",
+  "cargo-c"
+ ],
+ "subpackages": [
+  "rav1e",
+  "librav1e-static",
+  "librav1e-dev"
+ ],
+ "sources": [
+  [
+   "librav1e-v0.8.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/librav1e/cache/v0.8.1.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "libnghttp3",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libnghttp3-static",
+  "libnghttp3-dev",
+  "libnghttp3-doc"
+ ],
+ "sources": [
+  [
+   "libnghttp3-nghttp3-1.19.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libnghttp3/cache/nghttp3-1.19.0.tar.xz"
+  ]
+ ]
+}

@@ -14,7 +14,6 @@ subpackages="
 	sqlite:_split_sqlite
 	$pkgname-static
 	$pkgname-dev
-	$pkgname-doc
 	"
 options="!check"
 source="

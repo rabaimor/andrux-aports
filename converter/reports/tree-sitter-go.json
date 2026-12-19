@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-go",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-go-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-go-v0.25.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-go/cache/v0.25.0.tar.gz"
+  ]
+ ]
+}

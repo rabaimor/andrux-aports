@@ -1,0 +1,23 @@
+{
+ "name": "libsndfile",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [
+  "APKBUILD:83: refused: ${x^^} or ${x,,}: case conversion"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libsndfile-static",
+  "libsndfile-dev",
+  "libsndfile-doc"
+ ],
+ "sources": [
+  [
+   "libsndfile-1.2.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libsndfile/cache/1.2.2.tar.gz"
+  ]
+ ]
+}

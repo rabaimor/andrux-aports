@@ -1,0 +1,23 @@
+{
+ "name": "djvulibre",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "the source folder's name not read: builddir a guess"
+ ],
+ "tools": [],
+ "subpackages": [
+  "djvulibre-static",
+  "djvulibre-dev",
+  "djvulibre-doc"
+ ],
+ "sources": [
+  [
+   "djvulibre-3.5.30.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/djvulibre/cache/djvulibre-3.5.30.tar.gz"
+  ]
+ ]
+}

@@ -26,7 +26,7 @@ provides="nodejs"
 replaces="nodejs-current nodejs-dev"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
-# Termux recommends or suggests: npm clang make pkg-config python
+# Termux recommends or suggests: npm clang make pkgconf python
 source="
 	nodejs-lts-node-v$pkgver.tar.xz::https://nodejs.org/dist/v$pkgver/node-v$pkgver.tar.xz
 	avoid-ficlone-ioctl.patch

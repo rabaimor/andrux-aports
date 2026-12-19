@@ -1,0 +1,21 @@
+{
+ "name": "libmd",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libmd-static",
+  "libmd-dev",
+  "libmd-doc"
+ ],
+ "sources": [
+  [
+   "libmd-1.3.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libmd/cache/libmd-1.3.0.tar.xz"
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "name": "gperf",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "gperf-doc"
+ ],
+ "sources": [
+  [
+   "gperf-3.3.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/gperf/cache/gperf-3.3.tar.gz"
+  ]
+ ]
+}

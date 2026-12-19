@@ -9,7 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="cargo cmake ninja"
 replaces="libtreesitter"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	tree-sitter-v$pkgver.tar.gz::https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v$pkgver.tar.gz

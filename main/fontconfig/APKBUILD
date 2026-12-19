@@ -13,7 +13,6 @@ subpackages="
 	fontconfig-utils:_split_fontconfig_utils
 	$pkgname-static
 	$pkgname-dev
-	$pkgname-doc
 	"
 options="!check"
 source="
@@ -49,7 +48,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

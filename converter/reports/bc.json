@@ -1,0 +1,19 @@
+{
+ "name": "bc",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bc-doc"
+ ],
+ "sources": [
+  [
+   "bc-1.08.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/bc/cache/bc-1.08.2.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "name": "libcap-ng",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [],
+ "subpackages": [
+  "libcap-ng-static",
+  "libcap-ng-dev",
+  "libcap-ng-doc"
+ ],
+ "sources": [
+  [
+   "libcap-ng-v0.9.6.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libcap-ng/cache/v0.9.6.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "opencl-headers",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "opencl-headers-dev"
+ ],
+ "sources": [
+  [
+   "opencl-headers-v2026.05.29.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/opencl-headers/cache/v2026.05.29.tar.gz"
+  ]
+ ]
+}

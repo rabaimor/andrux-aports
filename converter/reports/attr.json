@@ -1,0 +1,21 @@
+{
+ "name": "attr",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "attr-static",
+  "attr-dev",
+  "attr-doc"
+ ],
+ "sources": [
+  [
+   "attr-2.6.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/attr/cache/attr-2.6.0.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "libvo-amrwbenc",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libvo-amrwbenc-static",
+  "libvo-amrwbenc-dev",
+  "libvo-amrwbenc-doc"
+ ],
+ "sources": [
+  [
+   "libvo-amrwbenc-download",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libvo-amrwbenc/cache/download"
+  ]
+ ]
+}

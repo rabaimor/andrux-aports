@@ -43,7 +43,7 @@ makedepends_host="
 	pango-dev
 	g-ir-scanner
 	"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	https://download.gnome.org/sources/librsvg/2.63/librsvg-$pkgver.tar.xz

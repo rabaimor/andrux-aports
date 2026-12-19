@@ -67,7 +67,7 @@ _configure() {
 	fi;
 	LDFLAGS="${LDFLAGS} -landroid-glob";
 	mkdir -p "$_build/python/doc/xml";
-	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+	export TERMUX_MESON_ENABLE_SOVERSION=1;
 	termux_step_configure_meson
 }
 _post_massage() {

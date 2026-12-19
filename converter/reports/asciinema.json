@@ -1,0 +1,25 @@
+{
+ "name": "asciinema",
+ "class": "refused",
+ "kind": "cargo",
+ "rewritten": 0,
+ "hand": [
+  "Termux's default cargo build"
+ ],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [
+  "cargo"
+ ],
+ "subpackages": [
+  "asciinema-doc"
+ ],
+ "sources": [
+  [
+   "asciinema-v3.2.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/asciinema/cache/v3.2.1.tar.gz"
+  ]
+ ]
+}

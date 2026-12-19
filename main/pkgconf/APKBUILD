@@ -1,0 +1,50 @@
+# pkgconf: Alpine's (main/pkgconf, 3.0.11-r0), the layout's folders in place
+# of /usr and /etc; it provides pkgconfig, the dependency abuild gives every
+# -dev holding a .pc file. In place of Termux's freedesktop pkg-config, which
+# needs glib, as Alpine ships it.
+. "$startdir/../layout.sh"
+pkgname=pkgconf
+pkgver=3.0.11
+pkgrel=0
+pkgdesc="development framework configuration tools"
+url="https://github.com/pkgconf/pkgconf"
+arch="aarch64 armv7 x86_64"
+license="ISC"
+replaces="pkgconfig pkg-config"
+provides="pkgconfig=1 pkg-config=$pkgver-r$pkgrel"
+options="!check"
+subpackages="$pkgname-doc $pkgname-dev"
+source="https://distfiles.ariadne.space/pkgconf/pkgconf-$pkgver.tar.xz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir" \
+		--with-pkg-config-dir="$_ROOT/$_LOCALDIR/lib/pkgconfig:$_ROOT/$_LOCALDIR/share/pkgconfig:$_libdir/pkgconfig:$_datadir/pkgconfig"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_reroot || return 1
+	ln -s pkgconf "$pkgdir/$_BINDIR/pkg-config"
+}
+
+dev() {
+	default_dev
+	# pkg-config and pkg.m4 back to the package, as Alpine's: default_dev
+	# moves every bin/*-config to -dev
+	mv "$subpkgdir/$_BINDIR/pkg-config" "$pkgdir/$_BINDIR/"
+	mkdir -p "$pkgdir/$_DATADIR/aclocal"
+	mv "$subpkgdir/$_DATADIR/aclocal/pkg.m4" "$pkgdir/$_DATADIR/aclocal/"
+}
+
+sha512sums="
+4265c81027fea6ff4a193adb232d8e8c73d259743f172b2185457376ed0207e15cae17979dfae61c0306e814b58f575a5437743c474d6efcb40a4b197c7e3575  pkgconf-3.0.11.tar.xz
+"

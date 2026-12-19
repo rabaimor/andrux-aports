@@ -1,0 +1,19 @@
+{
+ "name": "sed",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "sed-doc"
+ ],
+ "sources": [
+  [
+   "sed-4.10.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/sed/cache/sed-4.10.tar.xz"
+  ]
+ ]
+}

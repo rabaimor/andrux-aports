@@ -7,7 +7,7 @@ pkgdesc="futimes, futimesat and lutimes from bionic"
 url="https://github.com/termux/libandroid-utimes"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
-subpackages="$pkgname-static $pkgname-doc"
+subpackages="$pkgname-static"
 options="!check"
 source="
 	libandroid-utimes-v$pkgver.tar.gz::https://github.com/termux/libandroid-utimes/archive/refs/tags/v$pkgver.tar.gz

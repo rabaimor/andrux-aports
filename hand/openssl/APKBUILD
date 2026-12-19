@@ -10,12 +10,7 @@ license="Apache-2.0"
 depends="ca-certificates zlib !libcurl"
 makedepends_host="ca-certificates zlib zlib-dev"
 replaces="openssl-tool"
-subpackages="
-	openssl-tool:_split_openssl_tool
-	$pkgname-static
-	$pkgname-dev
-	$pkgname-doc
-	"
+subpackages="openssl-tool:_split_openssl_tool $pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://github.com/openssl/openssl/releases/download/openssl-$pkgver/openssl-$pkgver.tar.gz

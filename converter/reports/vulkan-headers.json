@@ -1,0 +1,22 @@
+{
+ "name": "vulkan-headers",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "vulkan-headers-dev"
+ ],
+ "sources": [
+  [
+   "vulkan-headers-v1.4.369.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/vulkan-headers/cache/v1.4.369.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-regex",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-regex-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-regex-v0.25.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-regex/cache/v0.25.0.tar.gz"
+  ]
+ ]
+}

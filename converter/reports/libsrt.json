@@ -1,0 +1,23 @@
+{
+ "name": "libsrt",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "srt-tools",
+  "libsrt-dev"
+ ],
+ "sources": [
+  [
+   "libsrt-v1.5.7.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libsrt/cache/v1.5.7.tar.gz"
+  ]
+ ]
+}

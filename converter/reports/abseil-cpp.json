@@ -1,0 +1,22 @@
+{
+ "name": "abseil-cpp",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "abseil-cpp-dev"
+ ],
+ "sources": [
+  [
+   "abseil-cpp-20260817.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/abseil-cpp/cache/20260817.0.tar.gz"
+  ]
+ ]
+}

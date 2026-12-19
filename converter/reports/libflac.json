@@ -1,0 +1,22 @@
+{
+ "name": "libflac",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "flac",
+  "libflac-static",
+  "libflac-dev",
+  "libflac-doc"
+ ],
+ "sources": [
+  [
+   "libflac-flac-1.5.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libflac/cache/flac-1.5.0.tar.xz"
+  ]
+ ]
+}

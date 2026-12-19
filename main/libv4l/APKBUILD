@@ -21,7 +21,7 @@ makedepends_host="
 	libiconv
 	libiconv-dev
 	"
-subpackages="v4l-utils:_split_v4l_utils $pkgname-dev $pkgname-doc"
+subpackages="v4l-utils:_split_v4l_utils $pkgname-dev"
 options="!check"
 source="
 	libv4l-v4l-utils-$pkgver.tar.xz::https://linuxtv.org/downloads/v4l-utils/v4l-utils-$pkgver.tar.xz

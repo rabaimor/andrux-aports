@@ -1,0 +1,19 @@
+{
+ "name": "swig",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "swig-doc"
+ ],
+ "sources": [
+  [
+   "swig-4.5.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/swig/cache/swig-4.5.1.tar.gz"
+  ]
+ ]
+}

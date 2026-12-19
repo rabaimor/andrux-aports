@@ -1,0 +1,21 @@
+{
+ "name": "syncthing",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "go"
+ ],
+ "subpackages": [
+  "syncthing-doc"
+ ],
+ "sources": [
+  [
+   "syncthing-v2.1.7.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/syncthing/cache/v2.1.7.tar.gz"
+  ]
+ ]
+}

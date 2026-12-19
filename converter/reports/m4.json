@@ -1,0 +1,19 @@
+{
+ "name": "m4",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "m4-doc"
+ ],
+ "sources": [
+  [
+   "m4-1.4.21.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/m4/cache/m4-1.4.21.tar.xz"
+  ]
+ ]
+}

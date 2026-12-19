@@ -1,0 +1,19 @@
+{
+ "name": "bash-completion",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bash-completion-dev"
+ ],
+ "sources": [
+  [
+   "bash-completion-2.18.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/bash-completion/cache/bash-completion-2.18.0.tar.xz"
+  ]
+ ]
+}

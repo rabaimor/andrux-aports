@@ -52,7 +52,7 @@ makedepends_host="
 	zlib-dev
 	"
 replaces="libcairo-gobject"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libcairo-cairo-$pkgver.tar.bz2::https://gitlab.freedesktop.org/cairo/cairo/-/archive/$pkgver/cairo-$pkgver.tar.bz2
@@ -102,7 +102,7 @@ package() {
 }
 _pre_configure() {
 	LDFLAGS="${LDFLAGS} -landroid-shmem -landroid-execinfo -Lsrc";
-	: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library
+	export TERMUX_MESON_ENABLE_SOVERSION=1
 }
 _post_massage() {
 	local _SOVERSION_GUARD_FILES=('lib/libcairo-gobject.so.2' 'lib/libcairo-script-interpreter.so.2' 'lib/libcairo.so.2');

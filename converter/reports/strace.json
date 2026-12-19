@@ -1,0 +1,19 @@
+{
+ "name": "strace",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "strace-doc"
+ ],
+ "sources": [
+  [
+   "strace-7.3.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/strace/cache/strace-7.3.tar.xz"
+  ]
+ ]
+}

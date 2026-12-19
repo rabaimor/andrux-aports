@@ -8,7 +8,7 @@ url="https://github.com/json-c/json-c/wiki"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="cmake ninja"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://s3.amazonaws.com/json-c_releases/releases/json-c-$pkgver.tar.gz

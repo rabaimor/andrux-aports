@@ -39,7 +39,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	_post_configure
 	make $_make_args

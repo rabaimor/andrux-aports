@@ -1,0 +1,20 @@
+{
+ "name": "tcl",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "tcl-dev",
+  "tcl-doc"
+ ],
+ "sources": [
+  [
+   "tcl8.6.16-src.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tcl/cache/tcl8.6.16-src.tar.gz"
+  ]
+ ]
+}

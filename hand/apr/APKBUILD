@@ -9,7 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
 depends="libuuid"
 makedepends_host="libuuid libxcrypt"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://archive.apache.org/dist/apr/apr-$pkgver.tar.bz2
@@ -43,7 +43,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	_post_configure
 	make $_make_args

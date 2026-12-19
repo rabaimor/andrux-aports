@@ -1,0 +1,23 @@
+{
+ "name": "procps",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 6,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "folder hsearch/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "procps-static",
+  "procps-dev",
+  "procps-doc"
+ ],
+ "sources": [
+  [
+   "procps-ng-4.0.7.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/procps/cache/procps-ng-4.0.7.tar.xz"
+  ]
+ ]
+}

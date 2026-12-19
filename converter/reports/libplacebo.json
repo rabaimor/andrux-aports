@@ -1,0 +1,24 @@
+{
+ "name": "libplacebo",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_download"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libplacebo-dev"
+ ],
+ "sources": [
+  [
+   "libplacebo-v7.387.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libplacebo/cache/libplacebo-v7.387.0.tar.gz"
+  ]
+ ]
+}

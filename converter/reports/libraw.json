@@ -1,0 +1,21 @@
+{
+ "name": "libraw",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libraw-static",
+  "libraw-dev",
+  "libraw-doc"
+ ],
+ "sources": [
+  [
+   "LibRaw-0.22.3.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libraw/cache/LibRaw-0.22.3.tar.gz"
+  ]
+ ]
+}

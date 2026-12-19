@@ -8,7 +8,7 @@ url="https://pixman.org/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="meson ninja"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libpixman-pixman-$pkgver.tar.gz::https://cairographics.org/releases/pixman-$pkgver.tar.gz

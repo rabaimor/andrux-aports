@@ -10,7 +10,7 @@ license="Apache-2.0"
 depends="libc++"
 makedepends_build="cmake ninja"
 makedepends_host="libc++"
-subpackages="zopfli:_split_zopfli $pkgname-dev $pkgname-doc"
+subpackages="zopfli:_split_zopfli $pkgname-dev"
 options="!check"
 source="
 	libzopfli-zopfli-$pkgver.tar.gz::https://github.com/google/zopfli/archive/refs/tags/zopfli-$pkgver.tar.gz

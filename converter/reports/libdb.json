@@ -1,0 +1,21 @@
+{
+ "name": "libdb",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "db",
+  "libdb-static",
+  "libdb-dev"
+ ],
+ "sources": [
+  [
+   "libdb-db-18.1.40.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libdb/cache/db-18.1.40.tar.gz"
+  ]
+ ]
+}

@@ -9,7 +9,6 @@ arch="aarch64 armv7 x86_64"
 license="NCSA"
 depends="!libandroid"
 replaces="libandroid"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	libOpenSLES-wrapper.c

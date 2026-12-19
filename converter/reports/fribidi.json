@@ -1,0 +1,23 @@
+{
+ "name": "fribidi",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [
+  "APKBUILD:60: refused: ${x^^} or ${x,,}: case conversion"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "fribidi-static",
+  "fribidi-dev",
+  "fribidi-doc"
+ ],
+ "sources": [
+  [
+   "fribidi-1.0.18.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/fribidi/cache/fribidi-1.0.18.tar.xz"
+  ]
+ ]
+}

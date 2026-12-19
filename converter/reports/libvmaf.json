@@ -1,0 +1,21 @@
+{
+ "name": "libvmaf",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libvmaf-static",
+  "libvmaf-dev",
+  "libvmaf-doc"
+ ],
+ "sources": [
+  [
+   "libvmaf-v3.2.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libvmaf/cache/v3.2.1.tar.gz"
+  ]
+ ]
+}

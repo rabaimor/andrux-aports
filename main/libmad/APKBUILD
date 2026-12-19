@@ -8,7 +8,7 @@ url="https://www.underbit.com/products/mad/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
 makedepends_build="cmake ninja"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libmad-$pkgver.tar.gz::https://codeberg.org/tenacityteam/libmad/archive/$pkgver.tar.gz

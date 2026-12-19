@@ -1,0 +1,25 @@
+{
+ "name": "android-tools",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand",
+  "Termux names left: TERMUX_SCRIPTDIR"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "go",
+  "protobuf"
+ ],
+ "subpackages": [
+  "android-tools-doc"
+ ],
+ "sources": [
+  [
+   "android-tools-37.0.0p1.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/android-tools/cache/android-tools-37.0.0p1.tar.xz"
+  ]
+ ]
+}

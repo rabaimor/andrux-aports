@@ -53,7 +53,7 @@ def setups(text):
     return text, tools, hand
 
 
-def autotools(args):
+def autotools(args, static):
     a = args
     flags = ['--build="$CBUILD"']
     if "--host=" not in a:
@@ -69,7 +69,9 @@ def autotools(args):
     if "--disable-shared" not in a:
         flags.append("--enable-shared")
     if "--enable-static" not in a and "--disable-static" not in a:
-        flags.append("--disable-static")   # static archives dropped unless a recipe opts in, 12-15
+        # static archives dropped unless a recipe opts in (12-15): a -static
+        # split, as the seed shipped one, is the opt-in
+        flags.append("--enable-static" if static else "--disable-static")
     return '\t"$builddir"/configure \\\n\t\t' + " \\\n\t\t".join(flags + ["$_configure_args"])
 
 
@@ -122,7 +124,7 @@ def make(kind, V):
     return "\tmake $_make_args", f'\tmake -j1 DESTDIR="$pkgdir" $_make_args {target}'
 
 
-def bodies(name, V, F, bsys, patches, files, deps):
+def bodies(name, V, F, bsys, patches, files, deps, static=False):
     """(the APKBUILD's function text, makedepends_build, hand reasons, kind)."""
     hand, tools = [], []
     steps = {k[len("termux_step_"):]: v for k, v in F.items() if k.startswith("termux_step_")}
@@ -196,7 +198,7 @@ def bodies(name, V, F, bsys, patches, files, deps):
     if kind == "own":
         B.append("\t_configure")
     elif kind == "autotools":
-        B.append(autotools(V.get("TERMUX_PKG_EXTRA_CONFIGURE_ARGS") or ""))
+        B.append(autotools(V.get("TERMUX_PKG_EXTRA_CONFIGURE_ARGS") or "", static))
     elif kind == "cmake":
         B.append(cmake(V.get("TERMUX_PKG_CMAKE_BUILD", "Ninja")))
     elif kind == "meson":

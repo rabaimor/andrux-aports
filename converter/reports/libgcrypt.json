@@ -1,0 +1,21 @@
+{
+ "name": "libgcrypt",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 4,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgcrypt-static",
+  "libgcrypt-dev",
+  "libgcrypt-doc"
+ ],
+ "sources": [
+  [
+   "libgcrypt-1.12.4.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libgcrypt/cache/libgcrypt-1.12.4.tar.bz2"
+  ]
+ ]
+}

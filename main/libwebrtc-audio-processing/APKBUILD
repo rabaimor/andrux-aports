@@ -10,7 +10,7 @@ license="BSD 3-Clause"
 depends="libc++ abseil-cpp"
 makedepends_build="meson ninja"
 makedepends_host="libc++ abseil-cpp abseil-cpp-dev"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libwebrtc-audio-processing-webrtc-audio-processing-$pkgver.tar.gz::https://www.freedesktop.org/software/pulseaudio/webrtc-audio-processing/webrtc-audio-processing-$pkgver.tar.gz

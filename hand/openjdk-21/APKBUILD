@@ -49,7 +49,6 @@ subpackages="
 	openjdk-21-source:_split_openjdk_21_source
 	openjdk-21-x:_split_openjdk_21_x
 	$pkgname-dev
-	$pkgname-doc
 	"
 options="!check"
 # Termux recommends or suggests: openjdk-21-x resolv-conf cups

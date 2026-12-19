@@ -1,0 +1,25 @@
+{
+ "name": "uv",
+ "class": "refused",
+ "kind": "cargo",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand",
+  "Termux's default cargo build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo",
+  "cmake"
+ ],
+ "subpackages": [
+  "uv-doc"
+ ],
+ "sources": [
+  [
+   "uv-0.13.10.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/uv/cache/0.13.10.tar.gz"
+  ]
+ ]
+}

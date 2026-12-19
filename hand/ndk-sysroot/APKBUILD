@@ -9,7 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="NCSA"
 depends="!libutil-dev !libgcc !libandroid-support-dev"
 replaces="libutil-dev libgcc libandroid-support-dev ndk-stl"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	ndk-sysroot-android-ndk-r30-linux.zip::https://dl.google.com/android/repository/android-ndk-r30-linux.zip

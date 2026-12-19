@@ -1,0 +1,21 @@
+{
+ "name": "libxext",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxext-static",
+  "libxext-dev",
+  "libxext-doc"
+ ],
+ "sources": [
+  [
+   "libXext-1.3.7.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxext/cache/libXext-1.3.7.tar.xz"
+  ]
+ ]
+}

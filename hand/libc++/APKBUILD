@@ -7,7 +7,6 @@ pkgdesc="C++ Standard Library"
 url="https://libcxx.llvm.org/"
 arch="aarch64 armv7 x86_64"
 license="NCSA"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	libc++-android-ndk-r30-linux.zip::https://dl.google.com/android/repository/android-ndk-r30-linux.zip

@@ -1,0 +1,23 @@
+{
+ "name": "openjpeg",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "openjpeg-tools",
+  "openjpeg-dev"
+ ],
+ "sources": [
+  [
+   "openjpeg-v2.5.4.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/openjpeg/cache/v2.5.4.tar.gz"
+  ]
+ ]
+}

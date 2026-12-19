@@ -1,0 +1,20 @@
+{
+ "name": "libxv",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxv-dev",
+  "libxv-doc"
+ ],
+ "sources": [
+  [
+   "libXv-1.0.13.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxv/cache/libXv-1.0.13.tar.xz"
+  ]
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "libepoxy",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libepoxy-dev"
+ ],
+ "sources": [
+  [
+   "libepoxy-1.5.10.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libepoxy/cache/1.5.10.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "sox",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "sox-static",
+  "sox-dev",
+  "sox-doc"
+ ],
+ "sources": [
+  [
+   "sox_ng-14.9.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/sox/cache/sox_ng-14.9.0.tar.gz"
+  ]
+ ]
+}

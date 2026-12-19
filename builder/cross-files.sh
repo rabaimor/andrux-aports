@@ -1,0 +1,78 @@
+#!/bin/sh
+# cross-files.sh ARCH BUILDER: the cross files cmake and meson read for one
+# architecture, made beside env-ARCH.sh in BUILDER, which names them
+# (CMAKE_TOOLCHAIN_FILE, which cmake reads from the environment, and
+# MESON_CROSS, which a recipe hands meson as --cross-file), so a recipe's
+# cmake or meson line is the plain one Alpine writes. As Termux's builder
+# sets them: Android at the API level, the target's compilers, finding
+# headers, libraries and packages only in the sysroot, programs only on
+# the build machine. Run again at any time; config.sh calls it.
+#
+# From the environment: LAYOUT, the layout file; API, the API level.
+# Holds no path of its own.
+set -eu
+[ $# = 2 ] || { echo "usage: LAYOUT= API= cross-files.sh ARCH BUILDER" >&2; exit 2; }
+: "${LAYOUT:?the layout file}" "${API:?the API level}"
+arch=$1
+B=$(cd "$2" && pwd)
+case $arch in
+aarch64) chost=aarch64-linux-android proc=aarch64 family=aarch64 ;;
+armv7) chost=armv7a-linux-androideabi proc=armv7-a family=arm ;;
+x86_64) chost=x86_64-linux-android proc=x86_64 family=x86_64 ;;
+*) echo "$arch: aarch64, armv7 or x86_64" >&2; exit 2 ;;
+esac
+S=$B/sysroot-$arch T=$B/toolchain/bin
+[ -d "$S" ] || { echo "$S: run config.sh first" >&2; exit 1; }
+
+# cmake's Android module takes its sysroot only from a standalone
+# toolchain's own sysroot/: one of two links, the toolchain's bin beside
+# the sysroot the packages are installed into
+mkdir -p "$B/standalone-$arch"
+ln -sfn ../toolchain/bin "$B/standalone-$arch/bin"
+ln -sfn "../sysroot-$arch" "$B/standalone-$arch/sysroot"
+cat > "$B/cross-$arch.cmake" <<EOF
+# cmake's cross setup for $arch, made by cross-files.sh
+set(CMAKE_SYSTEM_NAME Android)
+set(CMAKE_SYSTEM_VERSION $API)
+set(CMAKE_SYSTEM_PROCESSOR $proc)
+set(CMAKE_ANDROID_STANDALONE_TOOLCHAIN $B/standalone-$arch)
+set(CMAKE_C_COMPILER $T/$chost-clang)
+set(CMAKE_CXX_COMPILER $T/$chost-clang++)
+# the target with its API level, as clang's own triple names it: the crt
+# files' folder and the target's config file are found by it
+set(CMAKE_C_COMPILER_TARGET $chost$API)
+set(CMAKE_CXX_COMPILER_TARGET $chost$API)
+set(CMAKE_ASM_COMPILER_TARGET $chost$API)
+set(CMAKE_FIND_ROOT_PATH $S)
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+EOF
+
+cat > "$B/cross-$arch.meson" <<EOF
+# meson's cross file for $arch, made by cross-files.sh
+[binaries]
+c = '$T/$chost-clang'
+cpp = '$T/$chost-clang++'
+ar = '$T/llvm-ar'
+strip = '$T/llvm-strip'
+pkg-config = 'pkg-config'
+
+[properties]
+sys_root = '$S'
+pkg_config_libdir = '$S/usr/lib/pkgconfig:$S/usr/share/pkgconfig'
+
+[built-in options]
+c_args = ['--sysroot=$S']
+cpp_args = ['--sysroot=$S']
+c_link_args = ['--sysroot=$S']
+cpp_link_args = ['--sysroot=$S']
+
+[host_machine]
+system = 'android'
+cpu_family = '$family'
+cpu = '$proc'
+endian = 'little'
+EOF
+echo "cmake: $B/cross-$arch.cmake, meson: $B/cross-$arch.meson"

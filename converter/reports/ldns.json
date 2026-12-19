@@ -1,0 +1,21 @@
+{
+ "name": "ldns",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "ldns-static",
+  "ldns-dev",
+  "ldns-doc"
+ ],
+ "sources": [
+  [
+   "ldns-1.9.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ldns/cache/ldns-1.9.2.tar.gz"
+  ]
+ ]
+}

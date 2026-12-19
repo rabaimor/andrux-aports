@@ -10,7 +10,6 @@ license="Apache-2.0"
 depends="libandroid-spawn libc++"
 makedepends_build="ninja"
 makedepends_host="libandroid-spawn libandroid-spawn-dev libc++"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	ninja-v$pkgver.tar.gz::https://github.com/ninja-build/ninja/archive/refs/tags/v$pkgver.tar.gz

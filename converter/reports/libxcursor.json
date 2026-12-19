@@ -1,0 +1,21 @@
+{
+ "name": "libxcursor",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxcursor-static",
+  "libxcursor-dev",
+  "libxcursor-doc"
+ ],
+ "sources": [
+  [
+   "libXcursor-1.2.3.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxcursor/cache/libXcursor-1.2.3.tar.xz"
+  ]
+ ]
+}

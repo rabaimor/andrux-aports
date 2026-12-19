@@ -1,0 +1,23 @@
+{
+ "name": "libjxl",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libjxl-progs",
+  "libjxl-dev"
+ ],
+ "sources": [
+  [
+   "libjxl-v0.13.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libjxl/cache/v0.13.0.tar.gz"
+  ]
+ ]
+}

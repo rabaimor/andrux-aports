@@ -1,0 +1,20 @@
+{
+ "name": "libopencore-amr",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libopencore-amr-static",
+  "libopencore-amr-dev"
+ ],
+ "sources": [
+  [
+   "libopencore-amr-download",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libopencore-amr/cache/download"
+  ]
+ ]
+}

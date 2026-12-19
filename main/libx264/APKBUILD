@@ -7,7 +7,7 @@ pkgdesc="Library for encoding video streams into the H.264/MPEG-4 AVC format"
 url="https://www.videolan.org/developers/x264.html"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-subpackages="x264:_split_x264 $pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="x264:_split_x264 $pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libx264-x264-4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1.tar.bz2::https://code.videolan.org/videolan/x264/-/archive/4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1/x264-4613ac3c15fd75cebc4b9f65b7fb95e70a3acce1.tar.bz2
@@ -39,7 +39,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

@@ -10,7 +10,7 @@ license="Apache-2.0"
 depends="libc++ !libgrpc"
 makedepends_build="cmake ninja"
 makedepends_host="libc++"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	abseil-cpp-$pkgver.tar.gz::https://github.com/abseil/abseil-cpp/archive/refs/tags/$pkgver.tar.gz

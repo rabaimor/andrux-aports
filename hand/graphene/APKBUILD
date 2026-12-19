@@ -10,7 +10,7 @@ license="MIT"
 depends="glib !gst-plugins-base"
 makedepends_build="meson ninja"
 makedepends_host="glib glib-dev g-ir-scanner"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	https://download.gnome.org/sources/graphene/1.10/graphene-$pkgver.tar.xz

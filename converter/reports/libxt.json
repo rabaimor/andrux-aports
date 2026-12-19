@@ -1,0 +1,21 @@
+{
+ "name": "libxt",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxt-static",
+  "libxt-dev",
+  "libxt-doc"
+ ],
+ "sources": [
+  [
+   "libXt-1.3.1.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxt/cache/libXt-1.3.1.tar.xz"
+  ]
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "giflib",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "giflib-utils",
+  "giflib-static",
+  "giflib-dev",
+  "giflib-doc"
+ ],
+ "sources": [
+  [
+   "giflib-6.1.3.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/giflib/cache/giflib-6.1.3.tar.gz"
+  ]
+ ]
+}

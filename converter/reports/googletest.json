@@ -1,0 +1,22 @@
+{
+ "name": "googletest",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "googletest-dev"
+ ],
+ "sources": [
+  [
+   "googletest-v1.18.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/googletest/cache/v1.18.0.tar.gz"
+  ]
+ ]
+}

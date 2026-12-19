@@ -7,7 +7,7 @@ pkgdesc="Speex audio processing library"
 url="https://speex.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 3-Clause"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://github.com/xiph/speexdsp/archive/refs/tags/SpeexDSP-$pkgver.tar.gz
@@ -38,7 +38,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

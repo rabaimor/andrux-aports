@@ -1,0 +1,17 @@
+{
+ "name": "ttf-dejavu",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [],
+ "sources": [
+  [
+   "ttf-dejavu-dejavu-fonts-ttf-2.37.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ttf-dejavu/cache/dejavu-fonts-ttf-2.37.tar.bz2"
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "name": "nano",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "nano-doc"
+ ],
+ "sources": [
+  [
+   "nano-9.3.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/nano/cache/nano-9.3.tar.xz"
+  ]
+ ]
+}

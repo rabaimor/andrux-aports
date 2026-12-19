@@ -1,0 +1,22 @@
+{
+ "name": "libraqm",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libraqm-dev"
+ ],
+ "sources": [
+  [
+   "libraqm-raqm-0.11.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libraqm/cache/raqm-0.11.0.tar.xz"
+  ]
+ ]
+}

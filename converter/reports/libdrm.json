@@ -1,0 +1,23 @@
+{
+ "name": "libdrm",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libdrm-dev",
+  "libdrm-doc"
+ ],
+ "sources": [
+  [
+   "libdrm-2.4.134.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libdrm/cache/libdrm-2.4.134.tar.xz"
+  ]
+ ]
+}

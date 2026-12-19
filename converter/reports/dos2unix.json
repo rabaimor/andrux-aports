@@ -1,0 +1,19 @@
+{
+ "name": "dos2unix",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "dos2unix-doc"
+ ],
+ "sources": [
+  [
+   "dos2unix-7.5.7.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/dos2unix/cache/dos2unix-7.5.7.tar.gz"
+  ]
+ ]
+}

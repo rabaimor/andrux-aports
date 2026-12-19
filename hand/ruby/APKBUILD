@@ -36,7 +36,7 @@ makedepends_host="
 	"
 subpackages="ruby-ri:_split_ruby_ri $pkgname-dev $pkgname-doc"
 options="!check"
-# Termux recommends or suggests: clang make pkg-config resolv-conf
+# Termux recommends or suggests: clang make pkgconf resolv-conf
 source="
 	https://cache.ruby-lang.org/pub/ruby/4.0/ruby-$pkgver.tar.xz
 	Makefile.in.patch

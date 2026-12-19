@@ -1,0 +1,21 @@
+{
+ "name": "libtalloc",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libtalloc-static",
+  "libtalloc-dev",
+  "libtalloc-doc"
+ ],
+ "sources": [
+  [
+   "libtalloc-talloc-2.5.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libtalloc/cache/talloc-2.5.0.tar.gz"
+  ]
+ ]
+}

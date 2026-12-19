@@ -1,0 +1,26 @@
+{
+ "name": "libbluray",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libbluray-utils",
+  "libbluray-static",
+  "libbluray-dev"
+ ],
+ "sources": [
+  [
+   "libbluray-1.5.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libbluray/cache/libbluray-1.5.1.tar.gz"
+  ]
+ ]
+}

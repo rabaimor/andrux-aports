@@ -8,7 +8,7 @@ url="https://www.freedesktop.org/wiki/Software/icon-theme/"
 arch="noarch"
 license="GPL-2.0"
 makedepends_build="meson ninja"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	hicolor-icon-theme-default-icon-theme-v$pkgver.tar.gz::https://gitlab.freedesktop.org/xdg/default-icon-theme/-/archive/v$pkgver/default-icon-theme-v$pkgver.tar.gz

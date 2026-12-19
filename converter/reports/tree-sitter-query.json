@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-query",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-query-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-query-v0.8.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-query/cache/v0.8.0.tar.gz"
+  ]
+ ]
+}

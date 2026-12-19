@@ -1,0 +1,21 @@
+{
+ "name": "jbig2dec",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "jbig2dec-static",
+  "jbig2dec-dev",
+  "jbig2dec-doc"
+ ],
+ "sources": [
+  [
+   "jbig2dec-0.20.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/jbig2dec/cache/0.20.tar.gz"
+  ]
+ ]
+}

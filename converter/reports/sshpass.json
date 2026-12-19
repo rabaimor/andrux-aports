@@ -1,0 +1,19 @@
+{
+ "name": "sshpass",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "sshpass-doc"
+ ],
+ "sources": [
+  [
+   "sshpass-1.10.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/sshpass/cache/sshpass-1.10.tar.gz"
+  ]
+ ]
+}

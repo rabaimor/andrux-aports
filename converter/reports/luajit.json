@@ -1,0 +1,27 @@
+{
+ "name": "luajit",
+ "class": "refused",
+ "kind": null,
+ "rewritten": 1,
+ "hand": [
+  "version '1:2.1.1795119671+g96f7b29' has no apk form",
+  "a git source: abuild fetches archives only",
+  "the source archive is not in the seed's cache: its build system unknown",
+  "Termux names left: TERMUX_ARCH_BITS, TERMUX_LUAJIT_DIR"
+ ],
+ "check": [
+  "APKBUILD:68: refused: (( )): an arithmetic command"
+ ],
+ "notes": [
+  "Termux's epoch dropped: apk has none",
+  "the source folder's name not read: builddir a guess",
+  "LuaJIT.git: not in the seed's cache, sum by abuild checksum after a fetch"
+ ],
+ "tools": [],
+ "subpackages": [
+  "luajit-static",
+  "luajit-dev",
+  "luajit-doc"
+ ],
+ "sources": []
+}

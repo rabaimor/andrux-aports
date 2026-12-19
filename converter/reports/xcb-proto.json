@@ -1,0 +1,20 @@
+{
+ "name": "xcb-proto",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "python-xcbgen",
+  "xcb-proto-dev"
+ ],
+ "sources": [
+  [
+   "xcb-proto-1.17.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/xcb-proto/cache/xcb-proto-1.17.0.tar.xz"
+  ]
+ ]
+}

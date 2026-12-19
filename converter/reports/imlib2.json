@@ -1,0 +1,21 @@
+{
+ "name": "imlib2",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "imlib2-static",
+  "imlib2-dev",
+  "imlib2-doc"
+ ],
+ "sources": [
+  [
+   "imlib2-1.13.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/imlib2/cache/imlib2-1.13.0.tar.xz"
+  ]
+ ]
+}

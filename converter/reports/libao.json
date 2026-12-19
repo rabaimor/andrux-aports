@@ -1,0 +1,21 @@
+{
+ "name": "libao",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libao-static",
+  "libao-dev",
+  "libao-doc"
+ ],
+ "sources": [
+  [
+   "libao-1.2.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libao/cache/1.2.2.tar.gz"
+  ]
+ ]
+}

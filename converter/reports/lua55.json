@@ -1,0 +1,21 @@
+{
+ "name": "lua55",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "lua55-static",
+  "lua55-dev",
+  "lua55-doc"
+ ],
+ "sources": [
+  [
+   "lua55-lua-5.5.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/lua55/cache/lua-5.5.1.tar.gz"
+  ]
+ ]
+}

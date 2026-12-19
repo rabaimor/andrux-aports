@@ -9,7 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="Public Domain"
 depends="pcre2"
 makedepends_host="pcre2 pcre2-dev"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libandroid-selinux-selinux::git+https://android.googlesource.com/platform/external/selinux

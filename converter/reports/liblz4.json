@@ -1,0 +1,20 @@
+{
+ "name": "liblz4",
+ "class": "rewritten",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "lz4",
+  "liblz4-dev"
+ ],
+ "sources": [
+  [
+   "liblz4-v1.11.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/liblz4/cache/v1.11.1.tar.gz"
+  ]
+ ]
+}

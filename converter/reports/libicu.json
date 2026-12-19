@@ -1,0 +1,24 @@
+{
+ "name": "libicu",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 1,
+ "hand": [
+  "a host build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "icu-devtools",
+  "libicu-static",
+  "libicu-dev",
+  "libicu-doc"
+ ],
+ "sources": [
+  [
+   "libicu-icu4c-79.1-sources.tgz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libicu/cache/icu4c-79.1-sources.tgz"
+  ]
+ ]
+}

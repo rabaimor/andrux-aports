@@ -1,0 +1,19 @@
+{
+ "name": "cmatrix",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "cmatrix-doc"
+ ],
+ "sources": [
+  [
+   "cmatrix-v2.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/cmatrix/cache/v2.0.tar.gz"
+  ]
+ ]
+}

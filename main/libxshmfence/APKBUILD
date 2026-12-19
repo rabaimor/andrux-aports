@@ -13,7 +13,7 @@ makedepends_host="
 	xorg-util-macros
 	xorg-util-macros-dev
 	"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	https://xorg.freedesktop.org/releases/individual/lib/libxshmfence-$pkgver.tar.xz

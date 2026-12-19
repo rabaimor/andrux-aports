@@ -9,7 +9,7 @@ arch="noarch"
 license="GPL-2.0"
 depends="bash"
 makedepends_host="bash bash-dev"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	https://github.com/scop/bash-completion/releases/download/$pkgver/bash-completion-$pkgver.tar.xz

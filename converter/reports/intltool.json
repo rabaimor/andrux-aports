@@ -1,0 +1,22 @@
+{
+ "name": "intltool",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "intltool-dev",
+  "intltool-doc"
+ ],
+ "sources": [
+  [
+   "intltool-0.51.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/intltool/cache/intltool-0.51.0.tar.gz"
+  ]
+ ]
+}

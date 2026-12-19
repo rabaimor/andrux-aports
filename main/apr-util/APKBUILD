@@ -18,7 +18,7 @@ makedepends_host="
 	libiconv-dev
 	libuuid
 	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="https://downloads.apache.org/apr/apr-util-$pkgver.tar.gz"
 builddir="$srcdir/apr-util-$pkgver"
@@ -45,7 +45,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

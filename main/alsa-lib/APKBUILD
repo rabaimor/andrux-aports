@@ -14,7 +14,7 @@ makedepends_host="
 	libandroid-shmem
 	libandroid-shmem-dev
 	"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	alsa-lib-v$pkgver.tar.gz::https://github.com/alsa-project/alsa-lib/archive/refs/tags/v$pkgver.tar.gz

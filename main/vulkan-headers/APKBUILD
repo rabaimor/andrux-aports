@@ -8,7 +8,7 @@ url="https://github.com/KhronosGroup/Vulkan-Headers"
 arch="noarch"
 license="Apache-2.0"
 makedepends_build="cmake ninja"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	vulkan-headers-v$pkgver.tar.gz::https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v$pkgver.tar.gz

@@ -1,0 +1,21 @@
+{
+ "name": "libxft",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxft-static",
+  "libxft-dev",
+  "libxft-doc"
+ ],
+ "sources": [
+  [
+   "libXft-2.3.9.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxft/cache/libXft-2.3.9.tar.xz"
+  ]
+ ]
+}

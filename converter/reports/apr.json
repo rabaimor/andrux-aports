@@ -1,0 +1,22 @@
+{
+ "name": "apr",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "apr-static",
+  "apr-dev"
+ ],
+ "sources": [
+  [
+   "apr-1.7.6.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/apr/cache/apr-1.7.6.tar.bz2"
+  ]
+ ]
+}

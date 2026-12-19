@@ -1,0 +1,22 @@
+{
+ "name": "libtiff",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libtiff-utils",
+  "libtiff-static",
+  "libtiff-dev",
+  "libtiff-doc"
+ ],
+ "sources": [
+  [
+   "libtiff-tiff-4.7.2.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libtiff/cache/tiff-4.7.2.tar.xz"
+  ]
+ ]
+}

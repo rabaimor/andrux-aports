@@ -1,0 +1,21 @@
+{
+ "name": "libxcb",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libxcb-static",
+  "libxcb-dev",
+  "libxcb-doc"
+ ],
+ "sources": [
+  [
+   "libxcb-1.17.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libxcb/cache/libxcb-1.17.0.tar.xz"
+  ]
+ ]
+}

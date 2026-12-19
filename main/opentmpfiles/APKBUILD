@@ -7,7 +7,6 @@ pkgdesc="A standalone utility to process systemd-style tmpfiles.d files"
 url="https://github.com/OpenRC/opentmpfiles"
 arch="noarch"
 license="BSD 2-Clause"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	opentmpfiles-$pkgver.tar.gz::https://github.com/OpenRC/opentmpfiles/archive/refs/tags/$pkgver.tar.gz

@@ -10,7 +10,6 @@ license="GPL-3.0"
 depends="proot>=5.1.107_p71 python python-pip"
 makedepends_build="py3-pip"
 makedepends_host="proot>=5.1.107_p71 python python-dev python-pip"
-subpackages="$pkgname-doc"
 options="!check"
 # Termux recommends or suggests: bash-completion termux-api zsh-completions
 source="

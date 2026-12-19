@@ -7,8 +7,8 @@ pkgdesc="A unit testing framework for C"
 url="https://libcheck.github.io/check"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="libtool pkg-config texinfo"
-makedepends_host="libtool libtool-dev pkg-config pkg-config-dev texinfo"
+depends="libtool pkgconf texinfo"
+makedepends_host="libtool libtool-dev pkgconf texinfo"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 source="
@@ -37,7 +37,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

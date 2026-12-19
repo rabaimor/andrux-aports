@@ -25,12 +25,7 @@ makedepends_host="
 	googletest-dev
 	protobuf
 	"
-subpackages="
-	aapt2:_split_aapt2
-	aidl:_split_aidl
-	sysprop:_split_sysprop
-	$pkgname-doc
-	"
+subpackages="aapt2:_split_aapt2 aidl:_split_aidl sysprop:_split_sysprop"
 options="!check"
 source="
 	aapt-android-build-tools::git+https://github.com/termux/android-build-tools

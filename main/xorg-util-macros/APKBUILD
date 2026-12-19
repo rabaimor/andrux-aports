@@ -7,7 +7,7 @@ pkgdesc="X.Org Autotools macros"
 url="https://xorg.freedesktop.org/"
 arch="noarch"
 license="HPND AND MIT"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	xorg-util-macros-util-macros-$pkgver.tar.xz::https://xorg.freedesktop.org/releases/individual/util/util-macros-$pkgver.tar.xz

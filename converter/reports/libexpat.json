@@ -1,0 +1,21 @@
+{
+ "name": "libexpat",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libexpat-static",
+  "libexpat-dev",
+  "libexpat-doc"
+ ],
+ "sources": [
+  [
+   "libexpat-expat-2.11.0.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libexpat/cache/expat-2.11.0.tar.bz2"
+  ]
+ ]
+}

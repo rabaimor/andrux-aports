@@ -1,0 +1,14 @@
+{
+ "name": "tur-repo",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [],
+ "sources": []
+}

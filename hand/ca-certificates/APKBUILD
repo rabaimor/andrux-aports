@@ -7,7 +7,7 @@ pkgdesc="Common CA certificates"
 url="https://curl.se/docs/caextract.html"
 arch="noarch"
 license="MPL-2.0"
-subpackages="ca-certificates-java:_split_ca_certificates_java $pkgname-doc"
+subpackages="ca-certificates-java:_split_ca_certificates_java"
 options="!check"
 source="
 	ca-certificates-cacert-2026-11-05.pem::https://curl.se/ca/cacert-2026-11-05.pem

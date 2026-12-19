@@ -1,0 +1,21 @@
+{
+ "name": "libgc",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgc-static",
+  "libgc-dev",
+  "libgc-doc"
+ ],
+ "sources": [
+  [
+   "libgc-gc-8.2.12.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libgc/cache/gc-8.2.12.tar.gz"
+  ]
+ ]
+}

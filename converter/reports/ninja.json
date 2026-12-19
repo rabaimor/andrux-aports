@@ -1,0 +1,19 @@
+{
+ "name": "ninja",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "ninja"
+ ],
+ "subpackages": [],
+ "sources": [
+  [
+   "ninja-v1.13.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ninja/cache/v1.13.2.tar.gz"
+  ]
+ ]
+}

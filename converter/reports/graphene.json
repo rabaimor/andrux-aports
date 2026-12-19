@@ -1,0 +1,27 @@
+{
+ "name": "graphene",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "termux_setup_gir: no mapping",
+  "Termux names left: termux_setup_gir"
+ ],
+ "check": [],
+ "notes": [
+  "folder gir/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "graphene-dev"
+ ],
+ "sources": [
+  [
+   "graphene-1.10.8.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/graphene/cache/graphene-1.10.8.tar.xz"
+  ]
+ ]
+}

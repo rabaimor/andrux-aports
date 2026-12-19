@@ -1,0 +1,22 @@
+{
+ "name": "libdav1d",
+ "class": "rewritten",
+ "kind": "meson",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libdav1d-dev"
+ ],
+ "sources": [
+  [
+   "libdav1d-dav1d-1.5.5.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libdav1d/cache/dav1d-1.5.5.tar.bz2"
+  ]
+ ]
+}

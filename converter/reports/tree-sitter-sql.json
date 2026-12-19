@@ -1,0 +1,22 @@
+{
+ "name": "tree-sitter-sql",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "nodejs",
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-sql-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-sql-v0.3.13.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-sql/cache/v0.3.13.tar.gz"
+  ]
+ ]
+}

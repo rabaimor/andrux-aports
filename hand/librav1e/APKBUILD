@@ -8,7 +8,7 @@ url="https://github.com/xiph/rav1e/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
 makedepends_build="cargo cargo-c"
-subpackages="rav1e:_split_rav1e $pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="rav1e:_split_rav1e $pkgname-static $pkgname-dev"
 options="!check"
 source="
 	librav1e-v$pkgver.tar.gz::https://github.com/xiph/rav1e/archive/refs/tags/v$pkgver.tar.gz

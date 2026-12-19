@@ -11,7 +11,7 @@ depends="libc++ !openexr2"
 makedepends_build="cmake ninja"
 makedepends_host="libc++"
 replaces="openexr2"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	imath-v$pkgver.tar.gz::https://github.com/AcademySoftwareFoundation/Imath/archive/refs/tags/v$pkgver.tar.gz

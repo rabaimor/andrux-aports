@@ -10,7 +10,7 @@ license="BSD"
 depends="libc++"
 makedepends_build="cmake ninja"
 makedepends_host="libc++ spirv-tools spirv-tools-dev"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	glslang-$pkgver.tar.gz::https://github.com/KhronosGroup/glslang/archive/refs/tags/$pkgver.tar.gz

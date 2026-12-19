@@ -1,0 +1,21 @@
+{
+ "name": "libgmp",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgmp-static",
+  "libgmp-dev",
+  "libgmp-doc"
+ ],
+ "sources": [
+  [
+   "libgmp-gmp-6.3.0.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libgmp/cache/gmp-6.3.0.tar.xz"
+  ]
+ ]
+}

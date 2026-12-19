@@ -1,0 +1,21 @@
+{
+ "name": "libtool",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libltdl",
+  "libtool-dev",
+  "libtool-doc"
+ ],
+ "sources": [
+  [
+   "libtool-2.6.2.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libtool/cache/libtool-2.6.2.tar.gz"
+  ]
+ ]
+}

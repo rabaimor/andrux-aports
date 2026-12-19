@@ -1,0 +1,23 @@
+{
+ "name": "libgts",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [
+  "a host build",
+  "Termux names left: TERMUX_HOSTBUILD_MARKER"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libgts-static",
+  "libgts-dev"
+ ],
+ "sources": [
+  [
+   "libgts-gts-0.7.6.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libgts/cache/gts-0.7.6.tar.gz"
+  ]
+ ]
+}

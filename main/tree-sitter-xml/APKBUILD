@@ -8,7 +8,7 @@ url="https://github.com/tree-sitter-grammars/tree-sitter-xml"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="tree-sitter-cli"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	tree-sitter-xml-v$pkgver.tar.gz::https://github.com/tree-sitter-grammars/tree-sitter-xml/archive/refs/tags/v$pkgver.tar.gz

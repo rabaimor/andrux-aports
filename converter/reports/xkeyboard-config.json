@@ -1,0 +1,23 @@
+{
+ "name": "xkeyboard-config",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "xkeyboard-config-dev",
+  "xkeyboard-config-doc"
+ ],
+ "sources": [
+  [
+   "xkeyboard-config-xkeyboard-config-2.49.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/xkeyboard-config/cache/xkeyboard-config-xkeyboard-config-2.49.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-json",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-json-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-json-v0.24.8.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-json/cache/v0.24.8.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "libunibilium",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libunibilium-dev"
+ ],
+ "sources": [
+  [
+   "libunibilium-v2.1.4.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libunibilium/cache/v2.1.4.tar.gz"
+  ]
+ ]
+}

@@ -8,7 +8,7 @@ url="https://github.com/georgmartius/vid.stab"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
 makedepends_build="cmake ninja"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libvidstab-v$pkgver.tar.gz::https://github.com/georgmartius/vid.stab/archive/refs/tags/v$pkgver.tar.gz

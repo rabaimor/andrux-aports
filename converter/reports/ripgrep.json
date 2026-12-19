@@ -1,0 +1,23 @@
+{
+ "name": "ripgrep",
+ "class": "refused",
+ "kind": "cargo",
+ "rewritten": 0,
+ "hand": [
+  "Termux's default cargo build"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cargo"
+ ],
+ "subpackages": [
+  "ripgrep-doc"
+ ],
+ "sources": [
+  [
+   "ripgrep-16.0.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ripgrep/cache/16.0.0.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "libvterm",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none"
+ ],
+ "tools": [],
+ "subpackages": [
+  "libvterm-dev"
+ ],
+ "sources": [
+  [
+   "libvterm-0.3.3.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libvterm/cache/libvterm-0.3.3.tar.gz"
+  ]
+ ]
+}

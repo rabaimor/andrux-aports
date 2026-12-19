@@ -10,7 +10,7 @@ license="LGPL-2.0"
 depends="libc++"
 makedepends_build="cmake ninja"
 makedepends_host="libc++"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	libgraphite-$pkgver.tar.gz::https://github.com/silnrsi/graphite/archive/refs/tags/$pkgver.tar.gz

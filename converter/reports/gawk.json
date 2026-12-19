@@ -1,0 +1,21 @@
+{
+ "name": "gawk",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "gawk-static",
+  "gawk-dev",
+  "gawk-doc"
+ ],
+ "sources": [
+  [
+   "gawk-5.4.2.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/gawk/cache/gawk-5.4.2.tar.xz"
+  ]
+ ]
+}

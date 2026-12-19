@@ -1,0 +1,21 @@
+{
+ "name": "lua51",
+ "class": "rewritten",
+ "kind": "own",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "lua51-static",
+  "lua51-dev",
+  "lua51-doc"
+ ],
+ "sources": [
+  [
+   "lua51-lua-5.1.5.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/lua51/cache/lua-5.1.5.tar.gz"
+  ]
+ ]
+}

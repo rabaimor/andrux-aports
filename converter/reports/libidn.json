@@ -1,0 +1,21 @@
+{
+ "name": "libidn",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libidn-static",
+  "libidn-dev",
+  "libidn-doc"
+ ],
+ "sources": [
+  [
+   "libidn-1.44.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libidn/cache/libidn-1.44.tar.gz"
+  ]
+ ]
+}

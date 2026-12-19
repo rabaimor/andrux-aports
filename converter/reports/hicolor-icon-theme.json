@@ -1,0 +1,22 @@
+{
+ "name": "hicolor-icon-theme",
+ "class": "clean",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "hicolor-icon-theme-dev"
+ ],
+ "sources": [
+  [
+   "hicolor-icon-theme-default-icon-theme-v0.18.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/hicolor-icon-theme/cache/default-icon-theme-v0.18.tar.gz"
+  ]
+ ]
+}

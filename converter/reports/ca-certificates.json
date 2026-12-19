@@ -1,0 +1,20 @@
+{
+ "name": "ca-certificates",
+ "class": "refused",
+ "kind": null,
+ "rewritten": 0,
+ "hand": [
+  "the source archive is not in the seed's cache: its build system unknown",
+  "Termux names left: TERMUX_PKG_SHA256, TERMUX_PKG_SRCURL, termux_download"
+ ],
+ "check": [],
+ "notes": [
+  "Termux's epoch dropped: apk has none",
+  "ca-certificates-cacert-2026-11-05.pem: not in the seed's cache, sum by abuild checksum after a fetch"
+ ],
+ "tools": [],
+ "subpackages": [
+  "ca-certificates-java"
+ ],
+ "sources": []
+}

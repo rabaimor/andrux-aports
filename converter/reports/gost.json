@@ -1,0 +1,19 @@
+{
+ "name": "gost",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "go"
+ ],
+ "subpackages": [],
+ "sources": [
+  [
+   "gost-v3.3.3.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/gost/cache/v3.3.3.tar.gz"
+  ]
+ ]
+}

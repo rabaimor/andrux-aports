@@ -1,0 +1,21 @@
+{
+ "name": "libbsd",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libbsd-static",
+  "libbsd-dev",
+  "libbsd-doc"
+ ],
+ "sources": [
+  [
+   "libbsd-0.12.2.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libbsd/cache/libbsd-0.12.2.tar.xz"
+  ]
+ ]
+}

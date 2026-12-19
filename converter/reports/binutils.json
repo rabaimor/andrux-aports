@@ -1,0 +1,30 @@
+{
+ "name": "binutils",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [
+  "a host build",
+  "Termux names left: TERMUX_ARCH_BITS, TERMUX_HOSTBUILD_MARKER"
+ ],
+ "check": [
+  "APKBUILD: ash -n: APKBUILD: line 90: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:82: refused: (( )): an arithmetic command",
+  "APKBUILD:90: refused: an array assignment",
+  "APKBUILD:90: refused: local with an option",
+  "APKBUILD:92: refused: an array element"
+ ],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "binutils-cross",
+  "binutils-dev",
+  "binutils-doc"
+ ],
+ "sources": [
+  [
+   "binutils-2.47.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/binutils/cache/binutils-2.47.tar.xz"
+  ]
+ ]
+}

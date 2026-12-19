@@ -1,0 +1,21 @@
+{
+ "name": "mandoc",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [
+  "Debian install scripts, to be .post-install by hand"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "mandoc-doc"
+ ],
+ "sources": [
+  [
+   "mandoc-mdocml_1.14.6.orig.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/mandoc/cache/mdocml_1.14.6.orig.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "fontconfig",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "fontconfig-utils",
+  "fontconfig-static",
+  "fontconfig-dev"
+ ],
+ "sources": [
+  [
+   "fontconfig-2.18.4.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/fontconfig/cache/fontconfig-2.18.4.tar.gz"
+  ]
+ ]
+}

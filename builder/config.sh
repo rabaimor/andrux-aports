@@ -23,6 +23,7 @@ set -eu
 : "${LAYOUT:?the layout file}" "${API:?the API level}"
 arch=$1
 B=$(cd "$2" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
 case $arch in
 aarch64) chost=aarch64-linux-android march= ;;
 armv7) chost=armv7a-linux-androideabi march="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb" ;;
@@ -90,6 +91,10 @@ export ABUILD_USERDIR=$U LAYOUT=$LAYOUT CC=clang CXX=clang++ LD=ld
 # the rest of the binary tools as the seed exports them, llvm's
 export AR=llvm-ar RANLIB=llvm-ranlib NM=llvm-nm STRIP=llvm-strip OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf
 export PATH=$B/host/bin:$B/toolchain/bin:\$PATH
+# the API level, for a recipe that names it; Termux's answers for configure
+export API=$API CONFIG_SITE=$here/config.site
+# cmake's and meson's cross setup, cross-files.sh's
+export CMAKE_TOOLCHAIN_FILE=$B/cross-$arch.cmake MESON_CROSS=$B/cross-$arch.meson
 EOF
 # the target's own flags, the seed's (termux_setup_toolchain_30): clang
 # reads them from a file named by the target it builds for, beside it,
@@ -108,4 +113,5 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	echo "\$-lbionic-compat"
 } > "$cfg"
 echo "clang's config for $arch: $cfg"
+LAYOUT=$LAYOUT API=$API sh "$here/cross-files.sh" "$arch" "$B"
 echo "done: . $B/env-$arch.sh, then builder/build.sh"

@@ -1,0 +1,29 @@
+{
+ "name": "fish",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 5,
+ "hand": [
+  "a host build",
+  "Termux names left: TERMUX_HOSTBUILD_MARKER"
+ ],
+ "check": [
+  "APKBUILD:98: refused: local with an option"
+ ],
+ "notes": [],
+ "tools": [
+  "cargo",
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "fish-dev",
+  "fish-doc"
+ ],
+ "sources": [
+  [
+   "fish-4.9.3.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/fish/cache/fish-4.9.3.tar.xz"
+  ]
+ ]
+}

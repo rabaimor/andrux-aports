@@ -18,7 +18,6 @@ makedepends_host="
 	pulseaudio
 	pulseaudio-dev
 	"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	alsa-plugins-v$pkgver.tar.gz::https://github.com/alsa-project/alsa-plugins/archive/refs/tags/v$pkgver.tar.gz

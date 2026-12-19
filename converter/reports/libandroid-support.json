@@ -1,0 +1,30 @@
+{
+ "name": "libandroid-support",
+ "class": "refused",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [
+  "several versions, one per source: an array"
+ ],
+ "check": [
+  "APKBUILD:36: refused: an array element"
+ ],
+ "notes": [
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"
+ ],
+ "tools": [],
+ "subpackages": [
+  "libandroid-support-static",
+  "libandroid-support-doc"
+ ],
+ "sources": [
+  [
+   "libandroid-support-v29.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libandroid-support/cache/v29.tar.gz"
+  ],
+  [
+   "libandroid-support-v4.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libandroid-support/cache/v4.tar.gz"
+  ]
+ ]
+}

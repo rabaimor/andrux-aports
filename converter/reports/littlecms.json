@@ -1,0 +1,21 @@
+{
+ "name": "littlecms",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "littlecms-utils",
+  "littlecms-static",
+  "littlecms-dev"
+ ],
+ "sources": [
+  [
+   "littlecms-lcms2.20.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/littlecms/cache/lcms2.20.tar.gz"
+  ]
+ ]
+}

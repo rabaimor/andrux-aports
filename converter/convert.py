@@ -7,8 +7,8 @@ each of andrux's three architectures; its values become the APKBUILD's
 layout's (names.py), its sources abuild's checked by Termux's sums
 (source.py); every x+=y becomes x="${x}"y (ashfix.py); then the loud check
 (check.py) runs on the result. Its files beside build.sh are copied. OUT
-gets the APKBUILD and report.json: the class, clean, rewritten or refused,
-and every reason. A refused recipe is written all the same, for the hand.
+gets the APKBUILD; the report, returned and printed as JSON, gives the
+class, clean, rewritten or refused, and every reason. A refused recipe is written all the same, for the hand.
 
 From the environment: SEED_FILES, the seed's pacman files database (what
 each seed package held); CACHE, the seed's per-recipe source cache; and
@@ -121,7 +121,8 @@ def main(recipe, out, owner=None):
     dep = header.deps(V.get("TERMUX_PKG_DEPENDS"))
     bdep = header.deps(V.get("TERMUX_PKG_BUILD_DEPENDS"))
     bdep = [d for d in bdep if header.bare(d) != name]
-    funcs, tools, h2, kind, nbr = steps.bodies(name, V, F, bsys, patches, files, [header.bare(d) for d in dep])
+    funcs, tools, h2, kind, nbr = steps.bodies(name, V, F, bsys, patches, files, [header.bare(d) for d in dep],
+                                              static=name + "-static" in sublist)
     hand += h2
     mkhost = header.build_deps(dep + bdep, seed(), owner or {})
 
@@ -212,8 +213,8 @@ def main(recipe, out, owner=None):
     found = [f.replace(os.path.join(out, ""), "") for f in check.check(os.path.join(out, "APKBUILD"))]
     cls = "refused" if (hand or found) else ("rewritten" if nfix + nbr else "clean")
     report = {"name": name, "class": cls, "kind": kind, "rewritten": nfix + nbr, "hand": list(dict.fromkeys(hand)),
-              "check": found, "notes": list(dict.fromkeys(notes)), "tools": tools, "subpackages": sublist}
-    json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=1)
+              "check": found, "notes": list(dict.fromkeys(notes)), "tools": tools, "subpackages": sublist,
+              "sources": [[f, c] for x in sl if x for _, f, c in [x]]}
     return report
 
 
@@ -236,5 +237,4 @@ def sub_path(p):
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         sys.exit("usage: SEED_FILES= CACHE= BUSYBOX= convert.py RECIPE OUT")
-    r = main(sys.argv[1], sys.argv[2])
-    print(r["name"], r["class"], "; ".join(r["hand"] + r["check"])[:300])
+    print(json.dumps(main(sys.argv[1], sys.argv[2]), indent=1))

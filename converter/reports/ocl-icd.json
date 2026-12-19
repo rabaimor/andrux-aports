@@ -1,0 +1,20 @@
+{
+ "name": "ocl-icd",
+ "class": "clean",
+ "kind": "make",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "ocl-icd-dev",
+  "ocl-icd-doc"
+ ],
+ "sources": [
+  [
+   "ocl-icd-v2.3.5.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ocl-icd/cache/v2.3.5.tar.gz"
+  ]
+ ]
+}

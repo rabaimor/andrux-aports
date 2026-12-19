@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-xml",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-xml-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-xml-v0.7.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-xml/cache/v0.7.0.tar.gz"
+  ]
+ ]
+}

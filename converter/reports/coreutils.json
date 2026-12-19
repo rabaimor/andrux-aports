@@ -1,0 +1,21 @@
+{
+ "name": "coreutils",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 3,
+ "hand": [],
+ "check": [],
+ "notes": [
+  "folder tests/ copied beside the APKBUILD, outside source="
+ ],
+ "tools": [],
+ "subpackages": [
+  "coreutils-doc"
+ ],
+ "sources": [
+  [
+   "coreutils-9.12.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/coreutils/cache/coreutils-9.12.tar.xz"
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "tree-sitter-lua",
+ "class": "clean",
+ "kind": "own",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "tree-sitter-cli"
+ ],
+ "subpackages": [
+  "tree-sitter-lua-dev"
+ ],
+ "sources": [
+  [
+   "tree-sitter-lua-v0.5.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/tree-sitter-lua/cache/v0.5.0.tar.gz"
+  ]
+ ]
+}

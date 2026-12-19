@@ -8,12 +8,7 @@ url="https://www.openblas.net"
 arch="aarch64 armv7 x86_64"
 license="BSD 3-Clause"
 makedepends_build="cmake ninja"
-subpackages="
-	blas-openblas:_split_blas_openblas
-	$pkgname-static
-	$pkgname-dev
-	$pkgname-doc
-	"
+subpackages="blas-openblas:_split_blas_openblas $pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libopenblas-v$pkgver.tar.gz::https://github.com/xianyi/OpenBLAS/archive/refs/tags/v$pkgver.tar.gz

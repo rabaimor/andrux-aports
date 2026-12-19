@@ -1,0 +1,22 @@
+{
+ "name": "libarchive",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "bsdtar",
+  "libarchive-static",
+  "libarchive-dev",
+  "libarchive-doc"
+ ],
+ "sources": [
+  [
+   "libarchive-3.8.11.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libarchive/cache/libarchive-3.8.11.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "name": "grep",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "grep-doc"
+ ],
+ "sources": [
+  [
+   "grep-3.12.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/grep/cache/grep-3.12.tar.xz"
+  ]
+ ]
+}

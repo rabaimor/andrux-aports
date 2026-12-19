@@ -1,0 +1,20 @@
+{
+ "name": "libbs2b",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "libbs2b-static",
+  "libbs2b-dev"
+ ],
+ "sources": [
+  [
+   "libbs2b-3.1.0.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libbs2b/cache/libbs2b-3.1.0.tar.bz2"
+  ]
+ ]
+}

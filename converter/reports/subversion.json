@@ -1,0 +1,25 @@
+{
+ "name": "subversion",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [
+  "Termux names left: TERMUX_SCRIPTDIR"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "subversion-perl-static",
+  "subversion-perl",
+  "subversion-static",
+  "subversion-dev",
+  "subversion-doc"
+ ],
+ "sources": [
+  [
+   "subversion-1.15.0.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/subversion/cache/subversion-1.15.0.tar.bz2"
+  ]
+ ]
+}

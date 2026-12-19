@@ -1,0 +1,22 @@
+{
+ "name": "libopenmpt",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 2,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "openmpt123",
+  "libopenmpt-static",
+  "libopenmpt-dev",
+  "libopenmpt-doc"
+ ],
+ "sources": [
+  [
+   "libopenmpt-0.8.10+release.autotools.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libopenmpt/cache/libopenmpt-0.8.10+release.autotools.tar.gz"
+  ]
+ ]
+}

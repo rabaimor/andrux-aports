@@ -1,0 +1,23 @@
+{
+ "name": "utf8proc",
+ "class": "clean",
+ "kind": "cmake",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "utf8proc-static",
+  "utf8proc-dev"
+ ],
+ "sources": [
+  [
+   "utf8proc-v2.12.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/utf8proc/cache/v2.12.0.tar.gz"
+  ]
+ ]
+}

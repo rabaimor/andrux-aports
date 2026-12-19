@@ -1,0 +1,23 @@
+{
+ "name": "libssh",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libssh-dev",
+  "libssh-doc"
+ ],
+ "sources": [
+  [
+   "libssh-0.12.2.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libssh/cache/libssh-0.12.2.tar.xz"
+  ]
+ ]
+}

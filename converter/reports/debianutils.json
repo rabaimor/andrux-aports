@@ -1,0 +1,19 @@
+{
+ "name": "debianutils",
+ "class": "clean",
+ "kind": "autotools",
+ "rewritten": 0,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "debianutils-doc"
+ ],
+ "sources": [
+  [
+   "debianutils_5.24.tar.xz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/debianutils/cache/debianutils_5.24.tar.xz"
+  ]
+ ]
+}

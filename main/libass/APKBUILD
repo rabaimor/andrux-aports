@@ -18,7 +18,7 @@ makedepends_host="
 	harfbuzz
 	harfbuzz-dev
 	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://github.com/libass/libass/releases/download/$pkgver/libass-$pkgver.tar.xz
@@ -50,7 +50,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--disable-nls \
 		--enable-shared \
-		--disable-static \
+		--enable-static \
 		$_configure_args
 	make $_make_args
 }

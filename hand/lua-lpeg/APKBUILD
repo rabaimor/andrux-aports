@@ -26,7 +26,6 @@ subpackages="
 	lua53-lpeg:_split_lua53_lpeg
 	lua54-lpeg:_split_lua54_lpeg
 	$pkgname-dev
-	$pkgname-doc
 	"
 options="!check"
 source="

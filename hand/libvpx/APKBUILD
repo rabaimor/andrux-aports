@@ -9,7 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="BSD 3-Clause"
 depends="libc++"
 makedepends_host="libc++"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libvpx-v$pkgver.tar.gz::https://github.com/webmproject/libvpx/archive/refs/tags/v$pkgver.tar.gz

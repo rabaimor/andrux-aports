@@ -1,0 +1,32 @@
+{
+ "name": "spirv-llvm-translator",
+ "class": "refused",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [
+  "Termux names left: TERMUX_PKG_SRCURL"
+ ],
+ "check": [
+  "APKBUILD:68: refused: an array element"
+ ],
+ "notes": [
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"
+ ],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "spirv-llvm-translator-dev"
+ ],
+ "sources": [
+  [
+   "spirv-llvm-translator-v21.1.13.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/spirv-llvm-translator/cache/v21.1.13.tar.gz"
+  ],
+  [
+   "spirv-llvm-translator-cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/spirv-llvm-translator/cache/cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz"
+  ]
+ ]
+}

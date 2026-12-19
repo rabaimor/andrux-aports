@@ -1,0 +1,19 @@
+{
+ "name": "alsa-lib",
+ "class": "rewritten",
+ "kind": "autotools",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [],
+ "subpackages": [
+  "alsa-lib-dev"
+ ],
+ "sources": [
+  [
+   "alsa-lib-v1.2.16.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/alsa-lib/cache/v1.2.16.1.tar.gz"
+  ]
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "name": "ncurses",
+ "class": "refused",
+ "kind": "autotools",
+ "rewritten": 17,
+ "hand": [
+  "several versions, one per source: an array"
+ ],
+ "check": [
+  "APKBUILD:83: refused: an array element",
+  "APKBUILD:92: refused: an array element",
+  "APKBUILD:134: refused: an array element",
+  "APKBUILD:135: refused: an array element",
+  "APKBUILD:136: refused: an array element"
+ ],
+ "notes": [
+  "Termux's +really dropped: the real version kept",
+  "several sources: abuild unpacks each into srcdir; Termux's places checked by hand",
+  "ncurses-: not in the seed's cache, sum by abuild checksum after a fetch"
+ ],
+ "tools": [],
+ "subpackages": [
+  "ncurses-ui-libs-static",
+  "ncurses-ui-libs",
+  "ncurses-utils",
+  "ncurses-static",
+  "ncurses-dev",
+  "ncurses-doc"
+ ],
+ "sources": [
+  [
+   "ncurses-5f58399b2de47ed14bdfe3a0cb149293b27893d5.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ncurses/cache/5f58399b2de47ed14bdfe3a0cb149293b27893d5.tar.gz"
+  ],
+  [
+   "ncurses-rxvt-unicode-9.31.tar.bz2",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/ncurses/cache/rxvt-unicode-9.31.tar.bz2"
+  ]
+ ]
+}

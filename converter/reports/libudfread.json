@@ -1,0 +1,25 @@
+{
+ "name": "libudfread",
+ "class": "refused",
+ "kind": "meson",
+ "rewritten": 0,
+ "hand": [
+  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION"
+ ],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
+ "subpackages": [
+  "libudfread-static",
+  "libudfread-dev"
+ ],
+ "sources": [
+  [
+   "libudfread-1.2.0.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libudfread/cache/libudfread-1.2.0.tar.gz"
+  ]
+ ]
+}

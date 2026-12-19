@@ -7,7 +7,7 @@ pkgdesc="BZ2 format compression library"
 url="http://www.bzip.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD"
-subpackages="bzip2:_split_bzip2 $pkgname-dev $pkgname-doc"
+subpackages="bzip2:_split_bzip2 $pkgname-dev"
 options="!check"
 source="
 	libbz2-bzip2-$pkgver.tar.xz::https://fossies.org/linux/misc/bzip2-$pkgver.tar.xz

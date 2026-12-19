@@ -1,0 +1,25 @@
+{
+ "name": "libjpeg-turbo",
+ "class": "rewritten",
+ "kind": "cmake",
+ "rewritten": 1,
+ "hand": [],
+ "check": [],
+ "notes": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
+ "subpackages": [
+  "libjpeg-turbo-progs",
+  "libjpeg-turbo-static",
+  "libjpeg-turbo-dev",
+  "libjpeg-turbo-doc"
+ ],
+ "sources": [
+  [
+   "libjpeg-turbo-3.2.1.tar.gz",
+   "/w16/solo/build/andrux-seed/work/default-aarch64/libjpeg-turbo/cache/libjpeg-turbo-3.2.1.tar.gz"
+  ]
+ ]
+}

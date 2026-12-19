@@ -98,10 +98,6 @@ def _dest(text):
 
 
 def rename(text, install=False):
-    # Termux's meson is patched to version no library on Android unless this
-    # is set; stock meson versions every library, as on Linux
-    text = re.sub(r"(?m)^(\s*)(?:export\s+|unset\s+)?TERMUX_MESON_ENABLE_SOVERSION\b.*$",
-                  r"\1: # TERMUX_MESON_ENABLE_SOVERSION: stock meson versions every library", text)
     for a, b in _ALL:
         text = _sub_name(text, a, b)
     for a, b in COMMANDS.items():
@@ -118,7 +114,7 @@ def used_defined(text):
 
 def left(text):
     """Termux's names and commands still in a text's code, comments aside."""
-    text = re.sub(r"(?m)^\s*#.*$|^\s*: # (?:termux_setup_\w+|TERMUX_MESON_ENABLE_SOVERSION):.*$", "", text)
+    text = re.sub(r"(?m)^\s*#.*$|^\s*: # termux_setup_\w+:.*$", "", text)
     # a placeholder token a recipe fills in a file, or a C macro's name
     text = re.sub(r"@TERMUX_\w+@|-DTERMUX_\w+", "", text)
     return sorted(set(re.findall(r"\bTERMUX_\w+", text)) | set(re.findall(r"\btermux_\w+", text)))

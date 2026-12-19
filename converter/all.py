@@ -4,7 +4,7 @@
 SEED is the seed's termux-packages tree, LIST a file of its recipe folders
 (packages/zlib, one a line), APORTS the recipes' tree. A recipe the check
 passes goes to APORTS/main/<name>, a refused one to APORTS/hand/<name>,
-its report.json saying why; a folder already in main/ that this converter
+converter/reports/<name>.json saying why; a folder already in main/ that this converter
 did not write (its first line says so) is never touched: the hand-made
 recipes stay. At the end, APORTS/converter/last-run.tsv lists each recipe's
 class and reasons, and the counts are printed.
@@ -15,7 +15,7 @@ many recipes at once (default 4). Holds no path of its own.
 import json, os, shutil, sys
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import convert
+import convert, header
 
 MARK = "by converter/convert.py"
 
@@ -44,6 +44,8 @@ def one(args):
     seed, r, aports, own = args
     name = os.path.basename(r)
     main_dir, hand_dir = os.path.join(aports, "main", name), os.path.join(aports, "hand", name)
+    if name in header.ALPINE:
+        return {"name": name, "class": "replaced", "hand": [f"Alpine's {header.ALPINE[name]} in its place"], "check": []}
     if os.path.isdir(main_dir) and not ours(main_dir):
         return {"name": name, "class": "kept", "hand": ["made by hand: never overwritten"], "check": []}
     tmp = os.path.join(aports, "hand", "." + name + ".new")
@@ -52,8 +54,10 @@ def one(args):
     except Exception as e:     # a converter fault is a refusal, named, never a stop
         shutil.rmtree(tmp, ignore_errors=True)
         return {"name": name, "class": "refused", "hand": [f"converter error: {type(e).__name__}: {e}"], "check": []}
+    with open(os.path.join(aports, "converter", "reports", name + ".json"), "w") as f:
+        json.dump(rep, f, indent=1)
     dest = hand_dir if rep["class"] == "refused" else main_dir
-    for d in (main_dir, hand_dir):
+    for d in (main_dir, hand_dir):   # never a folder made by hand
         if os.path.isdir(d) and ours(d):
             shutil.rmtree(d)
     shutil.move(tmp, dest)
@@ -63,6 +67,7 @@ def one(args):
 def main(seed, listfile, aports):
     recipes = [l.strip() for l in open(listfile) if l.strip()]
     os.makedirs(os.path.join(aports, "hand"), exist_ok=True)
+    os.makedirs(os.path.join(aports, "converter", "reports"), exist_ok=True)
     own = owners(seed, recipes)
     convert.seed()    # read once, before the workers fork
     with Pool(int(os.environ.get("JOBS", "4"))) as p:
