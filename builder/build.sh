@@ -32,6 +32,16 @@ for r in "$@"; do
 	(cd "$r" && abuild -d) || rc=$?
 	[ -z "${deps% }" ] || $APK --root "$CBUILDROOT" --no-interactive del ".makedepends-$name" > /dev/null
 	[ $rc = 0 ] || { echo "$name: abuild failed, $rc" >&2; exit $rc; }
+	# the loud check: a package naming the build machine's folders is
+	# taken out of the repository again, abuild's cleanpkg, and fails
+	lc=0
+	REPODEST=$REPODEST CARCH=$CARCH sh "$here/leaks.sh" "$r" || lc=$?
+	[ $lc != 2 ] || { echo "$name: leaks.sh could not run" >&2; exit 2; }
+	if [ $lc != 0 ]; then
+		(cd "$r" && abuild cleanpkg) > /dev/null
+		echo "$name: a package names the build machine's folders, leaks.sh above; removed from the repository" >&2
+		exit 1
+	fi
 	echo "$name: built"
 	if grep -qx "$name" "$here/sysroot-base"; then
 		$APK --root "$CBUILDROOT" --usermode --no-interactive \

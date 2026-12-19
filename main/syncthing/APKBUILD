@@ -60,7 +60,7 @@ _make_install() {
 	cat > "$pkgdir$_prefix/lib/dinit.d/user/syncthing" <<-EOS
 # syncthing: Syncthing for this user, as Arch's syncthing.service runs it; installed, not enabled
 type = process
-command = $pkgdir$_prefix/bin/syncthing serve --no-browser --no-restart
+command = $_prefix/bin/syncthing serve --no-browser --no-restart
 restart = on-failure
 log-type = buffer
 EOS

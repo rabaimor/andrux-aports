@@ -58,7 +58,7 @@ EOS
 	cat > "$pkgdir$_prefix/lib/dinit.d/boot" <<-EOS
 # boot: the system's dinit starts it; its services are those root enables
 type = internal
-waits-for.d = $pkgdir$_sysconfdir/dinit.d/boot.d
+waits-for.d = $_sysconfdir/dinit.d/boot.d
 EOS
 
 	chmod 644 "$pkgdir$_prefix/lib/dinit.d/boot"

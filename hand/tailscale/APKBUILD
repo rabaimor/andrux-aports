@@ -66,10 +66,10 @@ _make_install() {
 	mkdir -p "$pkgdir$_prefix/lib/dinit.d";
 	cat > "$pkgdir$_prefix/lib/dinit.d/tailscaled" <<-EOS
 # tailscaled: Tailscale's daemon, as Arch's tailscaled.service runs it;
-# installed, not enabled. Its port and flags: $pkgdir$_sysconfdir/default/tailscaled
+# installed, not enabled. Its port and flags: $_sysconfdir/default/tailscaled
 type = process
-env-file = $pkgdir$_sysconfdir/default/tailscaled
-command = $pkgdir$_prefix/bin/tailscaled --state=$pkgdir$_localstatedir/lib/tailscale/tailscaled.state --socket=$pkgdir$_rundir/tailscale/tailscaled.sock --port=\${PORT} \$/FLAGS
+env-file = $_sysconfdir/default/tailscaled
+command = $_prefix/bin/tailscaled --state=$_localstatedir/lib/tailscale/tailscaled.state --socket=$_rundir/tailscale/tailscaled.sock --port=\${PORT} \$/FLAGS
 restart = on-failure
 log-type = buffer
 EOS

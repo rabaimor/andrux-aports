@@ -72,7 +72,7 @@ _post_make_install() {
 	local _pkgconfig_dir=$pkgdir$_prefix/lib/pkgconfig;
 	mkdir -p ${_pkgconfig_dir};
 	cat <<-EOF > ${_pkgconfig_dir}/lame.pc
-prefix=$pkgdir$_prefix
+prefix=$_prefix
 exec_prefix=\${prefix}
 libdir=\${exec_prefix}/lib
 includedir=\${prefix}/include

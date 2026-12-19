@@ -57,7 +57,7 @@ _make() {
 	return
 }
 _make_install() {
-	CFLAGS="${CFLAGS} -DTERMINFO=\"$pkgdir$_prefix/share/terminfo/\" -DTERMINFO_DIRS=\"$pkgdir$_prefix/share/terminfo/\"";
+	CFLAGS="${CFLAGS} -DTERMINFO=\"$_prefix/share/terminfo/\" -DTERMINFO_DIRS=\"$_prefix/share/terminfo/\"";
 	$CC $CFLAGS -c -fPIC unibilium.c -o unibilium.o;
 	$CC $CFLAGS -c -fPIC uninames.c -o uninames.o;
 	$CC $CFLAGS -c -fPIC uniutil.c -o uniutil.o;

@@ -73,8 +73,22 @@ def _dest(text):
     full = "|".join(sorted(set(PATHS.values()), key=len, reverse=True))
     rx = re.compile(r'(?:(?<=^)|(?<=[\s"\'=]))(\$\{?(?:' + full + r')\b)', re.M)
     out = []
+    end = None   # the word closing the here-document being read, if any
     for line in text.split("\n"):
+        # a here-document's body is a file's content, never a destination:
+        # dinit's boot file names the tree's etc, as Termux's live prefix did
+        if end is not None:
+            if line.lstrip("\t") == end:
+                end = None
+            out.append(line)
+            continue
+        m = re.search(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z_0-9]*)\1", line)
+        if m:
+            end = m.group(2)
         hits = list(rx.finditer(line))
+        # a path right after an escaped quote is inside a string the program
+        # keeps, as -DTERMINFO=\"$_prefix/share/terminfo/\"
+        hits = [h for h in hits if not line[:h.start()].endswith(('\\"', "\\'"))]
         if re.match(r"\s*ln\s", line):
             hits = hits[-1:]
         for h in reversed(hits):

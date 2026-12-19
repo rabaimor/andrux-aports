@@ -109,7 +109,7 @@ _post_make_install() {
 	mkdir -p "$pkgdir$_prefix/libexec/coreutils";
 	{ 
 		echo "#!$_prefix/bin/sh";
-		echo "exec \"$pkgdir$_prefix/bin/cat\" \"\$@\""
+		echo "exec \"$_prefix/bin/cat\" \"\$@\""
 	} > "$pkgdir$_prefix/libexec/coreutils/cat";
 	chmod 700 "$pkgdir$_prefix/libexec/coreutils/cat"
 }

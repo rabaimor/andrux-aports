@@ -118,19 +118,19 @@ _post_make_install() {
 	sed -e "s|@TERMUX_PREFIX@/etc|${_sysconfdir}|g;s|@TERMUX_PREFIX@/var|${_localstatedir}|g;s|@TERMUX_PREFIX@/tmp|${_tmpdir}|g;s|@TERMUX_PREFIX@|${_prefix}|g" "$startdir/sysinit.vim" > "$_CONFIG_DIR/sysinit.vim";
 	{ 
 		echo "#!$_prefix/bin/sh";
-		echo "exec \"$pkgdir$_prefix/bin/nvim\" -e \"\$@\""
+		echo "exec \"$_prefix/bin/nvim\" -e \"\$@\""
 	} > "$pkgdir$_prefix/libexec/nvim/ex";
 	{ 
 		echo "#!$_prefix/bin/sh";
-		echo "exec \"$pkgdir$_prefix/bin/nvim\" -R \"\$@\""
+		echo "exec \"$_prefix/bin/nvim\" -R \"\$@\""
 	} > "$pkgdir$_prefix/libexec/nvim/view";
 	{ 
 		echo "#!$_prefix/bin/sh";
-		echo "exec \"$pkgdir$_prefix/bin/nvim\" -d \"\$@\""
+		echo "exec \"$_prefix/bin/nvim\" -d \"\$@\""
 	} > "$pkgdir$_prefix/libexec/nvim/vimdiff";
 	{ 
 		echo "#!$_prefix/bin/sh";
-		echo "exec \"$pkgdir$_prefix/bin/nvim\" +Tutor \"\$@\""
+		echo "exec \"$_prefix/bin/nvim\" +Tutor \"\$@\""
 	} > "$pkgdir$_prefix/libexec/nvim/vimtutor";
 	chmod 700 "$pkgdir$_prefix/libexec/nvim/"ex "$pkgdir$_prefix/libexec/nvim/"view "$pkgdir$_prefix/libexec/nvim/"vimdiff "$pkgdir$_prefix/libexec/nvim/"vimtutor
 }

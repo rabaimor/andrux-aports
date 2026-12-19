@@ -41,13 +41,13 @@ _make_install() {
 	install -Dm600 "$srcdir/dx-${pkgver:2}.jar" "$pkgdir$_prefix"/share/dex/dx.jar;
 	cat <<-EOF > "$pkgdir$_prefix"/bin/dx
 #!${_prefix}/bin/sh
-exec dalvikvm 		-Xcompiler-option --compiler-filter=speed 		-Xmx256m 		-cp $pkgdir${_prefix}/share/dex/dx.jar 		dx.dx.command.Main "\$@"
+exec dalvikvm 		-Xcompiler-option --compiler-filter=speed 		-Xmx256m 		-cp ${_prefix}/share/dex/dx.jar 		dx.dx.command.Main "\$@"
 EOF
 
 	chmod 700 "$pkgdir$_prefix"/bin/dx
 	cat <<-EOF > "$pkgdir$_prefix"/bin/dx-merge
 #!${_prefix}/bin/sh
-exec dalvikvm 		-Xcompiler-option --compiler-filter=speed 		-Xmx256m 		-cp $pkgdir${_prefix}/share/dex/dx.jar 		dx.dx.merge.DexMerger "\$@"
+exec dalvikvm 		-Xcompiler-option --compiler-filter=speed 		-Xmx256m 		-cp ${_prefix}/share/dex/dx.jar 		dx.dx.merge.DexMerger "\$@"
 EOF
 
 	chmod 700 "$pkgdir$_prefix"/bin/dx-merge

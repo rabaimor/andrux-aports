@@ -56,7 +56,7 @@ package() {
 	_reroot
 }
 _post_make_install() {
-	perl -p -i -e "s|\"/usr/bin/|\"$pkgdir$_prefix/bin/|;s|\"/bin/|\"$pkgdir$_prefix/bin/|" $pkgdir$_prefix/bin/libtool $pkgdir$_prefix/bin/libtoolize
+	perl -p -i -e "s|\"/usr/bin/|\"$_prefix/bin/|;s|\"/bin/|\"$_prefix/bin/|" $pkgdir$_prefix/bin/libtool $pkgdir$_prefix/bin/libtoolize
 }
 _split_libltdl() {
 	pkgdesc="Library for dlopening libraries"
