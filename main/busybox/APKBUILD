@@ -13,7 +13,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=5
+pkgrel=6
 subpackages="$pkgname-doc $pkgname-suid $pkgname-binsh::noarch"
 pkgdesc="Utilities for rescue and embedded systems"
 url="https://busybox.net"
@@ -280,7 +280,7 @@ binsh() {
 sha512sums="
 ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00  busybox-1.38.0.tar.bz2
 f21ace1bf8a3883175b318a225460642d5356e184173a394620e681664745ea7a2e766f5d4b1712c2029872e2353bc33b4cfcddf5961d4d862854d83ade9c7be  busybox-1.38.0.tar.bz2.sig
-ac7a4481527a067b15f27dba4c69910963d6e4ceb803424f87f6677d89471ff6f65e86498cb3892fbaef07cb852abd456376f6e06feecdea2fd26fd6e1bf0543  busybox.config
+c64c5ba48296da22c220c40627aa531aff4d3a4c588d1a7e665629964db821c89f90075c21b91dc4a3f137ceee85d47f52e1861385e1cdd631645ac4cd736643  busybox.config
 38d6ce0dfff65ce7ec644f5d7aca70de943f4d5fb8820c772f5d945926b678de280f19831d3f3d0dc0dcda16812841748b57eaa745b784a5e216a59657afbd71  securetty
 0becc2186d6c32fb0c401cf7bc0e46268b38ce8892db33be1daf40273024c1c02d518283f44086a313a2ccef34230a1d945ec148cc173f26e6aa9d88a7426e54  bbsuid.c
 0bbc0197bbbe00fe542a7ecc9daa0aa42bbcae51bb8a6a9ef628053a760185cf7272d35060c524e1adcf3ad85c478941de79eabe22881ac14be2999c52e008ca  0000-use-clang.patch
