@@ -7,9 +7,8 @@ pkgdesc="Miscellaneous system utilities"
 url="https://en.wikipedia.org/wiki/Util-linux"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD 3-Clause AND BSD AND ISC"
-depends="libandroid-posix-semaphore libcap-ng libsmartcols ncurses zlib"
+depends="libcap-ng libsmartcols ncurses zlib"
 makedepends_host="
-	libandroid-posix-semaphore
 	libcap-ng
 	libcap-ng-dev
 	libsmartcols
@@ -124,7 +123,7 @@ _pre_configure() {
 			_configure_args="${_configure_args} --disable-year2038"
 		;;
 	esac;
-	LDFLAGS="${LDFLAGS} -landroid-posix-semaphore";
+	LDFLAGS="${LDFLAGS}";
 	autoreconf -fi
 }
 _split_blk_utils() {
@@ -141,7 +140,7 @@ _split_fdisk() {
 }
 _split_libblkid() {
 	pkgdesc="Block device identification library"
-	depends="libandroid-posix-semaphore"
+	depends=""
 	cd "$pkgdir"
 	amove $_PREFIX/include/blkid/blkid.h $_LIBDIR/libblkid.so $_LIBDIR/pkgconfig/blkid.pc $_DATADIR/man/man3/libblkid.3.gz
 }
@@ -159,13 +158,13 @@ _split_libmount() {
 }
 _split_libsmartcols() {
 	pkgdesc="Library for smart adaptive formatting of tabular data"
-	depends="libandroid-posix-semaphore"
+	depends=""
 	cd "$pkgdir"
 	amove $_LIBDIR/libsmartcols.so $_LIBDIR/pkgconfig/smartcols.pc $_PREFIX/include/libsmartcols/libsmartcols.h
 }
 _split_libuuid() {
 	pkgdesc="Library for handling universally unique identifiers"
-	depends="libandroid-posix-semaphore"
+	depends=""
 	cd "$pkgdir"
 	amove $_LIBDIR/pkgconfig/uuid.pc $_LIBDIR/libuuid.so $_PREFIX/include/uuid/uuid.h
 }

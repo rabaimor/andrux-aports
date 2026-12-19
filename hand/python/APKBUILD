@@ -9,7 +9,6 @@ arch="aarch64 armv7 x86_64"
 license="custom"
 depends="
 	gdbm
-	libandroid-posix-semaphore
 	libbz2
 	libxcrypt
 	libexpat
@@ -27,7 +26,6 @@ makedepends_build="python3"
 makedepends_host="
 	gdbm
 	gdbm-dev
-	libandroid-posix-semaphore
 	libbz2
 	libbz2-dev
 	libxcrypt
@@ -158,7 +156,7 @@ _pre_configure() {
 		_configure_args="${_configure_args} ac_cv_func_close_range=no";
 		_configure_args="${_configure_args} ac_cv_func_copy_file_range=no";
 	fi;
-	export LDFLAGS="${LDFLAGS} -landroid-posix-semaphore";
+	export LDFLAGS="${LDFLAGS}";
 	export LIBCRYPT_LIBS="-lcrypt";
 	sed -i -e "s|@TERMUX_PYTHON_VERSION@|${_MAJOR_VERSION}|g" -e "s|@TERMUX_PKG_FULLVERSION@|$(test ${TERMUX_PACKAGE_FORMAT} = pacman && echo ${TERMUX_PKG_FULLVERSION_FOR_PACMAN} || echo ${pkgver}-r${pkgrel})|g" $(find "$builddir/debpython" -type f);
 	autoreconf -fi

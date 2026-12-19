@@ -16,6 +16,7 @@
 set -eu
 [ $# = 2 ] || { echo "usage: NDK= LAYOUT= NDK_PATCHES= ELF_CLEANER= toolchain.sh API OUT" >&2; exit 2; }
 api=$1
+here=$(cd "$(dirname "$0")" && pwd)
 : "${NDK:?the NDK}" "${LAYOUT:?the layout file}" "${NDK_PATCHES:?the NDK patches' folder}" "${ELF_CLEANER:?termux-elf-cleaner}"
 [ ! -e "$2" ] || { echo "$2 exists: a toolchain is made once, into a new folder" >&2; exit 1; }
 while IFS='=' read -r k v; do
@@ -51,7 +52,11 @@ ln -s ../../.. "$OUT/toolchains/llvm/prebuilt/linux-x86_64"
 
 cd "$OUT/sysroot"
 n=0
-for f in "$NDK_PATCHES/$ver"/*.patch; do
+# the seed's patches, but for what libbionic-compat now gives natively:
+# semaphore.h.patch renames sem_open and kin to libandroid-posix-semaphore's
+# calls; then andrux's own header lines, ndk-patches/ beside this script
+for f in "$NDK_PATCHES/$ver"/*.patch "$here/ndk-patches"/*.patch; do
+	case $f in "$NDK_PATCHES/$ver/semaphore.h.patch") continue ;; esac
 	sed -e "s%@TERMUX_PREFIX@/etc\\b%$etc%g" -e "s%@TERMUX_PREFIX@/var\\b%$var%g" \
 		-e "s%@TERMUX_PREFIX@/tmp\\b%$tmp%g" -e "s%@TERMUX_PREFIX@%$prefix%g" "$f" |
 		patch --silent -p1 || { echo "${f##*/} does not apply" >&2; exit 1; }

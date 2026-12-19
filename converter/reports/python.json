@@ -10,7 +10,7 @@
   "Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_API_LEVEL, TERMUX_PKG_FULLVERSION_FOR_PACMAN, TERMUX_STANDALONE_TOOLCHAIN"
  ],
  "check": [
-  "APKBUILD:132: refused: an array element"
+  "APKBUILD:130: refused: an array element"
  ],
  "notes": [
   "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"

@@ -7,21 +7,12 @@ pkgdesc="The JACK low-latency audio server"
 url="https://jackaudio.org/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="
-	alsa-lib
-	dbus
-	libandroid-posix-semaphore
-	libdb
-	libexpat
-	libsamplerate
-	libopus
-	"
+depends="alsa-lib dbus libdb libexpat libsamplerate libopus"
 makedepends_host="
 	alsa-lib
 	alsa-lib-dev
 	dbus
 	dbus-dev
-	libandroid-posix-semaphore
 	libdb
 	libdb-dev
 	libexpat
@@ -71,7 +62,7 @@ package() {
 	_reroot
 }
 _configure() {
-	LDFLAGS="${LDFLAGS} -landroid-posix-semaphore";
+	LDFLAGS="${LDFLAGS}";
 	python3 ./waf configure --alsa --classic --prefix="$_prefix" --htmldir=$_prefix/share/doc/jack2/html --firewire=no
 }
 _make() {

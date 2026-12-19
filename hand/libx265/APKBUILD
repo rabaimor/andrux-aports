@@ -7,9 +7,9 @@ pkgdesc="H.265/HEVC video stream encoder library"
 url="https://www.x265.org/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="libandroid-posix-semaphore libc++"
+depends="libc++"
 makedepends_build="cmake ninja"
-makedepends_host="libandroid-posix-semaphore libc++"
+makedepends_host="libc++"
 subpackages="x265:_split_x265 $pkgname-static $pkgname-dev"
 options="!check"
 source="
@@ -65,7 +65,7 @@ _pre_configure() {
 	fi;
 	builddir="$builddir/source";
 	sed -i "s/@TERMUX_CLANG_TARGET_${_tarch^^}@/${_TERMUX_CLANG_TARGET}/" ${builddir}/CMakeLists.txt;
-	LDFLAGS="${LDFLAGS} -landroid-posix-semaphore"
+	LDFLAGS="${LDFLAGS}"
 }
 _configure() {
 	: # termux_setup_cmake: the build machine's (makedepends_build)
