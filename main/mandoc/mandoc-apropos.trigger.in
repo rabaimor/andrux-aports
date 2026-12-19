@@ -1,0 +1,7 @@
+#!@ROOT@/@BINDIR@/sh
+# Alpine's mandoc-apropos.trigger: the apropos index rebuilt in the
+# background when man pages change, the layout's paths in place of /usr and
+# /tmp, apk running scripts outside any chroot
+
+nohup nice sh -c "( flock 9 && @ROOT@/@SBINDIR@/makewhatis -T utf8 ) 9>@ROOT@/@TEMPDIR@/makewhatis.lock" \
+	>/dev/null 2>&1 &

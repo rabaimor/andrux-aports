@@ -2,6 +2,8 @@
 main/busybox/busybox.post-install
 main/busybox/busybox.post-upgrade
 main/busybox/busybox.trigger
+main/mandoc/mandoc-apropos.trigger
+main/mandoc/mandoc-apropos.post-deinstall
 # abuild's work
 src/
 pkg/

@@ -1,0 +1,4 @@
+#!@ROOT@/@BINDIR@/sh
+# Alpine's mandoc-apropos.post-deinstall: the apropos index goes with it
+
+exec rm -f @ROOT@/@DATADIR@/man/mandoc.db

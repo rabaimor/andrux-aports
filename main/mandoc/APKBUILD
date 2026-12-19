@@ -1,0 +1,142 @@
+# mandoc: by hand, Alpine's recipe (main/mandoc, 1.14.6-r17), the layout's
+# folders in place of /usr, /etc and /tmp. Alpine's four patches; Termux's
+# configure.patch, mandocdb.c.patch, term_tag.c.patch, term_tag.h.patch and
+# fix-hardcoded-paths-in-manpages.patch taken, the layout forcing man.conf's
+# and the temporary files' paths (term_tag.c's prefix test measured by its
+# own length, Termux's kept upstream's 9). Termux's makewhatis at install,
+# a Debian postinst, is Alpine's trigger on the man folder instead, in
+# mandoc-apropos; Termux's man.conf and its forced HAVE_ answers not taken:
+# configure tests. The pager is busybox's less, which takes -T since
+# Alpine's patch, busybox 1.38.0-r7 here.
+. "$startdir/../layout.sh"
+_render mandoc-apropos.trigger mandoc-apropos.post-deinstall
+pkgname=mandoc
+pkgver=1.14.6
+pkgrel=0
+pkgdesc="mandoc (formerly mdocml) UNIX manpage compiler toolset"
+url="https://mandoc.bsd.lv/"
+arch="aarch64 armv7 x86_64"
+license="ISC"
+# Requires a BusyBox version which accept's -T in less(1).
+depends="busybox>=1.38.0-r7"
+makedepends_host="zlib-dev"
+options="!check"
+install="$pkgname-apropos.post-deinstall"
+triggers="$pkgname-apropos.trigger=/$_DATADIR/man/*"
+replaces="mdocml"
+subpackages="$pkgname-doc $pkgname-dev $pkgname-apropos $pkgname-soelim"
+source="https://mandoc.bsd.lv/snapshots/mandoc-$pkgver.tar.gz
+	fix-core-dump-tag-put-assertion.patch
+	shared-libmandoc.patch
+	outdated-warn-disable.patch
+	empty-title.patch
+	configure.patch
+	fix-hardcoded-paths-in-manpages.patch
+	mandocdb.c.patch
+	term_tag.c.patch
+	term_tag.h.patch
+	"
+builddir="$srcdir/mandoc-$pkgver"
+
+# higher than community/man-db for this
+provides="doc-provider mdocml=$pkgver-r$pkgrel"
+provider_priority=100
+
+prepare() {
+	local p
+	for p in fix-core-dump-tag-put-assertion.patch shared-libmandoc.patch \
+		outdated-warn-disable.patch empty-title.patch; do
+		patch -p1 < "$srcdir/$p"
+	done
+	_patch configure.patch fix-hardcoded-paths-in-manpages.patch mandocdb.c.patch \
+		term_tag.c.patch term_tag.h.patch
+
+	# Cross answers: configure runs each test it compiles, which the build
+	# machine can't for the target, so each test that compiles and links
+	# against the target's libc is answered yes (the log of 12-19 23:5x:
+	# "execution failed" for each, "compilation failed" for the rest, left
+	# to configure). Three test behaviour, answered from bionic's source at
+	# libbionic-compat's pinned commit: WCHAR, setlocale taking en_US.UTF-8
+	# (bionic/locale.cpp) and a 4-byte wchar_t; REWB_BSD and REWB_SYSV,
+	# NetBSD's regcomp taking [[:<:]] and \< (upstream-netbsd regcomp.c).
+	# HAVE_LESS_T: configure would run the build machine's less; the
+	# target's is busybox's, which takes -T
+	cat >configure.local<<-__EOF__
+	PREFIX="$_prefix"
+	BINDIR="$_bindir"
+	SBINDIR="$_sbindir"
+	MANDIR="$_datadir/man"
+	LIBDIR="$_libdir"
+	CC="$CC"
+	CFLAGS="$CFLAGS $CPPFLAGS"
+	LDFLAGS="$LDFLAGS"
+	UTF8_LOCALE="en_US.UTF-8"
+	MANPATH_DEFAULT="$_datadir/man:$_ROOT/$_LOCALDIR/man:$_ROOT/$_LOCALDIR/share/man"
+	MANPATH_BASE="$_datadir/man"
+	LN="ln -sf"
+	HAVE_LESS_T=1
+	HAVE_WFLAG=1
+	HAVE_ATTRIBUTE=1
+	HAVE_CMSG=1
+	HAVE_ENDIAN=1
+	HAVE_ERR=1
+	HAVE_GETLINE=1
+	HAVE_ISBLANK=1
+	HAVE_MKDTEMP=1
+	HAVE_MKSTEMPS=1
+	HAVE_NANOSLEEP=1
+	HAVE_NTOHL=1
+	HAVE_O_DIRECTORY=1
+	HAVE_PATH_MAX=1
+	HAVE_PROGNAME=1
+	HAVE_RECVMSG=1
+	HAVE_REWB_BSD=1
+	HAVE_REWB_SYSV=1
+	HAVE_STRCASESTR=1
+	HAVE_STRLCAT=1
+	HAVE_STRLCPY=1
+	HAVE_STRNDUP=1
+	HAVE_STRPTIME=1
+	HAVE_STRSEP=1
+	HAVE_VASPRINTF=1
+	HAVE_FTS=1
+	HAVE_WCHAR=1
+__EOF__
+}
+
+build() {
+	./configure
+	[ "$(awk '/HAVE_LESS_T/ {print $3}' config.h)" -eq 1 ] || \
+		die "Failed to correctly detect tagfile support"
+	make
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" base-install lib-install
+	_manpages
+	_reroot
+}
+
+apropos() {
+	pkgdesc="makewhatis/whatis and apropos tools and index"
+	amove $_BINDIR/apropos $_BINDIR/whatis $_SBINDIR/makewhatis
+}
+
+soelim() {
+	pkgdesc="so elimination tool"
+	depends=""
+	amove $_BINDIR/soelim
+}
+
+sha512sums="
+54286070812a47b629f68757046d3c9a1bdd2b5d1c3b84a5c8e4cb92f1331afa745443f7238175835d8cfbe5b8dd442e00c75c3a5b5b8f8efd8d2ec8f636dad4  mandoc-1.14.6.tar.gz
+5b71606015fab924612a6c22ec46ac0df06b28cf1c92e1ff24829aec8c206fb22bd2961c928d1a1f056fa7064b22f016dc0ece5f4d1dd28b6ce562417c505fed  fix-core-dump-tag-put-assertion.patch
+b512bcb8bae11853a3006e2122d7e652806d4bf2234638d8809fd823375b5b0bd590f7d6a90412baffcc3b7b6a0f197a10986728a70f24fe628f91bfb651d266  shared-libmandoc.patch
+6eda39920cccb1238b104bb90ac4be2c32883897c72363560d8d39345819cdeff535680e78396052b2b8f981e169ad9b3c30da724def80a1501785d82ce7fa25  outdated-warn-disable.patch
+0bad44e3640f5521df6bb510a7fe9053bebf3df9213ca8f249abbdf1144eafd533d67c4f22e34cd86e53e12648a2cd1cf6d873892640d7c82ce93bbc382c303c  empty-title.patch
+6c74292d4d12ca4b71b623497ee887a1356bff5e10df4f270cac3c1d513b7b51ab37f4284c14604066447edd5607bf4888bb6dcbe88c4028fcc0015a8d7ca43a  configure.patch
+a7d7bd103576f778ffe05ff2f1b1914c2e374dc2ff69f3b524ed93037abe8465fb24e6c8fdfb6f3e177339f4466f4f4838a993785d7be66419cb01cd81265cd4  fix-hardcoded-paths-in-manpages.patch
+bf952b2f1e96230e7b5a4788a7b4a51352c281da25b1047d97611778db1c4c44e9e186bdeb6d3a824533651ec9709ed756ce791efad437bcca3cbe8190e91ef3  mandocdb.c.patch
+cf41e45d10a1f9550335a4867dcb18b5756486d5ce48d6572eec3aa570569591bb069c45bef8f41791ca867707532749d5e037fcb2cf36137baa903fd9f8f201  term_tag.c.patch
+6b16248eced2afeb0dc9a0e4a3165cf7976c463979c3c4733973417ffc5066304df801c6ac1de61bb8c2ec8f22a03bd5bf5aa9b52ff494b9272bfcace78feaf0  term_tag.h.patch
+"

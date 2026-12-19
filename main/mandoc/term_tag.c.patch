@@ -23,12 +23,12 @@
  			(void)tcsetpgrp(STDOUT_FILENO, tag_files.tcpgid);
  	}
 -	if (strncmp(tag_files.ofn, "/tmp/man.", 9) == 0) {
-+	if (strncmp(tag_files.ofn, "@TERMUX_PREFIX@/tmp/man.", 9) == 0) {
++	if (strncmp(tag_files.ofn, "@TERMUX_PREFIX@/tmp/man.", sizeof("@TERMUX_PREFIX@/tmp/man.") - 1) == 0) {
  		unlink(tag_files.ofn);
  		*tag_files.ofn = '\0';
  	}
 -	if (strncmp(tag_files.tfn, "/tmp/man.", 9) == 0) {
-+	if (strncmp(tag_files.tfn, "@TERMUX_PREFIX@/tmp/man.", 9) == 0) {
++	if (strncmp(tag_files.tfn, "@TERMUX_PREFIX@/tmp/man.", sizeof("@TERMUX_PREFIX@/tmp/man.") - 1) == 0) {
  		unlink(tag_files.tfn);
  		*tag_files.tfn = '\0';
  	}

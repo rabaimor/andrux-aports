@@ -13,7 +13,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=6
+pkgrel=7
 subpackages="$pkgname-doc $pkgname-suid $pkgname-binsh::noarch"
 pkgdesc="Utilities for rescue and embedded systems"
 url="https://busybox.net"
@@ -40,6 +40,7 @@ install="$pkgname.post-install $pkgname.post-upgrade"
 # the folder apk watches, as the root holds it (packages are relative to it)
 triggers="$pkgname.trigger=/$_BINDIR"
 [ "$_SBINDIR" = "$_BINDIR" ] || triggers="$triggers:/$_SBINDIR"
+# 0041 is Alpine's own: less takes -T, which mandoc passes for its tag file
 source="https://busybox.net/downloads/busybox-$pkgver.tar.bz2
 	https://busybox.net/downloads/busybox-$pkgver.tar.bz2.sig
 	busybox.config
@@ -49,6 +50,7 @@ source="https://busybox.net/downloads/busybox-$pkgver.tar.bz2
 	0010-util-linux-mount-no-addmntent.patch 0011-busybox-1.36.1-kernel-6.8.patch 0012-fix-segfault.patch
 	0013-fix-ipv6.patch 0014-fix-ipv6-2.patch 0016-explicit_bzero.patch
 	0017-static-bionic.patch
+	0041-less-Support-the-T-option.patch
 	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libselinux-3.12.1.tar.gz
 	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libselinux-3.12.1.tar.gz.asc
 	https://github.com/SELinuxProject/selinux/releases/download/3.12.1/libsepol-3.12.1.tar.gz
@@ -294,6 +296,7 @@ cc75850efbb9183e1342d05eef86e7477f35254c5d11ea67e470f286992402d72e3a781e604ae5e6
 78bf394b1f1cddd2be37532d1931ecf36086cfe38dc899f2d238121be6d76bebc740e1c0cfabd550af99154dedd44d69bb411a8f07f003cd0b0c215574a4cda4  0014-fix-ipv6-2.patch
 bc9ac30545c18a3db26cab89ee5b5815fc278d15977766f6eead850510a005acf42bb00d5b1335ff00dbc0a00ec7eb24a28abac79e2981b5a011fdbce8cfa822  0016-explicit_bzero.patch
 dbe73edacf7715f70b62a747233d0d914493c7ebb689e9b2bb584482357436367b4623e9fb2f8d41de1404224491a53b44070cae844b26ccbc9f2d22eb45eab7  0017-static-bionic.patch
+7aaefe3b78756a130d9efdc4c6045655e73f047e9b5c31726ca6c34b783df03294e81302a82a715ae3b32ad6bea07d22db47f9e1218b91f14ea7271af4103844  0041-less-Support-the-T-option.patch
 ba36c8e353251d892c4e141089ed333806ed09550acedd5c8f2ac6f21361a46d13a1cff75cc010a1c14ce3a49e05c5a35c50e84c397bce30258554769336845a  libselinux-3.12.1.tar.gz
 dc5075bb60c8df2dff0a95e571610d531368161ac644056d95e4f0db41d82719d82c96e6944db5282ec31ace93d6e422e9a5aad0c7807973c3eb68412e731fbb  libselinux-3.12.1.tar.gz.asc
 f27ea1fd751865d91f423252585b9a65aa45cb83fd6a39cb7946bda016457d16739a184ca527e5bd6d58e74feede834bdd37ad97678e4fe063bc7d76a532d518  libsepol-3.12.1.tar.gz
