@@ -1,53 +1,39 @@
-# opentmpfiles: converted from the seed's recipe (packages/opentmpfiles/build.sh) by converter/convert.py
+# opentmpfiles: OpenRC's tmpfiles, plain sh, the stock tool for tmpfiles.d
+# without systemd, the head's pick of 2026-12-14; initrc runs it before dinit
+# starts. The base's PKGBUILD (base/opentmpfiles) as an APKBUILD, by hand.
+# Two lines from the layout, as Termux's builder fills its paths: the
+# shebang, busybox's sh, since Android has no /bin/sh; and tmpfiles_dirs,
+# the layout's three tmpfiles.d folders, the tree's full paths. Only
+# tmpfiles.sh, as the tree's bin/tmpfiles; OpenRC's init scripts in openrc/
+# not. Its source: GitHub's archive of the tag 0.3.1, which equals the tag's
+# tree file for file (measured 2026-12-14); upstream signs nothing, the tag
+# is a plain one, and no distribution pins it any more.
 . "$startdir/../layout.sh"
 pkgname=opentmpfiles
 pkgver=0.3.1
-pkgrel=0
+pkgrel=1
 pkgdesc="A standalone utility to process systemd-style tmpfiles.d files"
 url="https://github.com/OpenRC/opentmpfiles"
 arch="noarch"
-license="BSD 2-Clause"
+license="BSD-2-Clause"
+depends="baselayout busybox"
 options="!check"
-source="
-	opentmpfiles-$pkgver.tar.gz::https://github.com/OpenRC/opentmpfiles/archive/refs/tags/$pkgver.tar.gz
-	"
-builddir="$srcdir/opentmpfiles-$pkgver"
-_build="$builddir"
-_tmp="$srcdir/tmp"
+source="$pkgname-$pkgver.tar.gz::https://github.com/OpenRC/opentmpfiles/archive/refs/tags/$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-$pkgver"
 
-prepare() {
-	mkdir -p "$_tmp"
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	_configure
-	_make
+	local d="$_libdir/tmpfiles.d $_rundir/tmpfiles.d $_sysconfdir/tmpfiles.d"
+	sed -e "1s|^#!/bin/sh\$|#!$_bindir/busybox sh|" \
+		-e "s|^tmpfiles_dirs='/usr/lib/tmpfiles.d /run/tmpfiles.d /etc/tmpfiles.d'\$|tmpfiles_dirs='$d'|" \
+		tmpfiles.sh > tmpfiles
+	head -n 1 tmpfiles | grep -qxF "#!$_bindir/busybox sh" && grep -qxF "tmpfiles_dirs='$d'" tmpfiles ||
+		{ echo "tmpfiles.sh: a line not changed"; return 1; }
 }
+
+# the package's paths are relative to the root, as apk installs it there
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	_make_install
-	_shebangs
-	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
-	_reroot
-}
-_configure() {
-	:
-}
-_make() {
-	:
-}
-_make_install() {
-	local d="$pkgdir$_prefix/lib/tmpfiles.d $pkgdir$_rundir/tmpfiles.d $pkgdir$_sysconfdir/tmpfiles.d";
-	sed -e "1s|^#!/bin/sh\$|#!$_prefix/bin/busybox sh|" -e "s|^tmpfiles_dirs='/usr/lib/tmpfiles.d /run/tmpfiles.d /etc/tmpfiles.d'\$|tmpfiles_dirs='$d'|" tmpfiles.sh > "$_tmp/tmpfiles";
-	head -1 "$_tmp/tmpfiles" | grep -qx "#!$_prefix/bin/busybox sh" && grep -qx "tmpfiles_dirs='$d'" "$_tmp/tmpfiles" || die "tmpfiles.sh: a line not changed";
-	install -D -m 755 "$_tmp/tmpfiles" "$pkgdir$_prefix/bin/tmpfiles"
+	install -D -m 755 tmpfiles "$pkgdir/$_BINDIR/tmpfiles"
+	install -D -m 644 LICENSE "$pkgdir/$_DATADIR/licenses/$pkgname/LICENSE"
 }
 
 sha512sums="
