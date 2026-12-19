@@ -1,0 +1,120 @@
+# openssh: by hand, the base's PKGBUILD (base/openssh, A-andrux-ssh-1's
+# build-openssh.sh) as an APKBUILD, dynamic against the tree's libcrypto3
+# as Alpine's: ssh is out of the base, so an ordinary package, one OpenSSL in
+# the tree (the head's plumbing, 12-19 21:3x); the base's static copy of
+# OpenSSL 4.1.1 retired. Every path it compiles in is the layout's.
+# Configure options are Arch's, less what Android lacks (PAM, Kerberos,
+# libedit, lastlog and utmp). The host is given as Linux, so OpenSSH's Linux
+# setup applies, its seccomp sandbox among it; its Android case skips that.
+# Answers for bionic, no source changed: its unistd.h uses __sentinel__(1),
+# which OpenSSH's defines.h would empty on any system but OpenBSD; the rest
+# are Termux's own answers, from its openssh recipe; on 32-bit, bionic's
+# pwd.h makes pw_gecos another name for pw_passwd, which pwcopy and pwfree
+# would free twice; res.h, the one part of glibc's resolver state the
+# getrrsetbyname fallback reads. Compiled at the builder's API, 24, for a
+# dynamic program runs on the phone's libc: so no memset_explicit (API 34),
+# OpenSSH's own explicit_bzero in its place, as Termux's.
+# Patches: the seccomp filter allows prctl(PR_SET_VMA), which bionic's
+# allocator calls (offered upstream, his word); Alpine's internal-sftp and
+# its drop-in folders included first; Alpine's third, forwarding off, left
+# out: tunnels on, his call 9 of 12-16. Configs upstream's otherwise.
+# Host keys are made by sshdgenkeys at first start, never shipped.
+# Not yet Alpine's other splits (client, server, keygen, sftp-server...):
+# one package, its -doc and Alpine's -keysign.
+. "$startdir/../layout.sh"
+pkgname=openssh
+pkgver=10.6_p2
+# upstream writes 10.6p2, which apk takes as no version: Alpine's form
+_myver=${pkgver%_*}${pkgver#*_}
+pkgrel=0
+pkgdesc="SSH protocol implementation for remote login, command execution and file transfer"
+url="https://www.openssh.com/portable.html"
+arch="aarch64 armv7 x86_64"
+license="0BSD AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT AND Public-Domain"
+# its pre-install makes sshd with busybox's adduser
+depends="baselayout busybox"
+makedepends="openssl-dev zlib-dev"
+subpackages="$pkgname-doc $pkgname-keysign"
+# suid: ssh-keysign, setuid root as upstream installs it, alone in its own
+# package, as Alpine's openssh-keysign: an opt-in
+options="!check suid"
+_render $pkgname.pre-install $pkgname.pre-upgrade || return 1
+install="$pkgname.pre-install $pkgname.pre-upgrade"
+source="https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$_myver.tar.gz
+	https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$_myver.tar.gz.asc
+	0001-seccomp-allow-prctl-PR_SET_VMA.patch
+	default-internal-sftp.patch
+	include-config-dir.patch
+	res.h
+	"
+builddir="$srcdir/openssh-$_myver"
+# Damien Miller's key, which signs OpenSSH's releases
+_signer=7168B983815A5EEF59A4ADFD2A3F414E736060BA
+
+prepare() {
+	# abuild checks sha512 only: the signature here, by the one key pinned,
+	# from the base's keyring (GNUPGHOME)
+	gpgv --status-fd 1 --keyring "${GNUPGHOME:?the keyring of the base}/pubring.kbx" \
+		"$srcdir/openssh-$_myver.tar.gz.asc" "$srcdir/openssh-$_myver.tar.gz" 2> /dev/null |
+		grep -q "^\[GNUPG:\] VALIDSIG $_signer " || { error "openssh-$_myver.tar.gz: no good signature by $_signer"; return 1; }
+	cd "$builddir"
+	_patch 0001-seccomp-allow-prctl-PR_SET_VMA.patch default-internal-sftp.patch include-config-dir.patch
+}
+
+build() {
+	local host gecos=
+	case $CARCH in
+	aarch64) host=aarch64-linux-gnu ;;
+	x86_64) host=x86_64-linux-gnu ;;
+	armv7) host=armv7a-linux-gnueabi gecos=ac_cv_member_struct_passwd_pw_gecos=no ;;
+	esac
+	./configure --build="$CBUILD" --host="$host" $gecos \
+		CPPFLAGS="$CPPFLAGS -DHAVE_ATTRIBUTE__SENTINEL__=1 -include $srcdir/res.h" \
+		ac_cv_func_recallocarray=no ac_cv_member_struct___res_state_retrans=yes \
+		ac_cv_func_bzero=yes ac_cv_func_endgrent=yes ac_cv_func_fmt_scaled=no ac_cv_func_readpassphrase=no \
+		ac_cv_func_strnvis=no ac_cv_lib_crypt_crypt=no ac_cv_header_sys_un_h=yes \
+		--prefix="$_prefix" --bindir="$_bindir" --sbindir="$_sbindir" --libexecdir="$_libexecdir/ssh" \
+		--datadir="$_datadir" --mandir="$_datadir/man" --sysconfdir="$_sysconfdir/ssh" --with-pid-dir="$_rundir" \
+		--with-privsep-path="$_datadir/empty.sshd" --with-privsep-user=sshd \
+		--with-default-path="$_ROOT/$_LOCALDIR/bin:$_bindir:/system/bin" \
+		--with-superuser-path="$_ROOT/$_LOCALDIR/sbin:$_ROOT/$_LOCALDIR/bin:$_sbindir:$_bindir:/system/bin" \
+		--with-maildir="$_localstatedir/spool/mail" --without-zlib-version-check \
+		--disable-strip --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx \
+		--disable-pututline --disable-pututxline --disable-etc-default-login > configure.out || return 1
+	grep -q 'sandbox style: seccomp_filter' configure.out || { error "no seccomp sandbox"; return 1; }
+	make
+}
+
+# the package's paths are relative to the root, as apk installs it there
+package() {
+	make DESTDIR="$pkgdir" install-nokeys
+	_reroot
+	install -d -m 755 "$pkgdir/$_SYSCONFDIR/ssh/ssh_config.d" "$pkgdir/$_SYSCONFDIR/ssh/sshd_config.d" "$pkgdir/$_DATADIR/empty.sshd"
+	# Arch's sshd.service and sshdgenkeys.service as dinit services, in the
+	# folder dinit reads packages' services from; installed, not enabled.
+	# The base's sshd-environ is gone (12-15): initrc writes sshd's file
+	install -d -m 755 "$pkgdir/$_PREFIX/lib/dinit.d"
+	printf '%s\n' "# sshd: OpenSSH's daemon, as Arch's sshd.service runs it; installed, not enabled" \
+		"type = process" "command = $_sbindir/sshd -D" "waits-for = sshdgenkeys" "restart = yes" \
+		> "$pkgdir/$_PREFIX/lib/dinit.d/sshd"
+	printf '%s\n' "# sshdgenkeys: the host keys sshd lacks, as Arch's sshdgenkeys.service makes them" \
+		"type = scripted" "command = $_bindir/ssh-keygen -A" \
+		> "$pkgdir/$_PREFIX/lib/dinit.d/sshdgenkeys"
+	chmod 644 "$pkgdir/$_PREFIX/lib/dinit.d/sshd" "$pkgdir/$_PREFIX/lib/dinit.d/sshdgenkeys"
+	_manpages
+}
+
+keysign() {
+	pkgdesc="ssh helper program for host based authentication"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	amove "$_LIBEXECDIR/ssh/ssh-keysign"
+}
+
+sha512sums="
+70696ed12bd1be04f67440415528f1ced1ef68c8ee7836e587395618d0992f3fd20c9498c44d46ad9f5806b9a73ce256fd6a2807f9c5c02e6496cf06816c749e  openssh-10.6p2.tar.gz
+286358202d45a0b7007bd0d1ba8fcfa9f29d0aba83da0df773b35538aba51c25afa34514517c4018a8cfb29109f9c4114374edb5b6dbbdb30e87e91712414f03  openssh-10.6p2.tar.gz.asc
+e8f97bb7bc506e46c3c85b9030db178cc7d3c61833752c7083d1641905cedd021f738a555a2f2207ba9421bd7f3772f03c5c1f39ca68d7b4361bf8d2b6a42935  0001-seccomp-allow-prctl-PR_SET_VMA.patch
+1fb55aae445dfd9ededeba1f204a0c3e4a752128ad0a388f473ace074e68b040112f309192243621fd4f16b0d1cce4f083612b1639c3e18166abf92babe52c93  default-internal-sftp.patch
+ff73563e6018e94a1b2dd320cf32426f3945c0f4aa509eeb95783c34dd5c5c8dec91f6d71e4d538c4735539a4d8c724cf61d71513887d8a96b84109ae3a5562e  include-config-dir.patch
+05fed82ce589964fcf959509eace3c14acd18087c223db233b7250b7ae7b03fe5d5a6ed27944ee37989cdf8415cc7405a07373a8b5fd31a6d022b8f564f0545d  res.h
+"
