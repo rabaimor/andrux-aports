@@ -37,7 +37,7 @@ debianutils	clean	autotools	0
 desktop-file-utils	refused	meson	0	Debian install scripts, to be .post-install by hand
 dialog	clean	autotools	0	
 diffutils	clean	autotools	0	
-dinit	rewritten	own	1	
+dinit	kept	None	0	made by hand: never overwritten
 djvulibre	rewritten	make	1	
 dos2unix	clean	make	0	
 doxygen	clean	cmake	0	
@@ -113,7 +113,7 @@ libbluray	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libbs2b	rewritten	autotools	1	
 libbsd	rewritten	autotools	1	
 libbz2	rewritten	own	3	
-libc++	refused	None	0	its own get_source; the source archive is not in the seed's cache: its build system unknown
+libc++	kept	None	0	made by hand: never overwritten
 libcaca	refused	autotools	0	a host build
 libcairo	refused	meson	1	Termux names left: TERMUX_MESON_ENABLE_SOVERSION; ash -n: APKBUILD: line 113: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 libcap-ng	clean	autotools	0	
@@ -143,7 +143,7 @@ libgraphite	clean	cmake	0
 libgts	refused	autotools	0	a host build; Termux names left: TERMUX_HOSTBUILD_MARKER
 libheif	rewritten	cmake	1	
 libice	clean	autotools	0	
-libiconv	clean	autotools	0	
+libiconv	kept	None	0	made by hand: never overwritten
 libicu	refused	make	1	a host build
 libid3tag	clean	cmake	0	
 libidn	clean	autotools	0	
@@ -186,7 +186,7 @@ librav1e	refused	cargo	0	Termux's default cargo build
 libraw	rewritten	autotools	1	
 libresolv-wrapper	rewritten	cmake	1	
 librsvg	refused	meson	2	termux_setup_gir: no mapping; Termux names left: termux_setup_gir, termux_setup_meson
-libsamplerate	clean	cmake	0	
+libsamplerate	kept	None	0	made by hand: never overwritten
 libsixel	clean	meson	0	
 libslirp	clean	meson	0	
 libsm	clean	autotools	0	
@@ -278,8 +278,8 @@ opengl	clean	make	0
 openjdk-21	refused	own	0	Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_HOST_LLVM_BASE_DIR, TERMUX_PREFIX, TERMUX_TMPDIR_PATH_LENGTH
 openjpeg	clean	cmake	0	
 openssh	refused	autotools	1	Debian install scripts, to be .post-install by hand; ash -n: APKBUILD: line 193: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element
-openssl	refused	own	1	Termux names left: TERMUX_OPENSSL_PLATFORM
-opentmpfiles	clean	own	0	
+openssl	kept	None	0	made by hand: never overwritten
+opentmpfiles	kept	None	0	made by hand: never overwritten
 opusfile	clean	autotools	0	
 p11-kit	refused	meson	1	a host build
 pacman	refused	None	2	makepkg.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; makepkg.sh.in.patch: placeholders _patch does not fill: @TERMUX_BASE_DIR@, @TERMUX_HOME@; pacman.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; Debian install scripts, to be .post-install by hand; the source archive is not in the seed's cache: its build system unknown
