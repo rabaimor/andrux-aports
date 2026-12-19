@@ -91,6 +91,10 @@ def _dest(text):
         # a path right after an escaped quote is inside a string the program
         # keeps, as -DTERMINFO=\"$_prefix/share/terminfo/\"
         hits = [h for h in hits if not line[:h.start()].endswith(('\\"', "\\'"))]
+        # cargo cbuild builds and never installs: its --prefix is the path
+        # written into the .pc file it makes (librav1e's)
+        if re.search(r"\bcargo\s+cbuild\b", line):
+            hits = [h for h in hits if not re.search(r"--prefix[= ]\"?$", line[:h.start()])]
         if re.match(r"\s*ln\s", line):
             hits = hits[-1:]
         for h in reversed(hits):

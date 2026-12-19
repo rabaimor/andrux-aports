@@ -54,7 +54,7 @@ _pre_configure() {
 }
 _make_install() {
 	cargo install --jobs $JOBS --path . --force --locked --no-track --target $CARGO_TARGET_NAME --root $pkgdir$_prefix;
-	cargo cbuild --release --prefix $pkgdir$_prefix --jobs $JOBS --target $CARGO_TARGET_NAME;
+	cargo cbuild --release --prefix $_prefix --jobs $JOBS --target $CARGO_TARGET_NAME;
 	cd target/$CARGO_TARGET_NAME/release/;
 	install -Dm644 -t $pkgdir$_prefix/include/rav1e/ rav1e.h;
 	install -Dm644 -t $pkgdir$_prefix/lib/pkgconfig/ rav1e.pc;
