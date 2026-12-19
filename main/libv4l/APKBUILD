@@ -7,13 +7,9 @@ pkgdesc="Linux libraries to handle media devices"
 url="https://git.linuxtv.org/v4l-utils.git"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1"
-depends="libandroid-execinfo libandroid-glob libjpeg-turbo"
+depends="libjpeg-turbo"
 makedepends_build="meson ninja"
 makedepends_host="
-	libandroid-execinfo
-	libandroid-execinfo-dev
-	libandroid-glob
-	libandroid-glob-dev
 	libjpeg-turbo
 	libjpeg-turbo-dev
 	argp

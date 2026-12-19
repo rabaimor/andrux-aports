@@ -118,7 +118,7 @@ _post_get_source() {
 }
 _split_libjxl_progs() {
 	pkgdesc="Programs for manipulating JPEG XL files"
-	depends="$pkgname=$pkgver-r$pkgrel giflib imath libandroid-glob libandroid-spawn libjpeg-turbo libpng libwebp openexr"
+	depends="$pkgname=$pkgver-r$pkgrel giflib imath libjpeg-turbo libpng libwebp openexr"
 	cd "$pkgdir"
 	amove $_BINDIR/ $_DATADIR/man/man1/
 }

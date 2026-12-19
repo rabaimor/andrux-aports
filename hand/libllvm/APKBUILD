@@ -266,7 +266,7 @@ _split_lld() {
 }
 _split_lldb() {
 	pkgdesc="LLVM-based debugger"
-	depends="$pkgname=$pkgver-r$pkgrel clang libandroid-spawn libc++ libedit libxml2 python ncurses-ui-libs"
+	depends="$pkgname=$pkgver-r$pkgrel clang libc++ libedit libxml2 python ncurses-ui-libs"
 	cd "$pkgdir"
 	amove $_BINDIR/lldb* $_PREFIX/include/lldb/ $_LIBDIR/liblldb.so $_LIBDIR/python/site-packages
 }

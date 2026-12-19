@@ -17,8 +17,6 @@ makedepends_host="
 	libiconv-dev
 	zlib
 	zlib-dev
-	libandroid-spawn
-	libandroid-spawn-dev
 	"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"

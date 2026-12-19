@@ -11,7 +11,6 @@ depends="
 	bash
 	curl
 	gpgme
-	libandroid-glob
 	libarchive
 	libcurl
 	openssl
@@ -23,8 +22,6 @@ makedepends_host="
 	bash-dev
 	curl
 	gpgme
-	libandroid-glob
-	libandroid-glob-dev
 	libarchive
 	libarchive-dev
 	libcurl
@@ -106,7 +103,7 @@ _pre_configure() {
 	sed -i "s/@TERMUX_ARCH@/${_tarch}/" ./etc/pacman.conf.in ./etc/makepkg.conf.in
 }
 _post_configure() {
-	sed -i 's/$ARGS -o $out $in $LINK_ARGS/$ARGS -o $out $in $LINK_ARGS -landroid-glob/' ${_build}/build.ninja
+	sed -i 's/$ARGS -o $out $in $LINK_ARGS/$ARGS -o $out $in $LINK_ARGS/' ${_build}/build.ninja
 }
 _post_make_install() {
 	mkdir -p $pkgdir$_sysconfdir/pacman.d;

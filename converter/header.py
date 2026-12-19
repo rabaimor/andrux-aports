@@ -51,7 +51,12 @@ ALPINE = {"pkg-config": "pkgconf"}
 # library and one coretools"; the head's call (b), 21:4x): dropped from every
 # dependency list, abuild tracing so:libbionic-compat.so where a package uses
 # it; all.py skips their recipes as folded
-FOLDED = {"libandroid-support": "libbionic-compat"}
+FOLDED = {lib: "libbionic-compat" for lib in ("libandroid-support", "libandroid-glob", "libandroid-spawn", "libandroid-utimes", "libandroid-execinfo")}
+
+
+def folded(name):
+    """A folded library or one of its splits, as a dependency names them."""
+    return re.sub(r"-(dev|static)$", "", name) in FOLDED
 
 
 def deps(s):
@@ -63,7 +68,7 @@ def deps(s):
         item = item.split("|")[0].strip()
         m = re.match(r"([^\s(]+)\s*(?:\(\s*([<>=]+)\s*([^)]+)\))?", item)
         name, op, ver = m.groups()
-        if name in FOLDED:
+        if folded(name):
             continue
         name = ALPINE.get(name, name)
         op = {"<<": "<", ">>": ">", "=": "="}.get(op, op)

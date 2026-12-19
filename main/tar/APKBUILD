@@ -7,12 +7,10 @@ pkgdesc="GNU tar for manipulating tar archives"
 url="https://www.gnu.org/software/tar/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libacl libandroid-glob libandroid-selinux libiconv"
+depends="libacl libandroid-selinux libiconv"
 makedepends_host="
 	libacl
 	libacl-dev
-	libandroid-glob
-	libandroid-glob-dev
 	libandroid-selinux
 	libandroid-selinux-dev
 	libiconv
@@ -82,7 +80,7 @@ package() {
 }
 _pre_configure() {
 	CPPFLAGS="${CPPFLAGS} -D__USE_FORTIFY_LEVEL=0";
-	LDFLAGS="${LDFLAGS} -landroid-glob";
+	LDFLAGS="${LDFLAGS}";
 	if [ $_bits = 32 ]; then
 		_configure_args="${_configure_args} --disable-year2038";
 	fi;

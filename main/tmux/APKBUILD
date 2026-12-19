@@ -7,14 +7,12 @@ pkgdesc="Terminal multiplexer, with pipe-pane -K for the keys"
 url="https://tmux.github.io/"
 arch="aarch64 armv7 x86_64"
 license="ISC"
-depends="ncurses libevent libandroid-glob utf8proc"
+depends="ncurses libevent utf8proc"
 makedepends_host="
 	ncurses
 	ncurses-dev
 	libevent
 	libevent-dev
-	libandroid-glob
-	libandroid-glob-dev
 	utf8proc
 	utf8proc-dev
 	"
@@ -79,7 +77,7 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-glob";
+	LDFLAGS="${LDFLAGS}";
 	./autogen.sh
 }
 

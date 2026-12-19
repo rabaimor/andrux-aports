@@ -10,8 +10,6 @@ license="GPL-2.0"
 depends="
 	dbus
 	libandroid-stub
-	libandroid-execinfo
-	libandroid-glob
 	libc++
 	libltdl
 	libsndfile
@@ -23,10 +21,6 @@ makedepends_host="
 	dbus
 	dbus-dev
 	libandroid-stub
-	libandroid-execinfo
-	libandroid-execinfo-dev
-	libandroid-glob
-	libandroid-glob-dev
 	libc++
 	libltdl
 	libsndfile
@@ -108,7 +102,7 @@ _pre_configure() {
 	cp $startdir/module-sles-source.c $builddir/src/modules/sles;
 	mkdir $builddir/src/modules/aaudio;
 	cp $startdir/module-aaudio-sink.c $builddir/src/modules/aaudio;
-	export LIBS="-landroid-glob -landroid-execinfo";
+	export LIBS="";
 	local _libgcc="$($CC -print-libgcc-file-name)";
 	LIBS="${LIBS} -L$(dirname $_libgcc) -l:$(basename $_libgcc)";
 	export LDFLAGS="${LDFLAGS} -Wl,--undefined-version";

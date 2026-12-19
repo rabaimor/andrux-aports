@@ -92,16 +92,16 @@ ldns	clean	autotools	0
 leptonica	clean	autotools	0	
 less	clean	autotools	0	
 libacl	clean	autotools	0	
-libandroid-execinfo	clean	make	0	
-libandroid-glob	clean	make	0	
+libandroid-execinfo	replaced	None	0	folded into libbionic-compat
+libandroid-glob	replaced	None	0	folded into libbionic-compat
 libandroid-posix-semaphore	clean	make	0	
 libandroid-selinux	refused	None	0	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: termux_build
 libandroid-shmem	clean	make	0	
-libandroid-spawn	clean	make	0	
+libandroid-spawn	replaced	None	0	folded into libbionic-compat
 libandroid-stub	refused	make	0	ash -n: APKBUILD: line 46: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
 libandroid-support	replaced	None	0	folded into libbionic-compat
 libandroid-sysv-semaphore	rewritten	make	4	
-libandroid-utimes	clean	make	0	
+libandroid-utimes	replaced	None	0	folded into libbionic-compat
 libandroid-wordexp	clean	make	0	
 libao	clean	autotools	0	
 libaom	clean	cmake	0	
@@ -115,7 +115,7 @@ libbsd	rewritten	autotools	1
 libbz2	rewritten	own	3	
 libc++	kept	None	0	made by hand: never overwritten
 libcaca	refused	autotools	0	a host build
-libcairo	refused	meson	1	Termux names left: TERMUX_MESON_ENABLE_SOVERSION; ash -n: APKBUILD: line 113: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+libcairo	refused	meson	1	Termux names left: TERMUX_MESON_ENABLE_SOVERSION; ash -n: APKBUILD: line 110: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 libcap-ng	clean	autotools	0	
 libclc	refused	own	0	several versions, one per source: an array; a host build; Termux names left: TERMUX_HOSTBUILD_MARKER; refused: an array element
 libcurl	rewritten	autotools	1	

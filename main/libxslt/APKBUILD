@@ -7,7 +7,7 @@ pkgdesc="XSLT processing library"
 url="http://xmlsoft.org/libxslt/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-depends="libgcrypt libgpg-error libxml2 libandroid-glob"
+depends="libgcrypt libgpg-error libxml2"
 makedepends_build="cmake ninja"
 makedepends_host="
 	libgcrypt
@@ -16,8 +16,6 @@ makedepends_host="
 	libgpg-error-dev
 	libxml2
 	libxml2-dev
-	libandroid-glob
-	libandroid-glob-dev
 	"
 subpackages="xsltproc:_split_xsltproc $pkgname-dev $pkgname-doc"
 options="!check"
@@ -68,7 +66,7 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-glob"
+	LDFLAGS="${LDFLAGS}"
 }
 _split_xsltproc() {
 	pkgdesc="XSLT command line processor"

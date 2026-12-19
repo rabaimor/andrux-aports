@@ -7,8 +7,6 @@ pkgdesc="Library for parsing cmdline parameters"
 url="https://www.linuxfromscratch.org/blfs/view/svn/general/popt.html"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-depends="libandroid-glob"
-makedepends_host="libandroid-glob libandroid-glob-dev"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 source="
@@ -64,7 +62,7 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-glob"
+	LDFLAGS="${LDFLAGS}"
 }
 
 sha512sums="

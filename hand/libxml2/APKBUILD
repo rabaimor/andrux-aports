@@ -7,10 +7,8 @@ pkgdesc="Library for parsing XML documents"
 url="https://gitlab.gnome.org/GNOME/libxml2/-/wikis/home"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-depends="libandroid-glob libiconv zlib"
+depends="libiconv zlib"
 makedepends_host="
-	libandroid-glob
-	libandroid-glob-dev
 	libiconv
 	libiconv-dev
 	zlib
@@ -70,7 +68,7 @@ _configure() {
 		export LD_LIBRARY_PATH="$_hostbuild/ubuntu_packages/usr/lib/x86_64-linux-gnu";
 		export PATH="$_hostbuild/ubuntu_packages/usr/bin:$PATH";
 	fi;
-	LDFLAGS="${LDFLAGS} -landroid-glob";
+	LDFLAGS="${LDFLAGS}";
 	mkdir -p "$_build/python/doc/xml";
 	export TERMUX_MESON_ENABLE_SOVERSION=1;
 	termux_step_configure_meson

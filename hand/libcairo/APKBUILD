@@ -12,7 +12,6 @@ depends="
 	freetype
 	glib
 	libandroid-shmem
-	libandroid-execinfo
 	liblzo
 	libpixman
 	libpng
@@ -32,8 +31,6 @@ makedepends_host="
 	glib-dev
 	libandroid-shmem
 	libandroid-shmem-dev
-	libandroid-execinfo
-	libandroid-execinfo-dev
 	liblzo
 	liblzo-dev
 	libpixman
@@ -106,7 +103,7 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-shmem -landroid-execinfo -Lsrc";
+	LDFLAGS="${LDFLAGS} -landroid-shmem -Lsrc";
 	export TERMUX_MESON_ENABLE_SOVERSION=1
 }
 _post_massage() {

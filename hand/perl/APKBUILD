@@ -7,8 +7,6 @@ pkgdesc="Capable, feature-rich programming language"
 url="https://www.perl.org/"
 arch="aarch64 armv7 x86_64"
 license="Artistic-License-2.0"
-depends="libandroid-utimes"
-makedepends_host="libandroid-utimes"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
 source="
@@ -100,10 +98,10 @@ _configure() {
 	unset RANLIB;
 	ORIG_LD="$LD";
 	unset LD;
-	export LDFLAGS="-Wl,-rpath=$_prefix/lib -L$CBUILDROOT$_prefix/lib -landroid-utimes -lm";
+	export LDFLAGS="-Wl,-rpath=$_prefix/lib -L$CBUILDROOT$_prefix/lib -lm";
 	export CFLAGS="-D_BSD_SOURCE=1 -fwrapv -fno-strict-aliasing";
 	cd "$_build";
-	"$builddir/configure" --target="$CHOST" --with-cc="$ORIG_CC" --with-ranlib="$ORIG_RANLIB" -Dosname=android -Dsysroot="$TERMUX_STANDALONE_TOOLCHAIN/sysroot" -Dprefix="$_prefix" -Dsh="$_prefix/bin/sh" -Dld="$ORIG_CC -Wl,-rpath=$_prefix/lib -Wl,--enable-new-dtags" -Dar="$ORIG_AR" -Duseshrplib -Duseithreads -Dusemultiplicity -Doptimize="-O2" --with-libs="-lm -L$CBUILDROOT$_prefix/lib -landroid-utimes" )
+	"$builddir/configure" --target="$CHOST" --with-cc="$ORIG_CC" --with-ranlib="$ORIG_RANLIB" -Dosname=android -Dsysroot="$TERMUX_STANDALONE_TOOLCHAIN/sysroot" -Dprefix="$_prefix" -Dsh="$_prefix/bin/sh" -Dld="$ORIG_CC -Wl,-rpath=$_prefix/lib -Wl,--enable-new-dtags" -Dar="$ORIG_AR" -Duseshrplib -Duseithreads -Dusemultiplicity -Doptimize="-O2" --with-libs="-lm -L$CBUILDROOT$_prefix/lib" )
 }
 _post_make_install() {
 	cd "$pkgdir$_prefix/share/man/man1";

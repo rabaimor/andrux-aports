@@ -7,17 +7,8 @@ pkgdesc="Miscellaneous system utilities"
 url="https://en.wikipedia.org/wiki/Util-linux"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD 3-Clause AND BSD AND ISC"
-depends="
-	libandroid-glob
-	libandroid-posix-semaphore
-	libcap-ng
-	libsmartcols
-	ncurses
-	zlib
-	"
+depends="libandroid-posix-semaphore libcap-ng libsmartcols ncurses zlib"
 makedepends_host="
-	libandroid-glob
-	libandroid-glob-dev
 	libandroid-posix-semaphore
 	libcap-ng
 	libcap-ng-dev

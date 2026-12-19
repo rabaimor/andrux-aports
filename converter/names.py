@@ -16,6 +16,8 @@ left(text) names what is still Termux's afterwards.
 """
 import re
 
+import header
+
 PATHS = {   # Termux name -> layout.sh's full path
     "TERMUX_PREFIX_CLASSICAL": "_prefix", "TERMUX__PREFIX": "_prefix", "TERMUX_PREFIX": "_prefix",
     "TERMUX__ROOTFS": "_ROOT", "ANDRUX_ROOTFS": "_ROOT",
@@ -119,9 +121,10 @@ def _search(text):
 
 
 def rename(text, install=False):
-    # libandroid-support's part is the one library's, which every package
+    # a folded library's part is the one library's, which every package
     # links already (header.FOLDED): its own link flag goes
-    text = re.sub(r"[ \t]*-landroid-support\b", "", text)
+    for lib in header.FOLDED:
+        text = re.sub(r"[ \t]*-l" + re.escape(lib[3:]) + r"\b", "", text)
     for a, b in _ALL:
         text = _sub_name(text, a, b)
     for a, b in COMMANDS.items():

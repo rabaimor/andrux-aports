@@ -8,7 +8,6 @@ url="https://codeberg.org/sox_ng/sox_ng"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0 AND LGPL-2.1"
 depends="
-	libandroid-glob
 	libao
 	libflac
 	libiconv
@@ -28,8 +27,6 @@ depends="
 	wget
 	"
 makedepends_host="
-	libandroid-glob
-	libandroid-glob-dev
 	libao
 	libao-dev
 	libflac
@@ -126,7 +123,7 @@ _post_get_source() {
 	fi
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -l:libomp.a -landroid-glob";
+	LDFLAGS="${LDFLAGS} -l:libomp.a";
 	CPPFLAGS="${CPPFLAGS} -D_FSTDIO -I$CBUILDROOT$_prefix/include/opus"
 }
 

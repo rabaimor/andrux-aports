@@ -7,10 +7,8 @@ pkgdesc="The Kerberos network authentication system"
 url="https://web.mit.edu/kerberos"
 arch="aarch64 armv7 x86_64"
 license="custom"
-depends="libandroid-glob libresolv-wrapper readline openssl libdb"
+depends="libresolv-wrapper readline openssl libdb"
 makedepends_host="
-	libandroid-glob
-	libandroid-glob-dev
 	libresolv-wrapper
 	libresolv-wrapper-dev
 	readline
@@ -71,7 +69,7 @@ _pre_configure() {
 	export ac_cv_printf_positional='yes';
 	cp "$startdir/netbsd_getpass.c" "$builddir/clients/kpasswd/";
 	CFLAGS="$CFLAGS -D_PASSWORD_LEN=PASS_MAX";
-	export LIBS="-landroid-glob -lresolv_wrapper"
+	export LIBS=" -lresolv_wrapper"
 }
 _post_make_install() {
 	echo -e "\tdefault = STDERR" >> $builddir/config-files/krb5.conf;

@@ -7,10 +7,8 @@ pkgdesc="Dynamic programming language with a focus on simplicity and productivit
 url="https://www.ruby-lang.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
-depends="libandroid-execinfo libffi libgmp readline openssl libyaml zlib"
+depends="libffi libgmp readline openssl libyaml zlib"
 makedepends_host="
-	libandroid-execinfo
-	libandroid-execinfo-dev
 	libffi
 	libffi-dev
 	libgmp

@@ -7,8 +7,8 @@ pkgdesc="Man page viewer from the mandoc toolset"
 url="https://mdocml.bsd.lv/"
 arch="aarch64 armv7 x86_64"
 license="ISC AND BSD 2-Clause AND BSD 3-Clause"
-depends="less libandroid-glob zlib"
-makedepends_host="less libandroid-glob libandroid-glob-dev zlib zlib-dev"
+depends="less zlib"
+makedepends_host="less zlib zlib-dev"
 provides="man"
 replaces="man"
 subpackages="$pkgname-doc"
@@ -79,7 +79,7 @@ package() {
 }
 _pre_configure() {
 	CPPFLAGS="${CPPFLAGS} -DBIONIC_IOCTL_NO_SIGNEDNESS_OVERLOAD";
-	LDFLAGS="${LDFLAGS} -landroid-glob";
+	LDFLAGS="${LDFLAGS}";
 	{ 
 		echo "MANPATH_BASE=\"$_prefix/share/man\"";
 		echo "MANPATH_DEFAULT=\"$_prefix/share/man\"";

@@ -7,8 +7,6 @@ pkgdesc="Support library with a focus on asynchronous I/O"
 url="https://libuv.org"
 arch="aarch64 armv7 x86_64"
 license="MIT AND BSD 2-Clause AND ISC AND BSD 3-Clause"
-depends="libandroid-spawn"
-makedepends_host="libandroid-spawn libandroid-spawn-dev"
 subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
@@ -65,7 +63,7 @@ package() {
 }
 _pre_configure() {
 	export PLATFORM=android;
-	LDFLAGS="${LDFLAGS} -landroid-spawn";
+	LDFLAGS="${LDFLAGS}";
 	sh autogen.sh
 }
 

@@ -10,7 +10,6 @@ license="GPL-2.0"
 depends="
 	ca-certificates-java
 	libandroid-shmem
-	libandroid-spawn
 	libiconv
 	libjpeg-turbo
 	zlib
@@ -21,8 +20,6 @@ makedepends_host="
 	ca-certificates-java
 	libandroid-shmem
 	libandroid-shmem-dev
-	libandroid-spawn
-	libandroid-spawn-dev
 	libiconv
 	libiconv-dev
 	libjpeg-turbo
@@ -177,7 +174,7 @@ _pre_configure() {
 }
 _configure() {
 	local jdk_ldflags="-L$CBUILDROOT${_prefix}/lib 		-Wl,-rpath=$_prefix/lib/jvm/java-21-openjdk/lib 		-Wl,-rpath=${_prefix}/lib -Wl,--enable-new-dtags";
-	bash ./configure --disable-precompiled-headers --disable-warnings-as-errors --enable-option-checking=fatal --with-version-pre="" --with-version-opt="" --with-jvm-variants=server --with-jvm-features="${__jvm_features}" --with-debug-level=release --openjdk-target=$CHOST --with-toolchain-type=clang --with-extra-cflags="$CFLAGS $CPPFLAGS -DLE_STANDALONE -D__ANDROID__=1 -D__TERMUX__=1" --with-extra-cxxflags="$CXXFLAGS $CPPFLAGS -DLE_STANDALONE -D__ANDROID__=1 -D__TERMUX__=1" --with-extra-ldflags="${jdk_ldflags} -Wl,--as-needed -landroid-shmem -landroid-spawn -liconv" --with-cups-include="$_prefix/include" --with-fontconfig-include="$_prefix/include" --with-freetype-include="$_prefix/include/freetype2" --with-freetype-lib="$_prefix/lib" --with-alsa="$_prefix" --with-alsa-include="$_prefix/include/alsa" --with-alsa-lib="$_prefix/lib" --with-x="$_prefix/include/X11" --x-includes="$_prefix/include/X11" --x-libraries="$_prefix/lib" --with-giflib=system --with-lcms=system --with-libjpeg=system --with-libpng=system --with-zlib=system --with-vendor-name="andrux" AR="$AR" NM="$NM" OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" STRIP="$STRIP" CXXFILT="llvm-cxxfilt" BUILD_CC="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang" BUILD_CXX="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang++" BUILD_NM="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-nm" BUILD_AR="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-ar" BUILD_OBJCOPY="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-objcopy" BUILD_STRIP="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-strip" --with-jobs=$JOBS
+	bash ./configure --disable-precompiled-headers --disable-warnings-as-errors --enable-option-checking=fatal --with-version-pre="" --with-version-opt="" --with-jvm-variants=server --with-jvm-features="${__jvm_features}" --with-debug-level=release --openjdk-target=$CHOST --with-toolchain-type=clang --with-extra-cflags="$CFLAGS $CPPFLAGS -DLE_STANDALONE -D__ANDROID__=1 -D__TERMUX__=1" --with-extra-cxxflags="$CXXFLAGS $CPPFLAGS -DLE_STANDALONE -D__ANDROID__=1 -D__TERMUX__=1" --with-extra-ldflags="${jdk_ldflags} -Wl,--as-needed -landroid-shmem -liconv" --with-cups-include="$_prefix/include" --with-fontconfig-include="$_prefix/include" --with-freetype-include="$_prefix/include/freetype2" --with-freetype-lib="$_prefix/lib" --with-alsa="$_prefix" --with-alsa-include="$_prefix/include/alsa" --with-alsa-lib="$_prefix/lib" --with-x="$_prefix/include/X11" --x-includes="$_prefix/include/X11" --x-libraries="$_prefix/lib" --with-giflib=system --with-lcms=system --with-libjpeg=system --with-libpng=system --with-zlib=system --with-vendor-name="andrux" AR="$AR" NM="$NM" OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" STRIP="$STRIP" CXXFILT="llvm-cxxfilt" BUILD_CC="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang" BUILD_CXX="$TERMUX_HOST_LLVM_BASE_DIR/bin/clang++" BUILD_NM="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-nm" BUILD_AR="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-ar" BUILD_OBJCOPY="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-objcopy" BUILD_STRIP="$TERMUX_HOST_LLVM_BASE_DIR/bin/llvm-strip" --with-jobs=$JOBS
 }
 _make() {
 	cd build/linux-${_tarch/i686/x86}-server-release;

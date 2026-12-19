@@ -8,9 +8,9 @@
   "Termux names left: TERMUX_STANDALONE_TOOLCHAIN"
  ],
  "check": [
-  "APKBUILD:69: refused: an array element",
-  "APKBUILD:74: refused: an array element",
-  "APKBUILD:75: refused: an array element"
+  "APKBUILD:67: refused: an array element",
+  "APKBUILD:72: refused: an array element",
+  "APKBUILD:73: refused: an array element"
  ],
  "notes": [
   "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"

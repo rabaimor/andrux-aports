@@ -7,9 +7,9 @@ pkgdesc="A small build system with a focus on speed"
 url="https://ninja-build.org"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-depends="libandroid-spawn libc++"
+depends="libc++"
 makedepends_build="ninja"
-makedepends_host="libandroid-spawn libandroid-spawn-dev libc++"
+makedepends_host="libc++"
 options="!check"
 source="
 	ninja-v$pkgver.tar.gz::https://github.com/ninja-build/ninja/archive/refs/tags/v$pkgver.tar.gz
@@ -45,7 +45,7 @@ package() {
 }
 _pre_configure() {
 	CXXFLAGS="${CXXFLAGS} $CPPFLAGS";
-	LDFLAGS="${LDFLAGS} -landroid-spawn"
+	LDFLAGS="${LDFLAGS}"
 }
 _configure() {
 	$builddir/configure.py
