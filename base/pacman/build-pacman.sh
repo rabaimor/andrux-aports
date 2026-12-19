@@ -49,8 +49,10 @@ for p in "$here"/*.patch; do [ -f "$p" ] && { git apply "$p" || exit 1; }; done
 
 # the compat library, from its own source, its etc the layout's, static
 PW=$W/libbionic-compat.a
-"$T/$pa-clang" -O2 -Wall -Wextra -DBIONIC_COMPAT_SYSCONFDIR="\"$ROOT/$SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$ROOT/$SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC -c "${COMPAT_SRC:?the compat library}/bionic-passwd.c" -o bionic-passwd.o || exit 1
-"$T/llvm-ar" rcs "$PW" bionic-passwd.o || exit 1
+for c in pwd grp lines; do
+	"$T/$pa-clang" -O2 -Wall -Wextra -DBIONIC_COMPAT_SYSCONFDIR="\"$ROOT/$SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$ROOT/$SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC -c "${COMPAT_SRC:?the compat library}/$c.c" -o compat-$c.o || exit 1
+done
+"$T/llvm-ar" rcs "$PW" compat-pwd.o compat-grp.o compat-lines.o || exit 1
 # Linux's behaviour where bionic differs, wrapped as the compat library is
 "$T/$cc-clang" -O2 -Wall -Wextra -c "$here/compat/bionic.c" -o bionic.o || exit 1
 wrap=$(sed "s/^-Wl,//; s/,/', '-Wl,/g; s/^/'-Wl,/; s/\$/'/" "$COMPAT_SRC/wrap.flags")

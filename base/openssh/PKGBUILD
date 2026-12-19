@@ -42,9 +42,12 @@ build() {
 	local T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin p=$srcdir/pwd
 	mkdir -p "$p/out/$_pa" "$srcdir/work"
 	cp "${COMPAT_SRC:?the compat library}/wrap.flags" "$p/"
-	"$T/$_pa-clang" -O2 -Wall -Wextra -DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC \
-		-c "$COMPAT_SRC/bionic-passwd.c" -o "$p/bionic-passwd.o"
-	"$T/llvm-ar" rcs "$p/out/$_pa/libbionic-compat.a" "$p/bionic-passwd.o"
+	local c
+	for c in pwd grp lines; do
+		"$T/$_pa-clang" -O2 -Wall -Wextra -DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" -DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\"" -DBIONIC_COMPAT_STATIC \
+			-c "$COMPAT_SRC/$c.c" -o "$p/compat-$c.o" || return 1
+	done
+	"$T/llvm-ar" rcs "$p/out/$_pa/libbionic-compat.a" "$p"/compat-{pwd,grp,lines}.o
 	NDK=$NDK SRC=$srcdir WORK=$srcdir/work sh "$startdir/build-openssl.sh" "$LAYOUT" $_ossl "$srcdir/ssl"
 	mkdir -p "$srcdir/patches" && cp "$startdir"/*.patch "$srcdir/patches/"
 	NDK=$NDK SRC=$srcdir WORK=$srcdir/work COMPAT_LIB=$p/out PATCHES=$srcdir/patches \
