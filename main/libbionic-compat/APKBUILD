@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=6
+pkgrel=7
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
@@ -42,6 +42,10 @@ _libm="upstream-freebsd/lib/msun/src/s_clog.c upstream-freebsd/lib/msun/src/s_cl
 _libmh="freebsd-compat.h fpmath.h upstream-freebsd/lib/msun/src/math_private.h
 	upstream-freebsd/lib/msun/ld128/invtrig.h upstream-freebsd/android/include/machine/endian.h
 	upstream-netbsd/lib/libm/complex/cephes_subrl.h"
+# musl's wordexp at one release (wordexp.c in COMPAT_SRC): bionic has none
+_musl=v1.2.5
+source="$source musl-$_musl-wordexp.c::https://git.musl-libc.org/cgit/musl/plain/src/misc/wordexp.c?h=$_musl
+	musl-$_musl-wordexp.h::https://git.musl-libc.org/cgit/musl/plain/include/wordexp.h?h=$_musl"
 for _f in $_libm64 $_libm $_libmh; do
 	source="$source bionic-$_bionic-libm-${_f##*/}.b64::$_gitiles/libm/$_f?format=TEXT"
 done
@@ -74,6 +78,17 @@ prepare() {
 	done
 	mkdir -p "$builddir/bionic/libm/upstream-netbsd/lib/libm/src"
 	: > "$builddir/bionic/libm/upstream-netbsd/lib/libm/src/namespace.h"
+	# musl's wordexp: the tree's sh where musl names /bin/sh, as the layout
+	# forces; its header's musl-internal type include made stddef.h; its
+	# pthread_impl.h's two calls are wordexp.c's own
+	mkdir -p "$builddir/musl"
+	sed 's|execl("/bin/sh", |execl("'"$_ROOT/$_BINDIR/sh"'", |' "$srcdir/musl-$_musl-wordexp.c" > "$builddir/musl/wordexp.c"
+	[ "$(grep -c "execl(\"$_ROOT/$_BINDIR/sh\", " "$builddir/musl/wordexp.c")" = 1 ] &&
+		! grep -q '"/bin/sh"' "$builddir/musl/wordexp.c" || die "wordexp.c: the tree's sh not written"
+	: > "$builddir/musl/pthread_impl.h"
+	sed -e '/^#define __NEED_size_t$/d' -e 's|^#include <bits/alltypes.h>$|#include <stddef.h>|' \
+		"$srcdir/musl-$_musl-wordexp.h" > "$builddir/include/wordexp.h"
+	! grep -q 'alltypes\|__NEED' "$builddir/include/wordexp.h" || die "wordexp.h: a musl-internal include left"
 }
 
 build() {
@@ -120,6 +135,7 @@ package() {
 	install -Dm755 libbionic-compat.so "$pkgdir/$_LIBDIR/libbionic-compat.so"
 	install -Dm644 libbionic-compat.a "$pkgdir/$_LIBDIR/libbionic-compat.a"
 	install -Dm644 include/shadow.h "$pkgdir/$_PREFIX/include/shadow.h"
+	install -Dm644 include/wordexp.h "$pkgdir/$_PREFIX/include/wordexp.h"
 	install -Dm644 "$COMPAT_SRC/wrap.flags" "$pkgdir/$_DATADIR/libbionic-compat/wrap.flags"
 }
 
@@ -141,6 +157,8 @@ c443000a3f6b1eef089b6fab7c5593ccfba08b34e104fdcd07640757c7db335c749bec8bf51f19ce
 158960847f076a943bb9b37b8b50c1a5ba078a3324ac2978370fdeeff825ee7a3e100730206190485a300956d5512748c701e65dcc7412f915d1756bbf8dfe3c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-execinfo.cpp.b64
 1b39e6f740583378b60880945996d2836f6ce60afecf5eea239846cb0e35e785e284c4f9b964929fd1207810db76554874f07c594760c5ca23b4f1b29e6d8b19  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ScopedFd.h.b64
 cca6aea26f73a3f6b9d0565bdc155a3bf2d4b16786226d0a686215b13d6c65679dd50c3c5eba06bc92f627a2e8e044c6c84f3e8e07d2a20f0c981fa7ff70eaa3  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ErrnoRestorer.h.b64
+da60f50edeaf5a7693a1eb2a7068085613a99cb0a75fcc37a713a2eaec3447a867b2ecb02bf1039d671c83d8cf6a7b859f7c55b500534f76f87a1e481e336efa  musl-v1.2.5-wordexp.c
+ba6bbdeb3525cf0dbf26a5a211473b1c7e73a2b90567e5ccc80350eca39bce6b8234a8e412f91cb2869ee1b9ca4c1b6cc81181e074790672a09d2794b80e3cf1  musl-v1.2.5-wordexp.h
 effe6a35c1f4de75c3c1cbb988788285244fc954541e1d0e59bd045acc96ecc6921a1f7ad68e791b152cef49e3828cee48911dea5948475f6f4c2dc4010f2b6c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_clogl.c.b64
 29d8c8f77d994cb1b1cfc671e02d096e1ae1dc2d3d395b177051141da277f6fc7aefa51244484ea7666c8228161841855f7fc31dca0a8d0bed5563108b2543b4  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-catrigl.c.b64
 ec401315664d1f2bb0a444bc692a019a2c85289e94d52d4bcac4adea20ac6c4048b727690cdfd725e3992d6e7be388af5818a555fc5bc9d2e6a88bce4b770984  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-invtrig.c.b64

@@ -51,7 +51,7 @@ ALPINE = {"pkg-config": "pkgconf"}
 # library and one coretools"; the head's call (b), 21:4x): dropped from every
 # dependency list, abuild tracing so:libbionic-compat.so where a package uses
 # it; all.py skips their recipes as folded
-FOLDED = {lib: "libbionic-compat" for lib in ("libandroid-support", "libandroid-glob", "libandroid-spawn", "libandroid-utimes", "libandroid-execinfo", "libandroid-complex-math")}
+FOLDED = {lib: "libbionic-compat" for lib in ("libandroid-support", "libandroid-glob", "libandroid-spawn", "libandroid-utimes", "libandroid-execinfo", "libandroid-complex-math", "libandroid-wordexp")}
 
 
 def folded(name):

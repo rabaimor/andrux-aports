@@ -7,7 +7,7 @@ pkgdesc="Free peer-reviewed portable C++ source libraries"
 url="https://boost.org"
 arch="aarch64 armv7 x86_64"
 license="BSL-1.0"
-depends="libc++ libbz2 libiconv liblzma zlib libandroid-wordexp"
+depends="libc++ libbz2 libiconv liblzma zlib"
 makedepends_host="
 	libc++
 	libbz2
@@ -18,8 +18,6 @@ makedepends_host="
 	liblzma-dev
 	zlib
 	zlib-dev
-	libandroid-wordexp
-	libandroid-wordexp-dev
 	python
 	python-dev
 	"

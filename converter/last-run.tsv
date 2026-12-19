@@ -102,7 +102,7 @@ libandroid-stub	refused	make	0	ash -n: APKBUILD: line 46: syntax error: unexpect
 libandroid-support	replaced	None	0	folded into libbionic-compat
 libandroid-sysv-semaphore	rewritten	make	4	
 libandroid-utimes	replaced	None	0	folded into libbionic-compat
-libandroid-wordexp	clean	make	0	
+libandroid-wordexp	replaced	None	0	folded into libbionic-compat
 libao	clean	autotools	0	
 libaom	clean	cmake	0	
 libarchive	clean	autotools	0	
