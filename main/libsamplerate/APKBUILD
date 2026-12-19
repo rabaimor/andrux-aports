@@ -1,4 +1,10 @@
-# libsamplerate: converted from the seed's recipe (packages/libsamplerate/build.sh) by converter/convert.py
+# libsamplerate: the seed's recipe (packages/libsamplerate/build.sh) as
+# converted, made by hand for one fix: its CMakeLists finds libm by
+# find_library, which in a cross sysroot takes the NDK's static libm.a by
+# its full path on the build machine, linked into the library and written
+# into the exported SampleRateTargets.cmake (Termux's own package carries
+# the seed builder's path, measured 12-19). MATH_LIBRARY, the variable it
+# fills, preset to m, typed so cmake keeps it a name: the phone's libm.so, and m in the exported file.
 . "$startdir/../layout.sh"
 pkgname=libsamplerate
 pkgver=0.2.2
@@ -17,7 +23,7 @@ source="
 	"
 builddir="$srcdir/libsamplerate-$pkgver"
 _build="$srcdir/build"
-_configure_args="-DBUILD_SHARED_LIBS=ON -DLIBSAMPLERATE_EXAMPLES=OFF -DLIBSAMPLERATE_TESTS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+_configure_args="-DMATH_LIBRARY:STRING=m -DBUILD_SHARED_LIBS=ON -DLIBSAMPLERATE_EXAMPLES=OFF -DLIBSAMPLERATE_TESTS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
 _bits=64; [ "$CARCH" != armv7 ] || _bits=32
 
 prepare() {

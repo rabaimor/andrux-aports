@@ -1,4 +1,9 @@
-# libiconv: converted from the seed's recipe (packages/libiconv/build.sh) by converter/convert.py
+# libiconv: the seed's recipe (packages/libiconv/build.sh) as converted, made
+# by hand for one fix, Alpine's for its gnu-libiconv: libtool hardcodes no
+# library folder. iconv's install links it again against the library
+# already in $pkgdir, and libtool wrote that folder into iconv's RUNPATH;
+# Termux, installing into its live prefix, never saw it. The tree's lib
+# reaches every program's RUNPATH by the builder's own flags.
 . "$startdir/../layout.sh"
 pkgname=libiconv
 pkgver=1.19.1
@@ -39,6 +44,8 @@ build() {
 		--enable-shared \
 		--enable-static \
 		$_configure_args
+	sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
+	sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 	make $_make_args
 }
 package() {
