@@ -1,0 +1,129 @@
+# openssl: by hand, Alpine's recipe (main/openssl) on Termux's source and
+# its two patches, which Android and the layout force: the Android targets
+# without the NDK lookup and with Linux's versioned library names
+# (libcrypto.so.3), and the entropy files' paths in the tree. Alpine's
+# options, Alpine's splits and names; Android's own targets, as Termux
+# builds them. Not taken from Alpine: no-threads, which it sets only for
+# want of libatomic when cross building, bionic having threads; and its
+# FIPS module, an opt-in left for later. Not taken from Termux: its
+# add-trusted-certificate script, which no distribution ships, and
+# zlib-dynamic, Alpine building with no zlib.
+# A static libcrypto and libssl in -libs-static, as Alpine's, which the
+# static apk links.
+. "$startdir/../layout.sh"
+pkgname=openssl
+pkgver=3.6.5
+_abiver=${pkgver%%.*}
+pkgrel=0
+pkgdesc="Toolkit for Transport Layer Security (TLS)"
+url="https://www.openssl.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+provider_priority=100
+makedepends_build="perl"
+subpackages="
+	$pkgname-libs-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-misc::noarch
+	libcrypto$_abiver:_libcrypto
+	libssl$_abiver:_libssl
+	"
+options="!check"
+source="https://github.com/openssl/openssl/releases/download/openssl-$pkgver/openssl-$pkgver.tar.gz
+	Configurations-15-android.conf.patch
+	include-crypto-rand.h.patch
+	"
+builddir="$srcdir/openssl-$pkgver"
+
+# the patches' placeholders filled by _patch, never abuild's default_prepare
+prepare() {
+	cd "$builddir"
+	_patch Configurations-15-android.conf.patch include-crypto-rand.h.patch
+}
+
+build() {
+	local target
+	# Android's own targets, Termux's
+	case "$CARCH" in
+	aarch64) target=android-arm64 ;;
+	armv7) target=android-arm ;;
+	x86_64) target=android-x86_64 ;;
+	*) error "no openssl target for $CARCH"; return 1 ;;
+	esac
+	# openssl prepends CROSS_COMPILE to every tool, ar and ranlib too, which
+	# Alpine's cross binutils all carry and the builder's llvm tools don't:
+	# so no prefix, and CC its full name. Its compiler and flags go into
+	# libcrypto whole (openssl version -f), so no --sysroot among them:
+	# clang's per-target config gives the builder's sysroot
+	local f v
+	for v in CFLAGS CPPFLAGS LDFLAGS; do
+		eval "f=\$$v"
+		f=$(printf '%s\n' $f | grep -v '^--sysroot=' | tr '\n' ' ')
+		eval "$v=\$f"
+	done
+	CROSS_COMPILE= perl ./Configure \
+		$target \
+		--prefix="$_prefix" \
+		--libdir="$_libsubdir" \
+		--openssldir="$_sysconfdir/ssl" \
+		enable-ktls \
+		shared \
+		no-zlib \
+		no-async \
+		no-comp \
+		no-idea \
+		no-mdc2 \
+		no-rc5 \
+		no-ec2m \
+		no-ssl3 \
+		no-seed \
+		no-weak-ssl-ciphers \
+		$CPPFLAGS \
+		$CFLAGS \
+		$LDFLAGS -Wa,--noexecstack
+	perl configdata.pm --dump
+	make
+}
+
+# the package's paths are relative to the root, as apk installs it there
+package() {
+	depends="libssl$_abiver=$pkgver-r$pkgrel libcrypto$_abiver=$pkgver-r$pkgrel"
+	make DESTDIR="$pkgdir" install
+	_reroot
+	# the private keys' folder root's alone, Alpine's
+	install -d -o 0 -g 0 -m 0750 "$pkgdir/$_SYSCONFDIR/ssl/private"
+	# c_rehash, Alpine's and Termux's both removed
+	rm "$pkgdir/$_BINDIR/c_rehash"
+	_manpages
+}
+
+misc() {
+	depends="$pkgname=$pkgver-r$pkgrel perl"
+	pkgdesc="Various perl scripts from $pkgname"
+	amove "$_SYSCONFDIR/ssl/misc"
+}
+
+_libcrypto() {
+	pkgdesc="Crypto library from openssl"
+	depends=
+	# amove takes paths; the globs expand here, in the package's folder
+	cd "$pkgdir"
+	amove "$_SYSCONFDIR"
+	amove $_LIBDIR/libcrypto*
+	amove "$_LIBDIR/engines-$_abiver"
+	amove "$_LIBDIR/ossl-modules"
+}
+
+_libssl() {
+	pkgdesc="SSL shared libraries"
+	depends="libcrypto$_abiver=$pkgver-r$pkgrel"
+	cd "$pkgdir"
+	amove $_LIBDIR/libssl*
+}
+
+sha512sums="
+1243d8ef75be54d38233251a06609eef1f1f1085999bfd85d509cc298498d2820956465eed7bba094d940f08c0f7cf9c5247eca78bb978d12a3c3ea16f2afa4e  openssl-3.6.5.tar.gz
+d04edf925a98aba478ab69db32e5d07b14d45954db9a87dff79f2e38b994780eb3a89bdefbb14fcb92e5eae47cb3efdf0181137d9c55da7389aca21d274eae0c  Configurations-15-android.conf.patch
+7db3e89606b02b9b1f50bf49133d94e9282ff92eee7d728d3ec2673c5235e23dd5109b87ca61ab97c70dac781a6a3b01b38514df4f60f7a68c870f1c05398946  include-crypto-rand.h.patch
+"

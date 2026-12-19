@@ -109,6 +109,10 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 {
 	echo "# $arch's own flags for every package, made by config.sh"
 	for f in $march; do echo "$f"; done
+	# the sysroot for every compile and link for the target, as abuild's
+	# own --sysroot in the flags names it: a recipe that keeps its flags
+	# in what it builds, as openssl's version -f, then names no sysroot
+	echo "--sysroot=$S"
 	echo "\$-Wl,-L$S/$L_LIBDIR"
 	echo "\$-Wl,-rpath=$lib"
 	echo "\$-Wl,--enable-new-dtags"
