@@ -11,8 +11,7 @@
   "ninja"
  ],
  "subpackages": [
-  "highway-dev",
-  "highway-doc"
+  "highway-dev"
  ],
  "sources": [
   [

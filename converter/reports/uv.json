@@ -13,9 +13,7 @@
   "cargo",
   "cmake"
  ],
- "subpackages": [
-  "uv-doc"
- ],
+ "subpackages": [],
  "sources": [
   [
    "uv-0.13.10.tar.gz",

@@ -31,8 +31,11 @@ mkdir -p "$B/standalone-$arch"
 ln -sfn ../toolchain/bin "$B/standalone-$arch/bin"
 ln -sfn "../sysroot-$arch" "$B/standalone-$arch/sysroot"
 cat > "$B/cross-$arch.cmake" <<EOF
-# cmake's cross setup for $arch, made by cross-files.sh
-set(CMAKE_SYSTEM_NAME Android)
+# cmake's cross setup for $arch, made by cross-files.sh; a recipe may name
+# another system itself, as libmad's Linux for its versioned library names
+if(NOT DEFINED CMAKE_SYSTEM_NAME)
+  set(CMAKE_SYSTEM_NAME Android)
+endif()
 set(CMAKE_SYSTEM_VERSION $API)
 set(CMAKE_SYSTEM_PROCESSOR $proc)
 set(CMAKE_ANDROID_STANDALONE_TOOLCHAIN $B/standalone-$arch)

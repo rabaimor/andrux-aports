@@ -1,15 +1,12 @@
 {
  "name": "libunibilium",
  "class": "rewritten",
- "kind": "cmake",
+ "kind": "make",
  "rewritten": 1,
  "hand": [],
  "check": [],
  "notes": [],
- "tools": [
-  "cmake",
-  "ninja"
- ],
+ "tools": [],
  "subpackages": [
   "libunibilium-dev"
  ],

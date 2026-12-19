@@ -9,10 +9,10 @@
   "Termux names left: TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 52: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:52: refused: an array assignment",
-  "APKBUILD:53: refused: an array element",
-  "APKBUILD:54: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 57: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:57: refused: an array assignment",
+  "APKBUILD:58: refused: an array element",
+  "APKBUILD:59: refused: an array element"
  ],
  "notes": [],
  "tools": [],

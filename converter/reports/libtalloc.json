@@ -5,12 +5,13 @@
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
+ "notes": [
+  "libtalloc-doc: empty in our own build, left out"
+ ],
  "tools": [],
  "subpackages": [
   "libtalloc-static",
-  "libtalloc-dev",
-  "libtalloc-doc"
+  "libtalloc-dev"
  ],
  "sources": [
   [

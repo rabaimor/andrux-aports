@@ -8,8 +8,9 @@ url="https://github.com/Netflix/vmaf"
 arch="aarch64 armv7 x86_64"
 license="custom"
 depends="libc++"
+makedepends_build="meson ninja"
 makedepends_host="libc++"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	libvmaf-v$pkgver.tar.gz::https://github.com/Netflix/vmaf/archive/refs/tags/v$pkgver.tar.gz
@@ -18,18 +19,37 @@ builddir="$srcdir/vmaf-$pkgver"
 _build="$srcdir/build"
 
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
-	make $_make_args
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--sbindir "${_sbindir#"$_prefix"/}" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		$_configure_args \
+		"$builddir" \
+		"$_build"
+	ninja
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	DESTDIR="$pkgdir" ninja install
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 	install -Dm644 "$builddir/../LICENSE" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
 }

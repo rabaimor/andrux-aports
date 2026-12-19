@@ -11,9 +11,7 @@
  "tools": [
   "cargo"
  ],
- "subpackages": [
-  "tealdeer-doc"
- ],
+ "subpackages": [],
  "sources": [
   [
    "tealdeer-v1.9.1.tar.gz",

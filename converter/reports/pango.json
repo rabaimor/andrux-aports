@@ -9,9 +9,9 @@
   "Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 95: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:95: refused: an array assignment",
-  "APKBUILD:97: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 100: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:100: refused: an array assignment",
+  "APKBUILD:102: refused: an array element"
  ],
  "notes": [
   "folder gir/ copied beside the APKBUILD, outside source="

@@ -1,14 +1,17 @@
 {
  "name": "p11-kit",
  "class": "refused",
- "kind": "autotools",
+ "kind": "meson",
  "rewritten": 1,
  "hand": [
   "a host build"
  ],
  "check": [],
  "notes": [],
- "tools": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
  "subpackages": [
   "p11-kit-dev"
  ],

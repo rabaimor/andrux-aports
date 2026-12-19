@@ -7,8 +7,8 @@
   "Debian install scripts, to be .post-install by hand"
  ],
  "check": [
-  "APKBUILD:61: silent: [[ == glob ]]: ash expands the glob against the folder",
-  "APKBUILD:66: silent: [[ == glob ]]: ash expands the glob against the folder"
+  "APKBUILD:65: silent: [[ == glob ]]: ash expands the glob against the folder",
+  "APKBUILD:70: silent: [[ == glob ]]: ash expands the glob against the folder"
  ],
  "notes": [],
  "tools": [],

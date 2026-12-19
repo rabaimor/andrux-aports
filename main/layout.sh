@@ -31,6 +31,20 @@ _patch() {
 			-e "s%@ANDRUX_RUN_DIR@%$_rundir%g" "$startdir/$p" | patch -p1 || return 1
 	done
 }
+# _manpages [DIR]: every man page gzipped and every link to one pointed at
+# the .gz, as Termux's builder does for every package: abuild refuses an
+# uncompressed man page in any package but -doc, whose split compresses its
+# own, and a Termux subpackage can take some first. DIR is $pkgdir unless
+# named; called before _reroot.
+_manpages() {
+	local m="${1:-$pkgdir}$_datadir/man" f t
+	[ -d "$m" ] || return 0
+	find "$m" -type f ! -name '*.gz' -exec gzip -9 -n -f {} +
+	find "$m" -type l ! -name '*.gz' | while read -r f; do
+		t=$(readlink "$f")
+		rm "$f" && ln -s "$t.gz" "$f.gz"
+	done
+}
 # _shebangs [DIR]: every script's first line naming a program in some bin
 # folder made to name it in the tree's bin, as Termux's builder does for
 # every package: Android has no /usr/bin or /bin/sh. A line already naming

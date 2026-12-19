@@ -13,8 +13,7 @@
   "ninja"
  ],
  "subpackages": [
-  "libglvnd-dev",
-  "libglvnd-doc"
+  "libglvnd-dev"
  ],
  "sources": [
   [

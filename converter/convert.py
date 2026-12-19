@@ -11,7 +11,8 @@ gets the APKBUILD; the report, returned and printed as JSON, gives the
 class, clean, rewritten or refused, and every reason. A refused recipe is written all the same, for the hand.
 
 From the environment: SEED_FILES, the seed's pacman files database (what
-each seed package held); CACHE, the seed's per-recipe source cache; and
+each seed package held); SPLITS, converter/splits.tsv, the splits our own
+builds found empty; CACHE, the seed's per-recipe source cache; and
 BUSYBOX for the check. Holds no path of its own.
 """
 import json, os, re, shutil, sys
@@ -82,6 +83,13 @@ def main(recipe, out, owner=None):
             notes.append("the first source is no archive read here")
     top = source.srctop(names_)
     bsys = source.detect(names_, top)
+    # a recipe's pre_configure can move the source folder (liblz4's
+    # build/cmake): its build system is the one found there, as Termux's
+    # configure step looks only once pre_configure ran
+    pre = F.get("termux_step_pre_configure", "")
+    moved = re.search(r'TERMUX_PKG_SRCDIR\+=["\']?/?([\w./-]+)|TERMUX_PKG_SRCDIR="?\$\{?TERMUX_PKG_SRCDIR\}?/([\w./-]+)', pre)
+    if moved and names_ is not None:
+        bsys = source.detect(names_, (top + "/" if top else "") + (moved.group(1) or moved.group(2)).strip("/"))
     if not us:
         bsys = {k: False for k in ("configure", "configure.ac", "cmake", "meson", "cargo", "cabal", "python")}
 
@@ -115,7 +123,8 @@ def main(recipe, out, owner=None):
     for s in sorted(f for f in os.listdir(recipe) if f.endswith(".subpackage.sh")):
         sn = s[:-len(".subpackage.sh")]
         tsubs[sn] = read.subpackage(os.path.join(recipe, s), name)
-    sublist, snotes = header.subpackages(name, list(tsubs), seed())
+    sublist, snotes = header.subpackages(name, list(tsubs), seed(),
+                                         header.measured(os.environ.get("SPLITS")))
     notes += snotes
 
     dep = header.deps(V.get("TERMUX_PKG_DEPENDS"))
@@ -149,7 +158,7 @@ def main(recipe, out, owner=None):
     rec = header.deps(V.get("TERMUX_PKG_RECOMMENDS")) + header.deps(V.get("TERMUX_PKG_SUGGESTS"))
     if rec:
         L.append("# Termux recommends or suggests: " + " ".join(rec))
-    ents, real = source.entries(name, upstream or pkgver, us, varname)
+    ents, real = source.entries(name, upstream or pkgver, us, varname, cache)
     lic = (V.get("TERMUX_PKG_LICENSE_FILE") or "").replace(",", " ").split()
     L.append(header.wrap("source", ents + [f for f in files]) or 'source=""')
     if us and V.get("TERMUX_PKG_SKIP_SRC_EXTRACT") == "true":
@@ -194,8 +203,8 @@ def main(recipe, out, owner=None):
     if used:
         body += "\n".join(names.DEFINED[k] for k in used) + "\n"
     text = body + "\n" + text_funcs
-    text = re.sub(r"\$\{@FULLVERSION@\}|\$@FULLVERSION@", "${pkgver}-r${pkgrel}", text)
-    text = text.replace("@VERSION@", varname)
+    text = re.sub(r"\$\{\x02FULLVERSION\x02\}|\$\x02FULLVERSION\x02", "${pkgver}-r${pkgrel}", text)
+    text = text.replace("\x02VERSION\x02", varname)
     text, nfix = ashfix.rewrite(text)
     left = names.left(text)
     if left:

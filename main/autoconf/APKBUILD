@@ -25,9 +25,11 @@ prepare() {
 	_patch fix-tmpdir.patch
 }
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
 	cd "$_build"
+	# --runstatedir only where configure knows it, as Termux passes it
+	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
 	"$builddir"/configure \
 		--build="$CBUILD" \
 		--host="$CHOST" \
@@ -37,7 +39,7 @@ build() {
 		--sbindir="$_sbindir" \
 		--sysconfdir="$_sysconfdir" \
 		--localstatedir="$_localstatedir" \
-		--runstatedir="$_rundir" \
+		$_runstatedir \
 		--disable-rpath \
 		--disable-rpath-hack \
 		--disable-dependency-tracking \
@@ -49,12 +51,17 @@ build() {
 	make $_make_args
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
 	_post_massage
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 _post_get_source() {

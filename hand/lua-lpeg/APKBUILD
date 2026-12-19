@@ -29,7 +29,7 @@ subpackages="
 	"
 options="!check"
 source="
-	lua-lpeg-lpeg-$pkgver-2.src.rock::https://luarocks.org/manifests/gvvaughan/lpeg-$pkgver-2.src.rock
+	lua-lpeg-$pkgver.zip::https://luarocks.org/manifests/gvvaughan/lpeg-$pkgver-2.src.rock
 	LICENSE.patch
 	makefile.patch
 	"
@@ -41,7 +41,7 @@ prepare() {
 	_patch makefile.patch
 }
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"
@@ -49,10 +49,15 @@ build() {
 	_make
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	_make_install
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 _pre_configure() {
@@ -66,7 +71,7 @@ _make() {
 	for lua in "${LUA[@]}";
 	do
 		cd "${_build}/lpeg-${lua//./}" || :;
-		make CC="$CC" CFLAGS="$CFLAGS -fPIC -I$_prefix/include/lua$lua" LDFLAGS="$LDFLAGS -L$_prefix/lib/lua/$lua -llua$lua" LUADIR="$_prefix/include/lua/$lua" LUAVER="$lua";
+		make CC="$CC" CFLAGS="$CFLAGS -fPIC -I$CBUILDROOT$_prefix/include/lua$lua" LDFLAGS="$LDFLAGS -L$CBUILDROOT$_prefix/lib/lua/$lua -llua$lua" LUADIR="$_prefix/include/lua/$lua" LUAVER="$lua";
 	done
 }
 _make_install() {
@@ -107,7 +112,7 @@ _split_lua54_lpeg() {
 }
 
 sha512sums="
-e2c9dd2c8bdbb14dcedead7708dcc98c95e5c6a5f90ca0768886dfa16e97936283e6b433ffced1ef3f67f6e8f36a41615153dd570d1089e6b8fc446a59bb2fb1  lua-lpeg-lpeg-1.1.0-2.src.rock
+e2c9dd2c8bdbb14dcedead7708dcc98c95e5c6a5f90ca0768886dfa16e97936283e6b433ffced1ef3f67f6e8f36a41615153dd570d1089e6b8fc446a59bb2fb1  lua-lpeg-1.1.0.zip
 b471529b761749a88a630d32f96af8d232a0e7d3f53c49287c7cda35e9a07c8ca40970c6c91a3a0bc2ff83eddb861ea322fd7cdde5561716a1460b0f8f4d54ff  LICENSE.patch
 6e517aa12a61d69f631c5a86319af0385efcc85b91f57a3b36ad249960cf9f0a6db67fc9ab179840eb6643c665713acb4576d45b37d96235ee3039a2b9f851a2  makefile.patch
 "

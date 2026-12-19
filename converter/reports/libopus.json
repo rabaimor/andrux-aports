@@ -5,12 +5,13 @@
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
+ "notes": [
+  "libopus-doc: empty in our own build, left out"
+ ],
  "tools": [],
  "subpackages": [
   "libopus-static",
-  "libopus-dev",
-  "libopus-doc"
+  "libopus-dev"
  ],
  "sources": [
   [

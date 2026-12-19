@@ -29,7 +29,7 @@ prepare() {
 	_patch meson.build.patch
 }
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"
@@ -51,10 +51,15 @@ build() {
 	ninja
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	DESTDIR="$pkgdir" ninja install
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 _pre_configure() {
@@ -72,8 +77,8 @@ _pre_configure() {
 	echo "Applying meson-python.diff";
 	sed "s%@PYTHON_VERSION@%$TERMUX_PYTHON_VERSION%g" $startdir/meson-python.diff | patch --silent -p1;
 	CPPFLAGS="${CPPFLAGS}""
-		-I$_prefix/include/python${TERMUX_PYTHON_VERSION}
-		-I$_prefix/include/python${TERMUX_PYTHON_VERSION}/cpython
+		-I$CBUILDROOT$_prefix/include/python${TERMUX_PYTHON_VERSION}
+		-I$CBUILDROOT$_prefix/include/python${TERMUX_PYTHON_VERSION}/cpython
 		"
 }
 _split_g_ir_scanner() {

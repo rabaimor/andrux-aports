@@ -5,12 +5,12 @@
  "rewritten": 1,
  "hand": [],
  "check": [],
- "notes": [],
- "tools": [],
- "subpackages": [
-  "xvidcore-static",
-  "xvidcore-dev"
+ "notes": [
+  "xvidcore-static: empty in our own build, left out",
+  "xvidcore-dev: empty in our own build, left out"
  ],
+ "tools": [],
+ "subpackages": [],
  "sources": [
   [
    "xvidcore-1.3.7.tar.gz",

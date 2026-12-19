@@ -13,8 +13,7 @@
  "subpackages": [
   "uchardet",
   "libuchardet-static",
-  "libuchardet-dev",
-  "libuchardet-doc"
+  "libuchardet-dev"
  ],
  "sources": [
   [

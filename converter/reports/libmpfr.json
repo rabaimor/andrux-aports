@@ -7,9 +7,9 @@
   "Termux names left: termux_download"
  ],
  "check": [
-  "APKBUILD:56: silent: [[ == glob ]]: ash expands the glob against the folder",
-  "APKBUILD:60: refused: declare",
-  "APKBUILD:73: refused: an array element"
+  "APKBUILD:63: silent: [[ == glob ]]: ash expands the glob against the folder",
+  "APKBUILD:67: refused: declare",
+  "APKBUILD:80: refused: an array element"
  ],
  "notes": [],
  "tools": [],

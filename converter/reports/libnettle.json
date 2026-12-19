@@ -5,9 +5,9 @@
  "rewritten": 0,
  "hand": [],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 58: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:58: refused: an array assignment",
-  "APKBUILD:60: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 65: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:65: refused: an array assignment",
+  "APKBUILD:67: refused: an array element"
  ],
  "notes": [
   "Termux's +really dropped: the real version kept"

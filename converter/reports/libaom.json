@@ -5,7 +5,9 @@
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
+ "notes": [
+  "libaom-doc: empty in our own build, left out"
+ ],
  "tools": [
   "cmake",
   "ninja"
@@ -13,8 +15,7 @@
  "subpackages": [
   "aom-tools",
   "libaom-static",
-  "libaom-dev",
-  "libaom-doc"
+  "libaom-dev"
  ],
  "sources": [
   [

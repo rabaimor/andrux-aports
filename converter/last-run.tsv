@@ -1,5 +1,5 @@
 recipe	class	kind	rewritten	reasons
-7zip	refused	make	2	Termux functions overridden: termux_extract_src_archive; Termux names left: TERMUX_PKG_SRCURL, TERMUX_SCRIPTDIR, termux_step_get_source, termux_unpack_src_archive; ash -n: APKBUILD: line 67: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array element
+7zip	refused	make	2	Termux functions overridden: termux_extract_src_archive; Termux names left: TERMUX_PKG_SRCURL, TERMUX_SCRIPTDIR, termux_step_get_source, termux_unpack_src_archive; ash -n: APKBUILD: line 72: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array element
 aapt	refused	None	6	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown
 abseil-cpp	clean	cmake	0	
 alsa-lib	rewritten	autotools	1	
@@ -12,10 +12,10 @@ asciinema	refused	cargo	0	Termux's default cargo build
 attr	clean	autotools	0	
 autoconf	clean	autotools	0	
 automake	clean	autotools	0	
-bash	refused	autotools	0	Termux names left: TERMUX_HOST_LLVM_MAJOR_VERSION, termux_download; ash -n: APKBUILD: line 101: syntax error: unexpected "(" (expecting "}"); refused: (( )): an arithmetic command; refused: an array assignment; refused: local with an option; refused: an array element
+bash	refused	autotools	0	Termux names left: TERMUX_HOST_LLVM_MAJOR_VERSION, termux_download; ash -n: APKBUILD: line 108: syntax error: unexpected "(" (expecting "}"); refused: (( )): an arithmetic command; refused: an array assignment; refused: local with an option; refused: an array element
 bash-completion	clean	autotools	0	
 bc	clean	autotools	0	
-binutils	refused	autotools	1	a host build; Termux names left: TERMUX_ARCH_BITS, TERMUX_HOSTBUILD_MARKER; ash -n: APKBUILD: line 90: syntax error: unexpected "(" (expecting "}"); refused: (( )): an arithmetic command; refused: an array assignment; refused: local with an option; refused: an array element
+binutils	refused	autotools	1	a host build; Termux names left: TERMUX_ARCH_BITS, TERMUX_HOSTBUILD_MARKER; ash -n: APKBUILD: line 97: syntax error: unexpected "(" (expecting "}"); refused: (( )): an arithmetic command; refused: an array assignment; refused: local with an option; refused: an array element
 bison	clean	autotools	0	
 boost	refused	make	1	Termux names left: TERMUX_PYTHON_VERSION
 brotli	rewritten	cmake	1	
@@ -32,7 +32,7 @@ command-not-found	refused	cmake	0	Termux names left: TERMUX_PREFIX, TERMUX_SCRIP
 coreutils	rewritten	autotools	3	
 cups	refused	autotools	0	a runit service: a dinit service by hand; Debian install scripts, to be .post-install by hand
 dash	rewritten	autotools	2	
-dbus	refused	cmake	1	Debian install scripts, to be .post-install by hand
+dbus	refused	meson	1	Debian install scripts, to be .post-install by hand
 debianutils	clean	autotools	0	
 desktop-file-utils	refused	meson	0	Debian install scripts, to be .post-install by hand
 dialog	clean	autotools	0	
@@ -61,7 +61,7 @@ gettext	rewritten	autotools	2
 gh	refused	make	0	Debian install scripts, to be .post-install by hand
 giflib	clean	make	0	
 git	refused	meson	0	Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET
-glib	refused	meson	2	Debian install scripts, to be .post-install by hand; a host build; termux_setup_gir: no mapping; Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_MESON_ENABLE_SOVERSION, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure; ash -n: APKBUILD: line 165: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+glib	refused	meson	2	Debian install scripts, to be .post-install by hand; a host build; termux_setup_gir: no mapping; Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_MESON_ENABLE_SOVERSION, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure; ash -n: APKBUILD: line 170: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 glslang	refused	cmake	1	Termux names left: termux_step_configure, termux_step_make, termux_step_make_install
 gobject-introspection	refused	meson	3	termux_setup_gir: no mapping; Termux names left: TERMUX_PYTHON_VERSION, termux_setup_gir
 golang	refused	make	4	Termux names left: TERMUX_ARCH_BITS, TERMUX_GODIR, TERMUX_GOLANG_DIRNAME; refused: (( )): an arithmetic command
@@ -98,7 +98,7 @@ libandroid-posix-semaphore	clean	make	0
 libandroid-selinux	refused	None	0	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: termux_build
 libandroid-shmem	clean	make	0	
 libandroid-spawn	clean	make	0	
-libandroid-stub	refused	make	0	ash -n: APKBUILD: line 42: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
+libandroid-stub	refused	make	0	ash -n: APKBUILD: line 46: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
 libandroid-support	refused	make	0	several versions, one per source: an array; refused: an array element
 libandroid-sysv-semaphore	rewritten	make	4	
 libandroid-utimes	clean	make	0	
@@ -115,7 +115,7 @@ libbsd	rewritten	autotools	1
 libbz2	rewritten	own	3	
 libc++	refused	None	0	its own get_source; the source archive is not in the seed's cache: its build system unknown
 libcaca	refused	autotools	0	a host build
-libcairo	refused	meson	1	Termux names left: TERMUX_MESON_ENABLE_SOVERSION; ash -n: APKBUILD: line 108: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+libcairo	refused	meson	1	Termux names left: TERMUX_MESON_ENABLE_SOVERSION; ash -n: APKBUILD: line 113: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 libcap-ng	clean	autotools	0	
 libclc	refused	own	0	several versions, one per source: an array; a host build; Termux names left: TERMUX_HOSTBUILD_MARKER; refused: an array element
 libcurl	rewritten	autotools	1	
@@ -151,9 +151,9 @@ libidn2	clean	autotools	0
 libjasper	clean	cmake	0	
 libjpeg-turbo	rewritten	cmake	1	
 libjxl	rewritten	cmake	1	
-libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 220: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
+libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 227: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
 liblqr	clean	autotools	0	
-liblz4	rewritten	make	1	
+liblz4	rewritten	cmake	1	
 liblzma	clean	autotools	0	
 liblzo	clean	autotools	0	
 libmad	clean	cmake	0	
@@ -165,7 +165,7 @@ libmpfr	refused	autotools	0	Termux names left: termux_download; silent: [[ == gl
 libmpg123	clean	autotools	0	
 libmsgpack	clean	cmake	0	
 libmysofa	clean	cmake	0	
-libnettle	refused	autotools	0	ash -n: APKBUILD: line 58: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+libnettle	refused	autotools	0	ash -n: APKBUILD: line 65: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 libnfs	clean	cmake	0	
 libnghttp2	clean	autotools	0	
 libnghttp3	clean	autotools	0	
@@ -206,21 +206,21 @@ libtool	rewritten	autotools	1
 libuchardet	clean	cmake	0	
 libudfread	refused	meson	0	Termux names left: TERMUX_MESON_ENABLE_SOVERSION
 libunbound	clean	autotools	0	
-libunibilium	rewritten	cmake	1	
+libunibilium	rewritten	make	1	
 libunistring	clean	autotools	0	
 libuv	rewritten	autotools	1	
 libv4l	clean	meson	0	
 libvidstab	rewritten	cmake	1	
-libvmaf	clean	make	0	
+libvmaf	clean	meson	0	
 libvo-amrwbenc	clean	autotools	0	
 libvorbis	clean	autotools	0	
-libvpx	refused	own	0	ash -n: APKBUILD: line 64: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
+libvpx	refused	own	0	ash -n: APKBUILD: line 69: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
 libvterm	clean	make	0	
 libwebp	clean	cmake	0	
 libwebrtc-audio-processing	rewritten	meson	1	
 libx11	clean	autotools	0	
 libx264	rewritten	autotools	2	
-libx265	refused	own	2	source-CMakeLists.txt.patch: placeholders _patch does not fill: @TERMUX_CLANG_TARGET_AARCH64@, @TERMUX_CLANG_TARGET_ARM@; Termux names left: TERMUX_CLANG_TARGET_, termux_step_configure_cmake; ash -n: APKBUILD: line 74: syntax error: unexpected "(" (expecting "}"); refused: ${x^^} or ${x,,}: case conversion; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array element; refused: an array element; refused: an array element
+libx265	refused	own	2	source-CMakeLists.txt.patch: placeholders _patch does not fill: @TERMUX_CLANG_TARGET_AARCH64@, @TERMUX_CLANG_TARGET_ARM@; Termux names left: TERMUX_CLANG_TARGET_, termux_step_configure_cmake; ash -n: APKBUILD: line 79: syntax error: unexpected "(" (expecting "}"); refused: ${x^^} or ${x,,}: case conversion; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array element; refused: an array element; refused: an array element
 libxau	clean	autotools	0	
 libxcb	clean	autotools	0	
 libxcomposite	clean	autotools	0	
@@ -249,7 +249,7 @@ libzmq	rewritten	autotools	1
 libzopfli	clean	cmake	0	
 littlecms	clean	autotools	0	
 lsof	clean	autotools	0	
-lua-lpeg	refused	make	0	several versions, one per source: an array; Termux functions overridden: termux_extract_src_archive; ash -n: APKBUILD: line 59: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: declare; refused: an array element; refused: an array element; refused: an array element
+lua-lpeg	refused	make	0	several versions, one per source: an array; Termux functions overridden: termux_extract_src_archive; ash -n: APKBUILD: line 64: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: declare; refused: an array element; refused: an array element; refused: an array element
 lua51	rewritten	own	1	
 lua52	rewritten	own	1	
 lua53	rewritten	own	1	
@@ -267,7 +267,7 @@ neovim	refused	cmake	1	a host build
 net-tools	clean	own	0	
 netcat-openbsd	refused	make	1	silent: $(<file): empty in ash
 ninja	rewritten	own	2	
-nodejs-lts	refused	own	6	Debian install scripts, to be .post-install by hand; a host build; Termux names left: TERMUX_HOST_LLVM_BASE_DIR; ash -n: APKBUILD: line 175: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array assignment; refused: x+=y: append-assignment; refused: an array element
+nodejs-lts	refused	own	6	Debian install scripts, to be .post-install by hand; a host build; Termux names left: TERMUX_HOST_LLVM_BASE_DIR; ash -n: APKBUILD: line 180: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array assignment; refused: x+=y: append-assignment; refused: an array element
 npm	refused	own	1	a git source: abuild fetches archives only; Debian install scripts, to be .post-install by hand; refused: mapfile or readarray; refused: an array element
 ocl-icd	clean	make	0	
 oniguruma	clean	autotools	0	
@@ -277,13 +277,13 @@ openexr	refused	cmake	1	refused: shopt; refused: shopt
 opengl	clean	make	0	
 openjdk-21	refused	own	0	Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_HOST_LLVM_BASE_DIR, TERMUX_PREFIX, TERMUX_TMPDIR_PATH_LENGTH
 openjpeg	clean	cmake	0	
-openssh	refused	autotools	1	Debian install scripts, to be .post-install by hand; ash -n: APKBUILD: line 186: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element
+openssh	refused	autotools	1	Debian install scripts, to be .post-install by hand; ash -n: APKBUILD: line 193: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element
 openssl	refused	own	1	Termux names left: TERMUX_OPENSSL_PLATFORM
 opentmpfiles	clean	own	0	
 opusfile	clean	autotools	0	
-p11-kit	refused	autotools	1	a host build
+p11-kit	refused	meson	1	a host build
 pacman	refused	None	2	makepkg.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; makepkg.sh.in.patch: placeholders _patch does not fill: @TERMUX_BASE_DIR@, @TERMUX_HOME@; pacman.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; Debian install scripts, to be .post-install by hand; the source archive is not in the seed's cache: its build system unknown
-pango	refused	meson	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper; ash -n: APKBUILD: line 95: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+pango	refused	meson	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper; ash -n: APKBUILD: line 100: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 patch	rewritten	autotools	1	
 patchelf	clean	cmake	0	
 pcre2	rewritten	autotools	1	
@@ -300,8 +300,8 @@ python-cryptography	refused	own	0	Termux names left: TERMUX_PYTHON_VERSION
 python-lxml	refused	python	0	Termux's default python build
 python-numpy	refused	own	2	Termux names left: TERMUX_MESON_CROSSFILE, TERMUX_MESON_WHEEL_CROSSFILE, TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION
 python-pandas	refused	own	1	a git source: abuild fetches archives only; Termux names left: TERMUX_MESON_CROSSFILE, TERMUX_MESON_WHEEL_CROSSFILE, TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION, termux_step_configure_meson
-python-pip	refused	python	1	Debian install scripts, to be .post-install by hand; Termux's default python build; Termux names left: TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION; ash -n: APKBUILD: line 52: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
-readline	refused	autotools	1	Termux names left: termux_download; ash -n: APKBUILD: line 67: syntax error: unexpected "(" (expecting "}"); refused: (( )): an arithmetic command; refused: an array assignment; refused: local with an option; refused: an array element
+python-pip	refused	python	1	Debian install scripts, to be .post-install by hand; Termux's default python build; Termux names left: TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION; ash -n: APKBUILD: line 57: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
+readline	refused	autotools	1	Termux names left: termux_download; ash -n: APKBUILD: line 74: syntax error: unexpected "(" (expecting "}"); refused: (( )): an arithmetic command; refused: an array assignment; refused: local with an option; refused: an array element
 resolv-conf	clean	make	0	
 rhash	clean	own	0	
 ripgrep	refused	cargo	0	Termux's default cargo build
@@ -325,12 +325,12 @@ syncthing	clean	make	0
 taglib	clean	cmake	0	
 tailscale	refused	None	2	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_PKG_GIT_BRANCH
 tar	rewritten	autotools	3	
-tcl	rewritten	make	1	
+tcl	rewritten	autotools	1	
 tealdeer	refused	cargo	0	Termux's default cargo build
 termux-auth	refused	cmake	1	Termux names left: TERMUX_ANDROID_HOME
 termux-keyring	refused	make	0	Debian install scripts, to be .post-install by hand; silent: [[ == glob ]]: ash expands the glob against the folder; silent: [[ == glob ]]: ash expands the glob against the folder
 texinfo	clean	make	0	
-tk	rewritten	make	1	
+tk	rewritten	autotools	1	
 tmux	rewritten	autotools	1	
 tree-sitter	refused	cmake	0	Termux names left: TERMUX_STANDALONE_TOOLCHAIN
 tree-sitter-bash	clean	own	0	
@@ -360,10 +360,10 @@ tur-repo	refused	make	0	Debian install scripts, to be .post-install by hand
 unrar	clean	make	0	
 unzip	rewritten	own	13	
 utf8cpp	clean	cmake	0	
-utf8proc	clean	cmake	0	
+utf8proc	clean	make	0	
 util-linux	rewritten	autotools	3	
 uv	refused	cargo	0	Debian install scripts, to be .post-install by hand; Termux's default cargo build
-vim	refused	autotools	3	Termux names left: TERMUX_PKG_RM_AFTER_INSTALL, TERMUX_PREFIX, TERMUX_SCRIPTDIR; ash -n: APKBUILD: line 102: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array element
+vim	refused	autotools	3	Termux names left: TERMUX_PKG_RM_AFTER_INSTALL, TERMUX_PREFIX, TERMUX_SCRIPTDIR; ash -n: APKBUILD: line 109: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array element
 vulkan-headers	clean	cmake	0	
 vulkan-icd	clean	make	0	
 vulkan-loader	clean	make	0	
@@ -373,7 +373,7 @@ x11-repo	refused	make	0	Debian install scripts, to be .post-install by hand
 xcb-proto	clean	autotools	0	
 xkeyboard-config	clean	meson	0	
 xorg-util-macros	clean	autotools	0	
-xorgproto	clean	autotools	0	
+xorgproto	clean	meson	0	
 xtrans	clean	autotools	0	
 xvidcore	rewritten	make	1	
 xxhash	kept	None	0	made by hand: never overwritten

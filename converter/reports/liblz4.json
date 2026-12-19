@@ -1,12 +1,15 @@
 {
  "name": "liblz4",
  "class": "rewritten",
- "kind": "make",
+ "kind": "cmake",
  "rewritten": 1,
  "hand": [],
  "check": [],
  "notes": [],
- "tools": [],
+ "tools": [
+  "cmake",
+  "ninja"
+ ],
  "subpackages": [
   "lz4",
   "liblz4-dev"

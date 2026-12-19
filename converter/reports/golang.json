@@ -7,7 +7,7 @@
   "Termux names left: TERMUX_ARCH_BITS, TERMUX_GODIR, TERMUX_GOLANG_DIRNAME"
  ],
  "check": [
-  "APKBUILD:61: refused: (( )): an arithmetic command"
+  "APKBUILD:65: refused: (( )): an arithmetic command"
  ],
  "notes": [
   "Termux's epoch dropped: apk has none",

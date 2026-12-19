@@ -5,7 +5,7 @@
  "rewritten": 0,
  "hand": [],
  "check": [
-  "APKBUILD:83: refused: ${x^^} or ${x,,}: case conversion"
+  "APKBUILD:90: refused: ${x^^} or ${x,,}: case conversion"
  ],
  "notes": [],
  "tools": [],

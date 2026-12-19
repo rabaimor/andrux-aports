@@ -7,9 +7,9 @@
   "Termux names left: TERMUX_MESON_ENABLE_SOVERSION"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 108: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:108: refused: an array assignment",
-  "APKBUILD:110: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 113: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:113: refused: an array assignment",
+  "APKBUILD:115: refused: an array element"
  ],
  "notes": [],
  "tools": [

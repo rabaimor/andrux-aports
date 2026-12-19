@@ -8,15 +8,15 @@
   "Termux names left: TERMUX_PKG_SRCURL, TERMUX_SCRIPTDIR, termux_step_get_source, termux_unpack_src_archive"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 67: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:67: refused: an array assignment",
-  "APKBUILD:67: refused: local with an option",
-  "APKBUILD:70: refused: an array assignment",
-  "APKBUILD:73: refused: an array assignment",
-  "APKBUILD:76: refused: an array assignment",
-  "APKBUILD:79: refused: an array assignment",
-  "APKBUILD:85: refused: an array element",
-  "APKBUILD:93: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 72: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:72: refused: an array assignment",
+  "APKBUILD:72: refused: local with an option",
+  "APKBUILD:75: refused: an array assignment",
+  "APKBUILD:78: refused: an array assignment",
+  "APKBUILD:81: refused: an array assignment",
+  "APKBUILD:84: refused: an array assignment",
+  "APKBUILD:90: refused: an array element",
+  "APKBUILD:98: refused: an array element"
  ],
  "notes": [
   "several sources: abuild unpacks each into srcdir; Termux's places checked by hand",

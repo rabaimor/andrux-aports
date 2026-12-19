@@ -32,7 +32,7 @@ for _k in ("SYSCONFDIR", "LOCALSTATEDIR", "TEMPDIR", "LIBDIR", "LIBEXECDIR", "BI
     SUBDIRS["ANDRUX_" + _k] = "_" + _k
 
 OTHER = {   # Termux name -> abuild's, or the APKBUILD's own
-    "TERMUX_PKG_FULLVERSION": "@FULLVERSION@", "TERMUX_PKG_VERSION": "@VERSION@",
+    "TERMUX_PKG_FULLVERSION": "\x02FULLVERSION\x02", "TERMUX_PKG_VERSION": "\x02VERSION\x02",
     "TERMUX_PKG_REVISION": "pkgrel", "TERMUX_PKG_NAME": "pkgname",
     "TERMUX_PKG_SRCDIR": "builddir", "TERMUX_PKG_BUILDDIR": "_build",
     "TERMUX_PKG_BUILDER_DIR": "startdir", "TERMUX_PKG_MASSAGEDIR": "pkgdir",
@@ -97,6 +97,13 @@ def _dest(text):
     return "\n".join(out)
 
 
+def _search(text):
+    """A compiler's search path into the layout (-I, -L, -isystem) is read at
+    build time: it points into the sysroot, whose own ROOT links back to it."""
+    full = "|".join(sorted(set(PATHS.values()), key=len, reverse=True))
+    return re.sub(r"(-I|-L|-isystem\s*)(\$\{?(?:" + full + r")\b)", r"\1$CBUILDROOT\2", text)
+
+
 def rename(text, install=False):
     for a, b in _ALL:
         text = _sub_name(text, a, b)
@@ -104,6 +111,8 @@ def rename(text, install=False):
         text = re.sub(r"\b" + a + r"\b", b, text)
     if install:
         text = _dest(text)
+    else:
+        text = _search(text)
     return text
 
 
@@ -125,7 +134,7 @@ def unplace(value):
     def one(m):
         n = m.group(1)
         b = {**PATHS, **SUBDIRS, **OTHER}.get(n)
-        if b and b.startswith("@"):
+        if b and b.startswith("\x02"):
             return m.group(0)
         return "${" + b + "}" if b else m.group(0)
     return re.sub(r"@@(\w+)@@", one, value)

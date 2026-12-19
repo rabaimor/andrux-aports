@@ -11,9 +11,7 @@
  "tools": [
   "cargo"
  ],
- "subpackages": [
-  "python-cryptography-doc"
- ],
+ "subpackages": [],
  "sources": [
   [
    "python-cryptography-50.0.2.tar.gz",

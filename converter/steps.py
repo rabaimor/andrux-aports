@@ -60,7 +60,7 @@ def autotools(args, static):
         flags.append('--host="$CHOST"')
     flags += ['--prefix="$_prefix"', '--libdir="$_libdir"', '--includedir="$_includedir"',
               '--sbindir="$_sbindir"', '--sysconfdir="$_sysconfdir"', '--localstatedir="$_localstatedir"',
-              '--runstatedir="$_rundir"', "--disable-rpath", "--disable-rpath-hack",
+              "$_runstatedir", "--disable-rpath", "--disable-rpath-hack",
               "--disable-dependency-tracking"]
     if "--libexecdir=" not in a:
         flags.append('--libexecdir="$_libexecdir"')
@@ -72,7 +72,9 @@ def autotools(args, static):
         # static archives dropped unless a recipe opts in (12-15): a -static
         # split, as the seed shipped one, is the opt-in
         flags.append("--enable-static" if static else "--disable-static")
-    return '\t"$builddir"/configure \\\n\t\t' + " \\\n\t\t".join(flags + ["$_configure_args"])
+    return ('\t# --runstatedir only where configure knows it, as Termux passes it\n'
+            '\t_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"\n'
+            '\t"$builddir"/configure \\\n\t\t' + " \\\n\t\t".join(flags + ["$_configure_args"]))
 
 
 def cmake(gen):
@@ -81,7 +83,8 @@ def cmake(gen):
              '-DCMAKE_INSTALL_INCLUDEDIR="$_includedir"', '-DCMAKE_INSTALL_SBINDIR="$_sbindir"',
              '-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir"', '-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir"',
              '-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir"', '-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir"',
-             "-DCMAKE_SKIP_INSTALL_RPATH=ON", "-DBUILD_TESTING=OFF", "$_configure_args"]
+             "-DCMAKE_SKIP_INSTALL_RPATH=ON", "-DCMAKE_USE_SYSTEM_LIBRARIES=True", "-DDOXYGEN_EXECUTABLE=",
+             "-DBUILD_TESTING=OFF", "$_configure_args"]
     return ("\t# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE\n"
             "\tcmake \\\n\t\t" + " \\\n\t\t".join(flags))
 
@@ -101,6 +104,11 @@ def system(bsys, V, pre):
     source archive holds, or what pre_configure makes (autoreconf)."""
     if bsys is None:
         return None
+    bsys = dict(bsys)
+    # a step that deletes a build file before configure runs: Termux never sees it
+    for key, f in (("cmake", "CMakeLists.txt"), ("configure", "configure"), ("meson", "meson.build")):
+        if re.search(r"\brm\b[^\n]*(?:^|[\s/])" + re.escape(f) + r"(?:\s|;|$)", pre, re.M):
+            bsys[key] = False
     if bsys["cabal"]:
         return "cabal"
     if V.get("TERMUX_PKG_FORCE_CMAKE") != "true" and (bsys["configure"] or (
@@ -117,9 +125,14 @@ def system(bsys, V, pre):
     return "make"
 
 
-def make(kind, V):
+def make(kind, V, bsys):
     if kind in ("cmake", "meson") and V.get("TERMUX_PKG_CMAKE_BUILD", "Ninja") == "Ninja":
         return "\tninja", '\tDESTDIR="$pkgdir" ninja install'
+    # Termux's default make and install run only where the build folder
+    # holds a Makefile, or make arguments are given
+    if kind == "make" and not V.get("TERMUX_PKG_EXTRA_MAKE_ARGS") and not (
+            V.get("TERMUX_PKG_BUILD_IN_SRC") == "true" and (bsys or {}).get("makefile")):
+        return None, None
     target = V.get("TERMUX_PKG_MAKE_INSTALL_TARGET") or "install"
     return "\tmake $_make_args", f'\tmake -j1 DESTDIR="$pkgdir" $_make_args {target}'
 
@@ -161,7 +174,7 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
         hand += [f"{h}: no mapping" for h in hd]
         out.append(func(k, t))
 
-    pre = steps.get("pre_configure", "")
+    pre = steps.get("pre_configure", "") + steps.get("post_get_source", "")
     kind = "own" if "configure" in steps else system(bsys, V, pre)
     if kind is None:
         hand.append("the source archive is not in the seed's cache: its build system unknown")
@@ -188,13 +201,13 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
         P.append(f"\t{cond}_patch {p}")
     prep = func("prepare", "\n".join(P)) if P else ""
 
-    B = ['\texport PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it']
+    B = ['\texport PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them']
     if "libandroid-support" in deps:
         B.append('\tLDFLAGS="$LDFLAGS -Wl,--no-as-needed,-landroid-support,--as-needed"  # as Termux links it')
     if "pre_configure" in steps:
         B += ['\tcd "$builddir"', "\t_pre_configure"]
     B += ['\tmkdir -p "$_build"', '\tcd "$_build"']
-    mk, inst = make(kind, V)
+    mk, inst = make(kind, V, bsys)
     if kind == "own":
         B.append("\t_configure")
     elif kind == "autotools":
@@ -205,15 +218,20 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
         B.append(meson())
     if "post_configure" in steps:
         B.append("\t_post_configure")
-    B.append("\t_make" if "make" in steps else mk)
+    if "make" in steps or mk:
+        B.append("\t_make" if "make" in steps else mk)
     if V.get("TERMUX_PKG_METAPACKAGE") == "true":
         B = []
 
-    K = ['\texport DESTDIR="$pkgdir" PREFIX="$_prefix"', '\tcd "$_build"']
+    K = ['\texport DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"',
+         "\t# the prefix's folders, as Termux's live prefix always has them; those left empty go below",
+         '\tmkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \\\n\t\t"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"',
+         '\tcd "$_build"']
     if V.get("TERMUX_PKG_METAPACKAGE") == "true":
         K = ['\tmkdir -p "$pkgdir"']
     else:
-        K.append("\t_make_install" if "make_install" in steps else inst)
+        if "make_install" in steps or inst:
+            K.append("\t_make_install" if "make_install" in steps else inst)
         if "post_make_install" in steps:
             K += ['\tcd "$_build"', "\t_post_make_install"]
         if "install_license" in steps:
@@ -229,6 +247,8 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
                 K.append("\t_post_massage")
         if V.get("TERMUX_PKG_NO_SHEBANG_FIX") != "true":
             K.append("\t_shebangs")
+        K.append("\t_manpages")
+        K.append('\tfind "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux\'s massage')
         K.append("\t_reroot")
     text = prep + (func("build", "\n".join(B)) if B else "") + func("package", "\n".join(K))
     text += "".join(out)

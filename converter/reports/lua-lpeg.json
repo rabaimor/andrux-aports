@@ -8,12 +8,12 @@
   "Termux functions overridden: termux_extract_src_archive"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 59: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:59: refused: an array assignment",
-  "APKBUILD:59: refused: declare",
-  "APKBUILD:60: refused: an array element",
-  "APKBUILD:66: refused: an array element",
-  "APKBUILD:75: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 64: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:64: refused: an array assignment",
+  "APKBUILD:64: refused: declare",
+  "APKBUILD:65: refused: an array element",
+  "APKBUILD:71: refused: an array element",
+  "APKBUILD:80: refused: an array element"
  ],
  "notes": [
   "the source folder's name not read: builddir a guess"
@@ -28,7 +28,7 @@
  ],
  "sources": [
   [
-   "lua-lpeg-lpeg-1.1.0-2.src.rock",
+   "lua-lpeg-1.1.0.zip",
    "/w16/solo/build/andrux-seed/work/default-aarch64/lua-lpeg/cache/lpeg-1.1.0-2.src.rock"
   ]
  ]

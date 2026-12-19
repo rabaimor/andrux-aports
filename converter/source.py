@@ -72,10 +72,27 @@ def detect(names, top):
     return {"configure": has("configure"), "configure.ac": has("configure.ac") or has("configure.in"),
             "cmake": has("CMakeLists.txt"), "meson": has("meson.build"), "cargo": has("Cargo.toml"),
             "cabal": any(n.startswith(p) and n.endswith(".cabal") and n.count("/") == p.count("/") for n in names),
-            "python": has("setup.py") or has("pyproject.toml")}
+            "python": has("setup.py") or has("pyproject.toml"),
+            "makefile": has("Makefile") or has("makefile") or has("GNUmakefile")}
 
 
-def entries(name, ver, us, varname):
+ARCHIVE = (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.lz", ".tar.lzma", ".tar.xz", ".tar.zst", ".zip")
+MAGIC = [(b"\x1f\x8b", ".tar.gz"), (b"BZh", ".tar.bz2"), (b"\xfd7zXZ", ".tar.xz"), (b"(\xb5/\xfd", ".tar.zst"),
+         (b"LZIP", ".tar.lz"), (b"PK\x03\x04", ".zip")]
+
+
+def kind(path):
+    """An archive's extension by its first bytes, for a file whose name has
+    none (sourceforge's .../download): abuild unpacks by the name alone."""
+    with open(path, "rb") as f:
+        head = f.read(512)
+    for magic, ext in MAGIC:
+        if head.startswith(magic):
+            return ext
+    return ".tar" if head[257:262] == b"ustar" else None
+
+
+def entries(name, ver, us, varname, cache=None):
     """(the source= entries, the files' real names): each URL with the
     version made $pkgver (or $_ver), named <name>-... when its own name
     does not say which package it is, since abuild's download folder is
@@ -84,6 +101,9 @@ def entries(name, ver, us, varname):
     for u in us:
         base = u.rsplit("/", 1)[-1]
         fname = base if name.lower() in base.lower() else f"{name}-{base}"
+        c = cached(cache, name, u)
+        if not base.endswith(ARCHIVE) and c and kind(c):
+            fname = f"{name}-{ver}{kind(c)}"
         tmpl_u, tmpl_f = u, fname
         if ver and (len(ver) >= 3 or "." in ver):
             tmpl_u = u.replace(ver, "$" + varname)

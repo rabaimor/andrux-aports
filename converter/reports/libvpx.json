@@ -5,17 +5,17 @@
  "rewritten": 0,
  "hand": [],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 64: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:64: refused: an array assignment",
-  "APKBUILD:64: refused: local with an option",
-  "APKBUILD:67: refused: an array assignment",
-  "APKBUILD:70: refused: an array assignment",
-  "APKBUILD:73: refused: an array assignment",
-  "APKBUILD:76: refused: an array assignment",
-  "APKBUILD:82: refused: an array element",
-  "APKBUILD:86: refused: an array assignment",
-  "APKBUILD:86: refused: local with an option",
-  "APKBUILD:87: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 69: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:69: refused: an array assignment",
+  "APKBUILD:69: refused: local with an option",
+  "APKBUILD:72: refused: an array assignment",
+  "APKBUILD:75: refused: an array assignment",
+  "APKBUILD:78: refused: an array assignment",
+  "APKBUILD:81: refused: an array assignment",
+  "APKBUILD:87: refused: an array element",
+  "APKBUILD:91: refused: an array assignment",
+  "APKBUILD:91: refused: local with an option",
+  "APKBUILD:92: refused: an array element"
  ],
  "notes": [
   "Termux's epoch dropped: apk has none"

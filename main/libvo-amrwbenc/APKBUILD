@@ -7,18 +7,20 @@ pkgdesc="VisualOn AMR-WB encoder library"
 url="https://sourceforge.net/projects/opencore-amr/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
-	libvo-amrwbenc-download::https://sourceforge.net/projects/opencore-amr/files/vo-amrwbenc/vo-amrwbenc-$pkgver.tar.gz/download
+	libvo-amrwbenc-$pkgver.tar.gz::https://sourceforge.net/projects/opencore-amr/files/vo-amrwbenc/vo-amrwbenc-$pkgver.tar.gz/download
 	"
 builddir="$srcdir/vo-amrwbenc-$pkgver"
 _build="$srcdir/build"
 
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
 	cd "$_build"
+	# --runstatedir only where configure knows it, as Termux passes it
+	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
 	"$builddir"/configure \
 		--build="$CBUILD" \
 		--host="$CHOST" \
@@ -28,7 +30,7 @@ build() {
 		--sbindir="$_sbindir" \
 		--sysconfdir="$_sysconfdir" \
 		--localstatedir="$_localstatedir" \
-		--runstatedir="$_rundir" \
+		$_runstatedir \
 		--disable-rpath \
 		--disable-rpath-hack \
 		--disable-dependency-tracking \
@@ -40,13 +42,18 @@ build() {
 	make $_make_args
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
 sha512sums="
-5f132f798f00ec2c0619700ab1ce456897792b45631af4b538c866636af9c9de5600af5f79040c41c3dc69c17cf4be7032139a9518a46a4276431e091f3dd6a9  libvo-amrwbenc-download
+5f132f798f00ec2c0619700ab1ce456897792b45631af4b538c866636af9c9de5600af5f79040c41c3dc69c17cf4be7032139a9518a46a4276431e091f3dd6a9  libvo-amrwbenc-0.1.3.tar.gz
 "

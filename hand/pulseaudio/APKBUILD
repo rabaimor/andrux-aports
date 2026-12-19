@@ -72,7 +72,7 @@ prepare() {
 	_patch webrtc.cc.patch
 }
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"
@@ -80,7 +80,10 @@ build() {
 	make $_make_args
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$_build"
@@ -88,6 +91,8 @@ package() {
 	cd "$pkgdir$_prefix"
 	_post_massage
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 _pre_configure() {
@@ -96,7 +101,7 @@ _pre_configure() {
 		rm -rf "${_libdir}";
 		mkdir -p "${_libdir}";
 		cp "$TERMUX_STANDALONE_TOOLCHAIN/sysroot/usr/lib/$CHOST/26/libaaudio.so" "${_libdir}";
-		LDFLAGS="${LDFLAGS} -L${_libdir}";
+		LDFLAGS="${LDFLAGS} -L$CBUILDROOT${_libdir}";
 	fi;
 	mkdir $builddir/src/modules/sles;
 	cp $startdir/module-sles-sink.c $builddir/src/modules/sles;

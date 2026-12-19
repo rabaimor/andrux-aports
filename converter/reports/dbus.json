@@ -1,7 +1,7 @@
 {
  "name": "dbus",
  "class": "refused",
- "kind": "cmake",
+ "kind": "meson",
  "rewritten": 1,
  "hand": [
   "Debian install scripts, to be .post-install by hand"
@@ -9,7 +9,7 @@
  "check": [],
  "notes": [],
  "tools": [
-  "cmake",
+  "meson",
   "ninja"
  ],
  "subpackages": [

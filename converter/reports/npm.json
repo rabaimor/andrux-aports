@@ -8,8 +8,8 @@
   "Debian install scripts, to be .post-install by hand"
  ],
  "check": [
-  "APKBUILD:42: refused: mapfile or readarray",
-  "APKBUILD:43: refused: an array element"
+  "APKBUILD:47: refused: mapfile or readarray",
+  "APKBUILD:48: refused: an array element"
  ],
  "notes": [
   "the source folder's name not read: builddir a guess",

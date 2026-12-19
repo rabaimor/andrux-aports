@@ -19,20 +19,45 @@ _build="$srcdir/build"
 _configure_args="ac_cv_func_memcmp_working=yes ac_cv_func_memcmp=yes ac_cv_func_strtod=yes ac_cv_func_strtoul=yes tcl_cv_strstr_unbroken=ok tcl_cv_strtod_buggy=ok tcl_cv_strtod_unbroken=ok tcl_cv_strtoul_unbroken=ok --disable-rpath --enable-man-symlinks --mandir=${_prefix}/share/man"
 
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
 	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
+	# --runstatedir only where configure knows it, as Termux passes it
+	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		$_runstatedir \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
 	make $_make_args
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$_build"
 	_post_make_install
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 	install -Dm644 "$builddir/license.terms" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
 }

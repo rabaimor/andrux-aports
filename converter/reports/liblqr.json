@@ -9,8 +9,7 @@
  "tools": [],
  "subpackages": [
   "liblqr-static",
-  "liblqr-dev",
-  "liblqr-doc"
+  "liblqr-dev"
  ],
  "sources": [
   [

@@ -10,7 +10,6 @@ license="Apache-2.0 AND BSD 3-Clause"
 depends="openssl python python-pip"
 makedepends_build="cargo"
 makedepends_host="openssl openssl-dev python python-dev python-pip"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	python-cryptography-$pkgver.tar.gz::https://github.com/pyca/cryptography/archive/refs/tags/$pkgver.tar.gz
@@ -19,19 +18,24 @@ builddir="$srcdir/cryptography-$pkgver"
 _build="$builddir"
 
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
 	cd "$_build"
 	_configure
 	make $_make_args
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	_make_install
 	cd "$_build"
 	_post_make_install
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 _configure() {
@@ -39,7 +43,7 @@ _configure() {
 	export CARGO_BUILD_TARGET="${CARGO_TARGET_NAME}";
 	export PYO3_CROSS_LIB_DIR="${_prefix}/lib";
 	export ANDROID_API_LEVEL="${API}";
-	export CFLAGS_${CARGO_TARGET_NAME//-/_}+=" -I$_prefix/include/python$TERMUX_PYTHON_VERSION"
+	export CFLAGS_${CARGO_TARGET_NAME//-/_}+=" -I$CBUILDROOT$_prefix/include/python$TERMUX_PYTHON_VERSION"
 }
 _make_install() {
 	export ANDROID_API_LEVEL="$API";

@@ -27,7 +27,7 @@ prepare() {
 	_patch 0002-fix-path-etc-hosts.patch
 }
 build() {
-	export PREFIX="$_prefix"  # Termux exports it for every build; plain Makefiles install by it
+	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
 	cd "$_build"
 	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
@@ -45,17 +45,24 @@ build() {
 		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
 		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
 		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
+		-DDOXYGEN_EXECUTABLE= \
 		-DBUILD_TESTING=OFF \
 		$_configure_args
 	ninja
 }
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix"
+	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
+	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
+		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
 	DESTDIR="$pkgdir" ninja install
 	cd "$pkgdir$_prefix"
 	rm -rf bin/
 	_shebangs
+	_manpages
+	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 _post_get_source() {

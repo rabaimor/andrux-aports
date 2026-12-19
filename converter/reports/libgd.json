@@ -11,8 +11,7 @@
  "tools": [],
  "subpackages": [
   "libgd-static",
-  "libgd-dev",
-  "libgd-doc"
+  "libgd-dev"
  ],
  "sources": [
   [

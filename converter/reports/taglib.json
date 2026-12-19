@@ -11,8 +11,7 @@
   "ninja"
  ],
  "subpackages": [
-  "taglib-dev",
-  "taglib-doc"
+  "taglib-dev"
  ],
  "sources": [
   [

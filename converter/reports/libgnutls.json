@@ -10,8 +10,7 @@
  "subpackages": [
   "gnutls",
   "libgnutls-static",
-  "libgnutls-dev",
-  "libgnutls-doc"
+  "libgnutls-dev"
  ],
  "sources": [
   [

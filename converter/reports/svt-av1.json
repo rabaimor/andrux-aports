@@ -11,8 +11,7 @@
   "ninja"
  ],
  "subpackages": [
-  "svt-av1-dev",
-  "svt-av1-doc"
+  "svt-av1-dev"
  ],
  "sources": [
   [

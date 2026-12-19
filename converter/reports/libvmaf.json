@@ -1,16 +1,18 @@
 {
  "name": "libvmaf",
  "class": "clean",
- "kind": "make",
+ "kind": "meson",
  "rewritten": 0,
  "hand": [],
  "check": [],
  "notes": [],
- "tools": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
  "subpackages": [
   "libvmaf-static",
-  "libvmaf-dev",
-  "libvmaf-doc"
+  "libvmaf-dev"
  ],
  "sources": [
   [

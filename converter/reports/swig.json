@@ -7,9 +7,7 @@
  "check": [],
  "notes": [],
  "tools": [],
- "subpackages": [
-  "swig-doc"
- ],
+ "subpackages": [],
  "sources": [
   [
    "swig-4.5.1.tar.gz",

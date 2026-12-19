@@ -1,12 +1,15 @@
 {
  "name": "xorgproto",
  "class": "clean",
- "kind": "autotools",
+ "kind": "meson",
  "rewritten": 0,
  "hand": [],
  "check": [],
  "notes": [],
- "tools": [],
+ "tools": [
+  "meson",
+  "ninja"
+ ],
  "subpackages": [
   "xorgproto-dev",
   "xorgproto-doc"

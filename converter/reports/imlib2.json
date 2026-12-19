@@ -9,8 +9,7 @@
  "tools": [],
  "subpackages": [
   "imlib2-static",
-  "imlib2-dev",
-  "imlib2-doc"
+  "imlib2-dev"
  ],
  "sources": [
   [

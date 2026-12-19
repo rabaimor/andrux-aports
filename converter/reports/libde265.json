@@ -11,8 +11,7 @@
   "ninja"
  ],
  "subpackages": [
-  "libde265-dev",
-  "libde265-doc"
+  "libde265-dev"
  ],
  "sources": [
   [

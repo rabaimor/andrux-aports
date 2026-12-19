@@ -1,0 +1,8 @@
+# splits.tsv: a split abuild found empty in our own build, one a line:
+# the recipe, the split; trial runs append, the converter leaves them out
+libaom libaom-doc
+libopus libopus-doc
+libtalloc libtalloc-doc
+utf8proc utf8proc-static
+xvidcore xvidcore-static
+xvidcore xvidcore-dev

@@ -10,7 +10,7 @@ rest abuild's default_dev moves; -doc for documentation; -static only where
 the seed shipped one, since static archives are dropped unless a recipe
 opts in (12-15). abuild stops on an empty split, so nothing is guessed.
 """
-import re
+import os, re
 
 APK_VER = re.compile(r"^[0-9]+(\.[0-9]+)*[a-z]?(_(alpha|beta|pre|rc|cvs|svn|git|hg|p)[0-9]*)*$")
 
@@ -90,10 +90,29 @@ def has_doc(files):
     # licenses stay in the package: abuild's default_doc leaves them, and
     # share/doc/<name>/copyright alone is Termux's own copy of the licence
     return any(f.startswith(DOC_DIRS) and not f.startswith("usr/share/licenses/")
-               and not (f.startswith("usr/share/doc/") and f.endswith("/copyright")) for f in files)
+               and not _licence(f) for f in files)
 
 
-def subpackages(name, termux_subs, seed):
+def _licence(f):
+    """Termux's copy of a licence, share/doc/<name>/LICENSE and kin."""
+    return f.startswith("usr/share/doc/") and re.match(
+        r"(copyright|licen[cs]e|copying|patents|notice|authors)", f.rsplit("/", 1)[-1], re.I) is not None
+
+
+def measured(path):
+    """{(package, split): False} from our own builds: a split abuild found
+    empty, recorded by the trial runner, wins over the seed's file lists,
+    which can hold other packages' files (libaom's held libllvm's)."""
+    out = {}
+    if path and os.path.exists(path):
+        for line in open(path):
+            p = line.split()
+            if len(p) >= 2 and not line.startswith("#"):
+                out[(p[0], p[1])] = False
+    return out
+
+
+def subpackages(name, termux_subs, seed, empty=None):
     """The split list: Termux's own first, so they take their files before
     abuild's default splits look; then -static, -dev, -doc as the seed's
     package of this name shows them."""
@@ -103,12 +122,15 @@ def subpackages(name, termux_subs, seed):
     if files is None:
         notes.append("no seed package of this name: no -dev or -doc split")
         return out, notes
-    if name + "-static" in seed and name + "-static" not in out:
-        out.append(name + "-static")
-    if has_dev(files) and name + "-dev" not in out:
-        out.append(name + "-dev")
-    if has_doc(files) and name + "-doc" not in out:
-        out.append(name + "-doc")
+    empty = empty or {}
+    want = [("-static", name + "-static" in seed), ("-dev", has_dev(files)), ("-doc", has_doc(files))]
+    for suffix, yes in want:
+        s = name + suffix
+        if yes and s not in out:
+            if (name, s) in empty:
+                notes.append(f"{s}: empty in our own build, left out")
+            else:
+                out.append(s)
     return out, notes
 
 

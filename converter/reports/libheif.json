@@ -12,8 +12,7 @@
  ],
  "subpackages": [
   "libheif-progs",
-  "libheif-dev",
-  "libheif-doc"
+  "libheif-dev"
  ],
  "sources": [
   [

@@ -11,8 +11,6 @@
  "tools": [
   "nodejs"
  ],
- "subpackages": [
-  "pi-coding-agent-doc"
- ],
+ "subpackages": [],
  "sources": []
 }

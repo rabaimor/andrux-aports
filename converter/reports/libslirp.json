@@ -11,8 +11,7 @@
   "ninja"
  ],
  "subpackages": [
-  "libslirp-dev",
-  "libslirp-doc"
+  "libslirp-dev"
  ],
  "sources": [
   [

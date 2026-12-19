@@ -12,8 +12,7 @@
  "subpackages": [
   "icu-devtools",
   "libicu-static",
-  "libicu-dev",
-  "libicu-doc"
+  "libicu-dev"
  ],
  "sources": [
   [

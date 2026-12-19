@@ -9,8 +9,7 @@
  "tools": [],
  "subpackages": [
   "libuv-static",
-  "libuv-dev",
-  "libuv-doc"
+  "libuv-dev"
  ],
  "sources": [
   [

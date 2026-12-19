@@ -5,10 +5,10 @@
  "rewritten": 0,
  "hand": [],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 42: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:42: refused: an array assignment",
-  "APKBUILD:43: refused: an array element",
-  "APKBUILD:47: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 46: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:46: refused: an array assignment",
+  "APKBUILD:47: refused: an array element",
+  "APKBUILD:51: refused: an array element"
  ],
  "notes": [],
  "tools": [],

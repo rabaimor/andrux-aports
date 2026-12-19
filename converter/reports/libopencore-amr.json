@@ -13,7 +13,7 @@
  ],
  "sources": [
   [
-   "libopencore-amr-download",
+   "libopencore-amr-0.1.6.tar.gz",
    "/w16/solo/build/andrux-seed/work/default-aarch64/libopencore-amr/cache/download"
   ]
  ]

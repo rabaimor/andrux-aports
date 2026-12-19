@@ -1,17 +1,15 @@
 {
  "name": "utf8proc",
  "class": "clean",
- "kind": "cmake",
+ "kind": "make",
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
- "tools": [
-  "cmake",
-  "ninja"
+ "notes": [
+  "utf8proc-static: empty in our own build, left out"
  ],
+ "tools": [],
  "subpackages": [
-  "utf8proc-static",
   "utf8proc-dev"
  ],
  "sources": [
