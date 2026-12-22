@@ -52,7 +52,7 @@ build() {
 	cd src
 	# where Linux shows a module every library its program was started with,
 	# Android's loader shows it those marked global alone
-	make V=${pkgver%.*} \
+	make V=${pkgver%.*} CC="$CC" \
 		CFLAGS="$CFLAGS -DLUA_USE_LINUX -DLUA_COMPAT_5_2 -DLUA_USE_LINENOISE" \
 		SYSLDFLAGS="$LDFLAGS" \
 		RPATH="$_libdir" \
@@ -62,7 +62,7 @@ build() {
 
 package() {
 	local i
-	make V=${pkgver%.*} \
+	make V=${pkgver%.*} CC="$CC" \
 		INSTALL_TOP="$pkgdir$_prefix" \
 		INSTALL_INC="$pkgdir$_includedir"/$pkgname \
 		INSTALL_LIB="$pkgdir$_libdir"/$pkgname \

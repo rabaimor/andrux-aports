@@ -44,9 +44,8 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" install
-	# the libtool it hands to what builds with it, by the names of its tools
-	sed -i -e "s|$CHOST-clang|cc|g" -e "s|${ABUILD_USERDIR%/*}/[a-z0-9-]*/bin/||g" \
-		"$pkgdir$_datadir"/build-1/libtool
+	# the libtool it hands to what builds with it
+	_own_paths "$pkgdir$_datadir"/build-1/libtool
 	_shebangs
 	_manpages
 	_reroot

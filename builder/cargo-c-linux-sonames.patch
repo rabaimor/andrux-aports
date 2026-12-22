@@ -1,0 +1,30 @@
+A Rust library with a C interface is versioned for Android as for Linux,
+librav1e.so.0.8 with its links, as libtool's, meson's and cmake's are here:
+Android's loader takes any name.
+--- a/src/build.rs
++++ b/src/build.rs
+@@ -743,10 +743,6 @@
+         }
+     }
+ 
+-    if rustc_target.os == "android" {
+-        versioning = false;
+-    }
+-
+     let versioning_explicitly_true = library
+         .and_then(|l| l.get("versioning"))
+         .and_then(|v| v.as_bool())
+--- a/src/target.rs
++++ b/src/target.rs
+@@ -106,9 +106,8 @@
+ 
+         let sover = capi_config.library.sover();
+ 
+-        if os == "android" {
+-            lines.push(format!("-Wl,-soname,{unix_name}.so"));
+-        } else if os == "linux"
++        if os == "linux"
++            || os == "android"
+             || os == "freebsd"
+             || os == "dragonfly"
+             || os == "netbsd"

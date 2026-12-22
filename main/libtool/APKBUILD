@@ -1,70 +1,63 @@
-# libtool: converted from the seed's recipe (packages/libtool/build.sh) by converter/convert.py
+# libtool: by hand, Alpine's recipe (main/libtool), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=libtool
 pkgver=2.6.2
 pkgrel=0
-pkgdesc="Generic library support script hiding the complexity of using shared libraries behind a consistent, portable interface"
+pkgdesc="Generic library support script"
 url="https://www.gnu.org/software/libtool/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
-depends="bash grep sed libltdl"
-makedepends_host="bash bash-dev grep sed"
-subpackages="libltdl:_split_libltdl $pkgname-dev $pkgname-doc"
-options="!check"
-source="https://mirrors.kernel.org/gnu/libtool/libtool-$pkgver.tar.gz"
-builddir="$srcdir/libtool-$pkgver"
-_build="$srcdir/build"
+license="LGPL-2.0-or-later AND GPL-2.0-or-later"
+# libtool-next-version expects a `diff` that doesn't default to unified context
+depends="
+	diffutils
+	libltdl=$pkgver-r$pkgrel
+	"
+makedepends_build="autoconf automake help2man m4 texinfo"
+makedepends_host=""
+subpackages="libltdl-static libltdl $pkgname-doc"
+source="https://ftp.gnu.org/gnu/libtool/libtool-$pkgver.tar.gz
+	no-xz.patch
+	"
+options="!check libtool !archcheck"
+
+prepare() {
+	default_prepare
+
+	cp -v README README-release
+	./bootstrap -cf --skip-git --skip-po
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir"
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
+	make DESTDIR="$pkgdir" install
+	_own_paths "$pkgdir$_bindir"/libtool
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_post_make_install() {
-	perl -p -i -e "s|\"/usr/bin/|\"$_prefix/bin/|;s|\"/bin/|\"$_prefix/bin/|" $pkgdir$_prefix/bin/libtool $pkgdir$_prefix/bin/libtoolize
-}
-_split_libltdl() {
-	pkgdesc="Library for dlopening libraries"
-	depends=""
-	cd "$pkgdir"
-	amove $_PREFIX/include/libltdl/ $_PREFIX/include/ltdl.h $_LIBDIR/libltdl.so
+
+libltdl() {
+	pkgdesc="Runtime libraries for GNU Libtool Dynamic Module Loader"
+	depends=
+
+	amove $_LIBDIR/libltdl.so*
 }
 
 sha512sums="
 e4e4df9f191152241c813e3f79f6afdc4b8a0a6d9e94d76f2b9fbea6ab98a9f5280376ec34325b5a08bc93e5b702fb2e7183488294457ee8bed33e1ec8aa4a35  libtool-2.6.2.tar.gz
+d959624c03333f63bc6671822358cd0b9de071c4cab3f54b42c2b44b052cb4194ad5a4c5dae93eff2bbe60ad0f024acdea32d68839b4fd4da74a6d74d65f7dd6  no-xz.patch
 "

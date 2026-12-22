@@ -67,9 +67,55 @@ build() {
 		HOSTAR=llvm-ar HOSTNM=llvm-nm HOSTRANLIB=llvm-ranlib \
 		HOSTREADELF=llvm-readelf HOSTOBJDUMP=llvm-objdump
 
+	# what perl's own Configure finds on Alpine and perl-cross does not ask,
+	# each compiled and run on Android 7 and 14; without them perl calls
+	# vsprintf, and select with half a word. The signals from 32 on are by
+	# their numbers, 35 too: the first free one is the phone's Android's to say
+	local ints="-Dcastflags=0 -Dd_castneg" name number long="-Dst_dev_size=8"
+	name="ZERO HUP INT QUIT ILL TRAP ABRT BUS FPE KILL USR1 SEGV USR2 PIPE ALRM TERM STKFLT CHLD CONT STOP TSTP TTIN TTOU URG XCPU XFSZ VTALRM PROF WINCH IO PWR SYS"
+	name="$name $(seq -f 'NUM%g' -s ' ' 32 63) RTMAX IOT POLL UNUSED"
+	number="$(seq -s ' ' 0 64) 6 29 31"
+	case "$CARCH" in arm* | aarch64) ints="-Dcastflags=1 -Ud_castneg" ;; esac
+	case "$CARCH" in
+	*64) long="$long -Dselectminbits=64 -Duse64bitall -Dlongdblkind=1 -Dd_long_double_style_ieee -Dd_long_double_style_ieee_std
+		-DsGMTIME_max=67768036191676799 -DsGMTIME_min=-62167219200 -DsLOCALTIME_max=67768036191676799 -DsLOCALTIME_min=-62167219200" ;;
+	esac
+
 	./configure \
 		--build=$CBUILD \
 		--target=$CHOST \
+		$ints $long \
+		-Darchname=$CARCH-linux-thread-multi \
+		-Dsig_name="$name" \
+		-Dsig_num="$number" \
+		-Dsig_name_init="$(printf '"%s", ' $name)0" \
+		-Dsig_num_init="$(printf '%s, ' $number)0" \
+		-Dsig_size=68 \
+		-Dd_vsnprintf \
+		-Dd_pipe2 \
+		-Dd_ualarm \
+		-Dd_wctomb \
+		-Dd_atoll \
+		-Dd_casti32 \
+		-Dd_fd_set \
+		-Dd_malloc_usable_size \
+		-Dd_getenv_preserves_other_thread \
+		-Dd_setlocale_accepts_any_locale_name \
+		-Dd_lc_monetary_2008 \
+		-Dd_msg_ctrunc \
+		-Dd_msg_dontroute \
+		-Dd_msg_oob \
+		-Dd_msg_peek \
+		-Dd_msg_proxy \
+		-Dd_static_inline \
+		-Dperl_static_inline='static __inline__' \
+		-Drandfunc=Perl_drand48 \
+		-Ddrand01='Perl_drand48()' \
+		-Dseedfunc=Perl_drand48_init \
+		-Drandseedtype=U32 \
+		-Duidformat='"u"' \
+		-Dgidformat='"u"' \
+		-Dnetdb_name_type='const char *' \
 		--prefix="$_prefix" \
 		-Ud_perl_lc_all_uses_name_value_pairs \
 		-Dd_perl_lc_all_separator \

@@ -78,6 +78,14 @@ _shebangs() {
 		case $l in *"/bin/"*) sed -i "1s|^#! *[^ ]*/bin/|#!$_bindir/|" "$f" ;; esac
 	done
 }
+# _own_paths FILE...: a script a package keeps of its own build, libtool's
+# above all, told the phone's folders in place of the builder's: the sysroot
+# is the root, the toolchain the prefix, and the tools go by their plain
+# names, as in the same script built on the system itself
+_own_paths() {
+	sed -i -e "s|$CBUILDROOT|$_ROOT|g; s|${ABUILD_USERDIR%/*}/toolchain/bin/||g; s|${ABUILD_USERDIR%/*}/toolchain|$_prefix|g" \
+		-e "s|${ABUILD_USERDIR%/*}/host/bin/||g; s|$CHOST-clang++|c++|g; s|$CHOST-clang|cc|g; s%\bllvm-\(ar\|ranlib\|nm\|strip\|objdump\|objcopy\|readelf\)\b%\1%g" "$@"
+}
 # _render [KEY=VALUE...] NAME...: each install script NAME made from NAME.in
 # beside the APKBUILD, every @KEY@ the layout's value (ROOT a full path, the
 # folders under it), or a recipe's own, given as KEY=VALUE, so a value the

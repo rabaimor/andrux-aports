@@ -68,7 +68,7 @@ build() {
 
 package() {
 	local i
-	make V=${pkgver%.*} \
+	make V=${pkgver%.*} CC="$CC" \
 		INSTALL_TOP="$pkgdir$_prefix" \
 		INSTALL_INC="$pkgdir$_includedir"/$pkgname \
 		INSTALL_LIB="$pkgdir$_libdir"/$pkgname \
