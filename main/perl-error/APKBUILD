@@ -1,0 +1,41 @@
+# perl-error: by hand, Alpine's recipe (main/perl-error), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=perl-error
+_pkgreal=Error
+pkgver=0.17030
+pkgrel=0
+pkgdesc="Perl module error/exception handling in an OO-ish way"
+url="https://metacpan.org/release/Error"
+arch="noarch"
+options="!check"
+license="GPL-1.0-or-later OR Artistic-1.0-Perl"
+depends="perl"
+makedepends_host="perl-dev"
+subpackages="$pkgname-doc"
+source="https://cpan.metacpan.org/authors/id/S/SH/SHLOMIF/Error-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+
+prepare() {
+	default_prepare
+
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	PERL_MM_USE_DEFAULT=1 perl Makefile.PL INSTALLDIRS=vendor
+}
+
+build() {
+	export CFLAGS=$(perl -MConfig -E 'say $Config{ccflags}')
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	find "$pkgdir" \( -name perllocal.pod -o -name .packlist \) -delete
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+842e33fbc2f2bd6eaf03459263070311fde9ae06105438baf8920826ca26d3f46c18d0d49bfe85a3eb25dfe94e671db0e7d1f30a143b8d82bea47410bfbf7f01  Error-0.17030.tar.gz
+"

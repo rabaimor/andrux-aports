@@ -1,0 +1,289 @@
+# git: by hand, Alpine's recipe (main/git), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+#
+
+pkgname=git
+pkgver=2.56.1
+pkgrel=0
+pkgdesc="Distributed version control system"
+url="https://www.git-scm.com/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GPL-2.0-only"
+makedepends_build="asciidoc file xmlto"
+makedepends_host="curl-dev expat-dev openssl-dev>3 pcre2-dev perl-dev perl-error zlib-dev libiconv-dev"
+checkdepends="openssh-client-common openssh-keygen" # force ssh-agent test to run
+# note that order matters
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-prompt::noarch
+	perl-$pkgname:_perl_git:noarch
+	$pkgname-fast-import:_fast_import:noarch
+	$pkgname-daemon
+	$pkgname-scalar
+	$pkgname-gitweb::noarch
+	$pkgname-subtree::noarch
+	$pkgname-diff-highlight:diff_highlight:noarch
+	$pkgname-perl:_git_perl:noarch
+	$pkgname-init-template:_init_template:noarch
+	"
+source="https://www.kernel.org/pub/software/scm/git/git-$pkgver.tar.xz
+	android.patch
+	"
+[ "$CARCH" = s390x ] && options="$options !check" # https://lore.kernel.org/git/4dc4c8cd-c0cc-4784-8fcf-defa3a051087@mit.edu
+
+_gitcoredir=$_LIBEXECDIR/git-core
+
+if [ -z "$BOOTSTRAP" ] && [ -z "$APORTS_BOOTSTRAP" ]; then
+	# we need tcl and tk to be built before git due to git-gui and gitk
+	makedepends_host="$makedepends_host python3-dev tcl tk"
+	subpackages="$subpackages
+		$pkgname-doc
+		$pkgname-p4::noarch
+		$pkgname-gui::noarch
+		$pkgname-gitk::noarch
+		$pkgname-subtree-doc:subtree_doc:noarch
+		"
+	_full_build=1
+fi
+
+prepare() {
+	default_prepare
+	_paths tempfile.c
+
+	cat >> config.mak <<-EOF
+		NO_GETTEXT=YesPlease
+		NO_SVN_TESTS=YesPlease
+		NO_REGEX=YesPlease
+		NO_SYS_POLL_H=1
+		ICONV_OMITS_BOM=Yes
+		INSTALL_SYMLINKS=1
+		CC=${CC:-cc}
+		CXX=${CC:-c++}
+		CFLAGS=$CFLAGS
+		LDFLAGS=$LDFLAGS
+		USE_LIBPCRE2=YesPlease
+		PYTHON_PATH=$_bindir/python3
+		PERL_PATH=$_bindir/perl
+		SHELL_PATH=$_bindir/sh
+		NEEDS_LIBICONV=YesPlease
+		prefix=$_prefix
+		sysconfdir=$_sysconfdir
+		gitexecdir=$_libexecdir/git-core
+		mandir=$_datadir/man
+		NO_RUST=YesPlease
+	EOF
+
+	# disable fsmonitor for now: daemon process crahses/coredumps
+	# in test t7527-builtin-fsmonitor.sh
+	cat >> config.mak <<-EOF
+		undefine FSMONITOR_DAEMON_BACKEND
+		undefine FSMONITOR_OS_SETTINGS
+	EOF
+
+	if [ -z "$_full_build" ]; then
+		cat >> config.mak <<-EOF
+			NO_PYTHON=YesPlease
+			NO_TCLTK=YesPlease
+		EOF
+	fi
+}
+
+build() {
+	make prefix=$_prefix \
+		DESTDIR="$pkgdir" \
+		perllibdir="$(_perl_config vendorlib)" \
+		all
+
+	make -C contrib/subtree prefix=$_prefix DESTDIR="$pkgdir"
+	make -C contrib/diff-highlight prefix=$_prefix DESTDIR="$pkgdir"
+
+	if [ -n "$_full_build" ]; then
+		# generate manpages outside of package()
+		make prefix=$_prefix man
+
+	fi
+}
+
+package() {
+	if [ -n "$_full_build" ]; then
+		local install_man=install-man
+	fi
+
+	make prefix=$_prefix \
+		DESTDIR="$pkgdir" \
+		INSTALLDIRS=vendor \
+		perllibdir="$(_perl_config vendorlib)" \
+		install \
+		$install_man
+
+	make -C contrib/subtree install prefix=$_prefix DESTDIR="$pkgdir"
+
+	mkdir -p "$pkgdir$_localstatedir"/git
+
+	# Alpine's OpenRC service as a dinit one; installed, not enabled
+	install -d "$pkgdir$_libdir"/dinit.d
+	printf '%s\n' "# git-daemon: what lies in $_localstatedir/git served by git's own protocol; installed, not enabled" \
+		"type = process" \
+		"command = $_bindir/git daemon --reuseaddr --base-path=$_localstatedir/git $_localstatedir/git" \
+		"restart = yes" \
+		"after = networking" \
+		"@meta enable-via solo" > "$pkgdir$_libdir"/dinit.d/git-daemon
+
+	# until what they need is a package here: the bridges to subversion and cvs,
+	# and send-email with its mail modules
+	rm -rf "$pkgdir$_libexecdir"/git-core/git-svn "$pkgdir$_libexecdir"/git-core/*cvs* \
+		"$pkgdir$_bindir"/git-cvs* "$pkgdir$_libexecdir"/git-core/*email* \
+		"$pkgdir$(_perl_config vendorlib)"/Git/SVN*
+
+	install -Dm755 contrib/diff-highlight/diff-highlight -t "$pkgdir$_bindir"/
+
+	install -Dm644 contrib/completion/git-completion.bash \
+		"$pkgdir$_datadir"/bash-completion/completions/git
+
+	install -Dm644 contrib/completion/git-prompt.sh \
+		"$pkgdir$_datadir"/git-core/git-prompt.sh
+
+	_shebangs
+	_manpages
+	_reroot
+}
+
+prompt() {
+	pkgdesc="bash and zsh prompt integration for Git"
+	depends="git=$pkgver-r$pkgrel"
+
+	amove $_DATADIR/git-core/git-prompt.sh
+}
+
+_perl_git() {
+	pkgdesc="Perl interface to Git"
+	depends="git=$pkgver-r$pkgrel perl-error"
+
+	local i
+	for i in "$(_perl_config vendorlib)" "$(_perl_config vendorarch)"; do
+		i=${i#"$_ROOT"/}
+		[ -d "$pkgdir/$i" ] || continue
+		amove $i
+	done
+}
+
+_fast_import() {
+	pkgdesc="Git backend for fast Git data importers"
+	depends="git=$pkgver-r$pkgrel"
+
+	amove $_gitcoredir/git-fast-import
+}
+
+p4() {
+	pkgdesc="Git tools for working with Perforce depots"
+	depends="git=$pkgver-r$pkgrel git-fast-import=$pkgver-r$pkgrel"
+
+	amove $_gitcoredir/*p4*
+	amove $_gitcoredir/mergetools/*p4*
+}
+
+daemon() {
+	pkgdesc="Git protocol daemon"
+	depends="git=$pkgver-r$pkgrel"
+
+	amove $_gitcoredir/git-daemon
+	amove $_gitcoredir/git-http-backend
+	amove $_gitcoredir/git-shell
+	amove $_LOCALSTATEDIR/git
+	amove $_LIBDIR/dinit.d
+}
+
+gitweb() {
+	pkgdesc="Simple web interface to git repositories"
+	depends="git=$pkgver-r$pkgrel perl"
+
+	amove $_gitcoredir/git-instaweb
+	amove $_DATADIR/gitweb
+}
+
+subtree() {
+	depends="git=$pkgver-r$pkgrel"
+	pkgdesc="Split git repository into subtrees"
+
+	amove $_gitcoredir/git-subtree
+}
+
+subtree_doc() {
+	pkgdesc="Split git repository into subtrees (documentation)"
+	depends=""
+	install_if="docs git-subtree=$pkgver-r$pkgrel"
+
+	cd "$builddir"/contrib/subtree
+	make install-man prefix="/$_PREFIX" mandir="/$_DATADIR/man" DESTDIR="$subpkgdir"
+	gzip -9 "$subpkgdir/$_DATADIR"/man/man1/git-subtree.1
+}
+
+gui() {
+	pkgdesc="GUI interface for git"
+	depends="git=$pkgver-r$pkgrel tcl tk"
+
+	amove $_DATADIR/git-gui
+	amove $_gitcoredir/git-citool
+	amove $_gitcoredir/git-gui
+	amove $_gitcoredir/git-gui--askpass
+}
+
+gitk() {
+	pkgdesc="Gitk interface for git"
+	depends="git=$pkgver-r$pkgrel tcl tk"
+
+	amove $_DATADIR/gitk
+	amove $_BINDIR/gitk
+}
+
+diff_highlight() {
+	pkgdesc="diff highlight for git"
+	depends="git=$pkgver-r$pkgrel perl"
+
+	amove $_BINDIR/diff-highlight
+}
+
+scalar() {
+	pkgdesc="Git scalar monorepo tool"
+	depends="git=$pkgver-r$pkgrel"
+
+	amove $_BINDIR/scalar
+	amove $_LIBEXECDIR/git-core/scalar
+}
+
+# catch-the-rest of stuff that needs perl
+_git_perl() {
+	pkgdesc="Additional Git commands that requires perl"
+	depends="git=$pkgver-r$pkgrel perl-git=$pkgver-r$pkgrel perl"
+	install_if="git=$pkgver-r$pkgrel perl"
+
+	mkdir -p "$subpkgdir/$_LIBDIR"
+	cd "$pkgdir"
+	find . -type f -print0 | xargs -0 file --mime-type | grep perl | cut -d: -f1 | while read -r f; do
+		amove "$f"
+	done
+	find "$subpkgdir" -name perllocal.pod -delete
+}
+
+# Prints values of the Config.pm variable $1.
+_perl_config() {
+	perl -e "use Config; print \$Config{$1};"
+}
+
+_init_template() {
+	pkgdesc="Git init template directory"
+	# Some scripts expect file from the template to exist. Installing
+	# them by default for compatibility
+	install_if="git=$pkgver-r$pkgrel"
+
+	# leave empty directory to prevent git warning
+	mkdir -p -- "$subpkgdir/$_DATADIR"/git-core/templates
+	mv -- "$pkgdir/$_DATADIR"/git-core/templates/* "$subpkgdir/$_DATADIR"/git-core/templates
+}
+
+sha512sums="
+61b657e0b852f4e0a6a84af77d1e296b60bd6308a75014fc49fc83fda17052143d05bb4bfb521b3aceca7aa32a2f3a98cee6b4852c8dcc7ae481645480671a4c  git-2.56.1.tar.xz
+921eca8638d09aa13402e27f4c420ecb755c7e848ec489382f14792844810fe66766b4bc10ceeea24668038e3b042a598a643eb0ca93726a033f08b11eaf88b2  android.patch
+"

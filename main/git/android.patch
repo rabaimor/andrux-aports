@@ -1,0 +1,66 @@
+What Android asks of git: its threads know no cancellation, so there is none to
+hold back; and its shared storage refuses every chmod, which is no reason to
+leave a repository there without its config.
+
+--- a/config.c
++++ b/config.c
+@@ -3000,6 +3000,17 @@
+ 		    comment);
+ }
+ 
++static int keep_mode(const char *path, mode_t mode)
++{
++	int ret = chmod(path, mode);
++#ifdef __ANDROID__
++	/* the shared storage keeps no modes and refuses to change one */
++	if (ret < 0 && errno == EPERM)
++		ret = 0;
++#endif
++	return ret;
++}
++
+ /*
+  * If value==NULL, unset in (remove from) config,
+  * if value_pattern!=NULL, disregard key/value pairs where value does not match.
+@@ -3175,7 +3186,7 @@
+ 		close(in_fd);
+ 		in_fd = -1;
+ 
+-		if (chmod(get_lock_file_path(&lock), st.st_mode & 07777) < 0) {
++		if (keep_mode(get_lock_file_path(&lock), st.st_mode & 07777) < 0) {
+ 			error_errno(_("chmod on %s failed"), get_lock_file_path(&lock));
+ 			ret = CONFIG_NO_WRITE;
+ 			goto out_free;
+@@ -3431,7 +3442,7 @@
+ 		goto out;
+ 	}
+ 
+-	if (chmod(get_lock_file_path(&lock), st.st_mode & 07777) < 0) {
++	if (keep_mode(get_lock_file_path(&lock), st.st_mode & 07777) < 0) {
+ 		ret = error_errno(_("chmod on %s failed"),
+ 				  get_lock_file_path(&lock));
+ 		goto out;
+--- a/run-command.c
++++ b/run-command.c
+@@ -528,8 +528,10 @@
+ #else
+ 	CHECK_BUG(pthread_sigmask(SIG_SETMASK, &all, &as->old),
+ 		"blocking all signals");
++# ifndef __ANDROID__
+ 	CHECK_BUG(pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &as->cs),
+ 		"disabling cancellation");
++# endif
+ #endif
+ }
+ 
+@@ -539,8 +541,10 @@
+ 	if (sigprocmask(SIG_SETMASK, &as->old, NULL))
+ 		die_errno("sigprocmask");
+ #else
++# ifndef __ANDROID__
+ 	CHECK_BUG(pthread_setcancelstate(as->cs, NULL),
+ 		"re-enabling cancellation");
++# endif
+ 	CHECK_BUG(pthread_sigmask(SIG_SETMASK, &as->old, NULL),
+ 		"restoring signal mask");
+ #endif

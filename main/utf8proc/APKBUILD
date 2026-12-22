@@ -1,57 +1,28 @@
-# utf8proc: converted from the seed's recipe (packages/utf8proc/build.sh) by converter/convert.py
+# utf8proc: by hand, Alpine's recipe (community/utf8proc), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=utf8proc
 pkgver=2.12.0
 pkgrel=0
-pkgdesc="Library for processing UTF-8 Unicode data"
-url="https://github.com/JuliaLang/utf8proc"
+pkgdesc="Clean C library for processing UTF-8 Unicode data"
+url="https://github.com/JuliaStrings/utf8proc"
 arch="aarch64 armv7 x86_64"
-license="BSD"
+license="MIT custom"
 subpackages="$pkgname-dev"
+source="https://github.com/JuliaLang/utf8proc/archive/v$pkgver/utf8proc-$pkgver.tar.gz"
 options="!check"
-source="
-	utf8proc-v$pkgver.tar.gz::https://github.com/JuliaLang/utf8proc/archive/refs/tags/v$pkgver.tar.gz
-	Makefile.patch
-	"
-builddir="$srcdir/utf8proc-$pkgver"
-_build="$builddir"
 
-prepare() {
-	_post_get_source
-	_patch Makefile.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	make $_make_args
+	make CC="$CC" AR="$AR"
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" prefix=$_prefix install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_post_get_source() {
-	local _SOVERSION=3;
-	local v=$(sed -En 's/^MAJOR=([0-9]+).*/\1/p' Makefile);
-	if [ "${v}" != "${_SOVERSION}" ]; then
-		die "SOVERSION guard check failed.";
-	fi
-}
-_pre_configure() {
-	rm $builddir/CMakeLists.txt
 }
 
 sha512sums="
-364ea5a8a7670dda0a863a1ee774a682b8fc1c6ad69b6fe3458a288af2cbecb4bc3fc0913bd588ec47b987bb106e109e3dbbbd68f1e305b60feeb58e18093725  utf8proc-v2.12.0.tar.gz
-f9b483ba8bc83a2fc3312145a39af54cd7688a3b813e49b508ca88f928ee6d460bdc2d2bd0ab918b80cb54e967fe7d44249f008fab2a807d452426cb06e4665e  Makefile.patch
+364ea5a8a7670dda0a863a1ee774a682b8fc1c6ad69b6fe3458a288af2cbecb4bc3fc0913bd588ec47b987bb106e109e3dbbbd68f1e305b60feeb58e18093725  utf8proc-2.12.0.tar.gz
 "

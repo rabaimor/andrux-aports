@@ -1,0 +1,121 @@
+# neovim: by hand, Alpine's recipe (main/neovim), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+#
+# TODO: Try to trim the base package to include only common syntax files etc.
+pkgname=neovim
+pkgver=0.12.2
+pkgrel=0
+pkgdesc="Vim-fork focused on extensibility and agility"
+url="https://neovim.io/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND Vim"
+depends="
+	tree-sitter-c
+	tree-sitter-lua
+	tree-sitter-markdown
+	tree-sitter-vim
+	tree-sitter-vimdoc
+	tree-sitter-query
+	"
+makedepends_build="cmake gperf samurai"
+# libtermkey, libvterm, mpack and msgpack, which Alpine names too, this version
+# has in its own source
+makedepends_host="libiconv-dev libuv-dev lua-lpeg-dev lua-luv-dev tree-sitter-dev unibilium-dev utf8proc-dev"
+
+options="!check net"
+# Build neovim with lua instead of luajit on s390x
+# See https://github.com/neovim/neovim/issues/7879
+case "$CARCH" in
+	ppc64le | riscv64 | s390x | loongarch64)
+		makedepends_host="$makedepends_host lua5.1-dev lua5.1-bitop"
+		options="!check" ;; # Tests do presently not work w/o LuaJIT
+	*) makedepends_host="$makedepends_host luajit-dev" ;;
+esac
+subpackages=" $pkgname-doc"
+source="https://github.com/neovim/neovim/archive/v$pkgver/neovim-$pkgver.tar.gz
+	make-tree-sitter-optional.patch
+	fix-test-openresty-luajit.patch
+	fix-test-has-terminfo.patch
+	filter-out-tests.patch
+	nodoc.txt
+	"
+
+prepare() {
+	default_prepare
+	_paths src/nvim/os/stdpaths.c src/nvim/os/unix_defs.h src/nvim/option.c src/nvim/diff.c \
+		runtime/autoload/context.vim runtime/autoload/hare.vim runtime/compiler runtime/ftplugin runtime/syntax/sh.vim \
+		runtime/pack/dist/opt/netrw/autoload/netrw.vim
+	# the files of /etc it knows by their whole name
+	sed -i "s|^  \['/etc/\([^']*'\] = [^{]\)|  ['$_sysconfdir/\1|" runtime/lua/vim/filetype.lua
+	# the shell where SHELL names none: the system's, whatever PATH finds first
+	sed -i "s|^\( *if_false = \)'sh',|\1'$_bindir/sh',|" src/nvim/options.lua
+	grep -q "if_false = '$_bindir/sh'" src/nvim/options.lua
+}
+
+build() {
+	local cmakeoptions=
+	case "$CARCH" in
+		ppc64le | riscv64 | s390x | loongarch64) cmakeoptions="-DPREFER_LUA=ON" ;;
+	esac
+
+	# link-time optimisation by its flags: for Android cmake asks for the gold
+	# linker, which the toolchain hasn't, and so leaves it out
+	export CFLAGS="$CFLAGS -flto=thin" LDFLAGS="$LDFLAGS -flto=thin"
+
+	# lpeg from its static library: the shared one is a Lua module with no name
+	# of its own, which a program can name by its full path alone. The phone's
+	# own luajit runs the generators and compiles the Lua. File attributes are
+	# looked for on a system named Linux alone, and Android has them too
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DENABLE_LTO=FALSE \
+		-DCMAKE_VERBOSE_MAKEFILE=TRUE \
+		-DENABLE_TRANSLATIONS=OFF \
+		-DENABLE_LIBINTL=OFF \
+		-DLPEG_LIBRARY="$_libdir/lua/5.1/lpeg.a" \
+		-DLUA_PRG="$_bindir/luajit" \
+		-DHAVE_XATTR=1 \
+		$cmakeoptions
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	# Tree-sitter grammars are packaged separately and installed into
+	# $_libdir/tree-sitter.
+	ln -Tfs ../../../lib/tree-sitter "$pkgdir$_datadir"/nvim/runtime/parser
+	_shebangs
+	_manpages
+	_reroot
+}
+
+doc() {
+	default_doc
+
+	replaces="$pkgname"
+	local docdir="$_DATADIR/nvim/runtime/doc"
+
+	mkdir -p "$subpkgdir"/$docdir
+	mv "$pkgdir"/$docdir/*.txt "$subpkgdir"/$docdir/
+
+	# When user execute ":help <pattern>", neovim will open nodoc.txt
+	# with information why docs are not available and how to install them.
+	install -Dm644 "$srcdir"/nodoc.txt \
+		"$pkgdir"/$docdir/nodoc.txt
+	local f; for f in "$subpkgdir/$docdir"/*.txt; do
+		ln -s nodoc.txt "$pkgdir/$docdir/$(basename $f)"
+	done
+}
+
+sha512sums="
+5e05ea39d8c166a41384c8c453b51333554601beb6decccd7bc01943c5c656c5c72abf17a75aa693c2ef6446abb9f3490d2a19233a1bdb9ebd5817d60954d70e  neovim-0.12.2.tar.gz
+477d431a73353e675d2fd09843daca260d657c9d5c22687d2148b9f68d7ecf97e12b55a3ec56488863092da3949d8f700de1747431b444be1fe9dd05b88b8667  make-tree-sitter-optional.patch
+0eb9aebde4b63aa8bc8fbcef32956411442d05e7f529240b398941fdfd49ab18b47eec6cb431b4a79b674100eabc1100fe8bffda9f8b9e8ef81a6e64e8b2ebfb  fix-test-openresty-luajit.patch
+92a99f930c566aafd16a288f5a2ca569b4573510f3e4fad16f72313914f605ec0d18ec33c80a8241471c52ed7e6b90b85a9672514af564c7ed6fd01dcb4f1d05  fix-test-has-terminfo.patch
+68dbe2000b995128d2746e22972d8467ce3d2b077cf3eaf58ec7efa40c5490d21d5ac327d1144aee1f1ab57cdb7ab06b5bd7079f1bd2cda571ddaa282e97dc82  filter-out-tests.patch
+90745136db190479a34f08cca53e158f1381564e788fd95a4fb0532167ea948737eb9be0b990fe071d484fb0d677ef283c47105be49da1f48dd9de335f95f824  nodoc.txt
+"
