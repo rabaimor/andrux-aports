@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rabaimor <rabaimor@protonmail.com>
+Date: Tue, 22 Dec 2026 16:59:39 +0100
+Subject: [PATCH] netdev: Use WPA version 3 only for SAE offload
+
+NL80211_WPA_VERSION_3 came with SAE offload and is read by brcmfmac
+alone, which runs SAE itself when it sees it.  Since b17f27f0 it is
+sent with every SAE AKM, so also where iwd runs SAE: over
+CMD_AUTHENTICATE and, since 354200f9, over CMD_EXTERNAL_AUTH.
+
+FullMAC drivers that leave SAE to userspace were written against
+wpa_supplicant, which sent NL80211_WPA_VERSION_2 with SAE in every
+release of Android up to 15.  Samsung's scsc_wlbt compares the
+attribute with NL80211_WPA_VERSION_2, takes no RSN element from a
+request of version 3, and its firmware refuses the connection with
+status 40 before a frame is sent.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ src/netdev.c      |  5 +++--
+ src/nl80211util.c | 12 ++++++++++--
+ src/nl80211util.h |  3 ++-
+ 3 files changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/src/netdev.c b/src/netdev.c
+index e639a1f8..edd28367 100644
+--- a/src/netdev.c
++++ b/src/netdev.c
+@@ -2648,7 +2648,8 @@ static struct l_genl_msg *netdev_build_cmd_connect(struct netdev *netdev,
+ 	l_genl_msg_append_attr(msg, NL80211_ATTR_SOCKET_OWNER, 0, NULL);
+ 
+ 	if (is_rsn) {
+-		nl80211_append_rsn_attributes(msg, hs);
++		nl80211_append_rsn_attributes(msg, hs,
++				nhs->type == CONNECTION_TYPE_SAE_OFFLOAD);
+ 		c_iov = iov_ie_append(iov, n_iov, c_iov, hs->supplicant_ie,
+ 					IE_LEN(hs->supplicant_ie));
+ 	}
+@@ -2990,7 +2991,7 @@ static struct l_genl_msg *netdev_build_cmd_associate_common(
+ 	l_genl_msg_append_attr(msg, NL80211_ATTR_SOCKET_OWNER, 0, NULL);
+ 
+ 	if (is_rsn)
+-		nl80211_append_rsn_attributes(msg, hs);
++		nl80211_append_rsn_attributes(msg, hs, false);
+ 
+ 	if (is_rsn || hs->settings_8021x) {
+ 		l_genl_msg_append_attr(msg, NL80211_ATTR_CONTROL_PORT,
+diff --git a/src/nl80211util.c b/src/nl80211util.c
+index 60cab7ec..c5391d98 100644
+--- a/src/nl80211util.c
++++ b/src/nl80211util.c
+@@ -773,7 +773,8 @@ int nl80211_parse_supported_frequencies(struct l_genl_attr *band_freqs,
+ }
+ 
+ void nl80211_append_rsn_attributes(struct l_genl_msg *msg,
+-						struct handshake_state *hs)
++						struct handshake_state *hs,
++						bool sae_offload)
+ {
+ 	uint32_t nl_cipher;
+ 	uint32_t nl_akm;
+@@ -799,7 +800,14 @@ void nl80211_append_rsn_attributes(struct l_genl_msg *msg,
+ 	L_WARN_ON(!nl_akm);
+ 	l_genl_msg_append_attr(msg, NL80211_ATTR_AKM_SUITES, 4, &nl_akm);
+ 
+-	if (IE_AKM_IS_SAE(hs->akm_suite))
++	/*
++	 * NL80211_WPA_VERSION_3 asks the driver to run SAE itself.  Where
++	 * SAE is run here, over CMD_AUTHENTICATE or CMD_EXTERNAL_AUTH, the
++	 * driver is given an RSN association as with any other AKM: FullMAC
++	 * drivers written for wpa_supplicant, which sent version 2 there,
++	 * may take no RSN element from a request of version 3.
++	 */
++	if (sae_offload)
+ 		wpa_version = NL80211_WPA_VERSION_3;
+ 	else if (hs->wpa_ie)
+ 		wpa_version = NL80211_WPA_VERSION_1;
+diff --git a/src/nl80211util.h b/src/nl80211util.h
+index 9f28b089..8b3bbad1 100644
+--- a/src/nl80211util.h
++++ b/src/nl80211util.h
+@@ -99,4 +99,5 @@ int nl80211_parse_supported_frequencies(struct l_genl_attr *band_freqs,
+ 					struct band *band);
+ 
+ void nl80211_append_rsn_attributes(struct l_genl_msg *msg,
+-						struct handshake_state *hs);
++						struct handshake_state *hs,
++						bool sae_offload);
