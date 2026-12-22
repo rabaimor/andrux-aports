@@ -1,0 +1,200 @@
+# shadow: by hand, Alpine's recipe (community/shadow), the layout's folders in
+# place of /usr and /etc, in its sources too (_paths).
+# No program under /data can be setuid by the kernel, so what Alpine ships
+# setuid lies in lib/sud, where sud starts it as the kernel would, and its
+# name in the bin is bionicbox's stand-in, which asks sud. For the same
+# reason newuidmap and newgidmap are setuid, not given capabilities by their
+# files. busybox-suid's passwd, and with -login its su and login, give way to
+# shadow's while it is installed; its scripts put them back.
+# People get the numbers 2100 to 2499, and system accounts end at 999: what
+# lies between and above is Android's.
+. "$startdir/../layout.sh"
+pkgname=shadow
+pkgver=4.20.5
+pkgrel=0
+pkgdesc="PAM-using login and passwd utilities (usermod, useradd, ...)"
+url="https://github.com/shadow-maint/shadow"
+arch="aarch64 armv7 x86_64"
+license="BSD-3-Clause"
+options="!check suid"
+depends="bionicbox"
+makedepends_host="linux-pam-dev libbsd-dev libxcrypt-dev"
+_render $pkgname.post-deinstall $pkgname-login.post-deinstall || return 1
+install="$pkgname.post-deinstall $pkgname-login.post-deinstall"
+subpackages="
+	$pkgname-dev
+	$pkgname-libs
+	$pkgname-login
+	$pkgname-login-doc:_login_doc:noarch
+	$pkgname-doc
+	$pkgname-conv
+	$pkgname-subids
+	"
+source="https://github.com/shadow-maint/shadow/releases/download/$pkgver/shadow-$pkgver.tar.xz
+	useradd-defaults.patch
+	chsh.pamd
+	shadow-utils.pamd
+	"
+
+
+# login utils included in subpackage shadow-login.
+_login_cmds='faillog lastlog login newgrp nologin sg su'
+
+prepare() {
+	default_prepare
+	_paths lib src libsubid
+	sed -i "s|def_home = \"/home\"|def_home = \"$_ROOT/home\"|" src/useradd.c
+	grep -q "def_home = \"$_ROOT/home\"" src/useradd.c
+	# the PATH su and login give: the system's own two folders, then Android's,
+	# in bionicbox's order (its environ.rs), root's no other than a person's
+	local p="$_ROOT/$_LOCALDIR/bin:$_bindir:/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin"
+	p="$p:/system_ext/bin:/system/bin:/system/xbin:/odm/bin:/vendor/bin:/vendor/xbin"
+	sed -i "s|\"PATH=[^\"]*\"|\"PATH=$p\"|g" lib/setupenv.c src/su.c
+	grep -q "\"PATH=$p\"" lib/setupenv.c && grep -q "\"PATH=$p\"" src/su.c
+}
+
+build() {
+	# where the build machine keeps mail and logs is not asked
+	shadow_cv_maildir="$_localstatedir/mail" shadow_cv_mailfile=none \
+	shadow_cv_logdir="$_localstatedir/log" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--bindir="$_bindir" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--disable-logind \
+		--disable-nls \
+		--enable-lastlog \
+		--without-audit \
+		--with-libpam \
+		--without-selinux \
+		--without-acl \
+		--without-tcb \
+		--with-yescrypt \
+		--without-nscd \
+		--without-group-name-max-length
+	# the shell for an empty field: configure writes the build machine's
+	sed -i "s|^#define SHELL .*|#define SHELL \"$_bindir/sh\"|" config.h
+	grep -q "^#define SHELL \"$_bindir/sh\"" config.h
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" ubindir="$_bindir" usbindir="$_sbindir" install
+	make -C man DESTDIR="$pkgdir" install-man
+	_shebangs
+	_manpages
+	_reroot
+	cd "$pkgdir"
+
+	# Do not install shipped pam.d.
+	rm -f $_SYSCONFDIR/pam.d/*
+
+	# Config uses "--disable-account-tools-setuid" so most binaries are not pam aware
+	# Add shadow-utils.pam and link only required configs
+	install -Dm644 "$srcdir"/shadow-utils.pamd $_SYSCONFDIR/pam.d/shadow-utils
+	local pam_aware
+	for pam_aware in groupmems chpasswd chfn newusers; do
+		ln -s shadow-utils $_SYSCONFDIR/pam.d/$pam_aware
+	done
+	install -m644 "$srcdir"/chsh.pamd $_SYSCONFDIR/pam.d/chsh
+
+	# passwd, login and su should work fine with 'linux-pam' config
+
+	# Avoid conflict with man-pages package.
+	rm -f $_DATADIR/man/man3/getspnam.3* $_DATADIR/man/man5/passwd.5*
+
+	# login.defs is not very useful - replace it with an *almost* blank file.
+	cat > $_SYSCONFDIR/login.defs <<-EOF
+	USERGROUPS_ENAB yes
+	UID_MIN 2100
+	UID_MAX 2499
+	GID_MIN 2100
+	GID_MAX 2499
+	SYS_UID_MAX 999
+	SYS_GID_MAX 999
+	EOF
+
+	# Used e.g. for unprivileged LXC containers.
+	install -m644 /dev/null $_SYSCONFDIR/subuid
+	install -m644 /dev/null $_SYSCONFDIR/subgid
+
+	# the setuid ones to lib/sud, each name in the bin the stand-in, but for
+	# the three bionicbox has itself; sg is newgrp by another name
+	local f n
+	install -d $_LIBDIR/sud
+	for f in $(find $_BINDIR -type f -perm -4000); do
+		n=${f##*/}
+		mv $f $_LIBDIR/sud/$n
+		case $n in su | passwd | login) ;; *) ln -s bionicbox $f ;; esac
+	done
+	[ -e $_LIBDIR/sud/chsh ] && [ -e $_LIBDIR/sud/passwd ]
+	# login is not setuid as Alpine ships it, a getty being root already; sud
+	# starts none that isn't, and busybox-suid's is
+	[ -e $_LIBDIR/sud/login ] || install -Dm4755 $_BINDIR/login $_LIBDIR/sud/login
+	rm -f $_BINDIR/login $_BINDIR/sg
+	ln -s newgrp $_LIBDIR/sud/sg
+	ln -s bionicbox $_BINDIR/sg
+	replaces="busybox-suid"
+}
+
+login() {
+	pkgdesc="Login utils from shadow package: ${_login_cmds// /, }"
+	depends="bionicbox"
+	replaces="busybox-suid"
+
+	cd "$pkgdir"
+
+	local cmd
+	for cmd in $_login_cmds; do
+		# sg and the stand-ins are links whose targets may be gone from here
+		local f found=
+		for f in $_LIBDIR/sud/$cmd $_BINDIR/$cmd; do
+			if [ -e $f ] || [ -L $f ]; then amove $f; found=1; fi
+		done
+		[ "$found" ] || { error "file $cmd not found"; return 1; }
+	done
+}
+
+_login_doc() {
+	pkgdesc="Login utils from shadow package (documentation)"
+	depends=""
+	install_if="docs $pkgname-login=$pkgver-r$pkgrel"
+
+	cd "$pkgdir"
+	local cmd; for cmd in $_login_cmds; do
+		amove $_DATADIR/man/man*/$cmd.*
+	done
+}
+
+conv() {
+	pkgdesc="Utilities for converting to and from shadow passwords and groups"
+	depends=""
+
+	local i; for i in pwconv pwunconv grpconv grpunconv; do
+		amove $_SBINDIR/$i
+	done
+}
+
+subids() {
+	pkgdesc="Utilities for using subordinate UIDs and GIDs"
+	depends="bionicbox"
+
+	amove $_BINDIR/getsubids
+	amove $_BINDIR/new*idmap $_LIBDIR/sud/new*idmap
+	amove $_SYSCONFDIR/subuid
+	amove $_SYSCONFDIR/subgid
+}
+
+sha512sums="
+306b4c8265aac48f7168c75fd8087159b7fd012621c8bc149c6bf11f66ad2da875ec06c8edd4bdd28e127ad8398773117737b1afe53f00b7c36a8dff0c2ed2d7  shadow-4.20.5.tar.xz
+ee2498a2e2e46868237b38f52c810a565e08cb8469fc837e31304ce349a0b24337b7ae7902d73796114df9a0216708c8dca9a6822693917872613d15e5d969e9  useradd-defaults.patch
+3bdad54ebb710bad43417b43f696d5d5c662c9f48e9feab590e307edafbaa3533d43e750d44c76ec154666822f30552c9b906ee1cfd935ef7cea717e8c5366c4  chsh.pamd
+351c4930ef6c822bdc3363e7aca0a2b300d39cd9cfe42a220bf2090a4dbfd20565d5c7415602852cdb36966f37640c51a18a409c4a4dfa8f7c7095040e45760d  shadow-utils.pamd
+"
