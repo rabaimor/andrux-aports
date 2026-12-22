@@ -160,3 +160,6 @@ utf8proc	utf8proc	utf8proc-dev
 git	git	-
 liberror-perl	perl-error	-
 fish	fish	fish-dev
+shadow	shadow	-
+libcap	libcap	libcap-dev
+tailscale	tailscale	-
