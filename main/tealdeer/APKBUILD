@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=tealdeer
 pkgver=1.9.1
-pkgrel=0
+pkgrel=1
 pkgdesc="A very fast implementation of tldr in Rust"
 url="https://tealdeer-rs.github.io/tealdeer/"
 arch="aarch64 armv7 x86_64"

@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=rav1e
 pkgver=0.8.1
-pkgrel=0
+pkgrel=1
 pkgdesc="The fastest and safest AV1 encoder"
 url="https://github.com/xiph/rav1e"
 arch="aarch64 armv7 x86_64"

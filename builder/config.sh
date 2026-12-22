@@ -153,6 +153,10 @@ export RUSTUP_HOME=$R/rustup-home CARGO_HOME=$R/cargo-home RUSTUP_TOOLCHAIN=$tc 
 export RUST_TOOLS=$R
 export PATH=$R/rustup-home/toolchains/$tc/bin:\$PATH
 export CARGO_TARGET_NAME=$rtarget CARGO_TARGET_${RT}_LINKER=$chost-clang
+# rustc names the C library itself, ahead of what clang's config adds, and at
+# API 24 the loader then takes bionic's own function where the compat library
+# has a better one: named by the program's own crate it comes first
+export CARGO_TARGET_${RT}_RUSTFLAGS="-l bionic-compat"
 export CC_$rt=$chost-clang CXX_$rt=$chost-clang++ AR_$rt=llvm-ar
 # bindgen, which some Rust programs run as they build: the toolchain's
 # libclang, and the target's headers for it to read

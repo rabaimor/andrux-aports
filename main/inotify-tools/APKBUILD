@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=inotify-tools
 pkgver=4.26.291
-pkgrel=0
+pkgrel=1
 pkgdesc="Programs providing a simple interface to inotify"
 url="https://github.com/rvoicilas/inotify-tools/wiki"
 arch="aarch64 armv7 x86_64"

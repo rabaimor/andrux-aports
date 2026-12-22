@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=asciinema
 pkgver=3.2.1
-pkgrel=0
+pkgrel=1
 pkgdesc="Record and share your terminal sessions, the right way"
 url="https://asciinema.org/"
 arch="aarch64 armv7 x86_64"

@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=ripgrep
 pkgver=16.0.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Search tool like grep and The Silver Searcher"
 url="https://github.com/BurntSushi/ripgrep"
 arch="aarch64 armv7 x86_64"

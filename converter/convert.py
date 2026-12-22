@@ -20,6 +20,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import read, header, names, steps, source, ashfix, check, moved
 
 _SEED = None
+# pkgrel.tsv: what a change on our side raised, by name and version
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pkgrel.tsv")) as f:
+    PKGREL = {tuple(l.split("\t")[:2]): l.split("\t")[2].strip() for l in f if l[0] != "#"}
 
 
 def seed():
@@ -64,7 +67,7 @@ def main(recipe, out, owner=None):
         pkgver = "0"
     varname = "_ver" if upstream else "pkgver"
     rel = V.get("TERMUX_PKG_REVISION", "0")
-    pkgrel = rel if rel.isdigit() else "0"
+    pkgrel = PKGREL.get((name, pkgver)) or (rel if rel.isdigit() else "0")
 
     us = source.urls(V)
     if any(u.startswith("git+") for u in us):
