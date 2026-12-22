@@ -18,8 +18,9 @@ source="https://samba.org/ftp/talloc/talloc-$pkgver.tar.gz
 	"
 
 build() {
+	# no --build: waf refuses one that differs from --host unless it is told the
+	# answers of its tests, and the room runs them itself
 	./configure \
-		--build=$CBUILD \
 		--host=$CHOST \
 		--prefix="$_prefix" \
 		--sbindir="$_sbindir" \

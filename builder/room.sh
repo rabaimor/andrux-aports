@@ -143,6 +143,9 @@ fi
 bin=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^BINDIR=//p' "$LAYOUT")
 mkdir -p "$bin"
 for t in sh env bash perl python3 awk m4; do
+	# but a recipe with perl-dev builds for the system's own perl, which runs
+	# here and answers for itself: its compiler, its headers, its folders
+	case "$t $deps" in "perl "*perl-dev*) continue ;; esac
 	m=$(command -v "$t") && ln -sfn "$m" "$bin/$t"
 done
 # where a recipe builds against the system's python, the build machine's,
@@ -150,7 +153,7 @@ done
 # its compiler are the phone's, by CPython's own variables for a cross build
 lib=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^LIBDIR=//p' "$LAYOUT")
 for f in "$lib"/python3.*/_sysconfigdata_*.py; do
-	[ ! -r "$f" ] || export _PYTHON_SYSCONFIGDATA_PATH="${f%/*}" _PYTHON_SYSCONFIGDATA_NAME="$(basename "$f" .py)" _PYTHON_HOST_PLATFORM="linux-${CARCH%v7}"
+	[ ! -r "$f" ] || export _PYTHON_SYSCONFIGDATA_PATH="${f%/*}" _PYTHON_SYSCONFIGDATA_NAME="$(basename "$f" .py)" _PYTHON_HOST_PLATFORM="linux-${CARCH%v7}" PYTHON_CONFIG="$bin/python3-config"
 done
 # the system's own g-ir-scanner, a python script, reads the headers here: its
 # one part in C is the build machine's, laid beside the phone's, which has

@@ -1,0 +1,7 @@
+#!@ROOT@/@BINDIR@/busybox sh
+
+infodir='@ROOT@/@DATADIR@/info'
+
+rm -f "$infodir"/dir
+find "$infodir" \( -name "*.info" -o -name "*.info.gz" \) \
+	-exec @ROOT@/@BINDIR@/install-info {} "$infodir"/dir \;

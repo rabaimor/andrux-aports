@@ -9,12 +9,12 @@ url="https://hboehm.info/gc/"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="Boehm-GC"
-makedepends_build=""
-makedepends_host=""
-subpackages=" $pkgname-static $pkgname-dev $pkgname-doc libgc++:libgccpp"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc libgc++:libgccpp"
 source="https://github.com/ivmai/bdwgc/releases/download/v$pkgver/gc-$pkgver.tar.gz"
 
 build() {
+	# none: the compiler's own atomics, which configure picks where it can run
+	# its test for them, as on Alpine
 	./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
@@ -23,6 +23,7 @@ build() {
 		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
 		--datadir="$_datadir/doc/gc" \
+		--with-libatomic-ops=none \
 		--enable-static \
 		--enable-cplusplus
 	make

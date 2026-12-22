@@ -53,8 +53,8 @@ _make() {
 	make -j $JOBS ADDCFLAGS="$CFLAGS" ADDLDFLAGS="$LDFLAGS"
 }
 _make_install() {
-	make install install-pkg-config;
-	make -C librhash install-lib-headers;
+	make -j1 install install-pkg-config;
+	make -j1 -C librhash install-lib-headers;
 	ln -sf $_prefix/lib/librhash.so.1 $pkgdir$_prefix/lib/librhash.so
 }
 _post_massage() {

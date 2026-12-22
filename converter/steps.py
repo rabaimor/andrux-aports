@@ -40,6 +40,12 @@ def func(name, text):
     return f"{name}() {{\n{text}\n}}\n" if text.strip() else f"{name}() {{\n\t:\n}}\n"
 
 
+def one_job(text):
+    """Each plain make of an install step as one job, as under Termux: abuild's
+    MAKEFLAGS would run it in parallel, which its Makefile may not stand."""
+    return re.sub(r"^(\s*(?:\w+=\S* )*make) (?![^;\n]*-j)", r"\1 -j1 ", text, flags=re.M)
+
+
 def setups(text):
     """Every termux_setup_ call made a no-op naming its tool; (text, tools, hand)."""
     tools, hand = [], []
@@ -173,6 +179,7 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
     for k in STEP_ORDER:
         if k in steps:
             t, tl, hd = setups(prep(body(steps[k]), k in INSTALL_STEPS))
+            t = one_job(t) if k in INSTALL_STEPS else t
             tools += tl
             hand += [f"{h}: no mapping" for h in hd]
             out.append(func("_" + k, t))

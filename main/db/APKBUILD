@@ -17,6 +17,9 @@ source="https://download.oracle.com/berkeley-db/db-$pkgver.tar.gz
 prepare() {
 	default_prepare
 	update_config_sub
+	# the C++ library here, libc++, has an atomic_init of its own, which db's
+	# macro of that name breaks: db's renamed, as atomic.patch renames another
+	sed -i 's/\batomic_init(/atomic_init_db(/' src/dbinc/atomic.h src/mp/*.c src/mutex/*.c
 }
 
 build() {

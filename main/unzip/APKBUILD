@@ -111,7 +111,7 @@ _make() {
 	make -f unix/Makefile prefix="$_prefix" D_USE_BZ2=-DUSE_BZIP2 L_BZ2=-lbz2 LF2="$LDFLAGS" CC="$CC" CF="$CFLAGS" LD="$CC" unzips
 }
 _make_install() {
-	make -f unix/Makefile prefix="$_prefix" install
+	make -j1 -f unix/Makefile prefix="$_prefix" install
 }
 
 sha512sums="

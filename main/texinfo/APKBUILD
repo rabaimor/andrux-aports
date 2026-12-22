@@ -1,106 +1,48 @@
-# texinfo: converted from the seed's recipe (packages/texinfo/build.sh) by converter/convert.py
+# texinfo: by hand, Alpine's recipe (main/texinfo), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=texinfo
 pkgver=7.3
 pkgrel=0
-pkgdesc="Documentation system for on-line information and printed output"
+pkgdesc="Utilities to work with and produce manuals, ASCII text, and on-line documentation from a single source file"
 url="https://www.gnu.org/software/texinfo/"
 arch="aarch64 armv7 x86_64"
-license="GPL-3.0"
-depends="gawk libiconv ncurses perl"
-makedepends_host="
-	gawk
-	gawk-dev
-	libiconv
-	libiconv-dev
-	ncurses
-	ncurses-dev
-	perl
-	perl-dev
-	"
-subpackages="update-info-dir:_split_update_info_dir $pkgname-doc"
+license="GPL-3.0-or-later"
+depends="perl"
+makedepends_host="ncurses-dev perl-dev"
+install="$pkgname.pre-deinstall"
+triggers="$pkgname.trigger=/$_DATADIR/info"
+subpackages="$pkgname-doc"
+source="https://ftpmirror.gnu.org/gnu/texinfo/texinfo-$pkgver.tar.xz"
 options="!check"
-# Termux recommends or suggests: update-info-dir
-source="
-	https://mirrors.kernel.org/gnu/texinfo/texinfo-$pkgver.tar.xz
-	https://salsa.debian.org/tex-team/texinfo/-/archive/debian/$pkgver-1/texinfo-debian-$pkgver-1.tar.gz
-	texindex-texindex.in.patch
-	texinfo-update-info-dir.alpm.hook
-	update-info-dir.8.patch
-	update-info-dir.patch
-	"
-builddir="$srcdir/texinfo-$pkgver"
-_build="$srcdir/build"
-_configure_args="--disable-perl-xs texinfo_cv_sys_iconv_converts_euc_cn=no"
 
-prepare() {
-	_post_get_source
-	_patch texindex-texindex.in.patch
-	_patch update-info-dir.8.patch
-	_patch update-info-dir.patch
-}
+_render $pkgname.trigger $pkgname.pre-deinstall || return 1
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	# the system's own perl and awk by their paths, which its programs keep;
+	# --build the phone's too, whose programs the room runs: for another it
+	# would first build its tools for the build machine, in a bare environment
+	PERL=$_bindir/perl ac_cv_path_TI_AWK=$_bindir/awk ./configure \
+		--build=$CHOST \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--disable-nls
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_post_get_source() {
-	mv "${builddir}/texinfo-debian-${pkgver}${_DEBIAN_REVISION}/debian" "${builddir}/"
-}
-_post_make_install() {
-	pushd "${builddir}/debian";
-	install -Dm755 -t $pkgdir$_prefix/bin update-info-dir;
-	install -Dm644 -t $pkgdir$_prefix/share/man/man8 update-info-dir.8;
-	popd
-}
-_split_update_info_dir() {
-	pkgdesc="Update or create index file from all installed info files in directory"
-	depends="$pkgname=$pkgver-r$pkgrel"
-	arch="noarch"
-	cd "$pkgdir"
-	amove $_BINDIR/update-info-dir $_DATADIR/man/man8/update-info-dir.8.gz $_DATADIR/libalpm/hooks/texinfo-update-info-dir.hook
 }
 
 sha512sums="
 fb1a16df67f870e79c31f4b96d8431d9c944eb84e5aa71e9d94890417ce63047918d55620fa63bd582232c47e9b412a6f95a11a2479f53f40e92e49bc018d926  texinfo-7.3.tar.xz
-24619fd2ee0332d1109a4e57cba605f2f55b0a954ddb297c22ed599de286d6e96e54e9fe3d50a40a2e6cb68578d2d33f19e3c4cb338f8c3b7bc34f80a15161fc  texinfo-debian-7.3-1.tar.gz
-37d5959f9b456c2a5c863e2100d2f13b27e6a5dd041f589d0ec13100c779f90dbbb31179d5594adfdc12e8aea10af87376a72ca359e430d5492b679a43c34eb4  texindex-texindex.in.patch
-1c02a80598bdff7e4126d945db8dfa2a7141dd9f605185e9d4274b404fa0a3dda7724a69015fd78854c6deba2d159ed178be31caf1018dc9bdab2a74198d4a57  texinfo-update-info-dir.alpm.hook
-a1023b5d699a2d2f74c4b856d57c52698e27576968632761ea2b34e64dd1dc6e937bdb51acdd66a53cf460909b30de09b3c8e80ded62925d08a7d9c121c8e310  update-info-dir.8.patch
-a3e2a6f574b8cf18d341c24bbf1c744008c7dee939328a1033c1f4e976cb996911b76596881940eae23acabb8639b6348017ae4652b64c9e12e76c6d0f3d2cce  update-info-dir.patch
 "
