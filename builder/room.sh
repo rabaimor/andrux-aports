@@ -34,6 +34,10 @@ esac
 . "$ABUILD_USERDIR/abuild.conf"
 r=$1 name=$(basename "$1")
 export srcdir=/mnt/$name/src pkgbasedir=/mnt/$name/pkg tmpdir=/mnt/$name/tmp REPODEST CARCH
+# the room knows one id, the caller's, so the kernel refuses a chown to any
+# other with EINVAL, which fakeroot takes for a failure: fakeroot only
+# records them, as abuild's own rootbld has it
+export FAKEROOTDONTTRYCHOWN=1
 cd "$r"
 # what it builds against, read as abuild reads it, from the builder's own
 # repository; the build machine's tools, makedepends_build, are the machine's

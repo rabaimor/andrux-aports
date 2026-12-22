@@ -121,6 +121,9 @@ if [ -n "${RUST:-}" ]; then
 # Termux's toolchain setup exports them, clang's config adding the sysroot,
 # RUNPATH and the compat library
 export RUSTUP_HOME=$R/rustup-home CARGO_HOME=$R/cargo-home RUSTUP_TOOLCHAIN=$tc RUSTUP_AUTO_INSTALL=0
+# the folder of the two, by the name the base's own Rust programs' build.sh
+# reads (bionicbox)
+export RUST_TOOLS=$R
 export PATH=$R/rustup-home/toolchains/$tc/bin:\$PATH
 export CARGO_TARGET_NAME=$rtarget CARGO_TARGET_${RT}_LINKER=$chost-clang
 export CC_$rt=$chost-clang CXX_$rt=$chost-clang++ AR_$rt=llvm-ar
@@ -143,6 +146,11 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	# own --sysroot in the flags names it: a recipe that keeps its flags
 	# in what it builds, as openssl's version -f, then names no sysroot
 	echo "--sysroot=$S"
+	# what a compile writes of its headers' paths, in assert messages and
+	# in debug info, as a build on the system itself writes them: the
+	# sysroot is /, the toolchain's own headers lie in /usr/lib
+	echo "-ffile-prefix-map=$S="
+	echo "-ffile-prefix-map=$(cd "$B/toolchain" && pwd -P)/=/usr/"
 	echo "\$-Wl,-L$S/$L_LIBDIR"
 	echo "\$-Wl,-rpath=$lib"
 	echo "\$-Wl,--enable-new-dtags"

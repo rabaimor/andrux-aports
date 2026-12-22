@@ -10,7 +10,8 @@ packages need to be installed; one that needs a package no recipe here
 makes, or one that failed, is left out and named with its reason. Prints a
 line as each ends, then the counts; LOGS/<name>.log holds each build's
 output and LOGS/last-run.tsv the results, LOGS from the environment
-(default: logs beside ABUILD_USERDIR). --dry prints the order alone.
+(default: logs beside ABUILD_USERDIR), and a split abuild found empty goes
+into converter/splits.tsv. --dry prints the order alone.
 """
 import os, re, subprocess, sys, threading, time
 
@@ -27,6 +28,34 @@ done
 
 def bare(d):
     return re.split(r"[<>=~]", d)[0]
+
+
+# why a build failed, the most telling line of its log: what leaks.sh found,
+# with the file it names on the next line; a compiler's, linker's or
+# configure's own error; then abuild's
+WHY = (r"^leaks: .*folder in", r": (fatal )?error: |^(ld\.lld: )?error(:|\[)|undefined (symbol|reference)",
+       r"^configure: error|^CMake Error|: ERROR: |^ERROR:|^make.*No rule", r": (command )?not found$|No such file",
+       r"^>>> ERROR: .*: [A-Z]", r"^>>> ERROR")
+
+
+def reason(text):
+    for want in WHY:
+        for i, line in enumerate(text):
+            if re.search(want, line):
+                more = text[i + 1].strip() if want == WHY[0] and i + 1 < len(text) else ""
+                return (line.strip() + " " + more).strip()[:200]
+    return (text or ["no output"])[-1].strip()[:200]
+
+
+def empty_splits(text, tsv, recipe):
+    """A split abuild found empty, measured: recorded for the converter."""
+    known = {tuple(l.split()[:2]) for l in open(tsv)} if os.path.exists(tsv) else set()
+    for line in text:
+        m = re.match(r">>> ERROR: ([^*]*)\*: Missing subpkgdir for ", line)
+        if m and (recipe, m[1]) not in known:
+            known.add((recipe, m[1]))
+            with open(tsv, "a") as f:
+                f.write(f"{recipe} {m[1]}\n")
 
 
 def read(main):
@@ -141,9 +170,10 @@ def main(argv):
                                         env=env, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
                 if rc:
                     text = open(log, errors="replace").read().splitlines()
-                    hit = [l for l in text if re.search(r"(?i)\berror\b|undefined symbol|not found|leaks: .*folder in", l)]
-                    why = (hit or text or ["no output"])[0].strip()[:150]
+                    why = reason(text)
             with lock:
+                if rc:
+                    empty_splits(text, os.path.join(HERE, "..", "converter", "splits.tsv"), r)
                 seconds[r] = time.time() - t
                 state[r] = "built" if rc == 0 else "FAILED: " + why
                 if not dry:
