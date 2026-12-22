@@ -1,0 +1,94 @@
+--- a/lsfd-cmd/sock-xinfo.c
++++ b/lsfd-cmd/sock-xinfo.c
+@@ -1790,7 +1790,7 @@
+ 
+ static bool tcp6_xinfo_is_any_addr(void *addr)
+ {
+-	return IN6_ARE_ADDR_EQUAL(addr, &(struct in6_addr)IN6ADDR_ANY_INIT);
++	return IN6_ARE_ADDR_EQUAL((struct in6_addr *)addr, &(struct in6_addr)IN6ADDR_ANY_INIT);
+ }
+ 
+ static const struct l4_xinfo_class tcp6_xinfo_class = {
+--- a/login-utils/lslogins.c
++++ b/login-utils/lslogins.c
+@@ -65,6 +65,10 @@
+ #include "timeutils.h"
+ #include "column-list-table.h"
+ 
++/* bionic's limits.h has the two as numbers of its own */
++#undef UID_MAX
++#undef GID_MAX
++
+ /* Types used for JSON and --list-columns */
+ enum {
+ 	COLTYPE_STR	= 0,	/* default */
+--- a/misc-utils/fincore.c
++++ b/misc-utils/fincore.c
+@@ -57,6 +57,7 @@
+ #endif
+ #endif
+ 
++#ifndef __ANDROID__
+ struct cachestat_range {
+ 	uint64_t off;
+ 	uint64_t len;
+@@ -69,6 +70,7 @@
+ 	uint64_t nr_evicted;
+ 	uint64_t nr_recently_evicted;
+ };
++#endif
+ 
+ static inline int cachestat(unsigned int fd,
+ 			    const struct cachestat_range *cstat_range,
+--- a/schedutils/sched_attr.h
++++ b/schedutils/sched_attr.h
+@@ -83,6 +83,7 @@
+ #if defined (__linux__) && !defined(HAVE_SCHED_SETATTR) && defined(SYS_sched_setattr)
+ # define HAVE_SCHED_SETATTR
+ 
++#ifndef __ANDROID__
+ struct sched_attr {
+ 	uint32_t size;
+ 	uint32_t sched_policy;
+@@ -103,16 +104,19 @@
+ 	uint32_t sched_util_min;
+ 	uint32_t sched_util_max;
+ };
++#endif
+ 
+-static int sched_setattr(pid_t pid, const struct sched_attr *attr, unsigned int flags)
++static int sched_setattr_compat(pid_t pid, const struct sched_attr *attr, unsigned int flags)
+ {
+ 	return syscall(SYS_sched_setattr, pid, attr, flags);
+ }
+ 
+-static int sched_getattr(pid_t pid, struct sched_attr *attr, unsigned int size, unsigned int flags)
++static int sched_getattr_compat(pid_t pid, struct sched_attr *attr, unsigned int size, unsigned int flags)
+ {
+ 	return syscall(SYS_sched_getattr, pid, attr, size, flags);
+ }
++#define sched_setattr sched_setattr_compat
++#define sched_getattr sched_getattr_compat
+ #endif
+ 
+ /* the SCHED_DEADLINE is supported since Linux 3.14
+--- a/sys-utils/eject.c
++++ b/sys-utils/eject.c
+@@ -607,7 +607,7 @@
+ 	 */
+ 	if (io_hdr.driver_status != 0 &&
+ 	    !(io_hdr.driver_status == DRIVER_SENSE && io_hdr.sbp &&
+-		                             (io_hdr.sbp[2] & 0x0f) == ILLEGAL_REQUEST))
++		                             (((unsigned char *)io_hdr.sbp)[2] & 0x0f) == ILLEGAL_REQUEST))
+ 		return 0;
+ 
+ 	io_hdr.cmdp = startStop1Blk;
+@@ -622,7 +622,7 @@
+ 	 */
+ 	if (io_hdr.driver_status != 0 &&
+ 	    !(io_hdr.driver_status == DRIVER_SENSE && io_hdr.sbp &&
+-		                                      io_hdr.sbp[12] == 0x3a))
++		                                      ((unsigned char *)io_hdr.sbp)[12] == 0x3a))
+ 		return 0;
+ 
+ 	io_hdr.cmdp = startStop2Blk;

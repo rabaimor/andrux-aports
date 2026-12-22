@@ -1,204 +1,217 @@
-# util-linux: converted from the seed's recipe (packages/util-linux/build.sh) by converter/convert.py
+# util-linux: by hand, Alpine's recipe (main/util-linux) in the shape it
+# gives a system that has no Python or PAM yet (its BOOTSTRAP), the layout's
+# folders in place of /usr, /etc, /var and /run, all by layout-paths.patch,
+# which also looks for disks in /dev/block, where Android has them, and for
+# a partition by its label in by-name. The release's own configure is kept.
+# Android's kernels have no System V IPC, so ipcs, ipcrm and ipcmk
+# are out, and lsfd and lsipc ask nothing of it (no-sysv-ipc.patch); nothing on Android keeps
+# login records, so last, utmpdump, wall and write are out, which only read
+# them. bionic-headers.patch: what the NDK's headers declare already, or by
+# another type.
 . "$startdir/../layout.sh"
 pkgname=util-linux
 pkgver=2.42.4
 pkgrel=0
-pkgdesc="Miscellaneous system utilities"
-url="https://en.wikipedia.org/wiki/Util-linux"
+pkgdesc="Random collection of Linux utilities"
+url="https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
 arch="aarch64 armv7 x86_64"
-license="GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD 3-Clause AND BSD AND ISC"
-depends="libcap-ng libsmartcols ncurses zlib"
-makedepends_host="
-	libcap-ng
-	libcap-ng-dev
-	ncurses
-	ncurses-dev
-	zlib
-	zlib-dev
-	readline
-	readline-dev
-	"
+license="GPL-3.0-or-later AND GPL-2.0-or-later AND GPL-2.0-only AND
+	GPL-1.0-only AND LGPL-2.1-or-later AND BSD-1-Clause AND
+	BSD-3-Clause AND BSD-4-Clause-UC AND MIT AND LicenseRef-$pkgname-Public-Domain"
+options="!check suid"
+makedepends_host="libcap-ng-dev libxcrypt-dev ncurses-dev zlib-dev"
 subpackages="
-	blk-utils:_split_blk_utils
-	fdisk:_split_fdisk
-	libblkid:_split_libblkid
-	libfdisk:_split_libfdisk
-	libmount:_split_libmount
-	libsmartcols:_split_libsmartcols
-	libuuid:_split_libuuid
-	mount-utils:_split_mount_utils
-	uuid-utils:_split_uuid_utils
+	$pkgname-bash-completion
 	$pkgname-static
+	$pkgname-dev
+
+	libblkid:_mv_lib
+	libfdisk:_mv_lib
+	libmount:_mv_lib
+	libsmartcols:_mv_lib
+	libuuid:_mv_lib
+
+	blkid:_mv_bin
+	cfdisk:_mv_bin
+	dmesg:_mv_bin
+	findmnt:_mv_bin
+	flock:_mv_bin
+	fstrim:_mv_bin
+	hexdump:_mv_bin
+	logger:_mv_bin
+	losetup:_mv_bin
+	lsblk:_mv_bin
+	lscpu:_mv_bin
+	mcookie:_mv_bin
+	mount:_mv_bin
+	partx:_mv_bin
+	setarch:_mv_bin
+	setpriv:_mv_bin
+	sfdisk:_mv_bin
+	umount:_mv_bin
+	uuidgen:_mv_bin
+	wipefs:_mv_bin
+
 	$pkgname-doc
+	$pkgname-misc
 	"
-options="!check"
-source="
-	https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-$pkgver.tar.xz
-	configure.ac.patch
-	fix-cachestat.patch
-	fix-paths.patch
-	lib-ismounted.c.patch
-	lib-shells.c.patch
-	lib-sysfs.c.patch
-	misc-utils-Makemodule.am.patch
-	misc-utils-lsfd-sock-xinfo.c.patch
-	misc-utuls-lsfd-file.c.patch
-	more.alternatives
-	schedutils-sched_attr.h.patch
-	sys-utils-ipcmk.c.patch
-	sys-utils-ipcutils.c.patch
-	sys-utils-ipcutils.h.patch
-	sys-utils-irq-common.patch
-	sys-utils-nsenter.c.patch
-	versionsort.patch
+source="https://www.kernel.org/pub/linux/utils/util-linux/v${pkgver%.*}/util-linux-$pkgver.tar.xz
+	layout-paths.patch
+	bionic-headers.patch
+	no-sysv-ipc.patch
 	"
-builddir="$srcdir/util-linux-$pkgver"
-_build="$srcdir/build"
-_configure_args="ac_cv_func_setns=yes ac_cv_func_unshare=yes ac_cv_func_uselocale=no ac_cv_type_struct_statx=no ac_cv_type_struct_fanotify_event_info_header=no --enable-setpriv --disable-agetty --disable-chmem --disable-copyfilerange --disable-eject --disable-fdformat --disable-hwclock-cmos --disable-ipcmk --disable-ipcrm --disable-ipcs --disable-kill --disable-last --disable-liblastlog2 --disable-logger --disable-lsmem --disable-makeinstall-chown --disable-mesg --disable-mountpoint --disable-nologin --disable-pivot_root --disable-poman --disable-raw --disable-rfkill --disable-switch_root --disable-wall"
-_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+# its own names for the programs' two folders, which configure's --bindir and
+# --sbindir don't set
+_make_dirs="usrbin_execdir=$_bindir usrsbin_execdir=$_sbindir"
 
 prepare() {
-	_patch configure.ac.patch
-	_patch fix-cachestat.patch
-	_patch fix-paths.patch
-	_patch lib-ismounted.c.patch
-	_patch lib-shells.c.patch
-	_patch lib-sysfs.c.patch
-	_patch misc-utils-Makemodule.am.patch
-	_patch misc-utils-lsfd-sock-xinfo.c.patch
-	_patch misc-utuls-lsfd-file.c.patch
-	_patch schedutils-sched_attr.h.patch
-	_patch sys-utils-ipcmk.c.patch
-	_patch sys-utils-ipcutils.c.patch
-	_patch sys-utils-ipcutils.h.patch
-	_patch sys-utils-irq-common.patch
-	_patch sys-utils-nsenter.c.patch
-	_patch versionsort.patch
+	_patch layout-paths.patch
+	patch -p1 < "$srcdir"/bionic-headers.patch
+	patch -p1 < "$srcdir"/no-sysv-ipc.patch
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	# --disable-chfn-chsh: chfn and chsh are shadow's, as on Alpine
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
+		--bindir="$_bindir" \
 		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
 		--sysconfdir="$_sysconfdir" \
 		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
-		--libexecdir="$_libexecdir" \
+		--runstatedir="$_rundir" \
+		--mandir="$_datadir/man" \
+		--disable-silent-rules \
+		--enable-newgrp \
+		--disable-uuidd \
 		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--disable-kill \
+		--disable-chfn-chsh \
+		--with-vendordir="$_libdir" \
+		--enable-fs-paths-default="$_sbindir" \
+		--disable-runuser \
+		--without-python \
+		--without-econf \
+		--disable-asciidoc \
+		--disable-login \
+		--disable-liblastlog2 \
+		--disable-ipcs \
+		--disable-ipcrm \
+		--disable-ipcmk \
+		--disable-last \
+		--disable-utmpdump \
+		--disable-wall \
+		--disable-write
+	make $_make_dirs
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	_shebangs
+	make DESTDIR="$pkgdir" $_make_dirs install
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	case "$_bits" in 
-		64)
-			_configure_args="${_configure_args} ac_cv_func_prlimit=yes"
-		;;
-		32)
-			_configure_args="${_configure_args} --disable-year2038"
-		;;
-	esac;
-	LDFLAGS="${LDFLAGS}";
-	autoreconf -fi
+
+_mv_bin() {
+	local binname=$subpkgname
+	pkgdesc="$binname tool from util-linux"
+	depends=
+	install_if="$pkgname=$pkgver-r$pkgrel"
+
+	case "$binname" in
+	blkid)
+		license="LGPL-2.1-or-later"
+		pkgdesc="Block device identification tool from util-linux" ;;
+	cfdisk)
+		license="GPL-2.0-or-later"
+		pkgdesc="Curses based partition table manipulator from util-linux" ;;
+	findmnt)
+		license="GPL-2.0-or-later"
+		pkgdesc="Find mount from util-linux" ;;
+	flock)
+		license="MIT"
+		pkgdesc="File locker from util-linux" ;;
+	fstrim)
+		license="GPL-2.0-or-later"
+		pkgdesc="File system trim from util-linux" ;;
+	hexdump)
+		license="BSD-4-Clause-UC"
+		pkgdesc="Hexdump from util-linux" ;;
+	logger)
+		license="BSD-4-Clause-UC"
+		pkgdesc="Logger from util-linux" ;;
+	losetup)
+		license="GPL-2.0-or-later"
+		pkgdesc="Loop disk setup from util-linux" ;;
+	lsblk)
+		license="GPL-2.0-or-later"
+		pkgdesc="Block device list tool from util-linux" ;;
+	lscpu)
+		license="GPL-2.0-or-later"
+		pkgdesc="CPU architecture information helper" ;;
+	mcookie)
+		license="LicenseRef-$pkgname-Public-Domain"
+		pkgdesc="Generate random numbers for xauth from util-linux" ;;
+	partx)
+		license="GPL-2.0-or-later"
+		pkgdesc="Tell the kernel about disk partition changes from util-linux" ;;
+	setpriv)
+		license="GPL-2.0-or-later"
+		pkgdesc="Run a program with different Linux privilege settings" ;;
+	sfdisk)
+		license="GPL-1.0-or-later"
+		pkgdesc="Partition table manipulator from util-linux" ;;
+	uuidgen)
+		license="GPL-1.0-only"
+		pkgdesc="UUID generator from util-linux" ;;
+	wipefs)
+		license="GPL-2.0-or-later"
+		pkgdesc="Utility to wipe filesystems from device from util-linux" ;;
+	esac
+	amove $_BINDIR/$binname
 }
-_split_blk_utils() {
-	pkgdesc="Utilities for handling block device attributes"
-	depends="libblkid libmount libsmartcols libuuid"
-	cd "$pkgdir"
-	amove $_BINDIR/blkdiscard $_BINDIR/blkid $_BINDIR/blkzone $_BINDIR/findfs $_BINDIR/fsck $_BINDIR/lsblk $_BINDIR/mkswap $_BINDIR/partx $_BINDIR/swaplabel $_BINDIR/wipefs $_DATADIR/bash-completion/completions/blkdiscard $_DATADIR/bash-completion/completions/blkid $_DATADIR/bash-completion/completions/blkzone $_DATADIR/bash-completion/completions/findfs $_DATADIR/bash-completion/completions/fsck $_DATADIR/bash-completion/completions/lsblk $_DATADIR/bash-completion/completions/mkswap $_DATADIR/bash-completion/completions/partx $_DATADIR/bash-completion/completions/swaplabel $_DATADIR/bash-completion/completions/wipefs $_DATADIR/man/man8/blkdiscard.8.gz $_DATADIR/man/man8/blkid.8.gz $_DATADIR/man/man8/blkzone.8.gz $_DATADIR/man/man8/findfs.8.gz $_DATADIR/man/man8/fsck.8.gz $_DATADIR/man/man8/lsblk.8.gz $_DATADIR/man/man8/mkswap.8.gz $_DATADIR/man/man8/partx.8.gz $_DATADIR/man/man8/swaplabel.8.gz $_DATADIR/man/man8/wipefs.8.gz
+
+_mv_lib() {
+	local libname=$subpkgname
+	pkgdesc="$libname library from util-linux"
+	depends=
+
+	case "$libname" in
+	libblkid)
+		license="LGPL-2.1-or-later"
+		pkgdesc="Block device identification library from util-linux" ;;
+	libfdisk)
+		license="LGPL-2.1-or-later"
+		pkgdesc="Partitioning library for fdisk-like programs" ;;
+	libmount)
+		license="LGPL-2.1-or-later"
+		pkgdesc="Block device identification library from util-linux" ;;
+	libsmartcols)
+		license="LGPL-2.1-or-later"
+		pkgdesc="Formatting library for ls-like programs" ;;
+	libuuid)
+		license="BSD-3-Clause"
+		pkgdesc="DCE compatible Universally Unique Identifier library" ;;
+	esac
+	amove $_LIBDIR/$libname.so.*
 }
-_split_fdisk() {
-	pkgdesc="Utilities to manipulate disk partition tables"
-	depends="libfdisk libmount ncurses readline libsmartcols"
-	cd "$pkgdir"
-	amove $_DATADIR/man/man8/cfdisk.8.gz $_DATADIR/man/man8/fdisk.8.gz $_DATADIR/man/man8/sfdisk.8.gz $_DATADIR/bash-completion/completions/sfdisk $_DATADIR/bash-completion/completions/fdisk $_DATADIR/bash-completion/completions/cfdisk $_BINDIR/sfdisk $_BINDIR/fdisk $_BINDIR/cfdisk
+
+misc() {
+	pkgdesc="Misc binaries for $pkgname"
+	depends=
+	install_if="$pkgname=$pkgver-r$pkgrel"
+
+	amove $_BINDIR
 }
-_split_libblkid() {
-	pkgdesc="Block device identification library"
-	depends=""
-	cd "$pkgdir"
-	amove $_PREFIX/include/blkid/blkid.h $_LIBDIR/libblkid.so $_LIBDIR/pkgconfig/blkid.pc $_DATADIR/man/man3/libblkid.3.gz
-}
-_split_libfdisk() {
-	pkgdesc="Library for manipulating disk partition tables"
-	depends="libblkid libuuid"
-	cd "$pkgdir"
-	amove $_LIBDIR/pkgconfig/fdisk.pc $_LIBDIR/libfdisk.so $_PREFIX/include/libfdisk/libfdisk.h
-}
-_split_libmount() {
-	pkgdesc="Library for (un)mounting filesystems"
-	depends="libblkid libsmartcols"
-	cd "$pkgdir"
-	amove $_PREFIX/include/libmount/libmount.h $_LIBDIR/libmount.so $_LIBDIR/pkgconfig/mount.pc
-}
-_split_libsmartcols() {
-	pkgdesc="Library for smart adaptive formatting of tabular data"
-	depends=""
-	cd "$pkgdir"
-	amove $_LIBDIR/libsmartcols.so $_LIBDIR/pkgconfig/smartcols.pc $_PREFIX/include/libsmartcols/libsmartcols.h
-}
-_split_libuuid() {
-	pkgdesc="Library for handling universally unique identifiers"
-	depends=""
-	cd "$pkgdir"
-	amove $_LIBDIR/pkgconfig/uuid.pc $_LIBDIR/libuuid.so $_PREFIX/include/uuid/uuid.h
-}
-_split_mount_utils() {
-	pkgdesc="Utilities for (un)mounting filesystems"
-	depends="libblkid libsmartcols libmount"
-	cd "$pkgdir"
-	amove $_BINDIR/findmnt $_BINDIR/fstrim $_BINDIR/lslocks $_BINDIR/mount $_BINDIR/swapoff $_BINDIR/swapon $_BINDIR/umount $_DATADIR/bash-completion/completions/findmnt $_DATADIR/bash-completion/completions/fstrim $_DATADIR/bash-completion/completions/lslocks $_DATADIR/bash-completion/completions/mount $_DATADIR/bash-completion/completions/swapoff $_DATADIR/bash-completion/completions/swapon $_DATADIR/bash-completion/completions/umount $_DATADIR/man/man8/findmnt.8.gz $_DATADIR/man/man8/fstrim.8.gz $_DATADIR/man/man8/lslocks.8.gz $_DATADIR/man/man8/mount.8.gz $_DATADIR/man/man8/swapoff.8.gz $_DATADIR/man/man8/swapon.8.gz $_DATADIR/man/man8/umount.8.gz
-}
-_split_uuid_utils() {
-	pkgdesc="Utilities for handling universally unique identifiers"
-	depends="libsmartcols libuuid"
-	cd "$pkgdir"
-	amove $_DATADIR/man/man3/uuid_copy.3.gz $_DATADIR/man/man3/uuid_generate.3.gz $_DATADIR/man/man3/uuid.3.gz $_DATADIR/man/man3/uuid_generate_time_safe.3.gz $_DATADIR/man/man3/uuid_is_null.3.gz $_DATADIR/man/man3/uuid_compare.3.gz $_DATADIR/man/man3/uuid_parse.3.gz $_DATADIR/man/man3/uuid_time.3.gz $_DATADIR/man/man3/uuid_generate_time.3.gz $_DATADIR/man/man3/uuid_generate_random.3.gz $_DATADIR/man/man3/uuid_clear.3.gz $_DATADIR/man/man3/uuid_unparse.3.gz $_DATADIR/man/man1/uuidgen.1.gz $_DATADIR/man/man1/uuidparse.1.gz $_DATADIR/man/man8/uuidd.8.gz $_DATADIR/bash-completion/completions/uuidd $_DATADIR/bash-completion/completions/uuidgen $_DATADIR/bash-completion/completions/uuidparse $_BINDIR/uuidd $_BINDIR/uuidgen $_BINDIR/uuidparse
-}
+
+
+
 
 sha512sums="
 3aea9ebd835b353e0c73356f0e4543ba4c3ad448e4f50a386c35cfaac81cbf45425b1a6c7552ed5673580acf2b58f8af2792f5b3019ffe478edd77c7ebf444dc  util-linux-2.42.4.tar.xz
-52176ebca519528ac486552735bc488720279dff2ac96413dc3be374160cf846998d1ccea31272b0e6a9c58e9fa6b0bb7864f8bacf0417ffa634dbab396cf39b  configure.ac.patch
-0c1a99fc2016d807193df7af13699e3dbb396cc1131ca6805e2329dd08f2f01e63b8e80169b05e2738d40b3d6bf9349c99a5b7893c449ffd83d00b2408cb4cb3  fix-cachestat.patch
-40bb0495e964dc757a0ecb52e9026bb0565dd70ea6bea3b9318065264eb95071203dc4a1f770301c9f72a356b551c8957b6ef764bb6e5c002377f14beedf1f4a  fix-paths.patch
-0a43abc8fa35dceac921f86faf3be1987393ca0cecc9d0cc26fc276ba2a5d10b407ec8113a0bfd1535878cafbc368ef2164969fdfc855063e72a4c49dcd05118  lib-ismounted.c.patch
-b94716a96b07229639a49cd81ca8d512c57cd30396a2936532149a5637fb7774af22bcc1fbc9530f710d22031ed614d90b07af07243c16a50cbc4fd1332feb97  lib-shells.c.patch
-915282b55671649eca2273e32cec3ebc5b0db9395de8ebae89124c9c4c1b6491b33589fe26f31ee07fd9d63aeef03cbf168016756dce8148a8419921054343bf  lib-sysfs.c.patch
-f05d4f0f380d06eca452f224f380e835190922db93958a706bef88b146bc93e9ded780e0464defb9ac69c96c00667b9b4f750ca329bc34e93d8c87425615080d  misc-utils-Makemodule.am.patch
-ae3016f3c2909f886d0a8678c1dcb88b29c3f556d82e5d510039ed7a4a5609ed394b70d1d82b8ee622a4c8ff5421e5d502e1042f5c753f3d5dda5c4cbc2b667c  misc-utils-lsfd-sock-xinfo.c.patch
-4ad3158b6c2bbbfa56d665478fb2383ec583f116322b63fe32b63e2f7aaad07f97be7eb6ed6b895e2c3a864ba85002e8a92f51e2e12a0d8809d605b21f3c7401  misc-utuls-lsfd-file.c.patch
-296d10445259a0bf615eab8f531510b01746bdfe19380904036c3eee72c8b786a2ae737718c8f20ed282bb059d7cfccea25c09677809f079b89b7754f9a49fec  more.alternatives
-82b271bd85f70ef6f8efe11bfb0d2e1712716cdfbce2d8d8e9b524d8b4a792467400693466120b3f419c15d9cd241aefa74ff881bd7807fa82dccaf6eb98387b  schedutils-sched_attr.h.patch
-5313627d9defe54c13aa59518f96a73c092e45c675805f24a8128e8d1c2261d54d2155061d9633ec3b65392c56a8798909d861b2e4794fb5d368ea0e10747d07  sys-utils-ipcmk.c.patch
-83fed0b311189c81d5d185919c263f180cbf9b21cf4b191cf56d3c9b6f964cff5caacc0ef4971498a385ffbf325d6a56a8a16a85b001ea056791cf9798fbc898  sys-utils-ipcutils.c.patch
-512383103afbe995226a6f85aab1a7c446cb956d3ae8512b707c801787e21afc4cc668ef4db814e3cb35d054374769d2fe6f04e192b00dd011d774853faf58a7  sys-utils-ipcutils.h.patch
-10f4b4f5dab34b9980ca31ce9e5b340b02a3697081e270b3460c3ef95ebe8a4d5dfc630382abaac26941266c2d4129337fb2e8cb5137e539f34ae5eee0f2f36a  sys-utils-irq-common.patch
-a019a33de362daa1804ae12a487b215d90e5671aea9cc9c734fd2d5c02b69caf12d43880c2b6e8b4cb6f0eb5d6313a88141b89c218bf0643d42db64f5852f95a  sys-utils-nsenter.c.patch
-d9f7554b94ae5dba93bc2a7d248aabf2d8d21f9d394272ad834b7d6613c1989f6ef0bdd5d856e94fa30294a9fe61036bb4f7f67d54f33c9f24356f7f0d2737f2  versionsort.patch
+cee090a65c5dacd64fa801cb63c4328ceda443217373b21f977ba543f69665ce6e1259ce7519e9525a5b1fc61ec7fa119bbc2a2cd674c5ef52183b8b6cd02232  layout-paths.patch
+fce81825d3f0d2455f76d8289e40c811f5de2894259a6128e389b21c14cc5b8378ca8398994233b8f33acff0f1d956e28e2a49dfbea0b42c44bddc5deeca0612  bionic-headers.patch
+18ea5b93843c9acd8cb445559160f55674378719dc5bd4d047745929d2d014ccf1d3daa83b17b9a1c0debf053decb2013e0f24cd099369dcceb93080a50b3fb6  no-sysv-ipc.patch
 "

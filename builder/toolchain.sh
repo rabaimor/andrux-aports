@@ -45,7 +45,8 @@ ln -s ../../.. "$OUT/toolchains/llvm/prebuilt/linux-x86_64"
 
 cd "$OUT/sysroot"
 # FILE's struct shown, which gnulib and others read; timezone_t hidden until
-# the level that has its calls; no tcsetattr inline, the compat library's
+# the level that has its calls; no tcsetattr inline, the compat library's;
+# BSD's names by default and no UID_MAX in limits.h, as on Linux
 for f in "$here/ndk-patches"/*.patch; do
 	patch --silent --no-backup-if-mismatch -p1 < "$f" || { echo "${f##*/} does not apply" >&2; exit 1; }
 done

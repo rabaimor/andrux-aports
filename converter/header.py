@@ -57,7 +57,9 @@ ALPINE = {"pkg-config": "pkgconf",
           "openssl-tool": "openssl"}
 # the -dev of such a package where it is not its own name with -dev; none
 # where Alpine's has none (xcb-proto, read by programs as they build)
-ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "xcb-proto": None}
+ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "xcb-proto": None,
+              # util-linux by hand as Alpine's: its five libraries' headers in one
+              **{lib: "util-linux-dev" for lib in ("libblkid", "libfdisk", "libmount", "libsmartcols", "libuuid")}}
 # Termux's patches that give one recipe's library its version, or take it
 # away, which linux-sonames.sh now gives every library (2026-12-20)
 PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"},
@@ -218,7 +220,8 @@ def build_deps(names, seed, owner):
     """Packages to build against: each dependency, and its -dev where the
     seed's package held development files that our -dev split takes.
     owner maps a subpackage name to its recipe; a Termux subpackage keeps
-    its own headers, so it never gets a -dev."""
+    its own headers, so it never gets a -dev, but one of a recipe made by
+    hand as Alpine's does, by ALPINE_DEV."""
     out = []
     for d in names:
         b = bare(d)
@@ -226,7 +229,7 @@ def build_deps(names, seed, owner):
         # a grammar has none, as Alpine's, nor has a split of archives
         if b.startswith("tree-sitter-") or b.endswith("-static"):
             continue
-        if owner.get(b, b) == b and has_dev(seed.get(b, [])):
+        if b in ALPINE_DEV or owner.get(b, b) == b and has_dev(seed.get(b, [])):
             out.append(ALPINE_DEV.get(b, b + "-dev"))
     return list(dict.fromkeys(d for d in out if d))
 

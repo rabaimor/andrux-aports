@@ -1,0 +1,35 @@
+# mpdecimal: by hand, Alpine's recipe (main/mpdecimal), the layout's
+# folders in place of /usr.
+. "$startdir/../layout.sh"
+pkgname=mpdecimal
+pkgver=4.0.1
+pkgrel=0
+pkgdesc="complete implementation of the General Decimal Arithmetic Specification"
+url="https://www.bytereef.org/mpdecimal/index.html"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-2-Clause"
+makedepends_host="libc++"
+subpackages="$pkgname-doc $pkgname-dev"
+source="https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--mandir="$_datadir/man" \
+		--docdir="$_datadir/doc/$pkgname"
+	make
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+	_manpages
+	_reroot
+}
+
+sha512sums="
+431fa8ab90d6b8cdecc38b1618fd89d040185dec3c1150203e20f40f10a16160058f6b8abddd000f6ecb74f4dc42d9fef8111444f1496ab34c34f6b814ed32b7  mpdecimal-4.0.1.tar.gz
+"

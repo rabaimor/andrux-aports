@@ -17,6 +17,7 @@ makedepends_host="
 	libiconv
 	libiconv-dev
 	libuuid
+	util-linux-dev
 	"
 subpackages="$pkgname-static $pkgname-dev"
 options="!check"

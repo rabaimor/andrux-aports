@@ -1,0 +1,13 @@
+--- a/usr/include/limits.h
++++ b/usr/include/limits.h
+@@ -92,10 +92,6 @@
+ /** Number of bits in a "word" of `int` (POSIX). */
+ #define WORD_BIT 32
+ 
+-/** Maximum value of a uid_t. */
+-#define UID_MAX UINT_MAX
+-/** Maximum value of a gid_t. */
+-#define GID_MAX UINT_MAX
+ /** Maximum value of a size_t. */
+ #define SIZE_T_MAX ULONG_MAX
+ /** Maximum value of a ssize_t. */

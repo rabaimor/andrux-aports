@@ -1,3 +1,65 @@
+--- a/lsfd-cmd/file.c
++++ b/lsfd-cmd/file.c
+@@ -32,11 +32,15 @@
+ # endif
+ #endif
+ #include <linux/sched.h>
++#ifndef __ANDROID__
+ #include <sys/shm.h>
++#endif
+ 
+ #include <fcntl.h>
+ #include <sys/stat.h>
++#ifndef __ANDROID__
+ #include <mqueue.h>		/* mq_open */
++#endif
+ 
+ #include "buffer.h"
+ #include "idcache.h"
+@@ -489,6 +493,9 @@
+ 
+ static unsigned long get_minor_for_sysvipc(void)
+ {
++#ifdef __ANDROID__
++	return 0;
++#else
+ 	int id;
+ 	void *start;
+ 
+@@ -526,10 +533,14 @@
+ 	shmdt(start);
+ 	shmctl(id, IPC_RMID, NULL);
+ 	return m;
++#endif
+ }
+ 
+ static unsigned long get_minor_for_mqueue(void)
+ {
++#ifdef __ANDROID__
++	return 0;
++#else
+ 	mqd_t mq;
+ 	char mq_name[BUFSIZ];
+ 	struct mq_attr attr = {
+@@ -554,6 +565,7 @@
+ 	mq_close(mq);
+ 	mq_unlink(mq_name);
+ 	return minor(sb.st_dev);
++#endif
+ }
+ 
+ static unsigned long get_minor_for_pidfs(void)
+--- a/sys-utils/ipcutils.h
++++ b/sys-utils/ipcutils.h
+@@ -16,8 +16,6 @@
+ #include <stdlib.h>
+ #include <sys/ipc.h>
+ #include <sys/msg.h>
+-#include <sys/sem.h>
+-#include <sys/shm.h>
+ #include <sys/types.h>
+ #include <time.h>
+ #include <unistd.h>
 --- a/sys-utils/ipcutils.c
 +++ b/sys-utils/ipcutils.c
 @@ -29,6 +29,9 @@
@@ -10,7 +72,7 @@
  	memset(lim, 0, sizeof(*lim));
  
  	if (access(_PATH_PROC_IPC_MSGMNI, F_OK) == 0 &&
-@@ -77,10 +80,14 @@ int ipc_msg_get_limits(struct ipc_limits *lim)
+@@ -77,10 +80,14 @@
  	}
  #endif
  	return 0;
@@ -25,7 +87,7 @@
  	FILE *f;
  	int rc = 0;
  
-@@ -106,10 +113,14 @@ int ipc_sem_get_limits(struct ipc_limits *lim)
+@@ -108,10 +115,14 @@
  	}
  
  	return 0;
@@ -40,7 +102,7 @@
  	lim->shmmin = SHMMIN;
  
  	if (access(_PATH_PROC_IPC_SHMALL, F_OK) == 0 &&
-@@ -133,10 +144,14 @@ int ipc_shm_get_limits(struct ipc_limits *lim)
+@@ -135,10 +146,14 @@
  	}
  
  	return 0;
@@ -55,7 +117,7 @@
  	FILE *f;
  	int i = 0, maxid, j;
  	char buf[BUFSIZ];
-@@ -241,15 +256,20 @@ shm_fallback:
+@@ -243,15 +258,20 @@
  	if (i == 0)
  		free(*shmds);
  	return i;
@@ -76,7 +138,7 @@
  }
  
  #ifndef HAVE_SYS_MMAN_H
-@@ -326,6 +346,7 @@ void posix_ipc_shm_free_info(struct posix_shm_data *shmds)
+@@ -328,6 +348,7 @@
  	}
  }
  
@@ -84,7 +146,7 @@
  static void get_sem_elements(struct sem_data *p)
  {
  	size_t i;
-@@ -356,9 +377,13 @@ static void get_sem_elements(struct sem_data *p)
+@@ -359,9 +380,13 @@
  			err(EXIT_FAILURE, _("%s failed"), "semctl(GETPID)");
  	}
  }
@@ -98,7 +160,7 @@
  	FILE *f;
  	int i = 0, maxid, j;
  	struct sem_data *p;
-@@ -453,16 +478,21 @@ sem_fallback:
+@@ -456,16 +481,21 @@
  	if (i == 0)
  		free(*semds);
  	return i;
@@ -120,7 +182,7 @@
  }
  
  #ifndef HAVE_SEMAPHORE_H
-@@ -546,6 +576,9 @@ void posix_ipc_sem_free_info(struct posix_sem_data *semds)
+@@ -549,6 +579,9 @@
  
  int ipc_msg_get_info(int id, struct msg_data **msgds)
  {
@@ -130,7 +192,7 @@
  	FILE *f;
  	int i = 0, maxid, j;
  	struct msg_data *p;
-@@ -644,15 +677,20 @@ msg_fallback:
+@@ -647,15 +680,20 @@
  	if (i == 0)
  		free(*msgds);
  	return i;
@@ -151,7 +213,7 @@
  }
  
  #ifndef HAVE_MQUEUE_H
-@@ -761,6 +799,9 @@ void posix_ipc_msg_free_info(struct posix_msg_data *msgds)
+@@ -764,6 +802,9 @@
  
  void ipc_print_perms(FILE *f, struct ipc_stat *is)
  {
@@ -161,7 +223,7 @@
  	struct passwd *pw;
  	struct group *gr;
  
-@@ -785,11 +826,15 @@ void ipc_print_perms(FILE *f, struct ipc_stat *is)
+@@ -788,11 +829,15 @@
  		fprintf(f, " %-10s\n", gr->gr_name);
  	else
  		fprintf(f, " %-10u\n", is->gid);
@@ -177,7 +239,7 @@
  	char format[32];
  
  	if (!msg)
-@@ -828,4 +873,5 @@ void ipc_print_size(int unit, char *msg, uint64_t size, const char *end,
+@@ -831,4 +876,5 @@
  
  	if (end)
  		printf("%s", end);

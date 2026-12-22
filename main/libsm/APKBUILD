@@ -12,6 +12,7 @@ makedepends_host="
 	libice
 	libice-dev
 	libuuid
+	util-linux-dev
 	xorg-util-macros
 	xorg-util-macros-dev
 	xtrans

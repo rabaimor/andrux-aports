@@ -1,0 +1,684 @@
+--- a/include/pathnames.h
++++ b/include/pathnames.h
+@@ -20,48 +20,48 @@
+ #undef _PATH_DEFPATH
+ 
+ #ifdef USE_USRDIR_PATHS_ONLY
+-# define _PATH_DEFPATH	        "/usr/local/bin:/usr/bin"
++# define _PATH_DEFPATH	        "@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin"
+ #else
+-# define _PATH_DEFPATH	        "/usr/local/bin:/bin:/usr/bin"
++# define _PATH_DEFPATH	        "@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin"
+ #endif
+ 
+ #undef _PATH_DEFPATH_ROOT
+ 
+ #ifdef USE_USRDIR_PATHS_ONLY
+-# define _PATH_DEFPATH_ROOT	"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
++# define _PATH_DEFPATH_ROOT	"@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin"
+ #else
+-# define _PATH_DEFPATH_ROOT	"/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin"
++# define _PATH_DEFPATH_ROOT	"@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin"
+ #endif
+ 
+ #define	_PATH_HUSHLOGIN		".hushlogin"
+-#define	_PATH_HUSHLOGINS	"/etc/hushlogins"
++#define	_PATH_HUSHLOGINS	"@TERMUX_PREFIX@/etc/hushlogins"
+ 
+-#define _PATH_NOLOGIN_TXT	"/etc/nologin.txt"
++#define _PATH_NOLOGIN_TXT	"@TERMUX_PREFIX@/etc/nologin.txt"
+ 
+ #ifndef _PATH_MAILDIR
+-# define _PATH_MAILDIR		"/var/spool/mail"
++# define _PATH_MAILDIR		"@TERMUX_PREFIX@/var/spool/mail"
+ #endif
+-#define	_PATH_MOTDFILE		"/usr/share/misc/motd:/run/motd:/etc/motd"
++#define	_PATH_MOTDFILE		"@TERMUX_PREFIX@/share/misc/motd:@ANDRUX_RUN_DIR@/motd:@TERMUX_PREFIX@/etc/motd"
+ #ifndef _PATH_NOLOGIN
+-# define _PATH_NOLOGIN		"/etc/nologin"
++# define _PATH_NOLOGIN		"@TERMUX_PREFIX@/etc/nologin"
+ #endif
+-#define	_PATH_VAR_NOLOGIN	"/var/run/nologin"
++#define	_PATH_VAR_NOLOGIN	"@TERMUX_PREFIX@/var/run/nologin"
+ 
+ #ifndef _PATH_LOGIN
+-# define _PATH_LOGIN		"/bin/login"
++# define _PATH_LOGIN		"@TERMUX_PREFIX@/bin/login"
+ #endif
+-#define _PATH_SHUTDOWN		"/sbin/shutdown"
+-#define _PATH_POWEROFF		"/sbin/poweroff"
++#define _PATH_SHUTDOWN		"@TERMUX_PREFIX@/bin/shutdown"
++#define _PATH_POWEROFF		"@TERMUX_PREFIX@/bin/poweroff"
+ 
+ #define _PATH_TERMCOLORS_DIRNAME "terminal-colors.d"
+-#define _PATH_TERMCOLORS_DIR	"/etc/" _PATH_TERMCOLORS_DIRNAME
++#define _PATH_TERMCOLORS_DIR	"@TERMUX_PREFIX@/etc/" _PATH_TERMCOLORS_DIRNAME
+ 
+ /* login paths */
+-#define _PATH_PASSWD		"/etc/passwd"
+-#define _PATH_GSHADOW		"/etc/gshadow"
+-#define _PATH_GROUP		"/etc/group"
+-#define _PATH_SHADOW_PASSWD	"/etc/shadow"
+-#define _PATH_SHELLS		"/etc/shells"
++#define _PATH_PASSWD		"@TERMUX_PREFIX@/etc/passwd"
++#define _PATH_GSHADOW		"@TERMUX_PREFIX@/etc/gshadow"
++#define _PATH_GROUP		"@TERMUX_PREFIX@/etc/group"
++#define _PATH_SHADOW_PASSWD	"@TERMUX_PREFIX@/etc/shadow"
++#define _PATH_SHELLS		"@TERMUX_PREFIX@/etc/shells"
+ #define _PATH_PASSWDBAK_SUFFIX  "-"
+ 
+ #ifndef _PATH_TMP
+@@ -69,22 +69,22 @@
+ #endif
+ 
+ #ifndef _PATH_BTMP
+-# define _PATH_BTMP		"/var/log/btmp"
++# define _PATH_BTMP		"@TERMUX_PREFIX@/var/log/btmp"
+ #endif
+ 
+-#define _PATH_OS_RELEASE_ETC	"/etc/os-release"
+-#define _PATH_OS_RELEASE_USR	"/usr/lib/os-release"
++#define _PATH_OS_RELEASE_ETC	"@TERMUX_PREFIX@/etc/os-release"
++#define _PATH_OS_RELEASE_USR	"@TERMUX_PREFIX@/lib/os-release"
+ #define _PATH_NUMLOCK_ON	_PATH_RUNSTATEDIR "/numlock-on"
+-#define _PATH_LOGINDEFS		"/etc/login.defs"
++#define _PATH_LOGINDEFS		"@TERMUX_PREFIX@/etc/login.defs"
+ 
+ #define _PATH_SD_UNITSLOAD	_PATH_RUNSTATEDIR "/systemd/systemd-units-load"
+ 
+ /* misc paths */
+-#define _PATH_WORDS             "/usr/share/dict/words"
+-#define _PATH_WORDS_ALT         "/usr/share/dict/web2"
++#define _PATH_WORDS             "@TERMUX_PREFIX@/share/dict/words"
++#define _PATH_WORDS_ALT         "@TERMUX_PREFIX@/share/dict/web2"
+ 
+ /* mount paths */
+-#define _PATH_FILESYSTEMS	"/etc/filesystems"
++#define _PATH_FILESYSTEMS	"@TERMUX_PREFIX@/etc/filesystems"
+ #define _PATH_PROC		"/proc"
+ #define _PATH_PROC_SWAPS	"/proc/swaps"
+ #define _PATH_PROC_FILESYSTEMS	"/proc/filesystems"
+@@ -96,8 +96,8 @@
+ #define _PATH_PROC_CDROMINFO	"/proc/sys/dev/cdrom/info"
+ 
+ /* unshare paths */
+-#define _PATH_SUBUID		"/etc/subuid"
+-#define _PATH_SUBGID		"/etc/subgid"
++#define _PATH_SUBUID		"@TERMUX_PREFIX@/etc/subuid"
++#define _PATH_SUBGID		"@TERMUX_PREFIX@/etc/subgid"
+ #define _PATH_PROC_UIDMAP	"/proc/self/uid_map"
+ #define _PATH_PROC_GIDMAP	"/proc/self/gid_map"
+ #define _PATH_PROC_SETGROUPS	"/proc/self/setgroups"
+@@ -129,7 +129,7 @@
+ # ifdef MOUNTED					/* deprecated */
+ #  define _PATH_MOUNTED		MOUNTED
+ # else
+-#  define _PATH_MOUNTED		"/etc/mtab"
++#  define _PATH_MOUNTED		"@TERMUX_PREFIX@/etc/mtab"
+ # endif
+ #endif
+ 
+@@ -137,7 +137,7 @@
+ # ifdef MNTTAB					/* deprecated */
+ #  define _PATH_MNTTAB		MNTTAB
+ # else
+-#  define _PATH_MNTTAB		"/etc/fstab"
++#  define _PATH_MNTTAB		"@TERMUX_PREFIX@/etc/fstab"
+ # endif
+ #endif
+ 
+@@ -152,7 +152,7 @@
+ 
+ #define _PATH_DEV_MEM		"/dev/mem"
+ 
+-#define _PATH_DEV_LOOP		"/dev/loop"
++#define _PATH_DEV_LOOP		"/dev/block/loop"
+ #define _PATH_DEV_LOOPCTL	"/dev/loop-control"
+ 
+ /* udev paths */
+@@ -160,14 +160,14 @@
+ #define _PATH_DEV_BYUUID	"/dev/disk/by-uuid"
+ #define _PATH_DEV_BYID		"/dev/disk/by-id"
+ #define _PATH_DEV_BYPATH	"/dev/disk/by-path"
+-#define _PATH_DEV_BYPARTLABEL	"/dev/disk/by-partlabel"
++#define _PATH_DEV_BYPARTLABEL	"/dev/block/by-name"
+ #define _PATH_DEV_BYPARTUUID	"/dev/disk/by-partuuid"
+ 
+ /* hwclock paths */
+ #ifdef CONFIG_ADJTIME_PATH
+ # define _PATH_ADJTIME		CONFIG_ADJTIME_PATH
+ #else
+-# define _PATH_ADJTIME		"/etc/adjtime"
++# define _PATH_ADJTIME		"@TERMUX_PREFIX@/etc/adjtime"
+ #endif
+ 
+ #ifdef __ia64__
+--- a/lib/shells.c
++++ b/lib/shells.c
+@@ -22,7 +22,7 @@
+ 
+ 	error = econf_readDirs(&key_file,
+ 			       _PATH_VENDORDIR,
+-			       "/etc",
++			       "@TERMUX_PREFIX@/etc",
+ 			       "shells",
+ 			       NULL,
+ 			       "", /* key only */
+--- a/lib/logindefs.c
++++ b/lib/logindefs.c
+@@ -260,7 +260,7 @@
+ 			UL_VENDORDIR_PATH, "login", "defs", "= \t", "#");
+ #else
+ 	error = econf_readDirs(&file,
+-			UL_VENDORDIR_PATH, "/etc", "login", "defs", "= \t", "#");
++			UL_VENDORDIR_PATH, "@TERMUX_PREFIX@/etc", "login", "defs", "= \t", "#");
+ #endif
+ 	if (error)
+ 	  syslog(LOG_NOTICE, _("Error reading login.defs: %s"),
+@@ -293,7 +293,7 @@
+ 	free (path);
+ #endif
+ 
+-	xasprintf(&path, "/etc/%s", filename);
++	xasprintf(&path, "@TERMUX_PREFIX@/etc/%s", filename);
+ 
+ 	if (!econf_readFile(&file_l, path, "= \t", "#")) {
+ 		if (file == NULL)
+--- a/lib/sysfs.c
++++ b/lib/sysfs.c
+@@ -928,7 +928,7 @@
+ 	int rc = 0, hidden = 0, len;
+ 	FILE *f;
+ 
+-	if (strncmp("/dev/", name, 5) == 0)
++	if (strncmp("/dev/block/", name, 11) == 0)
+ 		return 0;
+ 
+ 	if (!prefix)
+@@ -966,7 +966,7 @@
+ 
+ 	assert(name);
+ 
+-	if (strncmp("/dev/", name, 5) == 0) {
++	if (strncmp("/dev/block/", name, 11) == 0) {
+ 		/*
+ 		 * Read from /dev
+ 		 */
+@@ -1061,12 +1061,12 @@
+ 		goto done;
+ 
+ 	sz = strlen(name);
+-	if (sz + sizeof("/dev/") > bufsiz)
++	if (sz + sizeof("/dev/block/") > bufsiz)
+ 		goto done;
+ 
+ 	/* create the final "/dev/<name>" string */
+-	memmove(buf + 5, name, sz + 1);
+-	memcpy(buf, "/dev/", 5);
++	memmove(buf + 11, name, sz + 1);
++	memcpy(buf, "/dev/block/", 11);
+ 
+ 	if (!stat(buf, &st) && S_ISBLK(st.st_mode) && st.st_rdev == sysfs_blkdev_get_devno(pc))
+ 		res = buf;
+--- a/lib/loopdev.c
++++ b/lib/loopdev.c
+@@ -128,7 +128,7 @@
+ 	/* set new */
+ 	if (device) {
+ 		if (*device != '/') {
+-			const char *dir = _PATH_DEV;
++			const char *dir = _PATH_DEV "block/";
+ 
+ 			/* compose device name for /dev/loop<n> or /dev/loop/<n> */
+ 			if (lc->flags & LOOPDEV_FL_DEVSUBDIR) {
+@@ -655,7 +655,7 @@
+ 		DBG(ITER, ul_debugobj(iter, "next: scanning /dev"));
+ 		iter->nminors = (lc->flags & LOOPDEV_FL_DEVSUBDIR) ?
+ 			loop_scandir(_PATH_DEV_LOOP, &iter->minors, 0) :
+-			loop_scandir(_PATH_DEV, &iter->minors, 1);
++			loop_scandir(_PATH_DEV "block/", &iter->minors, 1);
+ 		iter->ncur = -1;
+ 	}
+ 	for (++iter->ncur; iter->ncur < iter->nminors; iter->ncur++) {
+--- a/libblkid/src/blkidP.h
++++ b/libblkid/src/blkidP.h
+@@ -309,15 +309,15 @@
+ #define BLKID_BIC_FL_CHANGED	0x0004	/* Cache has changed from disk */
+ 
+ /* config file */
+-#define BLKID_CONFIG_FILE	"/etc/blkid.conf"
++#define BLKID_CONFIG_FILE	"@TERMUX_PREFIX@/etc/blkid.conf"
+ 
+ /* cache file on systemds with /run */
+-#define BLKID_RUNTIME_TOPDIR	"/run"
++#define BLKID_RUNTIME_TOPDIR	"@ANDRUX_RUN_DIR@"
+ #define BLKID_RUNTIME_DIR	BLKID_RUNTIME_TOPDIR "/blkid"
+ #define BLKID_CACHE_FILE	BLKID_RUNTIME_DIR "/blkid.tab"
+ 
+ /* old systems */
+-#define BLKID_CACHE_FILE_OLD	"/etc/blkid.tab"
++#define BLKID_CACHE_FILE_OLD	"@TERMUX_PREFIX@/etc/blkid.tab"
+ 
+ #define BLKID_ERR_IO	 5
+ #define BLKID_ERR_SYSFS	 9
+--- a/libblkid/src/config.c
++++ b/libblkid/src/config.c
+@@ -168,7 +168,7 @@
+ 			UL_VENDORDIR_PATH, "blkid", "conf", "= \t", "#");
+ #else
+ 		error = econf_readDirs(&file,
+-			UL_VENDORDIR_PATH, "/etc", "blkid", "conf", "= \t", "#");
++			UL_VENDORDIR_PATH, "@TERMUX_PREFIX@/etc", "blkid", "conf", "= \t", "#");
+ #endif
+ 	}
+ 
+--- a/libblkid/src/devname.c
++++ b/libblkid/src/devname.c
+@@ -147,7 +147,7 @@
+ }
+ 
+ /* Directories where we will try to search for device names */
+-static const char *const dirlist[] = { "/dev", "/devfs", "/devices", NULL };
++static const char *const dirlist[] = { "/dev/block", "/devfs", "/devices", NULL };
+ 
+ /*
+  * Return 1 if the device is a device-mapper 'leaf' node
+--- a/libblkid/src/devno.c
++++ b/libblkid/src/devno.c
+@@ -159,7 +159,7 @@
+ }
+ 
+ /* Directories where we will try to search for device numbers */
+-static const char *const devdirs[] = { "/devices", "/devfs", "/dev", NULL };
++static const char *const devdirs[] = { "/devices", "/devfs", "/dev/block", NULL };
+ 
+ /**
+  * SECTION: misc
+--- a/libblkid/src/topology/dm.c
++++ b/libblkid/src/topology/dm.c
+@@ -30,9 +30,7 @@
+ 		const struct blkid_idmag *mag __attribute__((__unused__)))
+ {
+ 	const char * const paths[] = {
+-		"/usr/local/sbin/dmsetup",
+-		"/usr/sbin/dmsetup",
+-		"/sbin/dmsetup"
++		"@TERMUX_PREFIX@/bin/dmsetup"
+ 	};
+ 	int dmpipe[] = { -1, -1 }, stripes = 0, stripesize = 0;
+ 	const char *cmd = NULL;
+--- a/libblkid/src/topology/lvm.c
++++ b/libblkid/src/topology/lvm.c
+@@ -36,9 +36,7 @@
+ 		const struct blkid_idmag *mag __attribute__((__unused__)))
+ {
+ 	const char * const paths[] = {
+-		"/usr/local/sbin/lvdisplay",
+-		"/usr/sbin/lvdisplay",
+-		"/sbin/lvdisplay"
++		"@TERMUX_PREFIX@/bin/lvdisplay"
+ 	};
+ 	int lvpipe[] = { -1, -1 }, stripes = 0, stripesize = 0;
+ 	FILE *stream = NULL;
+--- a/libmount/src/mountP.h
++++ b/libmount/src/mountP.h
+@@ -83,7 +83,7 @@
+ #define MNT_MNTTABDIR_EXT	".fstab"
+ 
+ /* library private paths */
+-#define MNT_RUNTIME_TOPDIR	"/run"
++#define MNT_RUNTIME_TOPDIR	"@ANDRUX_RUN_DIR@"
+ /* private userspace mount table */
+ #define MNT_PATH_UTAB		MNT_RUNTIME_TOPDIR "/mount/utab"
+ /* temporary mount target */
+--- a/libmount/src/cache.c
++++ b/libmount/src/cache.c
+@@ -762,7 +762,7 @@
+ 	/* users assume backing file name rather than /dev/loopN in
+ 	 * output if the device has been initialized by mount(8).
+ 	 */
+-	if (strncmp(pretty, "/dev/loop", 9) == 0) {
++	if (strncmp(pretty, "/dev/block/loop", 15) == 0) {
+ 		struct loopdev_cxt lc;
+ 
+ 		if (loopcxt_init(&lc, 0) || loopcxt_set_device(&lc, pretty))
+--- a/libmount/src/hook_loopdev.c
++++ b/libmount/src/hook_loopdev.c
+@@ -114,7 +114,7 @@
+ 
+ 		rc = 0;
+ 
+-		if (strncmp(src, "/dev/loop", 9) == 0) {
++		if (strncmp(src, "/dev/block/loop", 15) == 0) {
+ 			rc = loopdev_is_used((char *) src, bf, offset, 0, LOOPDEV_FL_OFFSET);
+ 
+ 		} else if (opts && (flags & MNT_MS_LOOP) &&
+--- a/libmount/src/tab.c
++++ b/libmount/src/tab.c
+@@ -1983,7 +1983,7 @@
+ 			int flags = 0;
+ 
+ 			if (!mnt_fs_get_srcpath(fs) ||
+-			    !ul_startswith(mnt_fs_get_srcpath(fs), "/dev/loop"))
++			    !ul_startswith(mnt_fs_get_srcpath(fs), "/dev/block/loop"))
+ 				continue;	/* does not look like loopdev */
+ 
+ 			if (mnt_fs_get_option(fstab_fs, "offset", &val, &len) == 0) {
+--- a/libuuid/src/uuidd.h
++++ b/libuuid/src/uuidd.h
+@@ -38,7 +38,7 @@
+ #define UUIDD_DIR		_PATH_RUNSTATEDIR "/uuidd"
+ #define UUIDD_SOCKET_PATH	UUIDD_DIR "/request"
+ #define UUIDD_PIDFILE_PATH	UUIDD_DIR "/uuidd.pid"
+-#define UUIDD_PATH		"/usr/sbin/uuidd"
++#define UUIDD_PATH		"@TERMUX_PREFIX@/bin/uuidd"
+ 
+ #define UUIDD_OP_GETPID			0
+ #define UUIDD_OP_GET_MAXOP		1
+--- a/disk-utils/fsck.c
++++ b/disk-utils/fsck.c
+@@ -74,7 +74,7 @@
+ #define MAX_ARGS 32
+ #define MAX_OPTIONS 128
+ 
+-#define FSCK_RUNTIME_DIRNAME	"/run/fsck"
++#define FSCK_RUNTIME_DIRNAME	"@ANDRUX_RUN_DIR@/fsck"
+ 
+ static const char *const ignored_types[] = {
+ 	"ignore",
+@@ -159,7 +159,7 @@
+ static char *fstype;
+ static struct fsck_instance *instance_list;
+ 
+-#define FSCK_DEFAULT_PATH "/sbin"
++#define FSCK_DEFAULT_PATH "@TERMUX_PREFIX@/bin"
+ static char *fsck_path;
+ 
+ 
+--- a/disk-utils/blockdev.c
++++ b/disk-utils/blockdev.c
+@@ -472,7 +472,7 @@
+ 			   &ma, &mi, &sz, ptname) != 4)
+ 			continue;
+ 
+-		snprintf(device, sizeof(device), "/dev/%s", ptname);
++		snprintf(device, sizeof(device), "/dev/block/%s", ptname);
+ 		rc += report_device(device, 1);
+ 	}
+ 
+--- a/login-utils/setpwnam.c
++++ b/login-utils/setpwnam.c
+@@ -84,7 +84,7 @@
+ 
+ 	pw_init();
+ 
+-	if ((fp = xfmkstemp(&tmpname, "/etc", prefix)) == NULL)
++	if ((fp = xfmkstemp(&tmpname, "@TERMUX_PREFIX@/etc", prefix)) == NULL)
+ 		return -1;
+ 
+ 	/* ptmp should be owned by root.root or root.wheel */
+--- a/login-utils/vipw.c
++++ b/login-utils/vipw.c
+@@ -127,7 +127,7 @@
+ 	char *tmpname = NULL;
+ 	int res;
+ 
+-	if ((fd = xfmkstemp(&tmpname, "/etc", ".vipw")) == NULL) {
++	if ((fd = xfmkstemp(&tmpname, "@TERMUX_PREFIX@/etc", ".vipw")) == NULL) {
+ 		ulckpwdf();
+ 		err(EXIT_FAILURE, _("can't open temporary file"));
+ 	}
+--- a/login-utils/login.c
++++ b/login-utils/login.c
+@@ -1498,7 +1498,7 @@
+ 		char *buff;
+ 
+ 		xasprintf(&buff, "exec %s", shell);
+-		child_argv[child_argc++] = "/bin/sh";
++		child_argv[child_argc++] = "@TERMUX_PREFIX@/bin/sh";
+ 		child_argv[child_argc++] = "-sh";
+ 		child_argv[child_argc++] = "-c";
+ 		child_argv[child_argc++] = buff;
+--- a/login-utils/su-common.c
++++ b/login-utils/su-common.c
+@@ -99,8 +99,8 @@
+ #define _PATH_LOGINDEFS_SU	"default/su"
+ #define _PATH_LOGINDEFS_RUNUSER "default/runuser"
+ #else
+-#define _PATH_LOGINDEFS_SU	"/etc/default/su"
+-#define _PATH_LOGINDEFS_RUNUSER "/etc/default/runuser"
++#define _PATH_LOGINDEFS_SU	"@TERMUX_PREFIX@/etc/default/su"
++#define _PATH_LOGINDEFS_RUNUSER "@TERMUX_PREFIX@/etc/default/runuser"
+ #endif
+ 
+ #define is_pam_failure(_rc)	((_rc) != PAM_SUCCESS)
+--- a/sys-utils/eject.c
++++ b/sys-utils/eject.c
+@@ -670,11 +670,11 @@
+ 		if (drop_permissions() != 0)
+ 			err(EXIT_FAILURE, _("drop permissions failed"));
+ 		if (ctl->p_option)
+-			execl("/bin/umount", "/bin/umount", name, "-n", (char *)NULL);
++			execl("@TERMUX_PREFIX@/bin/umount", "@TERMUX_PREFIX@/bin/umount", name, "-n", (char *)NULL);
+ 		else
+-			execl("/bin/umount", "/bin/umount", name, (char *)NULL);
++			execl("@TERMUX_PREFIX@/bin/umount", "@TERMUX_PREFIX@/bin/umount", name, (char *)NULL);
+ 
+-		errexec("/bin/umount");
++		errexec("@TERMUX_PREFIX@/bin/umount");
+ 
+ 	case -1:
+ 		warn( _("unable to fork"));
+--- a/sys-utils/fstrim.c
++++ b/sys-utils/fstrim.c
+@@ -294,7 +294,7 @@
+ 		return -1;
+ 	}
+ 
+-	if (streq_paths(filename, "/etc/fstab"))
++	if (streq_paths(filename, "@TERMUX_PREFIX@/etc/fstab"))
+ 		fstab = 1;
+ 
+ 	/* de-duplicate by mountpoints */
+--- a/sys-utils/setarch.c
++++ b/sys-utils/setarch.c
+@@ -505,7 +505,7 @@
+ 		/* Don't use ifdef sparc here, we get "Unrecognized architecture"
+ 		 * error message later if necessary */
+ 		if (strcmp(arch, "sparc32bash") == 0) {
+-			shell = "/bin/bash";
++			shell = "@TERMUX_PREFIX@/bin/bash";
+ 			shell_arg = "";
+ 			goto set_arch;
+ 		}
+@@ -652,7 +652,7 @@
+ 		verify_arch_domain(doms, target, arch);
+ 
+ 	if (!argc) {
+-		shell = "/bin/sh";
++		shell = "@TERMUX_PREFIX@/bin/sh";
+ 		shell_arg = "-sh";
+ 	}
+ 	if (verbose) {
+--- a/sys-utils/zramctl.c
++++ b/sys-utils/zramctl.c
+@@ -320,7 +320,7 @@
+ 	assert(z);
+ 
+ 	if (!devname)
+-		snprintf(z->devname, sizeof(z->devname), "/dev/zram%zu", n);
++		snprintf(z->devname, sizeof(z->devname), "/dev/block/zram%zu", n);
+ 	else
+ 		xstrncpy(z->devname, devname, sizeof(z->devname));
+ 
+@@ -336,7 +336,7 @@
+ 
+ 	assert(z);
+ 
+-	if (sscanf(z->devname, "/dev/zram%d", &n) == 1)
++	if (sscanf(z->devname, "/dev/block/zram%d", &n) == 1)
+ 		return n;
+ 	return -EINVAL;
+ }
+@@ -711,7 +711,7 @@
+ 
+ 	/* list all used devices */
+ 	z = new_zram(NULL);
+-	if (!(dir = opendir(_PATH_DEV)))
++	if (!(dir = opendir(_PATH_DEV "block")))
+ 		err(EXIT_FAILURE, _("cannot open %s"), _PATH_DEV);
+ 
+ 	while ((d = readdir(dir))) {
+--- a/text-utils/pg.c
++++ b/text-utils/pg.c
+@@ -1372,7 +1372,7 @@
+ 					{
+ 						const char *sh = getenv("SHELL");
+ 						if (!sh)
+-							sh = "/bin/sh";
++							sh = "@TERMUX_PREFIX@/bin/sh";
+ 						if (!nobuf)
+ 							fclose(fbuf);
+ 						fclose(find);
+--- a/misc-utils/lsblk.c
++++ b/misc-utils/lsblk.c
+@@ -403,7 +403,7 @@
+ 	if (is_dm(dev->name))
+ 		return ul_canonicalize_dm_name_prefixed(lsblk->sysroot, dev->name);
+ 
+-	snprintf(path, sizeof(path), "/dev/%s", dev->name);
++	snprintf(path, sizeof(path), "/dev/block/%s", dev->name);
+ 	sysfs_devname_sys_to_dev(path);
+ 	return xstrdup(path);
+ }
+@@ -609,7 +609,7 @@
+ 	if (!name)
+ 		return NULL;
+ 	if (lsblk->paths)
+-		xasprintf(&p, "/dev/%s", name);
++		xasprintf(&p, "/dev/block/%s", name);
+ 	else
+ 		p = xstrdup(name);
+ 	if (p)
+--- a/misc-utils/whereis.c
++++ b/misc-utils/whereis.c
+@@ -102,84 +102,27 @@
+ };
+ 
+ static const char *const bindirs[] = {
+-	"/usr/bin",
+-	"/usr/sbin",
+-	"/bin",
+-	"/sbin",
+-#if defined(MULTIARCHTRIPLET)
+-	"/lib/" MULTIARCHTRIPLET,
+-	"/usr/lib/" MULTIARCHTRIPLET,
+-	"/usr/local/lib/" MULTIARCHTRIPLET,
+-#endif
+-	"/usr/lib",
+-	"/usr/lib32",
+-	"/usr/lib64",
+-	"/etc",
+-	"/usr/etc",
+-	"/lib",
+-	"/lib32",
+-	"/lib64",
+-	"/usr/games",
+-	"/usr/games/bin",
+-	"/usr/games/lib",
+-	"/usr/emacs/etc",
+-	"/usr/lib/emacs/*/etc",
+-	"/usr/TeX/bin",
+-	"/usr/tex/bin",
+-	"/usr/interviews/bin/LINUX",
+-
+-	"/usr/X11R6/bin",
+-	"/usr/X386/bin",
+-	"/usr/bin/X11",
+-	"/usr/X11/bin",
+-	"/usr/X11R5/bin",
+-
+-	"/usr/local/bin",
+-	"/usr/local/sbin",
+-	"/usr/local/etc",
+-	"/usr/local/lib",
+-	"/usr/local/games",
+-	"/usr/local/games/bin",
+-	"/usr/local/emacs/etc",
+-	"/usr/local/TeX/bin",
+-	"/usr/local/tex/bin",
+-	"/usr/local/bin/X11",
+-
+-	"/usr/contrib",
+-	"/usr/hosts",
+-	"/usr/include",
+-
+-	"/usr/g++-include",
+-
+-	"/usr/ucb",
+-	"/usr/old",
+-	"/usr/new",
+-	"/usr/local",
+-	"/usr/libexec",
+-	"/usr/share",
+-
+-	"/opt/*/bin",
++	"@TERMUX_PREFIX@/bin",
++	"@TERMUX_PREFIX@/lib",
++	"@TERMUX_PREFIX@/etc",
++	"@TERMUX_PREFIX@/include",
++	"@TERMUX_PREFIX@/share",
++	"@TERMUX_PREFIX@/local/bin",
++	"@TERMUX_PREFIX@/local/etc",
++	"@TERMUX_PREFIX@/local/lib",
++	"@TERMUX_PREFIX@/local",
++	"/system/bin",
+ 	NULL
+ };
+ 
+ static const char *const mandirs[] = {
+-	"/usr/man/*",
+-	"/usr/share/man/*",
+-	"/usr/X386/man/*",
+-	"/usr/X11/man/*",
+-	"/usr/TeX/man/*",
+-	"/usr/interviews/man/mann",
+-	"/usr/share/info",
++	"@TERMUX_PREFIX@/share/man/*",
++	"@TERMUX_PREFIX@/share/info",
+ 	NULL
+ };
+ 
+ static const char *const srcdirs[] = {
+-	"/usr/src/*",
+-	"/usr/src/lib/libc/*",
+-	"/usr/src/lib/libc/net/*",
+-	"/usr/src/ucb/pascal",
+-	"/usr/src/ucb/pascal/utilities",
+-	"/usr/src/undoc",
++	"@TERMUX_PREFIX@/src/*",
+ 	NULL
+ };
+ 
+--- a/lsfd-cmd/sock-xinfo.c
++++ b/lsfd-cmd/sock-xinfo.c
+@@ -266,7 +266,7 @@
+ 	 * `ip netns' command pins a network namespace on
+ 	 * /var/run/netns.
+ 	 */
+-	pc = ul_new_path("/var/run/netns");
++	pc = ul_new_path("@TERMUX_PREFIX@/var/run/netns");
+ 	if (!pc)
+ 		err(EXIT_FAILURE, _("failed to alloc path context for /var/run/netns"));
+ 	dir = ul_path_opendir(pc, NULL);
+--- a/term-utils/agetty.c
++++ b/term-utils/agetty.c
+@@ -142,7 +142,7 @@
+ # include <sys/inotify.h>
+ # include <linux/netlink.h>
+ # include <linux/rtnetlink.h>
+-# define AGETTY_RELOAD_FILENAME "/run/agetty.reload"	/* trigger file */
++# define AGETTY_RELOAD_FILENAME "@ANDRUX_RUN_DIR@/agetty.reload"	/* trigger file */
+ # define AGETTY_RELOAD_FDNONE	-2			/* uninitialized fd */
+ static int inotify_fd = AGETTY_RELOAD_FDNONE;
+ static uint32_t netlink_groups;

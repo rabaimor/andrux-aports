@@ -1,0 +1,13 @@
+--- a/usr/include/sys/cdefs.h
++++ b/usr/include/sys/cdefs.h
+@@ -180,7 +180,9 @@
+ #  define __USE_GNU 1
+ #endif
+ 
+-#if defined(_BSD_SOURCE)
++/* andrux: also where a program names no standard, as musl's and glibc's do */
++#if defined(_BSD_SOURCE) || defined(_DEFAULT_SOURCE) || !(defined(__STRICT_ANSI__) || \
++    defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) || defined(_XOPEN_SOURCE))
+ #  define __USE_BSD 1
+ #endif
+ 

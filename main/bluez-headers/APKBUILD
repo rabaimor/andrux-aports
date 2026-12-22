@@ -1,0 +1,27 @@
+# bluez-headers: by hand, Alpine's recipe (main/bluez-headers), the layout's
+# include in place of /usr/include: the Bluetooth sockets' headers, which
+# Android's do not have, for python3.
+. "$startdir/../layout.sh"
+pkgname=bluez-headers
+pkgver=5.88
+pkgrel=0
+pkgdesc="Bluez development headers"
+url="https://www.bluez.org/"
+arch="noarch"
+license="GPL-2.0-or-later"
+depends="!bluez-dev"
+source="https://www.kernel.org/pub/linux/bluetooth/bluez-$pkgver.tar.xz"
+builddir="$srcdir/bluez-$pkgver"
+options="!check" # just headers
+
+package() {
+	local header
+	for header in bluetooth bnep cmtp hci hci_lib hidp l2cap rfcomm sco sdp sdp_lib; do
+		install -Dm644 lib/bluetooth/$header.h -t "$pkgdir$_includedir"/bluetooth
+	done
+	_reroot
+}
+
+sha512sums="
+5ec4442c78b788b1ea319df90752a1031776b937197859108a01fbda80e24a6c7d9c8203315fdf6191cdb762b6410bce837bf9a56b89bfc1e496c319149358e0  bluez-5.88.tar.xz
+"

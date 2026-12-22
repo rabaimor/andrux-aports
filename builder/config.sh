@@ -114,8 +114,11 @@ export M4=$B/host/bin/m4
 # pkg-config and libtool as on the system itself, a room having the sysroot
 # at the root's own path (room.sh): a .pc file's paths stand as they are,
 # and the system's two folders, which the compiler and the loader search
-# anyway, are never named, as pkgconf leaves out /usr/include and /usr/lib
-export PKG_CONFIG_PATH=$lib/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig PKG_CONFIG_SYSROOT_DIR=/
+# anyway, are never named, as pkgconf leaves out /usr/include and /usr/lib;
+# LIBDIR in place of pkg-config's own folders, the build machine's, or a
+# configure script finds that machine's systemd
+export PKG_CONFIG_LIBDIR=$lib/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig PKG_CONFIG_SYSROOT_DIR=/
+export PKG_CONFIG_PATH=\$PKG_CONFIG_LIBDIR
 export PKG_CONFIG_SYSTEM_INCLUDE_PATH=$L_ROOT/$L_PREFIX/include PKG_CONFIG_SYSTEM_LIBRARY_PATH=$lib
 export lt_cv_sys_lib_dlsearch_path_spec=$lib
 EOF

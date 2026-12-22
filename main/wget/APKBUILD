@@ -14,6 +14,7 @@ makedepends_host="
 	libidn2
 	libidn2-dev
 	libuuid
+	util-linux-dev
 	openssl
 	openssl-dev
 	pcre2
