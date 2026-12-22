@@ -1,0 +1,120 @@
+# fish: by hand, Alpine's recipe (main/fish), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+_render fish.post-install fish.post-upgrade fish.pre-deinstall || return 1
+pkgname=fish
+pkgver=4.8.1
+pkgrel=1
+pkgdesc="Modern interactive commandline shell"
+url="https://fishshell.com/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-only"
+depends="ncurses-terminfo"
+# cargo-auditable, which writes the list of crates into the program, is no
+# tool of the builder's
+makedepends_build="cargo cmake doxygen py3-sphinx samurai"
+makedepends_host="pcre2-dev"
+install="
+	$pkgname.post-install
+	$pkgname.post-upgrade
+	$pkgname.pre-deinstall
+	"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	"
+options="!check net"
+source="https://github.com/fish-shell/fish-shell/releases/download/$pkgver/fish-$pkgver.tar.xz
+	disable-flaky-tests.patch
+	0001-fs-Fix-compilation-with-time64-enabled-libc.patch
+	cmake-4.5-install-code.patch
+	s390x.patch
+	bionic.patch
+	bionic-32bit.patch
+	README.alpine
+	"
+
+# these were moved to the correct place, but on upgrade, fish would upgrade first,
+# which would conflict right before the others move, so we need a replaces= for
+# one transaction.
+replaces="
+	black-fish-completion
+	curl-fish-completion
+	docker-fish-completion
+	flatpak-fish-completion
+	helm-fish-completion
+	hugo-fish-completion
+	kind-fish-completion
+	mdbook-fish-completion
+	minikube-fish-completion
+	ouch-fish-completion
+	rclone-fish-completion
+	rustup-fish-completion
+	starship-fish-completion
+	topgrade-fish-completion
+	"
+
+prepare() {
+	default_prepare
+	# the shell it calls for others, Android's by its own word
+	sed -i "s%/system/bin/sh%$_bindir/sh%" src/fork_exec/mod.rs share/functions/__fish_posix_shell.fish
+	# two lists of folders whose empty part is the root
+	sed -i "s%{,/usr/local}/etc/%{$_ROOT,/usr/local}/etc/%; s%,/usr/local,}/etc/%,/usr/local,$_ROOT}/etc/%" \
+		share/completions/fail2ban-client.fish share/functions/__fish_print_hostnames.fish
+	_shebangs share
+	_paths share crates/tempfile/src/lib.rs
+	# one "/bin" there is the end of a path
+	sed -i "s%)\"$_bindir\"%)\"/bin\"%" share/completions/java_home.fish
+	# its functions and completions, inside the program, name folders without
+	# quotes too: the same list again for a bare word
+	sed -e "s/\[\"':=,\]/[ <({[]/" -e 's/\\(\[^A/\\($\\|[^A/' "$srcdir"/.paths.sed > "$srcdir"/.words.sed
+	find share -name '*.fish' -exec sed -i -f "$srcdir"/.words.sed {} +
+
+	# no translations; and the target by cargo's name, which cmake can't ask for
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
+		-DWITH_DOCS=ON \
+		-DWITH_MESSAGE_LOCALIZATION=OFF \
+		-DRust_CARGO_TARGET="$CARGO_TARGET_NAME"
+	cd build && cargo fetch --target="$CARGO_TARGET_NAME" --locked
+}
+
+build() {
+	# the tool that calls sphinx is the build machine's, with its own pcre2
+	HOST_PKG_CONFIG_LIBDIR=/usr/lib/pkgconfig HOST_PKG_CONFIG_PATH=/usr/lib/pkgconfig \
+		cmake --build build --target all
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	rm -fr "$pkgdir$_datadir"/$pkgname/groff
+
+	# Install our README
+	install -Dm 644 "$srcdir"/README.alpine -t "$pkgdir$_datadir"/doc/fish
+
+	mkdir -p "$pkgdir$_libdir"
+	mv "$pkgdir$_datadir"/pkgconfig "$pkgdir$_libdir"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+doc() {
+	default_doc
+
+	amove $_DATADIR/$pkgname/man
+}
+
+sha512sums="
+4890fa37245a8d28666c77a51f724d9e7fb50a2bcd72ea66679b598682e01ead661f073cc5298792167f09e3aebdf39a7f7eb712536d2c34d3bef7a62ee7e30b  fish-4.8.1.tar.xz
+f800b081b96c6bff9f7ac46adc65ae109fea51558fb03bd56ca541f6ae70de85e5dd244f6dee50a86e70ae10d6742a5eb698ec1db7d7c9dcef4532da0b1dd98b  disable-flaky-tests.patch
+5bf0ed55a0c037048611b783603ed3b153b3db3ce5341c46541eec8d0542da6abbe59bc75537dfeace78946fe30b3160152eaa75b7b8822acb02295d50e445a9  0001-fs-Fix-compilation-with-time64-enabled-libc.patch
+d0255ddaeed8704635e69ddb6c63bf94a4af3997f375802412d1178720fda44c1110ebc38e1c56ab6f33c00206324e29504d06ba43b08a59deb2d4dbe6393805  cmake-4.5-install-code.patch
+b86a03f3f5f6d8d3eec78c0c05ea39b29f677fef7a7edb843e873b9a31f26ddd9765ba3d9cea02417bfc81c90d1120407e200e39c204bda6b457f02f528c27ab  s390x.patch
+f4ae6a5f2d5814c5de7c70ef41b8f137cfcd12eafe82485529a7520b2c370904ca8e90ccf0013adb59edf34526b09c9eb8d6d712593a64077a97b9a8b17c6487  bionic.patch
+ccf90d71c6f143b75d1a1ca32f530e4109ebb166ebf7388af07ba64eb9f3bba2455876883216d99989d72fc72b83afa81218311ed79d59eb01cfaaffd6325cba  bionic-32bit.patch
+c28cef48e3d9cde4956d36192dc221e63eca89282a937e2683578ac0958d98a9c54420aea4f1d91d516f5ee2c74589a75865a973305421e1ad0a9e70854dff4f  README.alpine
+"

@@ -1,0 +1,134 @@
+What Android has otherwise than Linux, in the four places where fish asks:
+- confstr and _CS_PATH, which the libc crate leaves out for Android: the
+  compat library has them, 0 being _CS_PATH in its unistd.h as in musl's;
+- a filesystem's kind, told by statfs as on Linux;
+- the accounts for ~USER: getpwent is the compat library's below Android 8,
+  the libc crate names it from 0.2.189 on;
+- the temporary folder without TMPDIR, Rust's own answer being Android's
+  shell's; /tmp here is told the layout's by the recipe.
+
+--- a/src/env/environment.rs
++++ b/src/env/environment.rs
+@@ -526,15 +526,23 @@
+         if #[cfg(target_os = "illumos")] {
+             // See https://github.com/illumos/illumos-gate/blob/af641d205ecf080be0d900f89c4f3d2adb84f33f/usr/src/uts/common/sys/unistd.h#L50
+             let cs_path: c_int = 65;
++        } else if #[cfg(target_os = "android")] {
++            let cs_path: c_int = 0;
+         } else {
+             let cs_path = libc::_CS_PATH;
+         }
+     );
++    #[cfg(not(target_os = "android"))]
++    use libc::confstr;
++    #[cfg(target_os = "android")]
++    unsafe extern "C" {
++        fn confstr(name: c_int, buf: *mut libc::c_char, len: libc::size_t) -> libc::size_t;
++    }
+ 
+-    let buf_size = unsafe { libc::confstr(cs_path, std::ptr::null_mut(), 0) };
++    let buf_size = unsafe { confstr(cs_path, std::ptr::null_mut(), 0) };
+     let paths: Vec<WString> = if buf_size > 0 {
+         let mut buf = vec![b'\0' as libc::c_char; buf_size];
+-        unsafe { libc::confstr(cs_path, buf.as_mut_ptr(), buf_size) };
++        unsafe { confstr(cs_path, buf.as_mut_ptr(), buf_size) };
+         let buf = buf;
+         // safety: buf should contain a null-byte, and is not mutable unless we move ownership
+         let cstr = unsafe { CStr::from_ptr(buf.as_ptr()) };
+--- a/src/path.rs
++++ b/src/path.rs
+@@ -671,7 +671,7 @@
+             let narrow = wcs2zstring(path);
+             use std::mem::MaybeUninit;
+             cfg_if! {
+-                if #[cfg(any(target_os = "linux", cygwin))] {
++                if #[cfg(any(target_os = "linux", target_os = "android", cygwin))] {
+                     let mut buf = MaybeUninit::uninit();
+                     if unsafe { libc::statfs(narrow.as_ptr(), buf.as_mut_ptr()) } < 0 {
+                         return DirRemoteness::Unknown;
+--- a/src/complete.rs
++++ b/src/complete.rs
+@@ -1803,15 +1803,14 @@
+     ///
+     /// Returns `false` if unable to complete, `true` otherwise
+     fn try_complete_user(&mut self, s: &wstr) -> bool {
++        #[cfg(not(target_os = "android"))]
++        use libc::{endpwent, getpwent, setpwent};
+         #[cfg(target_os = "android")]
+-        {
+-            // The getpwent() function does not exist on Android. A Linux user on Android isn't
+-            // really a user - each installed app gets an UID assigned. Listing all UID:s is not
+-            // possible without root access, and doing a ~USER type expansion does not make sense
+-            // since every app is sandboxed and can't access each other.
+-            return false;
++        unsafe extern "C" {
++            fn endpwent();
++            fn getpwent() -> *mut libc::passwd;
++            fn setpwent();
+         }
+-        #[cfg(not(target_os = "android"))]
+         {
+             static SETPWENT_LOCK: Mutex<()> = Mutex::new(());
+ 
+@@ -1829,7 +1828,7 @@
+             let name_len = s.len() - 1;
+ 
+             fn getpwent_name() -> Option<WString> {
+-                let ptr = unsafe { libc::getpwent() };
++                let ptr = unsafe { getpwent() };
+                 if ptr.is_null() {
+                     return None;
+                 }
+@@ -1843,7 +1842,7 @@
+ 
+             let _guard = SETPWENT_LOCK.lock().unwrap();
+ 
+-            unsafe { libc::setpwent() };
++            unsafe { setpwent() };
+             while let Some(pw_name) = getpwent_name() {
+                 if self.ctx.check_cancel() {
+                     break;
+@@ -1875,7 +1874,7 @@
+                     break;
+                 }
+             }
+-            unsafe { libc::endpwent() };
++            unsafe { endpwent() };
+ 
+             result
+         }
+--- a/crates/tempfile/src/lib.rs
++++ b/crates/tempfile/src/lib.rs
+@@ -91,13 +91,22 @@
+     }
+ }
+ 
++/// Android's own answer, without TMPDIR, is /data/local/tmp.
++fn temp_dir() -> PathBuf {
++    if cfg!(target_os = "android") {
++        std::env::var_os("TMPDIR").map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
++    } else {
++        std::env::temp_dir()
++    }
++}
++
+ /// Tries to create a new temporary file in the operating system's default location for temporary
+ /// files.
+ /// On success, a [`TempFile`] is returned.
+ /// When this struct is dropped, the backing file will be deleted.
+ pub fn new_file() -> std::io::Result<TempFile> {
+     let (path, result) = create_file_with_retry(|| {
+-        std::env::temp_dir().join(random_filename(OsString::from("fish_tmp_")))
++        temp_dir().join(random_filename(OsString::from("fish_tmp_")))
+     });
+     let file = result?;
+     Ok(TempFile { file, path })
+@@ -107,7 +116,7 @@
+ /// On success, a [`TempDir`] is returned.
+ /// When this struct is dropped, the backing directory, including all its contents, will be deleted.
+ pub fn new_dir() -> std::io::Result<TempDir> {
+-    let template = std::env::temp_dir().join("fish_tmp_XXXXXX");
++    let template = temp_dir().join("fish_tmp_XXXXXX");
+     let path = nix::unistd::mkdtemp(&template)?;
+     Ok(TempDir { path })
+ }

@@ -1,0 +1,3 @@
+#!@ROOT@/@BINDIR@/busybox sh
+add-shell '@ROOT@/@BINDIR@/fish'
+exit 0
