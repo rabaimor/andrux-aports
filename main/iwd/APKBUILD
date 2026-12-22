@@ -9,12 +9,14 @@
 # build, which autoreconf then takes up. With them no socket of that kind
 # is opened.
 # Alpine's patch: no name resolving service unless main.conf names one.
+# main.conf is Alpine's, every line a comment, and one line more: WPA3 off
+# for Samsung's own Wi-Fi chip, whose driver refuses it as iwd asks.
 # Not taken: the services for OpenRC and systemd, in whose place stand two
 # for dinit, iwd's own units their model; -dbg, which no recipe here has.
 . "$startdir/../layout.sh"
 pkgname=iwd
 pkgver=3.12
-pkgrel=0
+pkgrel=1
 pkgdesc="Internet Wireless Daemon"
 url="https://iwd.wiki.kernel.org/"
 arch="aarch64 armv7 x86_64"
@@ -124,17 +126,22 @@ package() {
 	# system bus, before the connections come up, started again when they
 	# fail, their messages kept by dinit, where systemd's journal takes
 	# them. Installed, not enabled; enabled, they run while Android is
-	# stopped, in solo, as every network of the tree's own.
+	# stopped, in solo, as every network of the tree's own. iwd is held to
+	# one interface, --interfaces: a phone's driver has several on its one
+	# chip, as wlan0, p2p0, swlan0 and wifi-aware0 on a Galaxy A53, and iwd
+	# left alone joins on each (measured 2026-12-22: three of four refused
+	# over and over); held so, it also leaves the driver's interface as it
+	# is, where its default takes it away and makes its own.
 	install -d "$pkgdir$_prefix/lib/dinit.d"
-	local s d
+	local s d h o
 	for s in iwd ead; do
 		case $s in
-		iwd) d="the Wi-Fi client" ;;
-		ead) d="the login of a cabled network" ;;
+		iwd) d="the Wi-Fi client"; h=", held to one interface, wlan0 unless $s@INTERFACE names another"; o=' --interfaces=${1:-wlan0}' ;;
+		ead) d="the login of a cabled network"; h=; o= ;;
 		esac
-		printf '%s\n' "# $s: $d, as its own $s.service runs it; installed, not enabled" \
+		printf '%s\n' "# $s: $d, as its own $s.service runs it$h; installed, not enabled" \
 			"type = process" \
-			"command = $_libexecdir/$s" \
+			"command = $_libexecdir/$s$o" \
 			"depends-on: dbus" \
 			"before: networking" \
 			"restart = on-failure" \
@@ -175,5 +182,5 @@ dd5f4d0074e1f56cd1aab65ac862ff787039bbf8cf33d41413ecbb492cdbc3dbf5a1a221b1519121
 9cebbb568d5e98fcb9f5c87c45825006967da02169935cbc3b8524ffb57ad5b10ad898fdb06689052120e4f3fe7a7a720bec78f4c89d9052971699a5a77ebbe8  crypto-09-checksum-Use-the-hash-implementations-of-ell.patch
 f1964fa183cfe1ffd53e627bd09e7b9822fda31c3cc0842483b8f180fece9e3543b3022c3a255ca26669e7095dcfd31df7777f9918764b31a9974366e0556b5e  crypto-10-cipher-Use-the-cipher-implementations-of-ell.patch
 ac9ab6440c85c46929aa9aa8938da346e058c64df5b09a639074d61fa8db5723454f9a45bc4fdf583d207183386e04496762d0d37a418bfc27e1c5471b3cbebb  crypto-11-build-Add-hash-and-cipher-implementations-from-ell.patch
-fd9d19bd29ad9c78653c5c38da3ee739ccdc0e8fdcbb041b6ee1674e5f2bd6461122a12ff46895252b409a70e62a117f4e1950cbb3c578a25b0ae6c6874823b7  main.conf
+352999d44534751af2717f5028a1f68c943ba5f32acac867419da83ce33cb7418ad3d11285b5427d62d5cd3df428a313252cbe8143d347a2e4f84dc21b3c56bf  main.conf
 "
