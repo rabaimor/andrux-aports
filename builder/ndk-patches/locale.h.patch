@@ -1,6 +1,6 @@
 --- a/usr/include/locale.h
 +++ b/usr/include/locale.h
-@@ -44,12 +44,6 @@
+@@ -44,12 +44,19 @@
  #define LC_MONETARY        4
  #define LC_MESSAGES        5
  #define LC_ALL             6
@@ -10,10 +10,23 @@
 -#define LC_TELEPHONE      10
 -#define LC_MEASUREMENT    11
 -#define LC_IDENTIFICATION 12
++
++/* Linux's six categories are above. What bionic has beyond them is a number
++ * to the compiler and unknown to the preprocessor, as on Alpine: a program
++ * that asks for a category by #ifdef finds none, and gnulib, which names
++ * them on Android without asking, compiles. */
++enum {
++  LC_PAPER = 7,
++  LC_NAME = 8,
++  LC_ADDRESS = 9,
++  LC_TELEPHONE = 10,
++  LC_MEASUREMENT = 11,
++  LC_IDENTIFICATION = 12
++};
  
  #define LC_CTYPE_MASK          (1 << LC_CTYPE)
  #define LC_NUMERIC_MASK        (1 << LC_NUMERIC)
-@@ -57,17 +51,9 @@
+@@ -57,17 +64,9 @@
  #define LC_COLLATE_MASK        (1 << LC_COLLATE)
  #define LC_MONETARY_MASK       (1 << LC_MONETARY)
  #define LC_MESSAGES_MASK       (1 << LC_MESSAGES)

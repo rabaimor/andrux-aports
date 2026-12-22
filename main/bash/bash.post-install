@@ -1,3 +1,0 @@
-#!/data/sysroot/usr/bin/busybox sh
-add-shell '/data/sysroot/usr/bin/bash'
-exit 0

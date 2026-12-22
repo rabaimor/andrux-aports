@@ -1,3 +1,0 @@
-#!/data/sysroot/usr/bin/busybox sh
-remove-shell '/data/sysroot/usr/bin/bash'
-exit 0
