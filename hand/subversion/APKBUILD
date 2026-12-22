@@ -7,7 +7,7 @@ pkgdesc="Centralized version control system characterized by its simplicity"
 url="https://subversion.apache.org"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-depends="apr apr-util serf libexpat libsqlite liblz4 utf8proc zlib libmagic"
+depends="apr apr-util serf libexpat sqlite-libs liblz4 utf8proc zlib libmagic"
 makedepends_host="
 	apr
 	apr-dev
@@ -17,8 +17,8 @@ makedepends_host="
 	serf-dev
 	libexpat
 	libexpat-dev
-	libsqlite
-	libsqlite-dev
+	sqlite-libs
+	sqlite-dev
 	liblz4
 	liblz4-dev
 	utf8proc

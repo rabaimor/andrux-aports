@@ -19,8 +19,7 @@ makedepends_host="
 	luajit-dev
 	perl
 	perl-dev
-	python
-	python-dev
+	python3
 	ruby
 	ruby-dev
 	tcl
@@ -30,7 +29,7 @@ provides="vim-python"
 replaces="vim-python vim-runtime"
 subpackages="xxd:_split_xxd $pkgname-doc"
 options="!check"
-# Termux recommends or suggests: diffutils xxd luajit perl python ruby tcl
+# Termux recommends or suggests: diffutils xxd luajit perl python3 ruby tcl
 source="
 	vim-v$pkgver.tar.gz::https://github.com/vim/vim/archive/refs/tags/v$pkgver.tar.gz
 	configure-perl-ruby-tcl-cross-compiling.diff

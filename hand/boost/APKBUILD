@@ -18,8 +18,7 @@ makedepends_host="
 	liblzma-dev
 	zlib
 	zlib-dev
-	python
-	python-dev
+	python3
 	"
 replaces="libboost-python"
 subpackages="boost-headers:_split_boost_headers $pkgname-static $pkgname-dev"

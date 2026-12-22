@@ -34,6 +34,7 @@ makedepends_host="
 	librav1e
 	librav1e-dev
 	x264-libs
+	x264-dev
 	libx265
 	libx265-dev
 	libjpeg-turbo

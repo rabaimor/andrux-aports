@@ -17,8 +17,7 @@ makedepends_host="
 	ncurses-dev
 	pcre2
 	pcre2-dev
-	python
-	python-dev
+	python3
 	"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"

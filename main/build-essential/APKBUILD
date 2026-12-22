@@ -10,7 +10,7 @@ license="Public Domain"
 depends="clang make pkgconf"
 makedepends_host="clang make make-dev pkgconf"
 options="!check"
-# Termux recommends or suggests: autoconf automake bc bison cmake flex gperf libtool m4 git golang nodejs patchelf proot python ruby rust subversion
+# Termux recommends or suggests: autoconf automake bc bison cmake flex gperf libtool m4 git golang nodejs patchelf proot python3 ruby rust subversion
 source=""
 builddir="$srcdir/src"
 _build="$srcdir/build"

@@ -9,11 +9,11 @@
   "Termux names left: TERMUX_HOST_LLVM_BASE_DIR"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 180: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:180: refused: an array assignment",
-  "APKBUILD:182: refused: an array assignment",
-  "APKBUILD:182: refused: x+=y: append-assignment",
-  "APKBUILD:184: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 189: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:189: refused: an array assignment",
+  "APKBUILD:191: refused: an array assignment",
+  "APKBUILD:191: refused: x+=y: append-assignment",
+  "APKBUILD:193: refused: an array element"
  ],
  "notes": [],
  "tools": [

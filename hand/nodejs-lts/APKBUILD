@@ -7,7 +7,16 @@ pkgdesc="Open Source, cross-platform JavaScript runtime environment"
 url="https://nodejs.org/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-depends="libc++ openssl c-ares libicu libsqlite zlib !nodejs !nodejs-current"
+depends="
+	libc++
+	openssl
+	c-ares
+	libicu
+	sqlite-libs
+	zlib
+	!nodejs
+	!nodejs-current
+	"
 makedepends_build="ninja"
 makedepends_host="
 	libc++
@@ -17,8 +26,8 @@ makedepends_host="
 	c-ares-dev
 	libicu
 	libicu-dev
-	libsqlite
-	libsqlite-dev
+	sqlite-libs
+	sqlite-dev
 	zlib
 	zlib-dev
 	"
@@ -26,7 +35,7 @@ provides="nodejs"
 replaces="nodejs-current nodejs-dev"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
-# Termux recommends or suggests: npm clang make pkgconf python
+# Termux recommends or suggests: npm clang make pkgconf python3
 source="
 	nodejs-lts-node-v$pkgver.tar.xz::https://nodejs.org/dist/v$pkgver/node-v$pkgver.tar.xz
 	avoid-ficlone-ioctl.patch

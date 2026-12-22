@@ -25,8 +25,7 @@ makedepends_host="
 	ndk-sysroot-dev
 	libedit
 	libedit-dev
-	python
-	python-dev
+	python3
 	ncurses-libs
 	"
 replaces="gcc libclang libclang-dev"
@@ -276,7 +275,7 @@ _split_lld() {
 }
 _split_lldb() {
 	pkgdesc="LLVM-based debugger"
-	depends="$pkgname=$pkgver-r$pkgrel clang libc++ libedit libxml2 python ncurses-libs"
+	depends="$pkgname=$pkgver-r$pkgrel clang libc++ libedit libxml2 python3 ncurses-libs"
 	cd "$pkgdir"
 	amove $_BINDIR/lldb* $_PREFIX/include/lldb/ $_LIBDIR/liblldb.so $_LIBDIR/python/site-packages
 }

@@ -7,16 +7,9 @@ pkgdesc="Powerful Python data analysis toolkit"
 url="https://pandas.pydata.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 3-Clause"
-depends="libc++ python python-numpy python-pip"
+depends="libc++ python3 python-numpy py3-pip"
 makedepends_build="meson"
-makedepends_host="
-	libc++
-	python
-	python-dev
-	python-numpy
-	python-numpy-dev
-	python-pip
-	"
+makedepends_host="libc++ python3 python-numpy python-numpy-dev py3-pip"
 options="!check"
 source="
 	python-pandas-pandas::git+https://github.com/pandas-dev/pandas

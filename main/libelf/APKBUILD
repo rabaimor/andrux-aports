@@ -22,8 +22,8 @@ makedepends_host="
 	libc++
 	libmicrohttpd
 	libmicrohttpd-dev
-	libsqlite
-	libsqlite-dev
+	sqlite-libs
+	sqlite-dev
 	libcurl
 	libcurl-dev
 	libbz2
@@ -139,7 +139,7 @@ _pre_configure() {
 }
 _split_elfutils() {
 	pkgdesc="A collection of utilities to read, create and modify ELF binary files"
-	depends="$pkgname=$pkgver-r$pkgrel argp libarchive libasm libc++ libdebuginfod libdw libmicrohttpd libsqlite"
+	depends="$pkgname=$pkgver-r$pkgrel argp libarchive libasm libc++ libdebuginfod libdw libmicrohttpd sqlite-libs"
 	cd "$pkgdir"
 	amove $_BINDIR/eu-* $_BINDIR/debuginfod* $_SYSCONFDIR/profile.d/debuginfod.* $_DATADIR/man/man8/* $_DATADIR/man/man1/*
 }

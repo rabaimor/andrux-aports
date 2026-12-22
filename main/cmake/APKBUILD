@@ -26,6 +26,7 @@ makedepends_host="
 	zlib
 	zlib-dev
 	ncurses-libs
+	ncurses-dev
 	"
 subpackages="
 	cmake-curses-gui:_split_cmake_curses_gui
