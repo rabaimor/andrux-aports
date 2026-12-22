@@ -5,7 +5,7 @@
 # TODO: Try to trim the base package to include only common syntax files etc.
 pkgname=neovim
 pkgver=0.12.2
-pkgrel=0
+pkgrel=1
 pkgdesc="Vim-fork focused on extensibility and agility"
 url="https://neovim.io/"
 arch="aarch64 armv7 x86_64"
@@ -59,10 +59,6 @@ build() {
 		ppc64le | riscv64 | s390x | loongarch64) cmakeoptions="-DPREFER_LUA=ON" ;;
 	esac
 
-	# link-time optimisation by its flags: for Android cmake asks for the gold
-	# linker, which the toolchain hasn't, and so leaves it out
-	export CFLAGS="$CFLAGS -flto=thin" LDFLAGS="$LDFLAGS -flto=thin"
-
 	# lpeg from its static library: the shared one is a Lua module with no name
 	# of its own, which a program can name by its full path alone. The phone's
 	# own luajit runs the generators and compiles the Lua. File attributes are
@@ -71,7 +67,6 @@ build() {
 		-DCMAKE_BUILD_TYPE=MinSizeRel \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
-		-DENABLE_LTO=FALSE \
 		-DCMAKE_VERBOSE_MAKEFILE=TRUE \
 		-DENABLE_TRANSLATIONS=OFF \
 		-DENABLE_LIBINTL=OFF \

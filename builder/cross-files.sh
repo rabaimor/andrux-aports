@@ -62,6 +62,9 @@ set(CMAKE_ASM_COMPILER_TARGET $chost$API)
 # shared libraries named as on Linux, libfoo.so.1: cmake's own switch, off
 # for Android by convention alone
 set(CMAKE_PLATFORM_NO_VERSIONED_SONAME 0)
+# the NDK the toolchain is (toolchain.sh): without a number cmake takes it for
+# one before 22 and links link-time optimisation by gold, which it has not
+set(CMAKE_ANDROID_NDK_VERSION 30)
 # read at the end of each project(): the system's own folder of headers,
 # which the compiler searches by itself, is never named, as /usr/include
 # isn't: named, it would stand ahead of C++'s own headers

@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=ninja-build
 pkgver=1.13.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Small build system with a focus on speed"
 url="https://ninja-build.org/"
 arch="aarch64 armv7 x86_64"
