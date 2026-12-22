@@ -12,7 +12,7 @@ arch="aarch64 armv7 x86_64"
 options="!check"
 license="LGPL-3.0-or-later"
 makedepends_build="texinfo"
-makedepends_host="libgmp-dev"
+makedepends_host="gmp-dev"
 
 # mpfr is special because we cannot break ABI without first rebuild gcc.
 # so we need be able to have multiple version of mpfr installed in parallel

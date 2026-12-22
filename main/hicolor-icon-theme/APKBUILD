@@ -1,4 +1,5 @@
-# hicolor-icon-theme: converted from the seed's recipe (packages/hicolor-icon-theme/build.sh) by converter/convert.py
+# hicolor-icon-theme: by hand, Alpine's recipe (main/hicolor-icon-theme), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=hicolor-icon-theme
 pkgver=0.18
@@ -6,49 +7,24 @@ pkgrel=0
 pkgdesc="Freedesktop.org Hicolor icon theme"
 url="https://www.freedesktop.org/wiki/Software/icon-theme/"
 arch="noarch"
-license="GPL-2.0"
-makedepends_build="meson ninja"
-subpackages="$pkgname-dev"
+makedepends_build="meson"
+makedepends_host=""
 options="!check"
-source="
-	hicolor-icon-theme-default-icon-theme-v$pkgver.tar.gz::https://gitlab.freedesktop.org/xdg/default-icon-theme/-/archive/v$pkgver/default-icon-theme-v$pkgver.tar.gz
-	"
-builddir="$srcdir/default-icon-theme-v$pkgver"
-_build="$srcdir/build"
+license="GPL-2.0-or-later"
+source="https://icon-theme.freedesktop.org/releases/hicolor-icon-theme-$pkgver.tar.xz"
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
-		--prefix "$_prefix" \
-		--libdir "$_libsubdir" \
-		--includedir "$_includesubdir" \
-		--sbindir "${_sbindir#"$_prefix"/}" \
-		--libexecdir "${_libexecdir#"$_prefix"/}" \
-		--sysconfdir "$_sysconfdir" \
-		--localstatedir "$_localstatedir" \
-		--buildtype release \
-		$_configure_args \
-		"$builddir" \
-		"$_build"
-	ninja
+	abuild-meson . output
+	meson compile -C output
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
 sha512sums="
-31de2278bfc17478eb89cb8c92357faa02b802ccd458e31c3c556bc777c68ac3bf7079569872347ccaf47bcf5ae7bd769679edb86345a5d0ea5a3bb39d8ac2e5  hicolor-icon-theme-default-icon-theme-v0.18.tar.gz
+07db44fb6bec797445740832fa2b3ba56f5f335834161a26a4e5f767a8c45c0885ef1189e887b56752bd20c4b1aac101c5d4a395df4177cd3817ee5105db0d37  hicolor-icon-theme-0.18.tar.xz
 "

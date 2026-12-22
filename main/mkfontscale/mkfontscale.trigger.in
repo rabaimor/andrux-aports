@@ -1,0 +1,13 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# each folder of fonts that changed gets its two indexes again, as Alpine's
+# trigger does; apk names a folder from its root
+for i in "$@"; do
+	i=@ROOT@$i
+	case $i in */encodings) continue ;; esac	# holds no fonts
+	[ -d "$i" ] || continue
+	rm -f "$i"/fonts.dir "$i"/fonts.scale
+	rmdir "$i" 2> /dev/null || {
+		mkfontdir "$i"
+		mkfontscale "$i"
+	}
+done

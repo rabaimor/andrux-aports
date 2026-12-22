@@ -1,59 +1,37 @@
-# spirv-headers: converted from the seed's recipe (packages/spirv-headers/build.sh) by converter/convert.py
+# spirv-headers: by hand, Alpine's recipe (main/spirv-headers), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=spirv-headers
-pkgver=1.4.363.0
+_pkgname=SPIRV-Headers
+pkgver=1.4.372.0
+_commit=7944ae8122329d77f6618b5984bd95335828eb1a
 pkgrel=0
-pkgdesc="SPIR-V Headers"
+pkgdesc="Machine-readable files for the SPIR-V Registry"
+options="!check"
 url="https://github.com/KhronosGroup/SPIRV-Headers"
 arch="noarch"
-license="Apache-2.0"
-makedepends_build="cmake ninja"
-subpackages="$pkgname-dev"
-options="!check"
-source="
-	spirv-headers-vulkan-sdk-$pkgver.tar.gz::https://github.com/KhronosGroup/SPIRV-Headers/archive/refs/tags/vulkan-sdk-$pkgver.tar.gz
-	"
-builddir="$srcdir/SPIRV-Headers-vulkan-sdk-$pkgver"
-_build="$srcdir/build"
+license="MIT-Khronos-old AND MIT"
+makedepends_build="cmake samurai"
+makedepends_host=""
+source="$pkgname-$pkgver.tar.gz::https://github.com/KhronosGroup/SPIRV-Headers/archive/$_commit.tar.gz"
+builddir="$srcdir/$_pkgname-$_commit"
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
+	cmake -B build -G Ninja \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
-		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir"
+	cmake --build build
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 LICENSE -t "$pkgdir$_datadir"/licenses/$pkgname/
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
 sha512sums="
-a07ba9e90d38069056e2ca309d439588d25495bde83bc195b391e7879c8e82c9e272e4350291c7389a19904f07aa84581668e9d40299b673ab0d3243cdc5b037  spirv-headers-vulkan-sdk-1.4.363.0.tar.gz
+03e7abc9a09d6f3b9f7239551597ed78407153aec964cc6607d96a0610e1df17fa8fba83349810219c0435a81b8938da6c8f32186f4900c524734f55e984a979  spirv-headers-1.4.372.0.tar.gz
 "

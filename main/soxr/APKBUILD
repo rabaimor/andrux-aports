@@ -1,0 +1,48 @@
+# soxr: by hand, Alpine's recipe (main/soxr), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=soxr
+pkgver=0.1.3
+pkgrel=0
+pkgdesc="High quality, one-dimensional sample-rate conversion library"
+url="https://sourceforge.net/projects/soxr/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+makedepends_build="cmake samurai"
+makedepends_host=""
+subpackages="$pkgname-doc $pkgname-static $pkgname-dev"
+source="$pkgname-$pkgver.tar.xz::https://sourceforge.net/projects/soxr/files/soxr-$pkgver-Source.tar.xz/download"
+builddir="$srcdir/$pkgname-$pkgver-Source"
+
+build() {
+	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build-static -G Ninja \
+		-DCMAKE_INSTALL_PREFIX:PATH=$_prefix \
+		-DBUILD_SHARED_LIBS=False \
+		-DBUILD_TESTS=ON \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build-static
+
+	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build-shared -G Ninja \
+		-DCMAKE_INSTALL_PREFIX:PATH=$_prefix \
+		-DBUILD_SHARED_LIBS=True \
+		-DBUILD_TESTS=ON \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build-shared
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build-static
+	DESTDIR="$pkgdir" cmake --install build-shared
+	_shebangs
+	_manpages
+	_reroot
+}
+
+doc() {
+	amove $_DATADIR
+}
+
+sha512sums="
+f4883ed298d5650399283238aac3dbe78d605b988246bea51fa343d4a8ce5ce97c6e143f6c3f50a3ff81795d9c19e7a07217c586d4020f6ced102aceac46aaa8  soxr-0.1.3.tar.xz
+"

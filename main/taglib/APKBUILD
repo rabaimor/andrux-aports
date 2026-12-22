@@ -7,18 +7,9 @@ pkgdesc="A Library for reading and editing the meta-data of several popular audi
 url="http://taglib.github.io/"
 arch="aarch64 armv7 x86_64"
 license="custom"
-depends="libc++ zlib utf8cpp"
+depends="libc++ zlib utfcpp"
 makedepends_build="cmake ninja"
-makedepends_host="
-	libc++
-	zlib
-	zlib-dev
-	utf8cpp
-	utf8cpp-dev
-	boost
-	boost-dev
-	boost-headers
-	"
+makedepends_host="libc++ zlib zlib-dev utfcpp boost boost-dev boost-headers"
 subpackages="$pkgname-dev"
 options="!check"
 source="

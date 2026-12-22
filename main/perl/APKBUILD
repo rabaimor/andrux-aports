@@ -1,0 +1,197 @@
+# perl: by hand, Alpine's recipe (main/perl) in its cross form, by perl-cross,
+# the layout's folders in place of /usr, /bin and /tmp. perl-cross is 1.6.5,
+# Alpine's 1.6.4 having no changes for perl 5.44.0. The system is called
+# "linux" ($^O), as on Alpine and as python3 is told, not the "android" its
+# triplet gives, by osname, its own setting. layout-paths.patch: the folders
+# a program or a module's build names. Of Alpine's patches the two that change
+# what is installed; the others are for tests, not run here, and for i386.
+. "$startdir/../layout.sh"
+pkgname=perl
+pkgver=5.44.0
+pkgrel=0
+_cross=1.6.5
+pkgdesc="Larry Wall's Practical Extraction and Report Language"
+url="https://www.perl.org/"
+arch="aarch64 armv7 x86_64"
+license="Artistic-1.0-Perl OR GPL-1.0-or-later"
+depends_dev="perl-utils=$pkgver-r$pkgrel"
+makedepends_host="bzip2-dev zlib-dev libxcrypt-dev"
+subpackages="$pkgname-doc $pkgname-dev $pkgname-utils::noarch"
+source="https://cpan.metacpan.org/authors/id/L/LE/LEONT/perl-$pkgver.tar.gz
+	perl-cross-$_cross.tar.gz.noauto::https://github.com/arsv/perl-cross/releases/download/$_cross/perl-cross-$_cross.tar.gz
+	dont-write-packlist.patch
+	json-pp-options.patch
+	layout-paths.patch
+	"
+# libperl.so lies in a folder of perl's own, named by its path on the phone,
+# where abuild, which looks in the package, would not find it
+ldpath="$ldpath:/$_LIBDIR/perl5/core_perl/CORE"
+# creates empty usr/local/{lib,share} for local sitedirs
+options="!fhs !check"
+
+# in perl core, removed from main/perl-scalar-list-utils
+provides="perl-scalar-list-utils=$pkgver-r$pkgrel"
+
+_local=$_ROOT/$_LOCALDIR
+
+prepare() {
+	msg "Unpacking perl-cross-$_cross.tar.gz.noauto..."
+	tar --strip-components=1 -C "$builddir" \
+		-zxf "$srcdir"/perl-cross-$_cross.tar.gz.noauto
+
+	# most sources are readonly but we patch some
+	chmod -R u+w "$builddir"
+	patch -p1 < "$srcdir"/dont-write-packlist.patch
+	patch -p1 < "$srcdir"/json-pp-options.patch
+	_patch layout-paths.patch
+
+	# Ensure that we never accidentally bundle zlib or bzip2
+	rm -rf cpan/Compress-Raw-Zlib/zlib-src
+	rm -rf cpan/Compress-Raw-Bzip2/bzip2-src
+	sed -i '/\(bzip2\|zlib\)-src/d' MANIFEST
+}
+
+build() {
+	export BUILD_ZLIB=0
+	export BUILD_BZIP2=0
+	export BZIP2_LIB="$_libdir"
+	export BZIP2_INCLUDE="$_includedir"
+
+	# language runtime: -O2, and the two flags perl's own Configure gives
+	# clang and gcc, which perl-cross gives gcc alone
+	export CFLAGS="${CFLAGS//-Oz/-O2} -fwrapv -fno-strict-aliasing -D_GNU_SOURCE"
+	# the build machine's, for the perl that builds the rest; how its C
+	# library writes LC_ALL is glibc's way by perl-cross's default, so a musl
+	# machine would need Alpine's --host-has and --host-set lines again
+	export HOSTCC="${TOOLS:?}/cc-build" HOSTCFLAGS="-D_GNU_SOURCE" \
+		HOSTAR=llvm-ar HOSTNM=llvm-nm HOSTRANLIB=llvm-ranlib \
+		HOSTREADELF=llvm-readelf HOSTOBJDUMP=llvm-objdump
+
+	./configure \
+		--build=$CBUILD \
+		--target=$CHOST \
+		--prefix="$_prefix" \
+		-Ud_perl_lc_all_uses_name_value_pairs \
+		-Dd_perl_lc_all_separator \
+		-Dperl_lc_all_separator='";"' \
+		-Dd_perl_lc_all_category_positions_init \
+		-Dperl_lc_all_category_positions_init='{ 0, 1, 2, 3, 4, 5 }' \
+		-Dosname=linux \
+		-Ud_ip_mreq_source \
+		-Dsysroot="$_ROOT" \
+		-Dsh="$_bindir/sh" \
+		-Dlibpth="$_libdir" \
+		-Dusrinc="$_includedir" \
+		-Dcccdlflags='-fPIC' \
+		-Dccdlflags='-rdynamic' \
+		-Dprivlib="$_datadir/perl5/core_perl" \
+		-Darchlib="$_libdir/perl5/core_perl" \
+		-Dvendorprefix="$_prefix" \
+		-Dvendorlib="$_datadir/perl5/vendor_perl" \
+		-Dvendorarch="$_libdir/perl5/vendor_perl" \
+		-Dsiteprefix="$_local" \
+		-Dsitelib="$_local/share/perl5/site_perl" \
+		-Dsitearch="$_local/lib/perl5/site_perl" \
+		-Dlocincpth=' ' \
+		-Doptimize="$CFLAGS" \
+		-Duselargefiles \
+		-Dusethreads \
+		-Duseshrplib \
+		-Dd_semctl_semun \
+		-Dman1dir="$_datadir/man/man1" \
+		-Dman3dir="$_datadir/man/man3" \
+		-Dinstallman1dir="$_datadir/man/man1" \
+		-Dinstallman3dir="$_datadir/man/man3" \
+		-Dman1ext='1' \
+		-Dman3ext='3pm' \
+		-Dcf_by='root' \
+		-Dcf_email='root@localhost' \
+		-Ud_csh \
+		-Ud_fpos64_t \
+		-Ud_off64_t \
+		-Dusenm \
+		-Duse64bitint
+	# where Linux shows a module every library its program was started with,
+	# Android's loader shows it those marked global alone
+	sed -i 's/^\$(LIBPERL): op\$o.*/$(LIBPERL): LDDLFLAGS += -Wl,-z,global\n&/' Makefile
+	grep -q -- '-z,global' Makefile
+	make libperl.so && make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install.perl
+	make install.man \
+		DESTDIR="$pkgdir" \
+		INSTALLFLAGS="--man3ext=3pm"
+
+	# what a module is built with on the system itself, by the names it has
+	# there, and with no sysroot: the compiler there has its own
+	local f
+	for f in Config.pm Config_heavy.pl CORE/config.h; do
+		chmod u+w "$pkgdir$_libdir"/perl5/core_perl/$f
+		sed -i -e "s|$CHOST-clang++|c++|g; s|$CHOST-clang|cc|g" \
+			-e "s%llvm-\(ar\|ranlib\|nm\|readelf\|objdump\)%\1%g" \
+			-e "s| *--sysroot=$_ROOT||g; s|^sysroot='.*'|sysroot=''|" \
+			"$pkgdir$_libdir"/perl5/core_perl/$f
+		chmod 444 "$pkgdir$_libdir"/perl5/core_perl/$f
+	done
+
+	if [ -n "$(find "$pkgdir$_local" -type f)" ]; then
+		error "files found under $_local"
+		return 1
+	fi
+	_shebangs
+	_reroot
+}
+
+doc() {
+	local file; find "$pkgdir" -name "*.pod" | while read -r file; do
+		amove "${file#"$pkgdir"}"
+	done
+	default_doc
+}
+
+dev() {
+	amove \
+		$_LIBDIR/perl5/core_perl/Devel \
+		$_DATADIR/perl5/core_perl/Encode \
+		$_BINDIR/h2xs \
+		$_BINDIR/perlivp \
+		$_BINDIR/enc2xs \
+		$_BINDIR/xsubpp
+
+	default_dev
+}
+
+utils() {
+	pkgdesc="$pkgdesc (misc utilities)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove \
+		$_BINDIR/corelist \
+		$_BINDIR/cpan \
+		$_BINDIR/encguess \
+		$_BINDIR/libnetcfg \
+		$_BINDIR/h2ph \
+		$_BINDIR/instmodsh \
+		$_BINDIR/json_pp \
+		$_BINDIR/perlbug \
+		$_BINDIR/perlthanks \
+		$_BINDIR/piconv \
+		$_BINDIR/pl2pm \
+		$_BINDIR/prove \
+		$_BINDIR/ptar \
+		$_BINDIR/ptardiff \
+		$_BINDIR/ptargrep \
+		$_BINDIR/shasum \
+		$_BINDIR/splain \
+		$_BINDIR/zipdetails
+}
+
+sha512sums="
+99116b2c08186d7d20352473152da9c0a0dc5ba24f1cade9950e9e01694e52809d79c73caa5ae2f2f9087488822c939cff555b5b613e5a2c43fb1dadc1aa860d  perl-5.44.0.tar.gz
+8b7f6b446c73a1ccfa7a65bbf398b33491d57afaeb472f8488da5165a984a6c9b6b15ebb5c31cf12b197fb56f39d285e79723f890dbd612b59dd8143307cb55f  perl-cross-1.6.5.tar.gz.noauto
+abae709290306a8fbc96b604b9b38fc09a46ae178f3e77944813f1b46c78e2e3654e5c3b3a6aca96684a2d1061e2871376d508fbe82604864055309156b4d0d8  dont-write-packlist.patch
+4e8a655160e54a151e0bc4819fd1cd69e43c1e36844bcefbb9734f36130a2d9e1700b1aa64153a9d20a8deb875e904876dbe7b14dd278266b21a86a33d91eebd  json-pp-options.patch
+4ee3d70d18fbcff58990d7ca72e1916abe0bdebb7c809752e59f86f0d2ca730a63e641e9cacf2d0cd960371c1cf961b41b799e8e24c56c48b08e653baab5e0f1  layout-paths.patch
+"

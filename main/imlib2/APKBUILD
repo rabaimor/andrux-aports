@@ -18,10 +18,10 @@ depends="
 	libid3tag
 	libjpeg-turbo
 	libjxl
-	liblzma
+	xz-libs
 	libpng
 	librsvg
-	libtiff
+	tiff
 	libwebp
 	libx11
 	libxcb
@@ -50,14 +50,14 @@ makedepends_host="
 	libjpeg-turbo-dev
 	libjxl
 	libjxl-dev
-	liblzma
-	liblzma-dev
+	xz-libs
+	xz-dev
 	libpng
 	libpng-dev
 	librsvg
 	librsvg-dev
-	libtiff
-	libtiff-dev
+	tiff
+	tiff-dev
 	libwebp
 	libwebp-dev
 	libx11

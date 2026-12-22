@@ -1,0 +1,112 @@
+# protobuf: by hand, Alpine's recipe (main/protobuf), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=protobuf
+pkgver=31.1
+pkgrel=0
+pkgdesc="Library for extensible, efficient structure packing"
+url="https://github.com/protocolbuffers/protobuf"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause"
+depends="
+	protoc=$pkgver-r$pkgrel
+	libprotoc=$pkgver-r$pkgrel
+	libprotobuf=$pkgver-r$pkgrel
+	libprotobuf-lite=$pkgver-r$pkgrel
+	"
+depends_dev="
+	abseil-cpp-dev
+	protoc=$pkgver-r$pkgrel
+	zlib-dev
+	"
+makedepends_build="cmake samurai"
+makedepends_host="$depends_dev abseil-cpp-dev"
+subpackages="
+	$pkgname-dev
+	$pkgname-vim::noarch
+	protoc
+	libprotoc
+	libprotobuf
+	libprotobuf-lite
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/protocolbuffers/protobuf/archive/refs/tags/v$pkgver.tar.gz
+	fix-tests.patch
+	soversion.patch
+	"
+
+# fails some
+case "$CARCH" in
+armhf) options="$options !check" ;;
+esac
+
+build() {
+	export CFLAGS="$CFLAGS -DNDEBUG -O2"
+	export CXXFLAGS="$CXXFLAGS -DNDEBUG -O2 -Wno-deprecated-declarations"
+
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DBUILD_SHARED_LIBS=ON \
+		-Dprotobuf_BUILD_TESTS=OFF \
+		-Dprotobuf_BUILD_LIBPROTOC=ON \
+		-Dprotobuf_ALLOW_CCACHE=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	sed -i \
+		-e "/Requires:/s|;| |g" \
+		-e "/Requires:/s|::|_|g" \
+		"$pkgdir$_libdir"/pkgconfig/protobuf.pc
+
+	install -Dm644 editors/proto.vim \
+		"$pkgdir$_datadir"/vim/vimfiles/syntax/proto.vim
+	_shebangs
+	_manpages
+	_reroot
+}
+
+vim() {
+	pkgdesc="Vim syntax for $pkgname"
+	depends=""
+	install_if="$pkgname=$pkgver-r$pkgrel vim"
+
+	amove $_DATADIR/vim/vimfiles/syntax/proto.vim
+}
+
+libprotoc() {
+	depends=""
+	pkgdesc="Runtime library for Protocol Buffer compiler"
+
+	amove $_LIBDIR/libprotoc.so.*
+}
+
+protoc() {
+	depends=""
+	pkgdesc="Protocol buffer compiler binary and library"
+
+	amove $_BINDIR/protoc*
+}
+
+libprotobuf() {
+	depends=""
+	pkgdesc="Runtime library for C++ users of protocol buffers"
+
+	amove $_LIBDIR/libprotobuf.so.*
+}
+
+lite() {
+	depends=""
+	pkgdesc="Runtime library for C++ users with 'lite runtime' setting of protocol buffers"
+
+	amove $_LIBDIR/libprotobuf-lite.so.*
+}
+
+sha512sums="
+30561e92ff791b1c8c0f30cad833b2189e7f907fccc630a5090aaae00bf565d2f534db1126137a0ae4af85b49dfc16fdae82dc78c00e6db389c04e777705e289  protobuf-31.1.tar.gz
+c183709ce2d2c96cbcc5f64e66b1f9991916e2043bbd4ddbd14f0f606072c7f1eecacb37d70295e9b95d742e19c86c19e083636c7ca610c17e91f9caae02f3fe  fix-tests.patch
+a932fdb61d8bf1ad150176dd74362313c1e7fe2862b0899caea22c4a4921c25ff05136d0e14d0528f111af73ff223e5f697a772d8fb31a630479137736110060  soversion.patch
+"

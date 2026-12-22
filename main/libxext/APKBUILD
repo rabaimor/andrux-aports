@@ -8,14 +8,7 @@ url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
 license="MIT AND HPND AND ISC"
 depends="libx11"
-makedepends_host="
-	libx11
-	libx11-dev
-	xorgproto
-	xorgproto-dev
-	xorg-util-macros
-	xorg-util-macros-dev
-	"
+makedepends_host="libx11 libx11-dev xorgproto util-macros"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 source="

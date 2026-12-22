@@ -1,0 +1,47 @@
+# unibilium: by hand, Alpine's recipe (main/unibilium), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=unibilium
+pkgver=2.1.4
+pkgrel=0
+pkgdesc="Terminfo parsing library"
+url="https://github.com/neovim/unibilium"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-3.0-or-later"
+makedepends_build="autoconf automake libtool perl"
+makedepends_host=""
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/neovim/unibilium/archive/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	autoreconf -fi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--mandir="$_datadir/man"
+
+	make PREFIX=$_prefix
+}
+
+package() {
+	make PREFIX=$_prefix DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+e1d351b7f4c13825c415f3b8078abd538863614a8aa443e3c5e5b85110372084ff4385c4b17eb7a546807188265285ca4b6493b6db9670d490f7743b89f11c4f  unibilium-2.1.4.tar.gz
+"

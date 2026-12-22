@@ -1,0 +1,71 @@
+# libvpx: by hand, Alpine's recipe (main/libvpx), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libvpx
+pkgver=1.17.0
+pkgrel=0
+pkgdesc="Library for the vp8/vp9 codecs"
+url="https://www.webmproject.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD-3-Clause"
+makedepends_build="coreutils nasm bash perl diffutils"
+makedepends_host="" # linux-headers is needed on ppc64le
+subpackages="$pkgname-dev $pkgname-utils"
+source="https://github.com/webmproject/libvpx/archive/v$pkgver/libvpx-v$pkgver.tar.gz
+	fix-arm-float-abi.patch
+	"
+# net required for tests
+# tests disabled due to failing to find symbols
+options="!check"
+
+# its configure would name the build machine's processor
+case $CARCH in
+aarch64) _target="--target=arm64-linux-gcc" ;;
+armv7) _target="--target=armv7-linux-gcc" ;;
+*) _target="--target=$CARCH-linux-gcc" ;;
+esac
+
+build() {
+	# the compiler links; it takes LD for its own linker
+	unset LD
+	export CFLAGS="$CFLAGS -O2"
+	export CXXFLAGS="$CXXFLAGS -O2"
+	./configure \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--disable-install-srcs \
+		--disable-static \
+		--enable-libs \
+		--enable-multithread \
+		--enable-pic \
+		--enable-postproc \
+		--enable-runtime-cpu-detect \
+		--enable-shared \
+		--enable-temporal-denoising \
+		--enable-unit-tests \
+		--enable-vp8 \
+		--enable-vp9 \
+		--enable-vp9-highbitdepth \
+		--enable-vp9-postproc \
+		--enable-vp9-temporal-denoising \
+		$_target
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+utils() {
+	pkgdesc="$pkgdesc (tools)"
+
+	amove $_BINDIR
+}
+
+sha512sums="
+be98d1b913575e538fefefe657c9944df85118fe2d0558361495a72c75ac6a2251048cb645fca49e60d6941c823a923f31d4ebc4de9b778008c267c42805b339  libvpx-v1.17.0.tar.gz
+4eadbc2f4eb68eaff35cf85515aef271d6fd47293a53cba7b7a6e9e0fb71106dfb5ded45b9e9ba83264a91846e4a5fa4db42e39fc3eaff6ac37769e622f90f6c  fix-arm-float-abi.patch
+"

@@ -1,0 +1,44 @@
+# mpg123: by hand, Alpine's recipe (main/mpg123), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=mpg123
+pkgver=1.33.7
+pkgrel=0
+pkgdesc="Console-based MPEG Audio Player for Layers 1, 2 and 3"
+options="!check libtool"
+url="https://www.mpg123.org/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-only"
+subpackages="$pkgname-libs $pkgname-dev $pkgname-doc"
+makedepends_build="libtool"
+makedepends_host="alsa-lib-dev"
+source="https://www.mpg123.org/download/mpg123-$pkgver.tar.bz2"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--disable-dependency-tracking \
+		--with-pic \
+		--with-optimization=0 \
+		--with-cpu=i386_fpu \
+		--with-audio="alsa oss"
+	make
+}
+
+package() {
+	# Installation is not parallel friendly and will fail
+	# sometimes
+	make -j1 DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+694743802bb7be0f4a39bf62e681ae0bfed769cb87dc6c5b6fb5f9245966631efb5c5b9bd58588f7af55ced5d020f97c8a54993e71b5295bc45ebd152473f40e  mpg123-1.33.7.tar.bz2
+"

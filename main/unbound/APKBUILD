@@ -1,0 +1,113 @@
+# unbound: by hand, Alpine's recipe (main/unbound), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=unbound
+pkgver=1.26.3
+pkgrel=0
+pkgdesc="Unbound is a validating, recursive, and caching DNS resolver"
+url="https://nlnetlabs.nl/projects/unbound/about/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause"
+depends="dnssec-root"
+depends_dev="expat-dev"
+makedepends_build="swig"
+makedepends_host="$depends_dev hiredis-dev libevent-dev nghttp2-dev openssl-dev>3 protobuf-c-dev python3-dev"
+_render $pkgname.pre-install || return 1
+install="$pkgname.pre-install"
+pkgusers="unbound"
+pkggroups="unbound"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-libs
+	py3-unbound:py
+	"
+source="https://unbound.net/downloads/unbound-$pkgver.tar.gz
+	conf.patch
+	"
+
+prepare() {
+	default_prepare
+	# the folders Alpine's conf.patch names
+	sed -i -e "s|\"/etc/|\"$_sysconfdir/|" -e "s| /run/| $_rundir/|" doc/example.conf.in
+}
+
+build() {
+
+	PYTHON_VERSION=3 ./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--enable-pie \
+		--enable-relro-now \
+		--with-username=unbound \
+		--with-run-dir="" \
+		--with-pidfile="" \
+		--with-rootkey-file=$_datadir/dnssec-root/trusted-key.key \
+		--with-libevent \
+		--with-pthreads \
+		--disable-static \
+		--disable-rpath \
+		--disable-dsa \
+		--disable-gost \
+		--enable-dnstap \
+		--enable-subnet \
+		--enable-cachedb \
+		--with-ssl \
+		--without-pythonmodule \
+		--with-pyunbound \
+		--with-libhiredis \
+		--with-libnghttp2
+
+	# do not link to libpython
+	sed -i -e '/^LIBS=/s/-lpython.*[[:space:]]/ /' Makefile
+
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	make DESTDIR="$pkgdir" unbound-event-install
+
+	install -Dm755 contrib/update-anchor.sh \
+		"$pkgdir$_datadir"/$pkgname/update-anchor.sh
+
+	install -D -m644 doc/CREDITS doc/Changelog doc/FEATURES \
+		doc/README doc/TODO -t "$pkgdir$_datadir"/doc/$pkgname/
+
+	cd "$pkgdir"
+
+	# Alpine's OpenRC service as a dinit one; installed, not enabled
+	install -d "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d"
+	printf '%s\n' "# unbound: the validating, caching DNS resolver; installed, not enabled" \
+		"type = process" \
+		"command = $_sbindir/unbound -d" \
+		"restart = yes" \
+		"after = networking" \
+		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/unbound"
+	chmod 644 "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/unbound"
+	install -d -m755 "$pkgdir$_sysconfdir"/unbound/unbound.conf.d
+	_shebangs
+	_manpages
+	_reroot
+}
+
+py() {
+	pkgdesc="Python bindings to libunbound"
+	depends=""
+	provides="py-unbound=$pkgver-r$pkgrel" # backward compatibility (Alpine <3.23)
+
+	amove $_LIBDIR/python*
+}
+
+sha512sums="
+b6872d317483ced1a556bdf52c1189235ac309d2535dd10fae5c60d3af4664962d0919a767f297156bee610ac6294427516453bbbd4a0487fb4cafec7b0d4136  unbound-1.26.3.tar.gz
+38894403678f895aa5dcb78a8178283b550933e7169d1c38363318c580eec1972f7ce6f92b6785d693e4b16e4fc7fa1778ce3809d8ea8c8f09f748b598b69c42  conf.patch
+"

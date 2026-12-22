@@ -1,0 +1,66 @@
+# cairo: by hand, Alpine's recipe (main/cairo), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=cairo
+pkgver=1.18.4
+pkgrel=0
+pkgdesc="A vector graphics library"
+url="https://cairographics.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later OR MPL-1.1"
+depends_dev="$pkgname-tools=$pkgver-r$pkgrel"
+makedepends_build="gtk-doc meson"
+makedepends_host="expat-dev fontconfig-dev freetype-dev glib-dev libpng-dev libxext-dev libxrender-dev pixman-dev xcb-util-dev zlib-dev"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-gobject
+	$pkgname-tools
+	"
+source="https://gitlab.freedesktop.org/cairo/cairo/-/archive/$pkgver/cairo-$pkgver.tar.bz2
+	musl-stacksize.patch
+	"
+
+build() {
+	abuild-meson \
+		-Ddefault_library=both \
+		-Dgtk_doc=true \
+		-Dtests=disabled \
+		-Dfontconfig=enabled \
+		-Dfreetype=enabled \
+		-Dglib=enabled \
+		-Dpng=enabled \
+		-Dtee=enabled \
+		-Dxcb=enabled \
+		-Dxlib=enabled \
+		-Dzlib=enabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+gobject() {
+	pkgdesc="$pkgdesc (gobject bindings)"
+
+	amove $_LIBDIR/libcairo-gobject.so.*
+}
+
+tools() {
+	pkgdesc="$pkgdesc (development tools)"
+
+	amove $_BINDIR
+	amove $_LIBDIR/cairo/libcairo-trace.*
+}
+
+sha512sums="
+27b98a17510b4d6f0187fcb280fea1b47ae31243f6999081a7ac94f8cf3c789c05fa6eb0fe65844808ef9ac11bcd29a4c3688c871a6950d888667840385acf9b  cairo-1.18.4.tar.bz2
+86f26fe41deb5e14f553c999090d1ec1d92a534fa7984112c9a7f1d6c6a8f1b7bb735947e8ec3f26e817f56410efe8cc46c5e682f6a278d49b40a683513740e0  musl-stacksize.patch
+"

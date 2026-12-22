@@ -1,0 +1,38 @@
+# popt: by hand, Alpine's recipe (main/popt), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=popt
+pkgver=1.19
+pkgrel=0
+pkgdesc="commandline option parser"
+url="https://github.com/rpm-software-management/popt"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+subpackages="$pkgname-doc $pkgname-static $pkgname-dev"
+source="http://ftp.rpm.org/popt/releases/popt-${pkgver%.*}.x/popt-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	update_config_sub
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -Dm644 COPYING "$pkgdir$_datadir"/licenses/$pkgname/COPYING
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+5d1b6a15337e4cd5991817c1957f97fc4ed98659870017c08f26f754e34add31d639d55ee77ca31f29bb631c0b53368c1893bd96cf76422d257f7997a11f6466  popt-1.19.tar.gz
+"

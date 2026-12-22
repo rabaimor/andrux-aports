@@ -7,12 +7,12 @@ pkgdesc="Basic file, shell and text manipulation utilities from the GNU project"
 url="https://www.gnu.org/software/coreutils/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libandroid-selinux libgmp libiconv openssl>=3.5.0_p1"
+depends="libandroid-selinux gmp libiconv openssl>=3.5.0_p1"
 makedepends_host="
 	libandroid-selinux
 	libandroid-selinux-dev
-	libgmp
-	libgmp-dev
+	gmp
+	gmp-dev
 	libiconv
 	libiconv-dev
 	openssl>=3.5.0_p1

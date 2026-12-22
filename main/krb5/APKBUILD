@@ -7,7 +7,7 @@ pkgdesc="The Kerberos network authentication system"
 url="https://web.mit.edu/kerberos"
 arch="aarch64 armv7 x86_64"
 license="custom"
-depends="libresolv-wrapper readline openssl libdb"
+depends="libresolv-wrapper readline openssl db"
 makedepends_host="
 	libresolv-wrapper
 	libresolv-wrapper-dev
@@ -15,8 +15,8 @@ makedepends_host="
 	readline-dev
 	openssl
 	openssl-dev
-	libdb
-	libdb-dev
+	db
+	db-dev
 	"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"

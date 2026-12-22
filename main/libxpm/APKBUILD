@@ -1,0 +1,42 @@
+# libxpm: by hand, Alpine's recipe (main/libxpm), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libxpm
+pkgver=3.5.20
+pkgrel=0
+pkgdesc="X11 pixmap library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="X11"
+makedepends_build=""
+makedepends_host="libxt-dev libxext-dev util-linux-dev util-macros"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://www.x.org/releases/individual/lib/libXpm-$pkgver.tar.xz"
+builddir="$srcdir"/libXpm-$pkgver
+options="!check"
+
+build() {
+	ac_cv_search_gettext=no \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--disable-open-zfile
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -Dm644 COPYING "$pkgdir$_datadir"/licenses/$pkgname/COPYING
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+389f1f3a228d9953587f707b6be455dceebc28e7ff181f01fc9089ea2b6fe67d09f0aaef7d18eaf292bab1c7a7baf10f25928006a272c5d8f3b021d0a82f4225  libXpm-3.5.20.tar.xz
+"

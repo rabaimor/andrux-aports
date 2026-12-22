@@ -1,0 +1,35 @@
+# msgpack-c: by hand, Alpine's recipe (main/msgpack-c), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=msgpack-c
+pkgver=7.0.2
+pkgrel=0
+pkgdesc="An efficient object serialization library for C"
+url="https://msgpack.org"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSL-1.0"
+makedepends_build="cmake samurai"
+makedepends_host=""
+subpackages="$pkgname-dev"
+source="https://github.com/msgpack/msgpack-c/releases/download/c-$pkgver/msgpack-c-$pkgver.tar.gz"
+
+build() {
+	cmake -G Ninja -B build . \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_VERBOSE_MAKEFILE=TRUE \
+		-DMSGPACK_BUILD_TESTS=OFF
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+ea5d7a7ead889dda84e0c4dc47cbdc2daf9104f855a5c25321bbf4c1765d7ed4e6408cf77bedc6e17eec3fab7cf27528469744fe58e96f0d37835a5453bf1bc4  msgpack-c-7.0.2.tar.gz
+"

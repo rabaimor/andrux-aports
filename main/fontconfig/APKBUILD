@@ -7,8 +7,8 @@ pkgdesc="Library for configuring and customizing font access"
 url="https://www.freedesktop.org/wiki/Software/fontconfig/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-depends="freetype libexpat ttf-dejavu"
-makedepends_host="freetype freetype-dev libexpat libexpat-dev ttf-dejavu"
+depends="freetype libexpat font-dejavu"
+makedepends_host="freetype freetype-dev libexpat expat-dev font-dejavu"
 subpackages="
 	fontconfig-utils:_split_fontconfig_utils
 	$pkgname-static

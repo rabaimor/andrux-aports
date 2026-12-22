@@ -1,0 +1,46 @@
+# tiff: by hand, Alpine's recipe (main/tiff), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=tiff
+pkgver=4.7.2
+pkgrel=0
+pkgdesc="Support for the Tag Image File Format or TIFF"
+url="https://gitlab.com/libtiff/libtiff"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="libtiff"
+makedepends_build="cmake python3 samurai"
+makedepends_host="libjpeg-turbo-dev libwebp-dev zlib-dev zstd-dev"
+subpackages="$pkgname-doc $pkgname-dev $pkgname-tools libtiffxx"
+source="https://download.osgeo.org/libtiff/tiff-$pkgver.tar.gz"
+
+build() {
+	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_BUILD_TYPE=MinSizeRel
+
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+libtiffxx() {
+	pkgdesc="C++ binding to libtiff"
+
+	amove $_LIBDIR/libtiffxx.so.*
+}
+
+tools() {
+	pkgdesc="Command-line utility programs for manipulating TIFF files"
+
+	amove $_BINDIR
+}
+
+sha512sums="
+bad66954a7e7e158c6dcbfc0e2d0032b8f3e2a354b6d0fdbb8038a7963e36c5b8a433dd4ee81c6c4dabfb50094152d440aa1f32b5299098c9ae29e55de2e41fc  tiff-4.7.2.tar.gz
+"

@@ -8,16 +8,7 @@ url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
 license="MIT AND X11"
 depends="libxcb xorgproto"
-makedepends_host="
-	libxcb
-	libxcb-dev
-	xorgproto
-	xorgproto-dev
-	xorg-util-macros
-	xorg-util-macros-dev
-	xtrans
-	xtrans-dev
-	"
+makedepends_host="libxcb libxcb-dev xorgproto util-macros xtrans"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
 # Termux recommends or suggests: xorg-xauth

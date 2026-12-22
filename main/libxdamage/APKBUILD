@@ -8,14 +8,7 @@ url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
 license="HPND"
 depends="libx11 libxfixes"
-makedepends_host="
-	libx11
-	libx11-dev
-	libxfixes
-	libxfixes-dev
-	xorgproto
-	xorgproto-dev
-	"
+makedepends_host="libx11 libx11-dev libxfixes libxfixes-dev xorgproto"
 subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="

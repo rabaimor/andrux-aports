@@ -1,0 +1,41 @@
+# expat: by hand, Alpine's recipe (main/expat), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=expat
+pkgver=2.11.0
+_tagver=R_${pkgver//./_}
+pkgrel=0
+pkgdesc="XML Parser library written in C"
+url="https://libexpat.github.io/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+source="https://github.com/libexpat/libexpat/releases/download/$_tagver/expat-$pkgver.tar.xz"
+# pull in xmlwf for dev
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+# Order matters, ensure -dev does not gobble up static libraries.
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc lib$pkgname:libs"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--mandir="$_datadir/man" \
+		--enable-static
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir/" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+9a820eba2d2fc966d891e60e38c832a1477e16aa2f35c2f0e9cec36b10a70cccbf6b94dd2750b74925b74210543c57acb22b344ce522b7d03bfdadeeacbcca03  expat-2.11.0.tar.xz
+"

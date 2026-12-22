@@ -1,0 +1,10 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# what update-mime-database made there
+b=@ROOT@/@BINDIR@/busybox
+cd @ROOT@/@DATADIR@/mime 2> /dev/null || exit 0
+$b rm -rf globs globs2 icons treemagic generic-icons types magic XMLnamespaces \
+	subclasses aliases mime.cache version \
+	application audio chemical font image inode message model multipart text \
+	video x-content x-epoc
+$b rmdir @ROOT@/@DATADIR@/mime 2> /dev/null
+exit 0

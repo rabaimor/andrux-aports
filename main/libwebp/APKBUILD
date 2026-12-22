@@ -7,7 +7,7 @@ pkgdesc="Library to encode and decode images in WebP format"
 url="https://github.com/webmproject/libwebp"
 arch="aarch64 armv7 x86_64"
 license="BSD 3-Clause"
-depends="giflib libjpeg-turbo libpng libtiff zlib"
+depends="giflib libjpeg-turbo libpng tiff zlib"
 makedepends_build="cmake ninja"
 makedepends_host="
 	giflib
@@ -16,8 +16,8 @@ makedepends_host="
 	libjpeg-turbo-dev
 	libpng
 	libpng-dev
-	libtiff
-	libtiff-dev
+	tiff
+	tiff-dev
 	zlib
 	zlib-dev
 	"

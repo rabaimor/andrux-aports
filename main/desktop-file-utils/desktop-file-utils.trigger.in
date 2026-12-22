@@ -1,0 +1,2 @@
+#!@ROOT@/@BINDIR@/busybox sh
+@ROOT@/@BINDIR@/update-desktop-database -q @ROOT@/@DATADIR@/applications

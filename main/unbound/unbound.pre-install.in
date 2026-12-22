@@ -1,0 +1,8 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the resolver's account, unbound, as Alpine's makes it: busybox's addgroup
+# -S and adduser -S, a system id, no home, the system's nologin; an existing
+# unbound is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^unbound:' $e/group || $b addgroup -S unbound || exit 1
+$b grep -q '^unbound:' $e/passwd || $b adduser -S -D -H -h $e/unbound -s @ROOT@/@SBINDIR@/nologin -G unbound -g "Unbound user" unbound || exit 1
+exit 0

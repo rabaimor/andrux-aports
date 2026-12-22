@@ -9,15 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="custom"
 depends="libc++ libx11 libxext !libmesa !mesa !ndk-sysroot"
 makedepends_build="meson ninja"
-makedepends_host="
-	libc++
-	libx11
-	libx11-dev
-	libxext
-	libxext-dev
-	xorgproto
-	xorgproto-dev
-	"
+makedepends_host="libc++ libx11 libx11-dev libxext libxext-dev xorgproto"
 replaces="libmesa mesa"
 subpackages="libglvnd-dev:_split_libglvnd_dev"
 options="!check"

@@ -1,0 +1,43 @@
+# libxscrnsaver: by hand, Alpine's recipe (main/libxscrnsaver), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libxscrnsaver
+pkgver=1.2.5
+pkgrel=0
+pkgdesc="X.Org screen saver extension"
+url="https://cgit.freedesktop.org/xorg/lib/libXScrnSaver/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+makedepends_build=""
+makedepends_host="libxext-dev libx11-dev util-macros xorgproto"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://www.x.org/releases/individual/lib/libXScrnSaver-$pkgver.tar.xz"
+builddir="$srcdir"/libXScrnSaver-$pkgver
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir" \
+		--disable-static
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+1c0be0d15c5e7b50a3eb4a239e2c833c44b693b111c7f64c409f9abf8051356572acadebc8b295555683ff6bd4895acdbe32b15a538c971f15d8aa4e6b7fd51b  libXScrnSaver-1.2.5.tar.xz
+"

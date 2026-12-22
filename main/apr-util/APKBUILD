@@ -17,17 +17,18 @@ subpackages="
 	$pkgname-dbm_gdbm
 	"
 depends_dev="
-	libexpat-dev
+	expat-dev
 	gdbm-dev
 	openssl-dev
 	sqlite-dev
 	"
 makedepends_build="bash"
 makedepends_host="$depends_dev apr-dev"
-source="https://www.apache.org/dist/apr/apr-util-$pkgver.tar.bz2"
+source="https://archive.apache.org/dist/apr/apr-util-$pkgver.tar.bz2"
 
 build() {
-	./configure \
+	# LAYOUT, the builder's, is also a variable of this configure
+	env -u LAYOUT ./configure \
 		--host=$CHOST \
 		--prefix="$_prefix" \
 		--sbindir="$_sbindir" \

@@ -16,7 +16,7 @@ depends="
 	libjpeg-turbo
 	libjxl
 	librsvg
-	libtiff
+	tiff
 	libwebp
 	"
 makedepends_host="
@@ -36,8 +36,8 @@ makedepends_host="
 	libjxl-dev
 	librsvg
 	librsvg-dev
-	libtiff
-	libtiff-dev
+	tiff
+	tiff-dev
 	libwebp
 	libwebp-dev
 	"

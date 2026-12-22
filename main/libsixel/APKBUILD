@@ -15,9 +15,9 @@ makedepends_host="
 	glib
 	glib-dev
 	libcurl
-	libcurl-dev
+	curl-dev
 	libgd
-	libgd-dev
+	gd-dev
 	libjpeg-turbo
 	libjpeg-turbo-dev
 	libpng

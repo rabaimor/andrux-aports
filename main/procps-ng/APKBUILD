@@ -1,0 +1,83 @@
+# procps-ng: by hand, Alpine's recipe (main/procps-ng), the layout's folders in
+# place of /usr and /etc.
+# Without w, since Android keeps no login records.
+. "$startdir/../layout.sh"
+pkgname=procps-ng
+pkgver=4.0.8
+pkgrel=0
+pkgdesc="Utilities for monitoring your system and processes on your system"
+url="https://gitlab.com/procps-ng/procps"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+makedepends_build="autoconf automake libtool"
+makedepends_host="ncurses-dev"
+subpackages="$pkgname-dev $pkgname-doc  libproc2"
+source="$pkgname-$pkgver.tar.xz::https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-$pkgver.tar.xz/download
+	disable-test_pids-check.patch
+	"
+
+# used to be named procps
+provides="procps=$pkgver-r$pkgrel"
+replaces="procps"
+
+case "$CARCH" in
+x86|ppc64le)
+	# TODO, x86: FAIL: strtod_nol_or_err("123") != 123.000000
+	# https://gitlab.com/procps-ng/procps/-/issues/271
+	# ppc64le: FAIL: check_fatal_proc_unmounted
+	options="$options !check"
+	;;
+esac
+
+prepare() {
+	default_prepare
+	autoreconf -vif
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--bindir="$_bindir" \
+		--mandir="$_datadir/man" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--docdir="$_datadir/doc/procps" \
+		--datarootdir="$_datadir" \
+		--disable-static \
+		--disable-w \
+		--disable-nls \
+		--disable-kill \
+		--disable-rpath \
+		--with-ncurses \
+		--disable-modern-top
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" ldconfig=true install="install -D" \
+		install
+
+	# These binaries are identical.
+	ln -sf pgrep "$pkgdir$_bindir"/pkill
+
+	_shebangs
+	_manpages
+	_reroot
+}
+
+libproc2() {
+	pkgdesc="Library for monitoring system and processes"
+
+	amove $_LIBDIR
+}
+
+sha512sums="
+782ce297428eba9310046bf1d32bf6bf7bcb8712ad4e18c4a8f0e6dbc2a367182ad6794198ede107a0eb926afdade65e80a7d4157e699e3286ba1a118b8790ea  procps-ng-4.0.8.tar.xz
+e4ea61dfe0ffc09bd28e6fe60eb33156cac1372e2c68272db8d61aab62151ba03426586f218a78c79aa9cd56a82bf4327817290197238ca799dda5079d4293b3  disable-test_pids-check.patch
+"

@@ -1,0 +1,64 @@
+# gdk-pixbuf: by hand, Alpine's recipe (main/gdk-pixbuf), the layout's folders in
+# place of /usr and /etc.
+# Its own readers of images, as before Alpine moved to glycin: glycin starts a
+# program for each image in a sandbox of user namespaces, which Android's
+# kernels are built without.
+. "$startdir/../layout.sh"
+pkgname=gdk-pixbuf
+pkgver=2.44.8
+pkgrel=0
+pkgdesc="GTK+ image loading library"
+url="https://gitlab.gnome.org/GNOME/gdk-pixbuf"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-or-later"
+depends="shared-mime-info"
+makedepends_build="meson py3-docutils"
+makedepends_host="glib-dev gobject-introspection-dev libjpeg-turbo-dev libpng-dev tiff-dev"
+_render $pkgname.pre-deinstall $pkgname.trigger || return 1
+install="$pkgname.pre-deinstall"
+triggers="$pkgname.trigger=/$_LIBDIR/gdk-pixbuf-2.0/*/loaders"
+subpackages=" $pkgname-doc  $pkgname-dev $pkgname-loaders"
+source="https://download.gnome.org/sources/gdk-pixbuf/${pkgver%.*}/gdk-pixbuf-$pkgver.tar.xz
+	pc.patch
+	"
+options="!check"
+
+case "$CARCH" in
+x86|arm*)
+	# https://gitlab.gnome.org/GNOME/gdk-pixbuf/-/issues/215
+	options="$options !check"
+	;;
+esac
+
+build() {
+	abuild-meson \
+		-Dinstalled_tests=false \
+		-Dintrospection=enabled \
+		-Dglycin=disabled \
+		-Dgif=enabled \
+		-Djpeg=enabled \
+		-Dlegacy_xpm=enabled \
+		-Dothers=enabled \
+		-Dpng=enabled \
+		-Dtiff=enabled \
+		-Dtests=false \
+		output .
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+loaders() {
+	pkgdesc="Metapackage to pull in gdk-pixbuf loaders"
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+5fa8066abbfc29d7d9f07d95af2cfa2668e90381ecf1055ea449d35661b997d55e84e64ae1dedc14cf13d66912d05b1398075c560ce1aeeea7ae60a7d73c873a  gdk-pixbuf-2.44.8.tar.xz
+e4a9cbf455dddce028848f1dc56cd1b25756eca97dba761721a1448df8f57d132d8dc64500eb19256801bbfd64461e7de44c0539c27873764e243a3815b6311f  pc.patch
+"

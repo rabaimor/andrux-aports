@@ -1,0 +1,105 @@
+--- a/perlio.c
++++ b/perlio.c
+@@ -5513,7 +5513,7 @@
+           f = PerlIO_fdopen(fd, "w+b");
+ #elif ! defined(OS2)
+      int fd = -1;
+-     char tempname[] = "/tmp/PerlIO_XXXXXX";
++     char tempname[] = "@TERMUX_PREFIX@/tmp/PerlIO_XXXXXX";
+      const char * const tmpdir = TAINTING_get ? NULL : PerlEnv_getenv("TMPDIR");
+      SV * sv = NULL;
+      int old_umask = umask(0177);
+@@ -5521,7 +5521,7 @@
+      if (tmpdir && *tmpdir) {
+          /* if TMPDIR is set and not empty, we try that first */
+          sv = newSVpv(tmpdir, 0);
+-         sv_catpv(sv, tempname + 4);
++         sv_catpv(sv, tempname + sizeof("@TERMUX_PREFIX@/tmp") - 1);
+          fd = Perl_my_mkostemp_cloexec(SvPVX(sv), imode | O_VMS_DELETEONCLOSE);
+      }
+      if (fd < 0) {
+@@ -5533,7 +5533,7 @@
+      if (fd < 0) {
+          /* Try cwd */
+          sv = newSVpvs(".");
+-         sv_catpv(sv, tempname + 4);
++         sv_catpv(sv, tempname + sizeof("@TERMUX_PREFIX@/tmp") - 1);
+          fd = Perl_my_mkostemp_cloexec(SvPVX(sv), imode | O_VMS_DELETEONCLOSE);
+      }
+      umask(old_umask);
+--- a/dist/PathTools/lib/File/Spec/Unix.pm
++++ b/dist/PathTools/lib/File/Spec/Unix.pm
+@@ -196,7 +196,7 @@
+ sub tmpdir {
+     my $cached = $_[0]->_cached_tmpdir('TMPDIR');
+     return $cached if defined $cached;
+-    $_[0]->_cache_tmpdir($_[0]->_tmpdir( $ENV{TMPDIR}, "/tmp" ), 'TMPDIR');
++    $_[0]->_cache_tmpdir($_[0]->_tmpdir( $ENV{TMPDIR}, "@TERMUX_PREFIX@/tmp" ), 'TMPDIR');
+ }
+ 
+ =item updir
+--- a/cpan/HTTP-Tiny/lib/HTTP/Tiny.pm
++++ b/cpan/HTTP-Tiny/lib/HTTP/Tiny.pm
+@@ -1732,6 +1732,7 @@
+     # src/crypto/x509/root_unix.go
+     #
+     foreach my $ca_bundle (
++        "@TERMUX_PREFIX@/etc/ssl/certs/ca-certificates.crt",
+         "/etc/ssl/certs/ca-certificates.crt",     # Debian/Ubuntu/Gentoo etc.
+         "/etc/pki/tls/certs/ca-bundle.crt",       # Fedora/RHEL
+         "/etc/ssl/ca-bundle.pem",                 # OpenSUSE
+--- a/cpan/libnet/lib/Net/Domain.pm
++++ b/cpan/libnet/lib/Net/Domain.pm
+@@ -129,7 +129,7 @@
+ 
+   local ($_);
+ 
+-  if (open(my $res, '<', "/etc/resolv.conf")) {
++  if (open(my $res, '<', "@TERMUX_PREFIX@/etc/resolv.conf")) {
+     while (<$res>) {
+       $domain = $1
+         if (/\A\s*(?:domain|search)\s+(\S+)/);
+--- a/cpan/ExtUtils-MakeMaker/lib/ExtUtils/MM_Unix.pm
++++ b/cpan/ExtUtils-MakeMaker/lib/ExtUtils/MM_Unix.pm
+@@ -2001,7 +2001,7 @@
+ 
+     # After SUPER::init_tools so $Config{shell} has a
+     # chance to get set.
+-    $self->{SHELL}      ||= '/bin/sh';
++    $self->{SHELL}      ||= '@TERMUX_PREFIX@/bin/sh';
+ 
+     return;
+ }
+--- a/cpan/CPAN/lib/CPAN/Distribution.pm
++++ b/cpan/CPAN/lib/CPAN/Distribution.pm
+@@ -1544,7 +1544,7 @@
+     if ($check_sigs) {
+         my $tempdir;
+         if ($CPAN::META->has_usable("File::Temp")) {
+-            $tempdir = File::Temp::tempdir("CHECKSUMS-XXXX", CLEANUP => 1, DIR => "/tmp" );
++            $tempdir = File::Temp::tempdir("CHECKSUMS-XXXX", CLEANUP => 1, DIR => "@TERMUX_PREFIX@/tmp" );
+         } else {
+             $tempdir = File::Spec->catdir(File::Spec->tmpdir, "CHECKSUMS-$$");
+             File::Path::mkpath($tempdir);
+--- a/utils/h2xs.PL
++++ b/utils/h2xs.PL
+@@ -791,7 +791,7 @@
+     }
+     else {
+       @paths = (File::Spec->curdir(), $Config{usrinc},
+-		(split / +/, $Config{locincpth} // ""), '/usr/include');
++		(split / +/, $Config{locincpth} // ""), '@TERMUX_PREFIX@/include');
+     }
+     foreach my $path_h (@path_h) {
+         $name ||= $path_h;
+--- a/utils/perlbug.PL
++++ b/utils/perlbug.PL
+@@ -1194,7 +1194,7 @@
+ 
+ sub _probe_for_sendmail {
+     my $sendmail = "";
+-    for (qw(/usr/lib/sendmail /usr/sbin/sendmail /usr/ucblib/sendmail)) {
++    for (qw(@TERMUX_PREFIX@/bin/sendmail /usr/lib/sendmail /usr/sbin/sendmail /usr/ucblib/sendmail)) {
+         $sendmail = $_, last if -e $_;
+     }
+     if ( $^O eq 'os2' and $sendmail eq "" ) {

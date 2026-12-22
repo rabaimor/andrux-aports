@@ -7,7 +7,7 @@ pkgdesc="A windowing toolkit for use with tcl"
 url="https://tcl.sourceforge.net/"
 arch="aarch64 armv7 x86_64"
 license="custom"
-depends="fontconfig libx11 libxft libxss tcl"
+depends="fontconfig libx11 libxft libxscrnsaver tcl"
 makedepends_host="
 	fontconfig
 	fontconfig-dev
@@ -15,8 +15,8 @@ makedepends_host="
 	libx11-dev
 	libxft
 	libxft-dev
-	libxss
-	libxss-dev
+	libxscrnsaver
+	libxscrnsaver-dev
 	tcl
 	tcl-dev
 	"

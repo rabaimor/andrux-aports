@@ -1,0 +1,100 @@
+# gnutls: by hand, Alpine's recipe (main/gnutls), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+# Contriburo: Łukasz Jendrysik <scadu@yandex.com>
+pkgname=gnutls
+pkgver=3.8.14
+pkgrel=0
+pkgdesc="TLS protocol implementation"
+url="https://www.gnutls.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+makedepends_build="texinfo"
+makedepends_host="brotli-dev libidn2-dev libtasn1-dev libunistring-dev nettle-dev p11-kit-dev zlib-dev zstd-dev"
+subpackages=" $pkgname-doc $pkgname-dev $pkgname-utils $pkgname-c++:xx"
+_v=${pkgver%.*}
+case $pkgver in
+*.*.*.*) _v=${_v%.*};;
+esac
+source="https://www.gnupg.org/ftp/gcrypt/gnutls/v$_v/gnutls-$pkgver.tar.xz
+	tests-certtool.patch
+	gnutls-3.8.8-tests-ktls-skip-tls12-chachapoly.patch
+	skip-meaningless-pthread-rwlock-test.patch
+	skip-test-thread-optim2_patch
+	test-ktls_keyupdate.sh_patch
+	"
+
+# Upstream Tracker: https://gnutls.org/security-new.html
+
+prepare() {
+	default_prepare
+
+	case "$CARCH" in
+	riscv64|x86)
+		# the test pass in CI but not on the package builder
+		patch tests/ktls_keyupdate.sh \
+		"$srcdir"/test-ktls_keyupdate.sh_patch
+		;;
+	x86_64)
+		# the test if failing both in CI and on the package builder
+		patch src/gl/tests/test-thread-optim2.c \
+		"$srcdir"/skip-test-thread-optim2_patch
+		;;
+	esac
+}
+
+build() {
+	local _enable_ktls="--enable-ktls"
+	case "$CARCH" in
+		# test-memset_explicit fails with -Os which indicates miscompliation
+		armhf) CFLAGS="${CFLAGS//-Os/-O2}";;
+		# tests fails on ppc64le
+		ppc64le) _enable_ktls="--disable-ktls";;
+	esac
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		$_enable_ktls \
+		--disable-openssl-compatibility \
+		--disable-rpath \
+		--disable-static \
+		--disable-valgrind-tests
+	make
+}
+
+package() {
+	DESTDIR="$pkgdir" make install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+utils() {
+	license="GPL-3.0-or-later"
+	pkgdesc="Command line tools for TLS protocol"
+	mkdir -p "$subpkgdir/$_PREFIX"/
+	mv "$pkgdir/$_BINDIR" "$subpkgdir/$_PREFIX"/
+}
+
+xx() {
+	pkgdesc="The C++ interface to GnuTLS"
+	mkdir -p "$subpkgdir/$_LIBDIR"
+	mv "$pkgdir/$_LIBDIR"/lib*xx.so.* "$subpkgdir/$_LIBDIR"/
+}
+
+sha512sums="
+d28911cb6176ada9d90e5611f065d8a56744cc63771ca73a0544f4cf07eb4e33c6c07debd3ef471ffe8fa0fbf327ff8393a998c95c64ddae788514adc5d8f266  gnutls-3.8.14.tar.xz
+fadfe4f451d6ae2f657117c9b647d2343db5cdab51dcf602c92428edbc178138e47b5b72d008eda93674ca476563d678a602eb9351f484504998f14105a67242  tests-certtool.patch
+773e2c3f0b351c10e46e88d113b4a1719a3d554749a57c1f521f5160df6ebe52318e834c420c30b89a8a934e5e6502f2ada52450f64ffa3ef3d338cc52a892c3  gnutls-3.8.8-tests-ktls-skip-tls12-chachapoly.patch
+566c32bf90a6a58062d003edd419051024a2e48c8c8c4b4baf8517bb504c45142d304d2476f187ae6c8039bd50e6173c1af9c8f3160553c911e3998e910231d1  skip-meaningless-pthread-rwlock-test.patch
+7bdb8443666ab0b3efdbba34f5a230d0d58988f744e1497bd86d4916e6a1d6bbf9ab43e86c891d892cbe73de32b6e2051714be5a3eb8f872043fe4b878aab58f  skip-test-thread-optim2_patch
+e3d2bc8096e70a6469ee47f12027a56d391603cc05b1aa854e1dad59d459bc458d1919e84d7e3e75fd6299b3dd9b73c7bd671503ccb58ccc05241159a3c9dcc8  test-ktls_keyupdate.sh_patch
+"

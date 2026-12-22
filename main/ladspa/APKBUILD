@@ -1,0 +1,35 @@
+# ladspa: by hand, Alpine's recipe (main/ladspa), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=ladspa
+pkgver=1.17
+pkgrel=0
+pkgdesc="Linux Audio Developer's Simple Plug-in API, examples and tools"
+url="https://www.ladspa.org"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.0-or-later"
+makedepends_build=""
+makedepends_host="libsndfile-dev"
+subpackages="$pkgname-dev"
+source="ladspa-$pkgver-2.tgz::https://ladspa.org/download/ladspa_sdk_$pkgver.tgz
+	fix-memleak-in-plugin-scanning.patch"
+builddir="$srcdir/ladspa_sdk_$pkgver/src"
+
+build() {
+	make targets
+}
+
+package() {
+	make INSTALL_PLUGINS_DIR="$pkgdir$_libdir/ladspa/" \
+		INSTALL_INCLUDE_DIR="$pkgdir$_includedir/" \
+		INSTALL_BINARY_DIR="$pkgdir$_bindir/" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+c096e70d245c50ffad379f2c9aab2735c205dfe7c27b5710cad6e43b39f8accc7b8bd2cd7ebbea2c399ad76018b3d4c701ed271de552d098b12ab218a58f0497  ladspa-1.17-2.tgz
+1a96b24a47c2c82f7c2f66e2ee711f0ecbed9b03260562b72ced1bd4c8f0e518d15fc7c15951b95b1999e3dae1723b855fd3431a9795279f8a88ad68900e48e7  fix-memleak-in-plugin-scanning.patch
+"

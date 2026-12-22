@@ -1,0 +1,2 @@
+#!@ROOT@/@BINDIR@/busybox sh
+@ROOT@/@BINDIR@/busybox rm -f @ROOT@/@LIBDIR@/gdk-pixbuf-2.0/2.10.0/loaders.cache

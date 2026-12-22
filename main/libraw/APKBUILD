@@ -7,15 +7,15 @@ pkgdesc="Library for reading RAW files from digital cameras"
 url="https://www.libraw.org/"
 arch="aarch64 armv7 x86_64"
 license="CDDL-1.0 AND LGPL-2.1"
-depends="libc++ libjasper libjpeg-turbo littlecms zlib"
+depends="libc++ jasper libjpeg-turbo lcms2 zlib"
 makedepends_host="
 	libc++
-	libjasper
-	libjasper-dev
+	jasper
+	jasper-dev
 	libjpeg-turbo
 	libjpeg-turbo-dev
-	littlecms
-	littlecms-dev
+	lcms2
+	lcms2-dev
 	zlib
 	zlib-dev
 	"

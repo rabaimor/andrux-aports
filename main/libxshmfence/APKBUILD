@@ -7,12 +7,7 @@ pkgdesc="A library that exposes a event API on top of Linux futexes"
 url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
 license="HPND"
-makedepends_host="
-	xorgproto
-	xorgproto-dev
-	xorg-util-macros
-	xorg-util-macros-dev
-	"
+makedepends_host="xorgproto util-macros"
 subpackages="$pkgname-dev"
 options="!check"
 source="

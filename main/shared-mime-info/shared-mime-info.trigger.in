@@ -1,0 +1,6 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# apk names a folder from its root
+for i in "$@"; do
+	i=@ROOT@$i
+	[ ! -d "$i" ] || PKGSYSTEM_ENABLE_FSYNC=0 @ROOT@/@BINDIR@/update-mime-database "$i" < /dev/null > /dev/null 2>&1
+done

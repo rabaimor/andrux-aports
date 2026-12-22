@@ -8,14 +8,7 @@ url="https://www.openjpeg.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
 makedepends_build="cmake ninja"
-makedepends_host="
-	libtiff
-	libtiff-dev
-	littlecms
-	littlecms-dev
-	libpng
-	libpng-dev
-	"
+makedepends_host="tiff tiff-dev lcms2 lcms2-dev libpng libpng-dev"
 subpackages="openjpeg-tools:_split_openjpeg_tools $pkgname-dev"
 options="!check"
 source="
@@ -92,7 +85,7 @@ _pre_configure() {
 }
 _split_openjpeg_tools() {
 	pkgdesc="Command-line tools using the JPEG 2000 library"
-	depends="$pkgname=$pkgver-r$pkgrel libtiff littlecms libpng"
+	depends="$pkgname=$pkgver-r$pkgrel tiff lcms2 libpng"
 	cd "$pkgdir"
 	amove $_BINDIR/
 }

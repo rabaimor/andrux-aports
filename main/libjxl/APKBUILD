@@ -48,8 +48,8 @@ makedepends_host="
 	openexr-dev
 	gdk-pixbuf
 	gdk-pixbuf-dev
-	littlecms
-	littlecms-dev
+	lcms2
+	lcms2-dev
 	"
 subpackages="libjxl-progs:_split_libjxl_progs $pkgname-dev"
 options="!check"

@@ -7,22 +7,31 @@ pkgdesc="Library for encoding and decoding .avif files"
 url="https://github.com/AOMediaCodec/libavif"
 arch="aarch64 armv7 x86_64"
 license="custom"
-depends="libaom libc++ libdav1d libjpeg-turbo libpng libwebp librav1e svt-av1"
-makedepends_build="cmake ninja"
-makedepends_host="
-	libaom
-	libaom-dev
+depends="
+	aom-libs
 	libc++
 	libdav1d
-	libdav1d-dev
+	libjpeg-turbo
+	libpng
+	libwebp
+	rav1e-libs
+	svt-av1
+	"
+makedepends_build="cmake ninja"
+makedepends_host="
+	aom-libs
+	aom-dev
+	libc++
+	libdav1d
+	dav1d-dev
 	libjpeg-turbo
 	libjpeg-turbo-dev
 	libpng
 	libpng-dev
 	libwebp
 	libwebp-dev
-	librav1e
-	librav1e-dev
+	rav1e-libs
+	rav1e-dev
 	svt-av1
 	svt-av1-dev
 	"

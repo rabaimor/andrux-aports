@@ -1,0 +1,38 @@
+# opus: by hand, Alpine's recipe (main/opus), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=opus
+pkgver=1.6.1
+pkgrel=0
+pkgdesc="Codec designed for interactive speech and audio transmission over the Internet"
+url="https://www.opus-codec.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause"
+makedepends_build="meson"
+makedepends_host=""
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://downloads.xiph.org/releases/opus/opus-$pkgver.tar.gz"
+
+build() {
+	CFLAGS="${CFLAGS/-Os/-O2}" \
+	CPPFLAGS="${CPPFLAGS/-Os/-O2}" \
+	abuild-meson \
+		-Dcustom-modes=true \
+		-Dextra-programs=enabled \
+		-Dtests=disabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	install -Dm644 COPYING "$pkgdir$_datadir"/licenses/$pkgname/LICENSE
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+93742e86b2eb222808a5055e62627d142e6e7347b3d5aebb4d39b45df78ed7d437746c51eb24d724a7c865d064e9d16f4541a4ce6a82fcf7dcc23427d2252e16  opus-1.6.1.tar.gz
+"

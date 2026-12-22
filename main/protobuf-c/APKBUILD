@@ -1,0 +1,47 @@
+# protobuf-c: by hand, Alpine's recipe (main/protobuf-c), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=protobuf-c
+pkgver=1.5.2
+pkgrel=0
+pkgdesc="Protocol Buffers implementation in C"
+url="https://github.com/protobuf-c/protobuf-c"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-2-Clause"
+depends_dev="$pkgname-compiler=$pkgver-r$pkgrel"
+makedepends_build="autoconf automake libtool"
+makedepends_host="abseil-cpp-dev protobuf-dev"
+subpackages="$pkgname-compiler $pkgname-dev"
+source="https://github.com/protobuf-c/protobuf-c/releases/download/v$pkgver/protobuf-c-$pkgver.tar.gz"
+
+build() {
+	CXXFLAGS="$CXXFLAGS -std=c++17" \
+	./configure \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+compiler() {
+	pkgdesc="Protocol Buffers C compiler"
+
+	amove $_BINDIR/protoc-c
+	amove $_BINDIR/protoc-gen-c
+}
+
+sha512sums="
+78dc72988d7e8232c1b967849aa00939bc05ab7d39b86a8e2af005e38aa4ef4c9b03920d51fb5337399d980e65f35d11bd4742bea745a893ecc909f56a51c9ac  protobuf-c-1.5.2.tar.gz
+"

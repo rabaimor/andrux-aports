@@ -1,0 +1,30 @@
+seccomp sandbox: deny prctl(2) non-fatally; offered upstream 2026-12-22
+
+Some allocators name their mappings with prctl(PR_SET_VMA): Scudo does
+on Android [1], and glibc does if glibc.mem.decorate_maps is set. When
+they map memory during preauth, sshd-auth is killed by SIGSYS.
+
+The name is only a label in /proc/pid/maps and both carry on if the call
+fails, so deny prctl with EINVAL, the answer a kernel without
+CONFIG_ANON_VMA_NAME gives to PR_SET_VMA.
+
+[1]: https://github.com/llvm/llvm-project/blob/llvmorg-23.1.8/compiler-rt/lib/scudo/standalone/mem_map_linux.cpp#L75-L80
+
+---
+ sandbox-seccomp-filter.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/sandbox-seccomp-filter.c b/sandbox-seccomp-filter.c
+index bcc16ec8a..cfd262826 100644
+--- a/sandbox-seccomp-filter.c
++++ b/sandbox-seccomp-filter.c
+@@ -324,6 +324,9 @@ static const struct sock_filter preauth_insns[] = {
+ #ifdef __NR_statx
+ 	SC_DENY(__NR_statx, EACCES),
+ #endif
++#ifdef __NR_prctl
++	SC_DENY(__NR_prctl, EINVAL),
++#endif
+ 
+ 	/* Syscalls to permit */
+ #ifdef __NR_brk

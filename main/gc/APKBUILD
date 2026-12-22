@@ -1,0 +1,46 @@
+# gc: by hand, Alpine's recipe (main/gc), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=gc
+pkgver=8.2.12
+pkgrel=0
+pkgdesc="garbage collector for C and C++"
+url="https://hboehm.info/gc/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="Boehm-GC"
+makedepends_build=""
+makedepends_host=""
+subpackages=" $pkgname-static $pkgname-dev $pkgname-doc libgc++:libgccpp"
+source="https://github.com/ivmai/bdwgc/releases/download/v$pkgver/gc-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--datadir="$_datadir/doc/gc" \
+		--enable-static \
+		--enable-cplusplus
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -Dm644 README.md "$pkgdir$_datadir/licenses/$pkgname/README.md"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+libgccpp() {
+	install -d "$subpkgdir/$_LIBDIR"
+	mv "$pkgdir/$_LIBDIR"/libgccpp.* "$subpkgdir/$_LIBDIR"/
+}
+
+sha512sums="
+af175b33f85b4ba9ea5d5fd4f62e96bfafb1582a5159b6c1798bac48893969f2988e95a05666635b6dee9761bdeedbd1d7212cad5fd272a3a07daf4ec2ea5cc4  gc-8.2.12.tar.gz
+"

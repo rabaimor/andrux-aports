@@ -7,14 +7,14 @@ pkgdesc="Multi-format archive and compression library"
 url="https://www.libarchive.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
-depends="libbz2 libiconv liblzma libxml2 openssl zlib"
+depends="libbz2 libiconv xz-libs libxml2 openssl zlib"
 makedepends_host="
 	libbz2
 	bzip2-dev
 	libiconv
 	libiconv-dev
-	liblzma
-	liblzma-dev
+	xz-libs
+	xz-dev
 	libxml2
 	libxml2-dev
 	openssl

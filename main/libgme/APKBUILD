@@ -1,0 +1,41 @@
+# libgme: by hand, Alpine's recipe (main/libgme), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libgme
+pkgver=0.6.3
+pkgrel=0
+pkgdesc="Video game music file emulation/playback library"
+url="https://bitbucket.org/mpyne/game-music-emu/wiki/Home"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-only"
+makedepends_build="cmake samurai"
+makedepends_host="zlib-dev"
+subpackages="$pkgname-dev"
+options="!check"
+source="$pkgname-$pkgver.tar.xz::https://bitbucket.org/mpyne/game-music-emu/downloads/game-music-emu-$pkgver.tar.xz
+	ppc-musl.patch
+	"
+builddir="$srcdir/game-music-emu-$pkgver"
+
+build() {
+
+	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None \
+		-DENABLE_UBSAN=OFF \
+		
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+4b20c69ced696bb879c34bcb7ce0f5f276642458d4cebca8ede673eed7d50664e527626e2077f85a3411a26660f1b3f01e43cccd72945e1edb2994421efeb552  libgme-0.6.3.tar.xz
+5134ab6028467f67fd83750dc5a8bcc5511ca66fdabb2adde121e8b7eaed80785d05db2ffd7be7d0d929a7e06f44c92037006899852e39f92a0f473215e7b8f0  ppc-musl.patch
+"

@@ -1,0 +1,38 @@
+# mkfontscale: by hand, Alpine's recipe (main/mkfontscale), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=mkfontscale
+pkgver=1.2.4
+pkgrel=0
+pkgdesc="Scalable font index generator for X"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+options="!check"
+subpackages="$pkgname-doc"
+makedepends_build=""
+makedepends_host="freetype-dev libfontenc-dev util-macros xorgproto zlib-dev"
+_render $pkgname.trigger || return 1
+triggers="$pkgname.trigger=/$_DATADIR/fonts/*"
+source="https://www.x.org/releases/individual/app/mkfontscale-$pkgver.tar.xz"
+replaces="mkfontdir"
+provides="mkfontdir=$pkgver-r$pkgrel"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+8f9396a3242a7940c626caaf7b4aa84a819e005d11d612ca979179e2f5ff19f745c053a1510fc2205b60df6c5fb371153f1e353ea75df29da66279e134874174  mkfontscale-1.2.4.tar.xz
+"

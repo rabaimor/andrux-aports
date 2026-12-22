@@ -1,0 +1,42 @@
+# utfcpp: by hand, Alpine's recipe (main/utfcpp), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=utfcpp
+pkgver=5.0.1
+pkgrel=0
+pkgdesc="UTF-8 with C++ in a portable way"
+url="https://github.com/nemtrif/utfcpp"
+arch="noarch"
+license="BSL-1.0"
+makedepends_build="cmake samurai"
+makedepends_host=""
+source="$pkgname-$pkgver.tar.gz::https://github.com/nemtrif/utfcpp/archive/v$pkgver.tar.gz
+	0001-fix-cmake-dir.patch
+	"
+options="!check"
+
+prepare() {
+	default_prepare
+	sed -i "s| /usr/lib/cmake/| $_libdir/cmake/|" CMakeLists.txt
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+c3e513975ff2623161c7b9ebc7b9a23a2727b55f5b5082b3492a7c96e16931e089df874eafb3f03350a32f066b85bcbdb0d14ed0515b32ce9a1db6e2be1f8600  utfcpp-5.0.1.tar.gz
+4df2fbee0803137544127cefbef4c0edbcd0772de604bcdfbb9f13a802ab36106276842cdbb3f2df4677a87080274dad3380143f7c3a0da9d10eb7ea3a4014a6  0001-fix-cmake-dir.patch
+"

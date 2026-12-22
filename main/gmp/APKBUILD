@@ -1,0 +1,63 @@
+# gmp: by hand, Alpine's recipe (main/gmp), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=gmp
+pkgver=6.3.0
+pkgrel=0
+pkgdesc="free library for arbitrary precision arithmetic"
+url="https://gmplib.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-3.0-or-later OR GPL-2.0-or-later"
+makedepends_build="m4 texinfo libtool autoconf automake"
+makedepends_host=""
+subpackages="$pkgname-static $pkgname-doc $pkgname-dev libgmpxx"
+source="https://gmplib.org/download/gmp/gmp-$pkgver.tar.xz
+	gcc15.patch
+	"
+replaces="gmp5"
+
+prepare() {
+	default_prepare
+	# force update to libtool with fixed cross-build support
+	autoreconf -vif
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--infodir="$_datadir/info" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir/state/gmp" \
+		--enable-cxx \
+		--with-pic
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+libgmpxx() {
+	pkgdesc="C++ support for gmp"
+	mkdir -p "$subpkgdir/$_LIBDIR"/
+	mv "$pkgdir/$_LIBDIR"/libgmpxx.so.* "$subpkgdir/$_LIBDIR"/
+}
+
+doc() {
+	default_doc
+	replaces="gmp5-doc"
+}
+
+sha512sums="
+e85a0dab5195889948a3462189f0e0598d331d3457612e2d3350799dba2e244316d256f8161df5219538eb003e4b5343f989aaa00f96321559063ed8c8f29fd2  gmp-6.3.0.tar.xz
+85e367507f49288f14c929717ffc71c3b553315c95682bf2464422c3f778f5d1eae3ef30af23653b7046fb921b5862c26cdcde9fe909dd4209d589e633e8853c  gcc15.patch
+"

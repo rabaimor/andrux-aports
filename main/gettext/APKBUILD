@@ -1,96 +1,93 @@
-# gettext: converted from the seed's recipe (packages/gettext/build.sh) by converter/convert.py
+# gettext: by hand, Alpine's recipe (main/gettext), the layout's folders in
+# place of /usr and /etc.
+# iconv is libiconv's, where musl has it in itself.
 . "$startdir/../layout.sh"
 pkgname=gettext
 pkgver=1.0
 pkgrel=0
-pkgdesc="GNU Internationalization utilities"
-url="https://www.gnu.org/software/gettext/"
+pkgdesc="GNU locale utilities"
+url="https://www.gnu.org/software/gettext/gettext.html"
 arch="aarch64 armv7 x86_64"
-license="GPL-3.0"
-depends="attr libc++ libiconv libunistring libxml2 ncurses"
-makedepends_host="
-	attr
-	attr-dev
-	libc++
-	libiconv
-	libiconv-dev
-	libunistring
-	libunistring-dev
-	libxml2
-	libxml2-dev
-	ncurses
-	ncurses-dev
-	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	https://mirrors.kernel.org/gnu/gettext/gettext-$pkgver.tar.xz
-	msginit.c.patch
+license="GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT"
+# do _not_ add the optional dependencies on libcroco or glib
+# they depend on gettext and would introduce cyclic dependencies
+# xz for autopoint autoreconf
+depends_dev="!musl-libintl xz"
+makedepends_build="perl"
+makedepends_host="libiconv-dev ncurses-dev libxml2-dev~2.15 libunistring-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-envsubst:_envsubst
+	libintl
+	$pkgname-asprintf
+	$pkgname-libs
 	"
-builddir="$srcdir/gettext-$pkgver"
-_build="$builddir"
-_configure_args="gl_cv_func_working_error=yes gl_cv_terminfo_tparm=yes --disable-openmp --with-included-libcroco --with-included-libglib --without-included-libxml"
-_bits=64; [ "$CARCH" != armv7 ] || _bits=32
+source="https://ftp.gnu.org/gnu/gettext/gettext-$pkgver.tar.xz
+	cwd.patch
+	skip-tests-musl.patch
+	skip-meaningless-pthread-rwlock-test.patch
+	skip-unicode-16-tests.patch
+	"
 
-prepare() {
-	_patch msginit.c.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	# force using system posix complaint printf
+	# the test is broken and fails with ash
+	gt_cv_func_printf_posix=yes \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	_post_configure
-	make $_make_args
+		--enable-threads=posix \
+		--disable-java \
+		--enable-static
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	depends="$pkgname-envsubst=$pkgver-r$pkgrel"
+	make -j1 DESTDIR="$pkgdir" install
+
+	# nothing in here is particularly useful, mostly just hello world examples in
+	# every single programming language for using gettext
+	rm -r "$pkgdir$_datadir"/doc
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	if [ $_bits = 32 ]; then
-		LDFLAGS="${LDFLAGS} -Wl,-z,muldefs";
-	fi
+
+libintl() {
+	pkgdesc="GNU gettext runtime library"
+	license="LGPL-2.1-or-later"
+
+	amove $_LIBDIR/libintl.so.*
+	chmod +x "$subpkgdir/$_LIBDIR"/libintl.so.*
 }
-_post_configure() {
-	local pv=$(awk '/^PACKAGE_VERSION =/ { print $3 }' Makefile);
-	local lib;
-	for lib in libgettextlib libgettextsrc;
-	do
-		ln -sf ${lib}-${pv}.so $_prefix/lib/${lib}.so;
-	done
+
+asprintf() {
+	pkgdesc="GNU gettext asprintf library"
+	license="LGPL-2.1-or-later"
+
+	amove $_LIBDIR/libasprintf.so.*
+}
+
+_envsubst() {
+	pkgdesc="GNU gettext envsubst binary"
+	provides="envsubst"
+	provider_priority=100 # highest (other provider of cmd:envsubst is testing/envsubst)
+
+	amove $_BINDIR/envsubst
 }
 
 sha512sums="
 fa657faf5685dae7121a9b0293d3308a3910a72b90943a7a493b88cf88e95f29c5758e1573320169fe9beac6f101ef76f4165a279a7f3294155d7a773e2fa09f  gettext-1.0.tar.xz
-53f81a9ae56a685515ad9a67088596a05cb7649665cffdb47620def012792eccc392ce7acd6bf9492ba359a8fbe6c336c77ac637d496aee7ad20fc4ce1692135  msginit.c.patch
+31796534e40c1569b08cf48e25375ca1d0f439df8aa0d24283769d52a290e28522760128f11f5bd04217605974ae1fdee9557ec189ed32b11b2a45b4af3b0f4a  cwd.patch
+a16963f804ce4abe8480da211228f7b24a0715d6ef3ff7d5e5c58a1387d6c4260ee237864081b05b164f082ef199a592494ce691dd0c96c61978e4c451707c7a  skip-tests-musl.patch
+e426f3a3bc39193e0dbf8d51e0019e672ddcab07b277281a1912fd0ec6a3fea5eb59bc4daeed465e152c567b05d6c3b457e4bc415a8d36dd768725fb72daf817  skip-meaningless-pthread-rwlock-test.patch
+54a7b3fcb82bfb2859e58032c31833dde23f2583551f430582a930e39b1b766cda4d339994f0de282b681a40c1965e77a2a1ad031ab3df2877c7c591fa780096  skip-unicode-16-tests.patch
 "

@@ -1,0 +1,39 @@
+# npth: by hand, Alpine's recipe (main/npth), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=npth
+pkgver=1.8
+pkgrel=0
+pkgdesc="The New GNU Portable Threads library"
+url="https://gnupg.org/related_software/npth/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.0-or-later"
+subpackages="$pkgname-dev"
+source="https://gnupg.org/ftp/gcrypt/npth/npth-$pkgver.tar.bz2"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+34fdeea3d8a7a594d8fdbcc6d5d389b5c8e282e8e84c1491b1e51960c0fa007df6a1d62543f0107f0772f3215557d4b25c2a9c7067cb0ae2f8de7b4d63d09fb4  npth-1.8.tar.bz2
+"

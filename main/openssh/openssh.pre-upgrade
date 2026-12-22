@@ -1,9 +1,0 @@
-#!/data/sysroot/usr/bin/busybox sh
-# sshd's privilege separation account, sshd, as Alpine builds openssh
-# (--with-privsep-user=sshd), made as Alpine's packages make their accounts:
-# busybox's addgroup -S and adduser -S, a system id, no home made, the
-# system's nologin; an existing sshd is left as it is
-b=/data/sysroot/usr/bin/busybox e=/data/sysroot/etc
-$b grep -q '^sshd:' $e/group || $b addgroup -S sshd || exit 1
-$b grep -q '^sshd:' $e/passwd || $b adduser -S -D -H -h /data/sysroot/usr/share/empty.sshd -s /data/sysroot/usr/bin/nologin -G sshd -g sshd sshd || exit 1
-exit 0

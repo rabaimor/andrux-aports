@@ -30,7 +30,10 @@ prepare() {
 }
 
 build() {
-	./configure \
+	# its plugins use its libraries without naming them: where Linux shows a
+	# module every library its program was started with, Android's loader
+	# shows it those marked global alone
+	LDFLAGS="$LDFLAGS -Wl,-z,global" ./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
 		--prefix="$_prefix" \

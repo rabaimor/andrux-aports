@@ -10,13 +10,13 @@ license="LGPL-3.0 AND MIT"
 depends="
 	gdk-pixbuf
 	glib
-	libaom
+	aom-libs
 	libc++
 	libdav1d
 	libde265
-	librav1e
+	rav1e-libs
 	x264-libs
-	libx265
+	x265-libs
 	"
 makedepends_build="cmake ninja"
 makedepends_host="
@@ -24,19 +24,19 @@ makedepends_host="
 	gdk-pixbuf-dev
 	glib
 	glib-dev
-	libaom
-	libaom-dev
+	aom-libs
+	aom-dev
 	libc++
 	libdav1d
-	libdav1d-dev
+	dav1d-dev
 	libde265
 	libde265-dev
-	librav1e
-	librav1e-dev
+	rav1e-libs
+	rav1e-dev
 	x264-libs
 	x264-dev
-	libx265
-	libx265-dev
+	x265-libs
+	x265-dev
 	libjpeg-turbo
 	libjpeg-turbo-dev
 	libpng

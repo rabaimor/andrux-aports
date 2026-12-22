@@ -17,8 +17,7 @@ makedepends_host="
 	libxi-dev
 	libxfixes
 	libxfixes-dev
-	xorg-util-macros
-	xorg-util-macros-dev
+	util-macros
 	"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"

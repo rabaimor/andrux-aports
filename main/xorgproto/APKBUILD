@@ -1,80 +1,75 @@
-# xorgproto: converted from the seed's recipe (packages/xorgproto/build.sh) by converter/convert.py
+# xorgproto: by hand, Alpine's recipe (main/xorgproto), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=xorgproto
 pkgver=2026.1
 pkgrel=0
-pkgdesc="X.Org X11 Protocol headers"
-url="https://xorg.freedesktop.org/"
+pkgdesc="Combined X.Org X11 protocol headers"
+url="https://www.x.org"
 arch="noarch"
-license="MIT"
-depends="xorg-util-macros !x11-proto"
-makedepends_build="meson ninja"
-makedepends_host="xorg-util-macros xorg-util-macros-dev"
-replaces="x11-proto"
-subpackages="$pkgname-dev $pkgname-doc"
-options="!check"
-source="
-	https://xorg.freedesktop.org/archive/individual/proto/xorgproto-$pkgver.tar.xz
-	include-x11-Xos_r.h.patch
-	include-x11-Xpoll.h.in.patch
-	meson.build.patch
+license="BSD-2-Clause AND MIT AND X11"
+makedepends_build="meson"
+makedepends_host="util-macros"
+replaces="bigreqsproto compositeproto damageproto dri2proto dri3proto fixesproto
+	fontsproto glproto inputproto kbproto presentproto printproto randrproto
+	recordproto renderproto resourceproto scrnsaverproto videoproto xcmiscproto
+	xextproto xf86bigfontproto xf86dgaproto xf86driproto xf86miscproto
+	xf86vidmodeproto xineramaproto xproto
 	"
-builddir="$srcdir/xorgproto-$pkgver"
-_build="$srcdir/build"
-_configure_args="-Dlegacy=true"
+provides="bigreqsproto=$pkgver-r$pkgrel
+	compositeproto=$pkgver-r$pkgrel
+	damageproto=$pkgver-r$pkgrel
+	dri2proto=$pkgver-r$pkgrel
+	dri3proto=$pkgver-r$pkgrel
+	fixesproto=$pkgver-r$pkgrel
+	fontsproto=$pkgver-r$pkgrel
+	glproto=$pkgver-r$pkgrel
+	inputproto=$pkgver-r$pkgrel
+	kbproto=$pkgver-r$pkgrel
+	presentproto=$pkgver-r$pkgrel
+	printproto=$pkgver-r$pkgrel
+	randrproto=$pkgver-r$pkgrel
+	recordproto=$pkgver-r$pkgrel
+	renderproto=$pkgver-r$pkgrel
+	resourceproto=$pkgver-r$pkgrel
+	scrnsaverproto=$pkgver-r$pkgrel
+	videoproto=$pkgver-r$pkgrel
+	xcmiscproto=$pkgver-r$pkgrel
+	xextproto=$pkgver-r$pkgrel
+	xf86bigfontproto=$pkgver-r$pkgrel
+	xf86dgaproto=$pkgver-r$pkgrel
+	xf86driproto=$pkgver-r$pkgrel
+	xf86miscproto=$pkgver-r$pkgrel
+	xf86vidmodeproto=$pkgver-r$pkgrel
+	xineramaproto=$pkgver-r$pkgrel
+	xproto=$pkgver-r$pkgrel
+	"
+source="https://xorg.freedesktop.org/archive/individual/proto/xorgproto-$pkgver.tar.gz"
+options="!check"
 
-prepare() {
-	_patch include-x11-Xos_r.h.patch
-	_patch include-x11-Xpoll.h.in.patch
-	_patch meson.build.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
-		--prefix "$_prefix" \
-		--libdir "$_libsubdir" \
-		--includedir "$_includesubdir" \
-		--sbindir "${_sbindir#"$_prefix"/}" \
-		--libexecdir "${_libexecdir#"$_prefix"/}" \
-		--sysconfdir "$_sysconfdir" \
-		--localstatedir "$_localstatedir" \
-		--buildtype release \
-		$_configure_args \
-		"$builddir" \
-		"$_build"
-	ninja
+	abuild-meson \
+		--datadir="$_libdir" \
+		-Dlegacy=true \
+		. output
+	meson compile -C output
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
-	cd "$pkgdir$_prefix"
-	rm -rf include/X11/extensions/apple*
-	rm -rf include/X11/extensions/windows*
-	rm -rf include/X11/extensions/XKBgeom.h
-	rm -rf lib/pkgconfig/applewmproto.pc
-	rm -rf lib/pkgconfig/windowswmproto.pc
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	# cleanup
+	rm -f "$pkgdir$_includedir"/X11/extensions/apple*
+	rm -f "$pkgdir$_includedir"/X11/extensions/windows*
+	rm -f "$pkgdir$_libdir"/pkgconfig/apple*
+	rm -f "$pkgdir$_libdir"/pkgconfig/windows*
+	rm -f "$pkgdir$_includedir"/X11/extensions/vldXvMC.h # libxvmc-dev >= 1.0.12-r0
+	rm -f "$pkgdir$_includedir"/X11/extensions/XKBgeom.h # libx11-dev >= 1.6.9-r0
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_pre_configure() {
-	rm -f "$builddir"/configure
 }
 
 sha512sums="
-5d89ffd23edb3c57cbc33d3572b20b356f83ca0cef5c82e66c9073734fb1962c9a28b3169c9517a4d960256883dfd553078a47fd1149e91e86189d58c5079aea  xorgproto-2026.1.tar.xz
-1b45e435cd2817c07350f54d0e8ad5d5776c646d35070ffe1eeaaea53df583aeef6d8ae7de92e7f95b4b2aa88bd8f54618da7a64ae82c1379c3510893df14934  include-x11-Xos_r.h.patch
-6dffad0f02b508d84e6851af26792fff6bbbc85ad6380cf53d20aa0869bc37bc742dfcbdc05786e1bf384bac10e9f5b54d094f32a6f1809ff3da6f03e42fb544  include-x11-Xpoll.h.in.patch
-89ae7a0d46f7ce09c85046645a7166089bf47cd49ddc7a2dfa5e0c48f593ab2eb1951eb8aa36d88e667708b56ea83ae6a351daa9c2081ef372ee3bb7a159ff9c  meson.build.patch
+435c47803103ac8929391bb42816cfc6c2ef6100221e91c77a4678d0576b77b0dcd58f22e71077064bc8a72925258d284d670fb7905a76fadd1a6ce4e57aaf97  xorgproto-2026.1.tar.gz
 "

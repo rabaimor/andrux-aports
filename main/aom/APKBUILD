@@ -1,0 +1,61 @@
+# aom: by hand, Alpine's recipe (main/aom), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=aom
+pkgver=3.15.3
+pkgrel=0
+pkgdesc="Alliance for Open Media (AOM) AV1 codec SDK"
+url="https://aomedia.org/"
+arch="aarch64 armv7 x86_64"
+license="BSD-2-Clause AND LicenseRef-AOM-Patent-1.0"
+options="!check"
+# AOMConfig.cmake requires aom tools to be installed.
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_build="cmake nasm perl python3 samurai"
+makedepends_host=""
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc $pkgname-libs"
+source="https://storage.googleapis.com/aom-releases/libaom-$pkgver.tar.gz
+	posix-implicit.patch
+	split-static.patch
+	"
+builddir="$srcdir/libaom-$pkgver"
+
+build() {
+	local _neon_opt=
+	case "$CARCH" in
+		armhf) _neon_opt="-DENABLE_NEON=OFF" ;;
+		armv7) _neon_opt="-DAOM_NEON_INTRIN_FLAG=-mfpu=neon" ;;
+	esac
+
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DENABLE_EXAMPLES=OFF \
+		-DENABLE_TESTS=OFF \
+		$_neon_opt
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	install -Dm 644 -t "$pkgdir$_datadir"/doc/"$pkgname"/ \
+		README.md LICENSE PATENTS
+	_shebangs
+	_manpages
+	_reroot
+}
+
+static() {
+	default_static
+
+	amove $_LIBDIR/cmake/AOM/AOMStaticTargets.cmake
+}
+
+sha512sums="
+c2b32bf25c009e9d360d48cca4891c5894ccf5f37c05889755ee9301dce9d40693ba72d2681a369902706d7106b7fc91269a66b761f7cb85061f2b51963a6113  libaom-3.15.3.tar.gz
+e057b1e8a885e662d28b7b29abcc7e59385ebe28abf0a26f748f0abdb0786cc8e289dac5a493824ed35f4ccc6f83a3580a72a1b3e3d16b24a03ceabf24e31172  posix-implicit.patch
+4829bac5b7e0016e923e2d4a26e6a10c61193c468ce7d557cd39566000b9887a8314cfed2b44377b8c44eaca89696efd1d45c9d9f6a09e7a346d78d4b79ff30d  split-static.patch
+"

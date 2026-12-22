@@ -20,7 +20,7 @@ options="!check"
 # its pre-install makes messagebus with busybox's adduser
 depends="baselayout busybox"
 makedepends_build="meson ninja xmlto"
-makedepends_host="libexpat-dev"
+makedepends_host="expat-dev"
 pkggroups="messagebus"
 _render $pkgname.pre-install $pkgname.post-install $pkgname.trigger || return 1
 install="$pkgname.pre-install $pkgname.post-install"

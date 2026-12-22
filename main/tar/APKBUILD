@@ -7,10 +7,10 @@ pkgdesc="GNU tar for manipulating tar archives"
 url="https://www.gnu.org/software/tar/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libacl libandroid-selinux libiconv"
+depends="acl-libs libandroid-selinux libiconv"
 makedepends_host="
-	libacl
-	libacl-dev
+	acl-libs
+	acl-dev
 	libandroid-selinux
 	libandroid-selinux-dev
 	libiconv

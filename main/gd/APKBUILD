@@ -1,0 +1,62 @@
+# gd: by hand, Alpine's recipe (main/gd), the layout's folders in
+# place of /usr and /etc.
+# iconv is libiconv's, where musl has it in itself.
+. "$startdir/../layout.sh"
+pkgname=gd
+pkgver=2.3.3
+pkgrel=0
+_pkgreal=lib$pkgname
+pkgdesc="Library for the dynamic creation of images by programmers"
+url="https://libgd.github.io/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GD"
+makedepends_build=""
+makedepends_host="libiconv-dev fontconfig-dev freetype-dev libavif-dev libjpeg-turbo-dev libpng-dev libwebp-dev libxpm-dev tiff-dev zlib-dev"
+subpackages="$pkgname-dev $pkgname-doc $_pkgreal:libs"
+source="https://github.com/$_pkgreal/$_pkgreal/releases/download/gd-$pkgver/$_pkgreal-$pkgver.tar.xz"
+builddir="$srcdir/$_pkgreal-$pkgver"
+
+case "$CARCH" in
+	# https://github.com/libgd/libgd/issues/359
+	ppc64*|riscv64|s390x|loongarch64) options="!check";;
+esac
+
+prepare() {
+	default_prepare
+	update_config_sub
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--enable-gd-formats
+	make
+}
+
+package() {
+	DESTDIR="$pkgdir" make install
+	install -Dm644 COPYING "$pkgdir$_datadir/licenses/$pkgname/COPYING"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	default_dev
+	depends="$pkgname perl"
+	mkdir -p "$subpkgdir/$_BINDIR"
+	mv "$pkgdir/$_BINDIR"/bdftogd "$subpkgdir/$_BINDIR"/
+}
+
+sha512sums="
+aa49d4381d604a4360d556419d603df2ffd689a6dcc10f8e5e1d158ddaa3ab89912f6077ca77da4e370055074007971cf6d356ec9bf26dcf39bcff3208bc7e6c  libgd-2.3.3.tar.xz
+"

@@ -1,0 +1,58 @@
+# opencl: by hand, Alpine's recipe (main/opencl), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=opencl
+pkgver=2026.05.29
+pkgrel=0
+pkgdesc="OpenCL ICD Loader"
+url="https://khronos.org/opencl"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+makedepends_build="cmake samurai"
+makedepends_host=""
+depends_dev="$pkgname-headers"
+subpackages="$pkgname-headers:headers:noarch $pkgname-layer-info $pkgname-dev"
+provides="opencl-icd-loader=$pkgver-r$pkgrel"
+source="https://github.com/KhronosGroup/OpenCL-SDK/releases/download/v$pkgver/OpenCL-SDK-v$pkgver-Source.zip"
+options="!check"
+builddir="$srcdir/OpenCL-SDK-v$pkgver-Source"
+
+prepare() {
+	default_prepare
+
+	# Remove everything except for build/_deps which is needed for offline build
+	rm -r build/[!_.]*
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_INSTALL_DATADIR=lib \
+		-DCMAKE_BUILD_TYPE=None \
+		-DOPENCL_SDK_BUILD_SAMPLES=OFF \
+		-DFETCHCONTENT_FULLY_DISCONNECTED=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+headers() {
+	pkgdesc="OpenCL development headers"
+	amove $_PREFIX/include
+}
+
+info() {
+	pkgdesc="OpenCL Layer Info tool"
+
+	amove $_BINDIR/cllayerinfo
+}
+
+sha512sums="
+c285be226dd3ec54c386fcc8580fd5951a1836ab2e775b8c196490bece089eaa5adc13bd05561f7c5b6f338dbc83abd23d4d8bdb877cada430538d8cf57826a2  OpenCL-SDK-v2026.05.29-Source.zip
+"

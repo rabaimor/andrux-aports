@@ -7,14 +7,7 @@ pkgdesc="X11 Inter-Client Exchange library"
 url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-makedepends_host="
-	xorgproto
-	xorgproto-dev
-	xorg-util-macros
-	xorg-util-macros-dev
-	xtrans
-	xtrans-dev
-	"
+makedepends_host="xorgproto util-macros xtrans"
 subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
 source="

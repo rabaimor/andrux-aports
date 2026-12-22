@@ -15,7 +15,7 @@ depends="
 	libltdl
 	libmad
 	libmagic
-	libmp3lame
+	lame-libs
 	libogg
 	libpng
 	libsndfile
@@ -30,7 +30,7 @@ makedepends_host="
 	libao
 	libao-dev
 	libflac
-	libflac-dev
+	flac-dev
 	libiconv
 	libiconv-dev
 	libid3tag
@@ -40,8 +40,8 @@ makedepends_host="
 	libmad-dev
 	libmagic
 	file-dev
-	libmp3lame
-	libmp3lame-dev
+	lame-libs
+	lame-dev
 	libogg
 	libogg-dev
 	libpng

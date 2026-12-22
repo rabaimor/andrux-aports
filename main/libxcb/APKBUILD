@@ -14,8 +14,7 @@ makedepends_host="
 	libxdmcp
 	libxdmcp-dev
 	xcb-proto
-	xorg-util-macros
-	xorg-util-macros-dev
+	util-macros
 	"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"

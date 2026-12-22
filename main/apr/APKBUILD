@@ -29,7 +29,8 @@ build() {
 		;;
 	esac
 	# no --build: its tests are programs, and run on the Android of the room
-	./configure \
+	# LAYOUT, the builder's, is also a variable of this configure
+	env -u LAYOUT ./configure \
 		--host=$CHOST \
 		--prefix="$_prefix" \
 		--sbindir="$_sbindir" \
@@ -43,6 +44,9 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" install
+	# the libtool it hands to what builds with it, by the names of its tools
+	sed -i -e "s|$CHOST-clang|cc|g" -e "s|${ABUILD_USERDIR%/*}/[a-z0-9-]*/bin/||g" \
+		"$pkgdir$_datadir"/build-1/libtool
 	_shebangs
 	_manpages
 	_reroot

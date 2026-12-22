@@ -1,0 +1,127 @@
+# lua5.5: by hand, Alpine's recipe (main/lua5.5), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=lua5.5
+_pkgname=lua
+pkgver=5.5.1
+_luaver=${pkgname#lua}
+pkgrel=0
+pkgdesc="Powerful light-weight programming language"
+url="https://www.lua.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+ldpath="/$_LIBDIR/$pkgname"
+depends_dev="$pkgname"
+makedepends_build="libtool autoconf automake scanelf"
+makedepends_host="readline-dev"
+provides="lua"
+provider_priority=500
+subpackages=" $pkgname-dev $pkgname-doc $pkgname-libs"
+source="https://www.lua.org/ftp/$_pkgname-$pkgver.tar.gz
+	lua-5.5-make.patch
+	lua-5.5-module_paths.patch
+	lua5.5.pc
+	extern-c-for-cpp.patch
+	"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+prepare() {
+	default_prepare
+	# where modules lie, and the shared folders of a system built on it
+	sed -i -e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
+
+	# Fill in data from pkgconfig file
+	sed -e "s|@MAJOR_VER@|$_luaver|g" \
+		-e "s|@MINOR_VER@|$pkgver|g" \
+		-i "$srcdir"/lua5.5.pc
+
+	# we use libtool
+	cat > configure.ac <<-EOF
+		top_buildir=.
+
+		AC_INIT(src/luaconf.h)
+		AC_PROG_LIBTOOL
+		AC_OUTPUT()
+	EOF
+	libtoolize --force --install && aclocal && autoconf
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix"
+
+	cd src
+
+	local readline_soname="$(scanelf --nobanner --format "%S" $_libdir/libreadline.so | awk '{print $1}')"
+	# where Linux shows a module every library its program was started with,
+	# Android's loader shows it those marked global alone
+	make V=${pkgver%.*} CC="$CC" \
+		CFLAGS="$CFLAGS -DLUA_USE_LINUX -DLUA_READLINELIB='\"$readline_soname\"'" \
+		SYSLDFLAGS="$LDFLAGS" \
+		LIB_LIBS="-Wl,-z,global" \
+		RPATH="$_libdir" \
+		alpine_all
+}
+
+package() {
+	local i
+	make V=${pkgver%.*} \
+		INSTALL_TOP="$pkgdir$_prefix" \
+		INSTALL_INC="$pkgdir$_includedir"/$pkgname \
+		INSTALL_LIB="$pkgdir$_libdir"/$pkgname \
+		alpine_install
+
+	for i in "$pkgdir$_bindir"/* ; do
+		mv "$i" "$i"$_luaver
+	done
+
+	for i in "$pkgdir$_libdir/$pkgname"/*.so.*; do
+		ln -s $pkgname/${i##*/} "$pkgdir$_libdir"/${i##*/}
+	done
+
+	install -D -m 644 doc/lua.1 "$pkgdir$_datadir"/man/man1/lua$_luaver.1
+	install -D -m 644 doc/luac.1 "$pkgdir$_datadir"/man/man1/luac$_luaver.1
+
+	mkdir -p "$pkgdir$_datadir"/doc/$pkgname/
+	install -m644 doc/*.html doc/*.css doc/*.png \
+		"$pkgdir$_datadir"/doc/$pkgname/
+
+	install -Dm644 "$srcdir"/lua5.5.pc -t "$pkgdir$_libdir"/pkgconfig
+	# compat name for "c++" lua (same thing with extern C
+	ln -sv lua5.5.pc "$pkgdir$_libdir"/pkgconfig/lua5.5-c++.pc
+	# compat names since we are unique
+	# other distros name it lua-5.5 or lua55. pick the former as a compat name..
+	ln -sv lua5.5.pc "$pkgdir$_libdir"/pkgconfig/lua-5.5-c++.pc
+	ln -sv lua5.5.pc "$pkgdir$_libdir"/pkgconfig/lua-5.5.pc
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	default_dev
+
+	mkdir -p "$subpkgdir/$_PREFIX"/$pkgname "$subpkgdir/$_LIBDIR"/$pkgname
+	ln -s ../include/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/include
+	ln -s ../lib/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/lib
+	mv "$pkgdir/$_LIBDIR"/$pkgname/liblua.so "$subpkgdir/$_LIBDIR"/$pkgname/
+}
+
+libs() {
+	pkgdesc="Lua dynamic library runtime"
+	replaces="lua"
+
+	mkdir -p "$subpkgdir/$_PREFIX"
+	mv "$pkgdir/$_LIBDIR" "$subpkgdir/$_PREFIX"/
+}
+
+sha512sums="
+1c8cb3d7194732d7685f80a30e0804cb24dc6aee1f8d1383bb9fd5d0699b84c70b823e686555dfa8fd61a32f32c0c687a8419ff4aa285f39d4f3bf3d5cd635c0  lua-5.5.1.tar.gz
+1bc6c623024c1738155b30ff9c0edcce0f336edc25aa20c3a1400c859421ea2015d75175cce8d515e055ac3e96028426b74812e04022af18a0ed4c4601556027  lua-5.5-make.patch
+170204fe76429d7a7148050baa92ac115cadecf902f0229e2e237d17c1fb7092d5cc45efad83461f9590ae6aac9edc76c92c38128968d844b50b9ba11f9247da  lua-5.5-module_paths.patch
+34466bc244737a557ff2c87efbc62ab5c5424523f574d17b2f34aea40f534f2c45cdfa242097aadecd38f00d732b0c8e9daef1cd461728a084c72946edb9a48a  lua5.5.pc
+e0932fedde440e76738725a6eca91bfdc94236fc1ead12731d303282c3cf721f09c601bae88dd9e6d7e77d89e5877ab18d720f146685a273318d33d48dedeba8  extern-c-for-cpp.patch
+"

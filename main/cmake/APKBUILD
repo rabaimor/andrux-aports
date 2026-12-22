@@ -14,9 +14,9 @@ makedepends_host="
 	libarchive-dev
 	libc++
 	libcurl
-	libcurl-dev
+	curl-dev
 	libexpat
-	libexpat-dev
+	expat-dev
 	jsoncpp
 	jsoncpp-dev
 	libuv

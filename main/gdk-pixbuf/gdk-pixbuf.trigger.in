@@ -1,0 +1,2 @@
+#!@ROOT@/@BINDIR@/busybox sh
+@ROOT@/@BINDIR@/gdk-pixbuf-query-loaders --update-cache

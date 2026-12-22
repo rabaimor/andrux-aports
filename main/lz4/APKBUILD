@@ -1,0 +1,42 @@
+# lz4: by hand, Alpine's recipe (main/lz4), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=lz4
+pkgver=1.10.0
+pkgrel=0
+pkgdesc="LZ4 is lossless compression algorithm with fast decoder @ multiple GB/s per core."
+url="https://github.com/lz4/lz4"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-2-Clause AND GPL-2.0-or-later"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc $pkgname-libs $pkgname-tests:tests"
+source="$pkgname-$pkgver.tar.gz::https://github.com/lz4/lz4/archive/v$pkgver.tar.gz"
+
+build() {
+	export CFLAGS="$CFLAGS -O2"
+	export CPPFLAGS="$CPPFLAGS -O2"
+	make PREFIX="$_prefix"
+}
+
+package() {
+	make PREFIX="$_prefix" DESTDIR="$pkgdir" install
+
+	(
+		cd tests/
+		rm -f ./*.c COPYING Makefile .gitignore
+	)
+	mkdir -p "$pkgdir$_datadir"/$pkgname
+	cp -rf tests "$pkgdir$_datadir"/$pkgname/
+	_shebangs
+	_manpages
+	_reroot
+}
+
+tests() {
+	pkgdesc="$pkgdesc (tests)"
+	amove $_DATADIR/$pkgname
+}
+
+sha512sums="
+8c4ceb217e6dc8e7e0beba99adc736aca8963867bcf9f970d621978ba11ce92855912f8b66138037a1d2ae171e8e17beb7be99281fea840106aa60373c455b28  lz4-1.10.0.tar.gz
+"

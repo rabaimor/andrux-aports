@@ -7,7 +7,7 @@ pkgdesc="Library for image processing and image analysis"
 url="http://www.leptonica.com/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
-depends="giflib libjpeg-turbo libpng libtiff libwebp openjpeg zlib"
+depends="giflib libjpeg-turbo libpng tiff libwebp openjpeg zlib"
 makedepends_host="
 	giflib
 	giflib-dev
@@ -15,8 +15,8 @@ makedepends_host="
 	libjpeg-turbo-dev
 	libpng
 	libpng-dev
-	libtiff
-	libtiff-dev
+	tiff
+	tiff-dev
 	libwebp
 	libwebp-dev
 	openjpeg

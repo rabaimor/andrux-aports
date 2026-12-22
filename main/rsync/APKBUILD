@@ -7,16 +7,16 @@ pkgdesc="Fast incremental file transfer utility"
 url="https://rsync.samba.org/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
-depends="libiconv libidn2 liblz4 libpopt openssh openssl xxhash zlib zstd"
+depends="libiconv libidn2 lz4-libs popt openssh openssl xxhash zlib zstd"
 makedepends_host="
 	libiconv
 	libiconv-dev
 	libidn2
 	libidn2-dev
-	liblz4
-	liblz4-dev
-	libpopt
-	libpopt-dev
+	lz4-libs
+	lz4-dev
+	popt
+	popt-dev
 	openssh
 	openssl
 	openssl-dev

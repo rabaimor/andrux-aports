@@ -1,0 +1,42 @@
+# font-util: by hand, Alpine's recipe (main/font-util), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=font-util
+pkgver=1.4.2
+pkgrel=0
+pkgdesc="X.org font utilities"
+url="https://gitlab.freedesktop.org/xorg/font/util"
+arch="aarch64 armv7 x86_64"
+license="MIT AND BSD-2-Clause AND BSD-Source-beginning-file AND MIT-open-group AND Unicode-TOU"
+options="!check"
+depends="perl"
+depends_dev="font-util"
+makedepends_build=""
+makedepends_host="$depends_dev util-macros"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://www.x.org/releases/individual/font/font-util-$pkgver.tar.xz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--mandir="$_datadir/man"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dm644 COPYING "$pkgdir$_datadir/licenses/$pkgname/COPYING"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+3def5f08bcb30ec3e0008f648478ebe1f65127d03e821613de550e95247812751b4ff31383739ad120123b2f69c87d819c18d44d1edee2ca51075a3c031e3a6f  font-util-1.4.2.tar.xz
+"

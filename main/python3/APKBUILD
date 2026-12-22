@@ -37,9 +37,9 @@ makedepends_build="python3~$_basever"
 makedepends_host="
 	bluez-headers
 	bzip2-dev
-	libexpat-dev
+	expat-dev
 	libffi-dev
-	liblzma-dev
+	xz-dev
 	mpdecimal-dev
 	ncurses-dev
 	openssl-dev
