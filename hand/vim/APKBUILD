@@ -7,7 +7,7 @@ pkgdesc="Vi IMproved - enhanced vi editor"
 url="https://www.vim.org"
 arch="aarch64 armv7 x86_64"
 license="VIM License"
-depends="libiconv libsodium ncurses !vim-gtk"
+depends="libiconv libsodium ncurses"
 makedepends_host="
 	libiconv
 	libiconv-dev
@@ -20,6 +20,7 @@ makedepends_host="
 	perl
 	perl-dev
 	python3
+	python3-dev
 	ruby
 	ruby-dev
 	tcl

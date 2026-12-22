@@ -7,14 +7,15 @@ pkgdesc="Reusable library for GPU-accelerated video/image rendering"
 url="http://libplacebo.org/"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1"
-depends="littlecms glslang python3 vulkan-icd"
+depends="lcms2 glslang python3 vulkan-icd"
 makedepends_build="meson ninja"
 makedepends_host="
-	littlecms
-	littlecms-dev
+	lcms2
+	lcms2-dev
 	glslang
 	glslang-dev
 	python3
+	python3-dev
 	vulkan-icd
 	libglvnd-dev
 	vulkan-headers

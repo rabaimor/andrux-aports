@@ -7,12 +7,12 @@ pkgdesc="Common UNIX Printing System"
 url="https://www.cups.org/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-depends="libc++ libxcrypt libgnutls libiconv zlib"
+depends="libc++ libxcrypt gnutls libiconv zlib"
 makedepends_host="
 	libc++
 	libxcrypt
-	libgnutls
-	libgnutls-dev
+	gnutls
+	gnutls-dev
 	libiconv
 	libiconv-dev
 	zlib

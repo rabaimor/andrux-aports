@@ -26,6 +26,7 @@ makedepends_host="
 	libedit
 	libedit-dev
 	python3
+	python3-dev
 	ncurses-libs
 	"
 replaces="gcc libclang libclang-dev"

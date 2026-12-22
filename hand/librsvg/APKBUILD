@@ -13,7 +13,7 @@ depends="
 	gdk-pixbuf
 	glib
 	harfbuzz
-	libcairo
+	cairo
 	libdav1d
 	libpng
 	libxml2
@@ -31,10 +31,10 @@ makedepends_host="
 	glib-dev
 	harfbuzz
 	harfbuzz-dev
-	libcairo
-	libcairo-dev
+	cairo
+	cairo-dev
 	libdav1d
-	libdav1d-dev
+	dav1d-dev
 	libpng
 	libpng-dev
 	libxml2

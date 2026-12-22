@@ -13,8 +13,8 @@ depends="
 	libc++
 	libltdl
 	libsndfile
-	libsoxr
-	libwebrtc-audio-processing
+	soxr
+	webrtc-audio-processing-2
 	speexdsp
 	"
 makedepends_host="
@@ -25,10 +25,10 @@ makedepends_host="
 	libltdl
 	libsndfile
 	libsndfile-dev
-	libsoxr
-	libsoxr-dev
-	libwebrtc-audio-processing
-	libwebrtc-audio-processing-dev
+	soxr
+	soxr-dev
+	webrtc-audio-processing-2
+	webrtc-audio-processing-2-dev
 	speexdsp
 	speexdsp-dev
 	glib

@@ -7,18 +7,19 @@ pkgdesc="Free peer-reviewed portable C++ source libraries"
 url="https://boost.org"
 arch="aarch64 armv7 x86_64"
 license="BSL-1.0"
-depends="libc++ libbz2 libiconv liblzma zlib"
+depends="libc++ libbz2 libiconv xz-libs zlib"
 makedepends_host="
 	libc++
 	libbz2
 	bzip2-dev
 	libiconv
 	libiconv-dev
-	liblzma
-	liblzma-dev
+	xz-libs
+	xz-dev
 	zlib
 	zlib-dev
 	python3
+	python3-dev
 	"
 replaces="libboost-python"
 subpackages="boost-headers:_split_boost_headers $pkgname-static $pkgname-dev"

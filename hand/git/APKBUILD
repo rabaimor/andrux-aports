@@ -11,9 +11,9 @@ depends="libcurl libexpat libiconv less openssl pcre2 zlib"
 makedepends_build="cargo"
 makedepends_host="
 	libcurl
-	libcurl-dev
+	curl-dev
 	libexpat
-	libexpat-dev
+	expat-dev
 	libiconv
 	libiconv-dev
 	less

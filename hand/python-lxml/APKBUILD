@@ -8,7 +8,15 @@ url="https://github.com/lxml/lxml"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 depends="libxml2 libxslt python3 py3-pip"
-makedepends_host="libxml2 libxml2-dev libxslt libxslt-dev python3 py3-pip"
+makedepends_host="
+	libxml2
+	libxml2-dev
+	libxslt
+	libxslt-dev
+	python3
+	python3-dev
+	py3-pip
+	"
 options="!check"
 source="
 	python-lxml-lxml-$pkgver.tar.gz::https://github.com/lxml/lxml/archive/refs/tags/lxml-$pkgver.tar.gz

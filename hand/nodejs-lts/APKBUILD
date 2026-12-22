@@ -11,7 +11,7 @@ depends="
 	libc++
 	openssl
 	c-ares
-	libicu
+	icu-libs
 	sqlite-libs
 	zlib
 	!nodejs
@@ -24,8 +24,8 @@ makedepends_host="
 	openssl-dev
 	c-ares
 	c-ares-dev
-	libicu
-	libicu-dev
+	icu-libs
+	icu-dev
 	sqlite-libs
 	sqlite-dev
 	zlib

@@ -9,26 +9,25 @@ arch="aarch64 armv7 x86_64"
 license="Apache-2.0 AND VIM License"
 depends="
 	libiconv
-	libmsgpack
-	libunibilium
+	msgpack-c
+	unibilium
 	libuv
 	libvterm>=0.3_p0
 	lua51-lpeg
 	luajit
-	luv
+	libluv
 	tree-sitter
 	tree-sitter-parsers
 	utf8proc
-	!neovim-nightly
 	"
 makedepends_build="cmake ninja"
 makedepends_host="
 	libiconv
 	libiconv-dev
-	libmsgpack
-	libmsgpack-dev
-	libunibilium
-	libunibilium-dev
+	msgpack-c
+	msgpack-c-dev
+	unibilium
+	unibilium-dev
 	libuv
 	libuv-dev
 	libvterm>=0.3_p0
@@ -36,8 +35,8 @@ makedepends_host="
 	lua51-lpeg
 	luajit
 	luajit-dev
-	luv
-	luv-dev
+	libluv
+	lua-luv-dev
 	tree-sitter
 	tree-sitter-dev
 	tree-sitter-parsers

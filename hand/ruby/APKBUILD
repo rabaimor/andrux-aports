@@ -7,18 +7,18 @@ pkgdesc="Dynamic programming language with a focus on simplicity and productivit
 url="https://www.ruby-lang.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
-depends="libffi libgmp readline openssl libyaml zlib"
+depends="libffi gmp readline openssl yaml zlib"
 makedepends_host="
 	libffi
 	libffi-dev
-	libgmp
-	libgmp-dev
+	gmp
+	gmp-dev
 	readline
 	readline-dev
 	openssl
 	openssl-dev
-	libyaml
-	libyaml-dev
+	yaml
+	yaml-dev
 	zlib
 	zlib-dev
 	"

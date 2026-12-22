@@ -7,18 +7,18 @@ pkgdesc="Pattern-matching library for Lua 5.5"
 url="https://www.inf.puc-rio.br/~roberto/lpeg"
 arch="aarch64 armv7 x86_64"
 license="MIT"
-depends="lua55"
+depends="lua5.5-libs"
 makedepends_host="
-	lua55
-	lua55-dev
-	lua51
-	lua51-dev
-	lua52
-	lua52-dev
-	lua53
-	lua53-dev
-	lua54
-	lua54-dev
+	lua5.5-libs
+	lua5.5-dev
+	lua5.1-libs
+	lua5.1-dev
+	lua5.2-libs
+	lua5.2-dev
+	lua5.3-libs
+	lua5.3-dev
+	lua5.4-libs
+	lua5.4-dev
 	"
 subpackages="
 	lua51-lpeg:_split_lua51_lpeg
@@ -88,25 +88,25 @@ _make_install() {
 }
 _split_lua51_lpeg() {
 	pkgdesc="Pattern-matching library for Lua 5.1"
-	depends="lua51"
+	depends="lua5.1-libs"
 	cd "$pkgdir"
 	amove $_LIBDIR/liblpeg-5.1.so $_LIBDIR/lua/5.1/lpeg.so $_DATADIR/lua/5.1/re.lua
 }
 _split_lua52_lpeg() {
 	pkgdesc="Pattern-matching library for Lua 5.2"
-	depends="lua52"
+	depends="lua5.2-libs"
 	cd "$pkgdir"
 	amove $_LIBDIR/liblpeg-5.2.so $_LIBDIR/lua/5.2/lpeg.so $_DATADIR/lua/5.2/re.lua
 }
 _split_lua53_lpeg() {
 	pkgdesc="Pattern-matching library for Lua 5.3"
-	depends="lua53"
+	depends="lua5.3-libs"
 	cd "$pkgdir"
 	amove $_LIBDIR/liblpeg-5.3.so $_LIBDIR/lua/5.3/lpeg.so $_DATADIR/lua/5.3/re.lua
 }
 _split_lua54_lpeg() {
 	pkgdesc="Pattern-matching library for Lua 5.4"
-	depends="lua54"
+	depends="lua5.4-libs"
 	cd "$pkgdir"
 	amove $_LIBDIR/liblpeg-5.4.so $_LIBDIR/lua/5.4/lpeg.so $_DATADIR/lua/5.4/re.lua
 }

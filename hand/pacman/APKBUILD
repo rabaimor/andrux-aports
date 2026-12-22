@@ -16,13 +16,14 @@ makedepends_host="
 	libarchive
 	libarchive-dev
 	libcurl
-	libcurl-dev
+	curl-dev
 	openssl
 	openssl-dev
 	termux-licenses
 	doxygen
 	asciidoc
 	nettle
+	nettle-dev
 	"
 subpackages="$pkgname-dev"
 options="!check"

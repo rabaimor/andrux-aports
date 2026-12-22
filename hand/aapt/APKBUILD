@@ -7,27 +7,27 @@ pkgdesc="Android Asset Packaging Tool"
 url="https://github.com/termux/android-build-tools"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-depends="fmt libc++ libexpat libpng libzopfli zlib"
+depends="fmt libc++ libexpat libpng zopfli zlib"
 makedepends_build="protobuf"
 makedepends_host="
 	fmt
 	fmt-dev
 	libc++
 	libexpat
-	libexpat-dev
+	expat-dev
 	libpng
 	libpng-dev
-	libzopfli
-	libzopfli-dev
+	zopfli
+	zopfli-dev
 	zlib
 	zlib-dev
 	abseil-cpp
 	abseil-cpp-dev
 	libprotobuf
-	libprotobuf-dev
-	googletest
-	googletest-dev
-	protobuf
+	protobuf-dev
+	gtest
+	gtest-dev
+	protoc
 	"
 subpackages="aapt2:_split_aapt2 aidl:_split_aidl sysprop:_split_sysprop"
 options="!check"
@@ -107,13 +107,13 @@ _pre_configure() {
 }
 _split_aapt2() {
 	pkgdesc="AAPT2 (Android Asset Packaging Tool)"
-	depends="abseil-cpp libprotobuf fmt libc++ libexpat libpng libzopfli zlib"
+	depends="abseil-cpp libprotobuf fmt libc++ libexpat libpng zopfli zlib"
 	cd "$pkgdir"
 	amove $_BINDIR/aapt2
 }
 _split_aidl() {
 	pkgdesc="Android Interface Definition Language (AIDL)"
-	depends="googletest fmt libc++ libexpat libpng libzopfli zlib"
+	depends="gtest fmt libc++ libexpat libpng zopfli zlib"
 	cd "$pkgdir"
 	amove $_BINDIR/aidl
 }
