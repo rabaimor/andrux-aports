@@ -1,74 +1,48 @@
-# xvidcore: converted from the seed's recipe (packages/xvidcore/build.sh) by converter/convert.py
+# xvidcore: by hand, Alpine's recipe (community/xvidcore), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=xvidcore
 pkgver=1.3.7
-pkgrel=1
-pkgdesc="High performance and high quality MPEG-4 library"
+pkgrel=2
+pkgdesc="XviD is an open source MPEG-4 video codec"
 url="https://www.xvid.com/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
 options="!check"
-source="https://downloads.xvid.com/downloads/xvidcore-$pkgver.tar.gz"
-builddir="$srcdir/xvidcore"
-_build="$builddir"
-_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
-_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
+license="GPL-2.0-or-later"
+subpackages="$pkgname-static $pkgname-dev"
+source="https://downloads.xvid.com/downloads/xvidcore-$pkgver.tar.bz2
+	xvidcore-c23.patch
+	"
+builddir="$srcdir/$pkgname/build/generic"
+
+prepare() {
+	local builddir="$srcdir/$pkgname"
+	default_prepare
+
+	update_config_guess
+	update_config_sub
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
-	# package() runs in a process of its own: what the steps above set, kept for it
-	_keep _build
+		--disable-assembly
+	make
 }
+
 package() {
-	_kept
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_pre_configure() {
-	if $_ondevice; then
-		die "Package '$pkgname' is not safe for on-device builds.";
-	fi;
-	rm -f $_prefix/lib/libxvid*;
-	export _build=$_build/build/generic;
-	export builddir=$_build;
-	if [ $_tarch = i686 ]; then
-		_configure_args="${_configure_args} --disable-assembly";
-	fi
 }
 
 sha512sums="
-b66b1b0c9ddf4cc48fddd3afc1a8382b21e8bc7dc8a50220bcf1a86e6a2dab9abdcbd3dc64e27a054087f6770a4731468c301351d166c1a19e7f419b04ba7b9b  xvidcore-1.3.7.tar.gz
+e2b22e7a7e103af7adcc999d95484f991a0a33df02b912fe042b2e23d2af07381c737d23158dbf0fad770ee680572f86fbe04ab2ef33c81e2e0180ead2acc8ed  xvidcore-1.3.7.tar.bz2
+1694dbb646217ae60560bf426c833691187c4676e4ebdef1ad45a0de00de73878fc75daadb2fabad0ab5b6904bd2c71d7657286a3b96738a1532d30d492730b6  xvidcore-c23.patch
 "

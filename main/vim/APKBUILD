@@ -1,0 +1,182 @@
+# vim: by hand, Alpine's recipe (main/vim), the layout's folders in place of
+# /usr and /etc, without gvim until gtk is a package.
+. "$startdir/../layout.sh"
+pkgname=vim
+pkgver=9.2.1547
+pkgrel=0
+pkgdesc="Improved vi-style text editor"
+url="https://www.vim.org/"
+arch="aarch64 armv7 x86_64"
+license="Vim"
+options="!check"
+_luaver=5.5
+makedepends_build=""
+makedepends_host="libiconv-dev lua$_luaver-dev ncurses-dev perl-dev python3-dev ruby-dev tcl-dev"
+subpackages="
+	$pkgname-doc
+	${pkgname}diff::noarch
+	$pkgname-tutor::noarch
+	$pkgname-common::noarch
+	xxd
+	"
+source="https://github.com/vim/vim/archive/refs/tags/v$pkgver/vim-$pkgver.tar.gz
+	vimrc
+	perl-old-calls.patch
+	"
+
+: "${BUILD_GVIM:=false}"
+
+if $BUILD_GVIM; then
+	makedepends="
+		$makedepends
+		gtk+3.0-dev
+		libx11-dev
+		libxt-dev
+		"
+	subpackages="
+		$subpackages
+		gvim
+		"
+fi
+
+prepare() {
+	default_prepare
+
+	# Read vimrc from $_sysconfdir/vim
+	echo "#define SYS_VIMRC_FILE \"$_sysconfdir/vim/vimrc\"" >> src/feature.h
+	sed -i "s%/etc/vim/%$_sysconfdir/vim/%" "$srcdir"/vimrc
+
+	_paths src/option.c src/optiondefs.h src/os_unix.h src/socketserver.c runtime/filetype.vim \
+		runtime/autoload/dist/ft.vim runtime/autoload/hare.vim runtime/ftplugin runtime/syntax/sh.vim
+	sed -i "s%-/tmp}%-$_tmpdir}%" src/vimtutor
+	# libperl.so lies in a folder of perl's own, where Android's loader finds
+	# it by its path alone
+	sed -i "s%\$libperl\\\\%$_libdir/perl5/core_perl/CORE/&%" src/auto/configure
+	sed -i "s#(usr|emx)#(${_prefix#/}|emx)#" runtime/ftplugin/ruby.vim
+
+	if $BUILD_GVIM; then
+		cp -RT "$builddir" "$builddir"-gvim
+	fi
+}
+
+# --build: what it asks of perl, ruby and tcl, the phone's own answer in this room
+_build() {
+	# srcdir: abuild's own, in the environment here, is no word for vim's
+	# and python, tcl and ruby are the phone's, not the build machine's
+	srcdir=. vi_cv_version_plain_lua=$_luaver \
+	vi_cv_path_python3_pfx=$_prefix vi_cv_path_python3_epfx=$_prefix \
+	vi_cv_path_python3_include=$(echo $_includedir/python3.*) \
+	vi_cv_path_python3_platinclude=$(echo $_includedir/python3.*) \
+	vi_cv_path_tcl=$_bindir/tclsh \
+	vi_cv_path_ruby=$_bindir/ruby \
+	./configure \
+		--build=$CHOST \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--enable-luainterp=dynamic \
+		--enable-perlinterp=dynamic \
+		--enable-python3interp=dynamic \
+		--enable-rubyinterp=dynamic \
+		--enable-tclinterp=dynamic \
+		--disable-nls \
+		--enable-acl \
+		--enable-multibyte \
+		--with-lua-prefix=$_prefix/lua$_luaver \
+		--with-compiledby="andrux" \
+		"$@"
+	make
+}
+
+build() {
+	_build \
+		--without-x \
+		--without-wayland \
+		--enable-gui=no
+
+	if $BUILD_GVIM; then
+		cd "$builddir"-gvim
+		_build \
+			--with-x \
+			--with-wayland \
+			--enable-gui=gtk3
+	fi
+}
+
+package() {
+	depends="vim-common=$pkgver-r$pkgrel xxd=$pkgver-r$pkgrel"
+	provider_priority=10
+	replaces="gvim"
+
+	make -j1 DESTDIR="$pkgdir" install
+
+	install -Dm644 runtime/doc/uganda.txt \
+		"$pkgdir$_datadir/licenses/$pkgname/LICENSE"
+	install -Dm644 "$srcdir"/vimrc "$pkgdir$_sysconfdir"/vim/vimrc
+
+	# only relevant to gvim
+	rm -r "$pkgdir$_datadir"/icons/
+	rm -r "$pkgdir$_datadir"/applications/
+	_shebangs
+	_manpages
+	_reroot
+}
+
+common() {
+	pkgdesc="$pkgdesc (common files)"
+	replaces="vim gvim"
+
+	amove $_SYSCONFDIR/vim/vimrc
+	amove $_DATADIR/vim
+}
+
+gvim() {
+	pkgdesc="$pkgdesc (GTK3 GUI)"
+	depends="vim-common=$pkgver-r$pkgrel xxd=$pkgver-r$pkgrel"
+	provides="vim=$pkgver-r$pkgrel"
+	provider_priority=1
+	replaces="vim"
+
+	make -C "$builddir"-gvim -j1 DESTDIR="$subpkgdir" install
+
+	rm "$subpkgdir/$_BINDIR"/vimdiff
+	rm "$subpkgdir/$_BINDIR"/vimtutor
+	rm -r "$subpkgdir/$_DATADIR"/man
+	rm -r "$subpkgdir/$_DATADIR"/vim
+	rm "$subpkgdir/$_BINDIR"/xxd
+}
+
+vimdiff() {
+	pkgdesc="$pkgdesc (diff view mode)"
+	depends="diffutils vim=$pkgver-r$pkgrel"
+	replaces="vim gvim"
+	options="$options !tracedeps"
+	provides="cmd:vimdiff=$pkgver-r$pkgrel"
+
+	amove $_BINDIR/vimdiff
+}
+
+tutor() {
+	pkgdesc="$pkgdesc (interactive tutorial)"
+	depends="vim=$pkgver-r$pkgrel"
+	replaces="gvim vim"
+
+	amove $_BINDIR/vimtutor
+	amove $_DATADIR/vim/vim*/tutor
+}
+
+xxd() {
+	pkgdesc="Tool to make (or reverse) a hex dump"
+	depends=""
+	replaces="gvim vim"
+
+	amove $_BINDIR/xxd
+}
+
+sha512sums="
+38b5aa74ef2557f550f3cfee012921e046867129ba331d66e6859f72fda89d7234b110d7258e8fdacd0c54751156337f84dab523e4e989ab49e3d405117d897e  vim-9.2.1547.tar.gz
+bb4ac5bd2862754e741e63d7b521fd9e0cb1ac19769b952672928fd26471e9486182cd8a46a7e6f25e5b87759106e642293534c5e90c3c3958308291acb26875  vimrc
+4e86e9f9aea09a62c1f42f41e22c501c13078e1881d335d78ad72534d0f6d8b588026fb488c60225c01e8f0f14e3843b8be271a1afd123933e4f030bb7fae2ac  perl-old-calls.patch
+"

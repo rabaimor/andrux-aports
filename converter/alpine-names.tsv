@@ -165,3 +165,9 @@ libcap	libcap	libcap-dev
 tailscale	tailscale	-
 psmisc	psmisc	-
 xkeyboard-config	xkeyboard-config	xkeyboard-config-dev
+gh	github-cli	-
+7zip	7zip	-
+ruby	ruby	ruby-dev
+vim	vim	-
+ffmpeg	ffmpeg	ffmpeg-dev
+xvidcore	xvidcore	xvidcore-dev

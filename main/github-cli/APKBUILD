@@ -1,0 +1,59 @@
+# github-cli: by hand, Alpine's recipe (community/github-cli), the layout's
+# folders in place of /usr and /etc. Without Alpine's no-ignore-goflags.patch:
+# it builds script/build by the package's own flags, and here that tool is one
+# for the build machine, as the Makefile has it.
+. "$startdir/../layout.sh"
+pkgname=github-cli
+pkgver=2.108.0
+pkgrel=0
+pkgdesc="CLI for dealing with GitHub"
+options="!check net"
+url="https://cli.github.com"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="git"
+makedepends_build="go"
+makedepends_host="tzdata"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/cli/cli/archive/v$pkgver/github-cli-$pkgver.tar.gz
+	skip-flaky-tests.patch
+	"
+builddir="$srcdir/cli-$pkgver"
+
+prepare() {
+	default_prepare
+
+	# TODO: These tests invoke the TTY and our container *really* does not like that
+	# Copied from https://github.com/archlinux/svntogit-community/blob/packages/github-cli/trunk/PKGBUILD
+	rm pkg/cmd/auth/login/login_test.go
+}
+
+build() {
+	CGO_CPPFLAGS="$CPPFLAGS" \
+	CGO_CFLAGS="$CFLAGS" \
+	CGO_CXXFLAGS="$CXXFLAGS" \
+	CGO_LDFLAGS="$LDFLAGS" \
+	make GH_VERSION="v$pkgver" bin/gh manpages completions
+}
+
+package() {
+	install -Dm755 bin/gh "$pkgdir$_bindir"/gh
+	install -Dm644 LICENSE -t "$pkgdir$_datadir"/licenses/"$pkgname"
+
+	rm -fr share/zsh/vendor-completions
+	mkdir -p "$pkgdir$_prefix"
+	cp -r share "$pkgdir$_prefix"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+486021dffa60513d9f8b23ceb1447238f6588bef485cb7a85cbbeed95f7775b466873a52a7f492875dabd705a70333e7f4af7e9e9a99912e33803e6813e45db1  github-cli-2.108.0.tar.gz
+d5330401a264517af759a87f6dd8c338016c5709d8207feca13919b16763810e44ccdd23c071cdbd61ff6a84235d8ceae7a2a2c61ee04a3462a1a98d240db73e  skip-flaky-tests.patch
+"

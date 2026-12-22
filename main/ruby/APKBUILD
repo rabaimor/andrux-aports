@@ -1,0 +1,173 @@
+# ruby: by hand, Alpine's recipe (main/ruby), the layout's folders in place of
+# /usr and /etc. Without YJIT, which its configure leaves out on Android, and so
+# without rust; without ruby-full and what depends on ruby-rdoc, until the
+# bundled gems are packages, and bundler, which Alpine packages apart, comes by
+# gem install; without the notes on upgrades from versions never here.
+. "$startdir/../layout.sh"
+pkgname=ruby
+# When upgrading, upgrade also each ruby-<name> aport listed in file
+# gems/bundled_gems. If some aport is missing or not in the main repo,
+# create/move it.
+pkgver=4.0.10
+_abiver="${pkgver%.*}.0"
+pkgrel=0
+pkgdesc="An object-oriented language for quick and easy programming"
+url="https://www.ruby-lang.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+# Third-party code vendored in the Ruby tarball that is built into or installed
+# with the packages (see LEGAL for details):
+#
+# Library      | Location                      | License
+# -------------|-------------------------------|------------------------------------------
+# Onigmo       | reg*.[ch], enc/               | BSD-2-Clause
+# Prism        | prism/                        | MIT
+# ccan         | ccan/ (except list)           | CC0-1.0
+# ccan list    | ccan/list/                    | MIT
+# coroutine    | coroutine/                    | MIT
+# dtoa         | missing/dtoa.c                | Lucent permissive, BSD-2-Clause
+# mt19937      | missing/mt19937.c             | BSD-3-Clause
+# setproctitle | missing/setproctitle.c        | BSD-3-Clause
+# vsnprintf    | vsnprintf.c                   | BSD-3-Clause
+# addr2line    | addr2line.c (part)            | BSD-3-Clause
+# st, strftime | st.c, strftime.c              | public domain
+# MD5          | ext/digest/md5/               | zlib-style (Aladdin)
+# RIPEMD-160   | ext/digest/rmd160/            | BSD-3-Clause
+# SHA-1        | ext/digest/sha1/              | public domain
+# SHA-2        | ext/digest/sha2/              | BSD-3-Clause
+# pty          | ext/pty/pty.c                 | Ruby-pty (permissive)
+# Bison        | parse.[ch], ext/ripper/       | GPL-3.0-or-later WITH Bison-exception-2.2
+# Unicode      | enc/trans/                    | Unicode-DFS-2015
+# fpconv       | ext/json/vendor/fpconv.c      | BSL-1.0
+# jeaiii itoa  | ext/json/vendor/jeaiii-ltoa.h | MIT
+# Ryu          | ext/json/vendor/ryu.h         | Apache-2.0 OR BSL-1.0
+# molinillo    | lib/rubygems/vendor/molinillo | MIT
+# stdlib gems  | lib/rubygems/vendor/          | Ruby OR BSD-2-Clause
+#
+# lib/bundler/vendor/ is not packaged here (bundler is removed in package()).
+license="BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND CC0-1.0 AND MIT AND Ruby AND Unicode-DFS-2015 AND Zlib"
+depends="ca-certificates"
+depends_dev="
+	$pkgname=$pkgver-r$pkgrel
+	gmp-dev
+	"
+# Don't use $depends_dev here!
+makedepends_build="autoconf"
+makedepends_host="gmp-dev openssl-dev>3 yaml-dev zlib-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-libs
+	"
+source="https://cache.ruby-lang.org/pub/ruby/${pkgver%.*}/ruby-$pkgver.tar.gz
+	fix-get_main_stack.patch
+	dont-install-bundled-gems.patch
+	android-host.patch
+	"
+
+_gemdir="$_libdir/ruby/gems/$_abiver"
+_rubydir="$_libdir/ruby/$_abiver"
+
+prepare() {
+	default_prepare
+	autoconf
+	_paths addr2line.c dln_find.c process.c box.c ext/etc/etc.c ext/pty/pty.c lib/resolv.rb lib/tmpdir.rb \
+		lib/rubygems/config_file.rb lib/rubygems/vendor/resolv/lib/resolv.rb
+	# lists of words, which _paths does not read
+	sed -i -e "s%\[/usr/local/bin /usr/ucb /usr/bin /bin\]%[$_ROOT/$_LOCALDIR/bin $_bindir]%" \
+		-e "s%^SHELL = /bin/sh%SHELL = $_bindir/sh%" lib/mkmf.rb
+	sed -i "s|w\[/usr/bin/env /bin/env\]|w[$_bindir/env]|" \
+		lib/rubygems/installer.rb lib/rubygems/commands/setup_command.rb
+}
+
+build() {
+	# -fomit-frame-pointer makes ruby segfault, see gentoo bug #150413
+	#  In many places aliasing rules are broken; play it safe
+	#  as it's risky with newer compilers to leave it as it is.
+	# -O2 - ruby is a language runtime, so performance is crucial. Moreover,
+	#  ruby 3.1.1 fails with Bus Error when compiled with -Os on armhf/armv7.
+	#  This makes ruby-libs 7% bigger (13.4 -> 14.4 MiB).
+	export CFLAGS="${CFLAGS/-O[sz]/-O2} -fno-omit-frame-pointer -fno-strict-aliasing"
+	export CPPFLAGS="${CPPFLAGS/-O[sz]/-O2} -fno-omit-frame-pointer -fno-strict-aliasing"
+
+	# ruby saves path to install. we want use $PATH
+	export INSTALL=install
+
+	# --with-baseruby=no: Don't use any ruby found in PATH as BASERUBY;
+	#  it's not needed to build from the release tarball and make would
+	#  try to download bundled gems.
+	# --build: miniruby, made on the way, runs in this room and makes the rest.
+	# --disable-zjit: ZJIT is experimental and upstream advises against
+	#  using it in production. Enabled by default if rustc >= 1.85 is
+	#  available.
+	# TODO: Remove --disable-zjit when ZJIT is production-ready.
+	./configure \
+		--build=$CHOST \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--with-sitedir=$_ROOT/$_LOCALDIR/lib/site_ruby \
+		--with-baseruby=no \
+		--disable-rpath \
+		--disable-zjit \
+		--enable-shared \
+		--with-mantype=man
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" SUDO="" install
+
+	install -m 644 -D -t "$pkgdir$_datadir"/licenses/$pkgname \
+		COPYING BSDL GPL LEGAL
+
+	cd "$pkgdir"
+
+	# Remove bundled gem bundler; it's provided by a separate aport/package
+	# ruby-bundler.
+	rm -rf ./$_rubydir/bundler
+	rm ./$_rubydir/bundler.rb
+	rm -rf ./$_gemdir/gems/bundler-*
+	rm ./$_gemdir/specifications/default/bundler-*.gemspec
+	rm ./$_bindir/bundle ./$_bindir/bundler
+
+	# Remove bundled CA certificates; they are provided by ca-certificates.
+	rm ./$_rubydir/rubygems/ssl_certs/*/*.pem
+	rmdir ./$_rubydir/rubygems/ssl_certs/* || true
+
+	rm -Rf ./$_gemdir/cache/*
+
+	if [ -d ./$_ROOT/$_LOCALDIR ]; then
+		local f=$(find ./$_ROOT/$_LOCALDIR -type f)
+		if [ -n "$f" ]; then
+			error "Found files in $_ROOT/$_LOCALDIR:"
+			echo "$f"
+			return 1
+		fi
+		rm -r ./$_ROOT/$_LOCALDIR
+	fi
+	_own_paths ./$_rubydir/*/rbconfig.rb
+	sed -i -e "s%\"/bin/sh\"%\"$_bindir/sh\"%; s%\"$CHOST-ld\"%\"ld\"%" ./$_rubydir/*/rbconfig.rb
+	_shebangs
+	_manpages
+	_reroot
+}
+
+libs() {
+	pkgdesc="Libraries necessary to run Ruby"
+	depends=""
+
+	amove $_LIBDIR
+}
+
+sha512sums="
+b5a1be1bdad01564a766f2f6f4ec2d7eed6fcbc52b8742640214e8c8272bf62e7144126a45de5271de3bb4855db7e10672af344690af8c168523f9e44d823f00  ruby-4.0.10.tar.gz
+42cd45c1db089a1ae57834684479a502e357ddba82ead5fa34e64c13971e7ab7ad2919ddd60a104a817864dd3e2e35bdbedb679210eb41d82cab36a0687e43d4  fix-get_main_stack.patch
+71f6357b0e1c4a3a2c1a596955b5200367e5f47d222057898026e6ba9ed4bf4d0c6a1a58d83f3b9dc03e8bd5fec3e25567c4f2a46ec630f532ea54d6c30005b9  dont-install-bundled-gems.patch
+7f6576864bce8bb974da78a024663af8e59dc4cbf635816046f04d8246fc846185d4fcbb7a27a7a41d43efa3ffbb63e9c5d13c66bb587cbf63c03b065b64ccbf  android-host.patch
+"

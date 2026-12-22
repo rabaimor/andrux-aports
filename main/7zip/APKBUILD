@@ -1,0 +1,61 @@
+# 7zip: by hand, Alpine's recipe (main/7zip), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=7zip
+pkgver=26.06
+_pkgver=${pkgver//./}
+pkgrel=0
+pkgdesc="File archiver with a high compression ratio"
+url="https://7-zip.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.0-only"
+makedepends_build="make"
+makedepends_host=""
+subpackages="$pkgname-doc"
+source="https://github.com/ip7z/7zip/releases/download/$pkgver/7z$_pkgver-src.tar.xz
+	7-zip-flags.patch
+	7-zip-musl.patch
+	"
+builddir="$srcdir"
+
+provides="7zip-virtual p7zip=$pkgver-r$pkgrel"
+replaces="p7zip"
+provider_priority=100
+
+patch_args="-p1 --binary"
+
+prepare() {
+	default_prepare
+	# the folder for temporary files, which the source puts together of parts
+	sed -i -e "s%STRING_PATH_SEPARATOR \"tmp\" STRING_PATH_SEPARATOR%\"$_tmpdir/\"%" \
+		-e "s%STRING_PATH_SEPARATOR \"tmp\"%\"$_tmpdir\"%" CPP/Windows/FileDir.cpp CPP/7zip/UI/Console/Main.cpp
+}
+
+build() {
+	cd CPP/7zip/Bundles/Alone2
+	mkdir -p b/g
+	# TODO: enable asm (requires jwasm or uasm)
+	# DISABLE_RAR: RAR codec is non-free
+	# -D_GNU_SOURCE: broken sched.h defines
+	make -f ../../cmpl_gcc.mak \
+		CC="${CC:-cc} $CFLAGS $LDFLAGS -D_GNU_SOURCE" \
+		CXX="${CXX:-c++} $CXXFLAGS $LDFLAGS -D_GNU_SOURCE" \
+		DISABLE_RAR=1
+}
+
+package() {
+	install -Dm755 CPP/7zip/Bundles/Alone2/b/g/7zz "$pkgdir$_bindir"/7zz
+	ln -s 7zz "$pkgdir$_bindir"/7z
+
+	install -Dm644 "$builddir"/DOC/* -t "$pkgdir$_datadir"/doc/$pkgname/
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+fba4d4b8630d2501fd53a1709231623a1a5d365128eb084ca8ab9aa9f9e04dccf8d97bc47ef50e63a7cf1281e677c43c47c2ee70a706dc67d3def9cfb1761bea  7z2606-src.tar.xz
+1bacb622842e48b12e7d0557b2cae11aa2a51119308857bfd3479e11d13410b7bbde2fdee74a3645459cf2ca9a9a98c56bde82beee79ec59a46a2f406f7310f5  7-zip-flags.patch
+dd5c38548c348a850d6e82ed42ba2bdc4b9e363fa946e67158a1f042179d8155a8837c89d732f748ffd1ba948bf2b7cd456f6db50e122ebbd7ba9c8a1cd7b04b  7-zip-musl.patch
+"
