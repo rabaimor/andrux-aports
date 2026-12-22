@@ -130,11 +130,13 @@ def main(recipe, out, owner=None):
 
     dep = header.deps(V.get("TERMUX_PKG_DEPENDS"))
     bdep = header.deps(V.get("TERMUX_PKG_BUILD_DEPENDS"))
-    bdep = [d for d in bdep if header.bare(d) != name]
+    # never itself nor a package split off itself (util-linux's libsmartcols)
+    own = {name, *tsubs}
+    bdep = [d for d in bdep if header.bare(d) not in own]
     funcs, tools, h2, kind, nbr = steps.bodies(name, V, F, bsys, patches, files, [header.bare(d) for d in dep],
                                               static=name + "-static" in sublist)
     hand += h2
-    mkhost = header.build_deps(dep + bdep, seed(), owner or {})
+    mkhost = header.build_deps([d for d in dep if header.bare(d) not in own] + bdep, seed(), owner or {})
 
     L = [f"# {name}: converted from the seed's recipe (packages/{name}/build.sh) by converter/convert.py",
          '. "$startdir/../layout.sh"', f"pkgname={name}"]

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""all.py SEED LIST APORTS: every recipe of LIST converted into APORTS.
+"""all.py SEED LIST APORTS [NAME...]: every recipe of LIST, or those named,
+converted into APORTS.
 
 SEED is the seed's termux-packages tree, LIST a file of its recipe folders
 (packages/zlib, one a line), APORTS the recipes' tree. A recipe the check
@@ -7,7 +8,8 @@ passes goes to APORTS/main/<name>, a refused one to APORTS/hand/<name>,
 converter/reports/<name>.json saying why; a folder already in main/ that this converter
 did not write (its first line says so) is never touched: the hand-made
 recipes stay. At the end, APORTS/converter/last-run.tsv lists each recipe's
-class and reasons, and the counts are printed.
+class and reasons, and the counts are printed; with names, that table is left
+as it is and each one's class and reasons printed.
 
 From the environment, as convert.py: SEED_FILES, CACHE, BUSYBOX; JOBS, how
 many recipes at once (default 4). Holds no path of its own.
@@ -71,14 +73,18 @@ def one(args):
     return rep
 
 
-def main(seed, listfile, aports):
+def main(seed, listfile, aports, *names):
     recipes = [l.strip() for l in open(listfile) if l.strip()]
     os.makedirs(os.path.join(aports, "hand"), exist_ok=True)
     os.makedirs(os.path.join(aports, "converter", "reports"), exist_ok=True)
     own = owners(seed, recipes)
     convert.seed()    # read once, before the workers fork
     with Pool(int(os.environ.get("JOBS", "4"))) as p:
-        reps = p.map(one, [(seed, r, aports, own) for r in recipes], chunksize=1)
+        reps = p.map(one, [(seed, r, aports, own) for r in recipes if not names or os.path.basename(r) in names], chunksize=1)
+    if names:
+        for rep in reps:
+            print(rep["name"], rep["class"], "; ".join(rep.get("hand", []) + rep.get("check", [])))
+        return
     counts = {}
     with open(os.path.join(aports, "converter", "last-run.tsv"), "w") as t:
         t.write("recipe\tclass\tkind\trewritten\treasons\n")
@@ -90,6 +96,6 @@ def main(seed, listfile, aports):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        sys.exit("usage: SEED_FILES= CACHE= BUSYBOX= all.py SEED LIST APORTS")
+    if len(sys.argv) < 4:
+        sys.exit("usage: SEED_FILES= CACHE= BUSYBOX= all.py SEED LIST APORTS [NAME...]")
     main(*sys.argv[1:])

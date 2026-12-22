@@ -61,10 +61,10 @@ meson setup "$W/apk-build" "$W/apk-tools-v3.0.12" --wipe -Dprefix="$PREFIX" \
 meson install -C "$W/apk-build" > "$W/apk-install.log" 2>&1 || { tail "$W/apk-install.log" >&2; exit 1; }
 echo "built apk"
 
-# abuild, with Alpine's patch; its config and share under PREFIX; no manual
-# pages, which need scdoc
+# abuild, with Alpine's patch and one of the builder's own; its config and
+# share under PREFIX; no manual pages, which need scdoc
 rm -rf "$W/abuild-3.19.0_rc1" && tar -xzf "$SRCDEST/abuild-3.19.0_rc1.tar.gz" -C "$W"
-(cd "$W/abuild-3.19.0_rc1" && git apply "$here/0001-abuild-preserve-APKBUILD-perms-in-checksum.patch" &&
+(cd "$W/abuild-3.19.0_rc1" && git apply "$here/0001-abuild-preserve-APKBUILD-perms-in-checksum.patch" "$here/0002-abuild-no-sysroot-in-flags.patch" &&
 	make prefix="$PREFIX" sysconfdir="$PREFIX/etc" MAN_1_PAGES= MAN_5_PAGES= > "$W/abuild-make.log" 2>&1 &&
 	make install prefix="$PREFIX" sysconfdir="$PREFIX/etc" MAN_1_PAGES= MAN_5_PAGES= > "$W/abuild-install.log" 2>&1) ||
 	{ tail "$W/abuild-make.log" "$W/abuild-install.log" >&2; exit 1; }

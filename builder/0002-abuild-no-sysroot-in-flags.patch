@@ -1,0 +1,18 @@
+A cross build's flags name no sysroot: clang's config for the target does
+(config.sh), and a package that keeps its own flags, as gmp.h and openssl
+version -f, would name a folder of the build machine.
+
+--- a/functions.sh.in
++++ b/functions.sh.in
+@@ -223,10 +223,7 @@
+ 			export CC=${CROSS_COMPILE}$CC
+ 			export CXX=${CROSS_COMPILE}$CXX
+ 			export LD=${CROSS_COMPILE}$LD
+-			export CPPFLAGS="--sysroot=${CBUILDROOT} $CPPFLAGS"
+-			export CXXFLAGS="--sysroot=${CBUILDROOT} $CXXFLAGS"
+-			export CFLAGS="--sysroot=${CBUILDROOT} $CFLAGS"
+-			export LDFLAGS="--sysroot=${CBUILDROOT} $LDFLAGS"
++			export CPPFLAGS CXXFLAGS CFLAGS LDFLAGS
+ 		fi
+ 	fi
+ 	return 0

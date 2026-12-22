@@ -8,15 +8,7 @@ url="https://en.wikipedia.org/wiki/Util-linux"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD 3-Clause AND BSD AND ISC"
 depends="libcap-ng libsmartcols ncurses zlib"
-makedepends_host="
-	libcap-ng
-	libcap-ng-dev
-	libsmartcols
-	ncurses
-	ncurses-dev
-	zlib
-	zlib-dev
-	"
+makedepends_host="libcap-ng libcap-ng-dev ncurses ncurses-dev zlib zlib-dev"
 subpackages="
 	blk-utils:_split_blk_utils
 	fdisk:_split_fdisk

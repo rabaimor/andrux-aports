@@ -17,6 +17,8 @@ set -eu
 v='\$libname\$release\$shared_ext'
 find "$@" -type f \( -name configure -o -name aclocal.m4 -o -name libtool.m4 -o -name libtool \) | while IFS= read -r f; do
 	grep -q '^[[:space:]]*linux\*android\*)' "$f" || continue
+	# a release may hold it read-only (libidn2's)
+	[ -w "$f" ] || chmod u+w "$f"
 	cp -p "$f" "$f.sonames"
 	sed "/^[[:space:]]*linux\*android\*)/,/^[[:space:]]*;;/{
 		s/version_type=none.*/version_type=linux/
