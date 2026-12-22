@@ -8,7 +8,7 @@ url="https://github.com/tree-sitter/tree-sitter-css"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="nodejs tree-sitter-cli"
-subpackages="$pkgname-dev"
+install_if="tree-sitter-grammars"
 options="!check"
 source="
 	tree-sitter-css-v$pkgver.tar.gz::https://github.com/tree-sitter/tree-sitter-css/archive/refs/tags/v$pkgver.tar.gz

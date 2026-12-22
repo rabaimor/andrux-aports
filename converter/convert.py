@@ -134,6 +134,12 @@ def main(recipe, out, owner=None):
     funcs, tools, h2, kind, nbr = steps.bodies(name, V, F, bsys, patches, files, [header.bare(d) for d in dep],
                                               static=name + "-static" in sublist)
     hand += h2
+    # a tree-sitter grammar as Alpine's: the library's link, which a -dev
+    # split would take, stays in its package, and Alpine's own meta package
+    # brings every grammar at once
+    grammar = "abuild-tree-sitter" in funcs
+    if grammar:
+        sublist = [s for s in sublist if s != name + "-dev"]
     mkhost = header.build_deps([d for d in dep if header.bare(d) not in own] + bdep, seed(), owner or {})
 
     L = [f"# {name}: converted from the seed's recipe (packages/{name}/build.sh) by converter/convert.py",
@@ -151,6 +157,7 @@ def main(recipe, out, owner=None):
                  header.wrap("provides", header.deps(V.get("TERMUX_PKG_PROVIDES"))),
                  header.wrap("replaces", list(dict.fromkeys(header.bare(r) for r in header.deps(V.get("TERMUX_PKG_REPLACES"))
                                           if header.bare(r) not in (name + "-dev", name + "-static")))),
+                 'install_if="tree-sitter-grammars"' if grammar else None,
                  header.wrap("subpackages", [f"{s}:{split_name(s)}" if s in tsubs else s.replace(name, "$pkgname", 1) for s in sublist])):
         if line:
             L.append(line)

@@ -9,9 +9,7 @@
  "tools": [
   "tree-sitter-cli"
  ],
- "subpackages": [
-  "tree-sitter-vimdoc-dev"
- ],
+ "subpackages": [],
  "kept": [],
  "sources": [
   [

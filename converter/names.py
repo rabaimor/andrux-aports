@@ -126,7 +126,17 @@ def _grammars(text):
     return re.sub(r"\btermux-tree-sitter generate\b", "tree-sitter generate --abi=15 $([ ! -e src/grammar.json ] || echo src/grammar.json)", text)
 
 
+def _source(text):
+    """Termux's source folder by its place beside the build folder, ../src/
+    (freetype's), as the recipe's own; not after a cd of the step's own, from
+    where it is another."""
+    if re.search(r"(?m)(?:^|[;&|({]|\bdo\b|\bthen\b)[ \t]*(?:cd|pushd)[ \t]", text):
+        return text
+    return re.sub(r"(?<![\w./$}\"'])\.\./src/", "$TERMUX_PKG_SRCDIR/", text)
+
+
 def rename(text, install=False):
+    text = _source(text)
     # a folded library's part is the one library's, which every package
     # links already (header.FOLDED): its own link flag goes
     for lib in [*header.FOLDED, *(l for l in header.LEFT_OUT if l.startswith("lib"))]:

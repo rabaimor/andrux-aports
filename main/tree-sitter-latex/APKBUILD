@@ -8,7 +8,7 @@ url="https://github.com/latex-lsp/tree-sitter-latex"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="nodejs tree-sitter-cli"
-subpackages="$pkgname-dev"
+install_if="tree-sitter-grammars"
 options="!check"
 source="
 	tree-sitter-latex-v$pkgver.tar.gz::https://github.com/latex-lsp/tree-sitter-latex/archive/refs/tags/v$pkgver.tar.gz

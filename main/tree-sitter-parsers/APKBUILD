@@ -17,17 +17,11 @@ depends="
 	"
 makedepends_host="
 	tree-sitter-c
-	tree-sitter-c-dev
 	tree-sitter-lua
-	tree-sitter-lua-dev
 	tree-sitter-markdown
-	tree-sitter-markdown-dev
 	tree-sitter-query
-	tree-sitter-query-dev
 	tree-sitter-vimdoc
-	tree-sitter-vimdoc-dev
 	tree-sitter-vim
-	tree-sitter-vim-dev
 	"
 options="!check"
 # Termux recommends or suggests: tree-sitter-bash tree-sitter-css tree-sitter-go tree-sitter-html tree-sitter-latex tree-sitter-java tree-sitter-javascript tree-sitter-json tree-sitter-python tree-sitter-regex tree-sitter-rust tree-sitter-sql tree-sitter-toml tree-sitter-xml tree-sitter-yaml

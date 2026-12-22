@@ -203,6 +203,8 @@ def build_deps(names, seed, owner):
     for d in names:
         b = bare(d)
         out.append(d)
+        if b.startswith("tree-sitter-"):   # a grammar has none, as Alpine's
+            continue
         if owner.get(b, b) == b and has_dev(seed.get(b, [])):
             out.append(ALPINE_DEV.get(b, b + "-dev"))
     return list(dict.fromkeys(out))

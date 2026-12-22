@@ -8,7 +8,7 @@ url="https://github.com/tree-sitter-grammars/tree-sitter-markdown"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="tree-sitter-cli"
-subpackages="$pkgname-dev"
+install_if="tree-sitter-grammars"
 options="!check"
 source="
 	tree-sitter-markdown-v$pkgver.tar.gz::https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/refs/tags/v$pkgver.tar.gz

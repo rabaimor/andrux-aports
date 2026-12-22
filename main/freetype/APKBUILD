@@ -1,75 +1,75 @@
-# freetype: converted from the seed's recipe (packages/freetype/build.sh) by converter/convert.py
+# freetype: by hand, Alpine's recipe (main/freetype), the layout's folders in
+# place of /usr: its release with its three patches, and the demo programs.
+# Without freetype-config, which upstream no longer installs and Termux adds:
+# pkg-config has taken its place, and it names the build machine's folders.
 . "$startdir/../layout.sh"
 pkgname=freetype
-pkgver=2.15.0
+pkgver=2.14.3
 pkgrel=0
-pkgdesc="Software font engine capable of producing high-quality output"
-url="https://www.freetype.org"
+pkgdesc="TrueType font rendering library"
+url="https://www.freetype.org/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
-depends="brotli libbz2 libpng zlib"
+license="FTL OR GPL-2.0-or-later"
+options="!check"
+makedepends_build="meson ninja"
 makedepends_host="
-	brotli
 	brotli-dev
-	libbz2
 	bzip2-dev
-	libpng
 	libpng-dev
-	zlib
+	libx11-dev
 	zlib-dev
 	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
-options="!check"
-source="https://downloads.sourceforge.net/freetype/freetype-$pkgver.tar.xz"
-builddir="$srcdir/freetype-$pkgver"
-_build="$srcdir/build"
-_configure_args="--with-harfbuzz=no"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-demos
+	$pkgname-doc
+	"
+source="https://download.savannah.gnu.org/releases/freetype/freetype-$pkgver.tar.xz
+	https://download.savannah.gnu.org/releases/freetype/ft2demos-$pkgver.tar.xz
+	pcf-family-names.patch
+	subpixel.patch
+	table-validation-modules.patch
+	"
+
+prepare() {
+	default_prepare
+
+	ln -sfv ../../freetype-$pkgver "$srcdir"/ft2demos-$pkgver/subprojects/freetype2
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
-		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
-		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
-		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--buildtype release \
+		-Dfreetype2:default_library=both \
+		-Dlibrsvg=disabled \
+		"$srcdir"/ft2demos-$pkgver output
+	ninja -C output
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
-	_shebangs
+	DESTDIR="$pkgdir" ninja -C output install
+	install -Dm644 builds/unix/freetype2.m4 \
+		-t "$pkgdir$_datadir"/aclocal
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_post_make_install() {
-	install -Dm700 freetype-config $pkgdir$_prefix/bin/freetype-config;
-	install -Dm600 ../src/docs/freetype-config.1 $pkgdir$_prefix/share/man/man1/freetype-config.1
+
+demos() {
+	pkgdesc="A collection of FreeType demos"
+
+	amove $_BINDIR
 }
 
 sha512sums="
-5c29e8ee1e5c83b10c51251fa171899ee6e65ff7638e58d774eae05e348c42df8363a7bb9de1894f96a66975bde361310edf418a33423aabba377d0a37a48b8e  freetype-2.15.0.tar.xz
+43de86ea70b4b47f6efaae67f3440f65a24ffac29dc6d11203a9764e4f1a749ce1ba7645acd23525220b3ba12ddad8687b962b9f1254e2c0a86070854e85d5a0  freetype-2.14.3.tar.xz
+e59c1266010330a8cbfd25dec096a72ce7539b64f9c057de062a281261b3ad658240f58e75b53d7a880d7ad5e020206316a6e9e82b03dec2e4d999f3f56cb39a  ft2demos-2.14.3.tar.xz
+78ad6b1de388d3986fd5a51a7076b0a9d782733e85f400fc8c070b40e5e48130a562a67a7a9b251169b74ae052f571ea8e6b0f9435c271520d93dd72c1845d59  pcf-family-names.patch
+55fb06dbc7cc950129a99d9fd5480397b3e0720f32ab65fb3893768ed40e2de27be2cfd52ec6da490f79c79b4ddfecd0b7efcd32da4a95f2666a6b67a3cd9a31  subpixel.patch
+580fe59acddfd41966e387bdb6a88336b8bc119cc3d60d8689be20c96fb0dd07c5138ea31f6cb9c854f497ecb41c3adc49eb3ec16a34b2e010e8294851770763  table-validation-modules.patch
 "

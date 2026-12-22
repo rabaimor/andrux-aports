@@ -9,9 +9,7 @@
  "tools": [
   "tree-sitter-cli"
  ],
- "subpackages": [
-  "tree-sitter-yaml-dev"
- ],
+ "subpackages": [],
  "kept": [],
  "sources": [
   [

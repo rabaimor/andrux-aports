@@ -10,9 +10,7 @@
   "nodejs",
   "tree-sitter-cli"
  ],
- "subpackages": [
-  "tree-sitter-css-dev"
- ],
+ "subpackages": [],
  "kept": [],
  "sources": [
   [

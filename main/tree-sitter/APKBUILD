@@ -1,0 +1,73 @@
+# tree-sitter: by hand, Alpine's recipe (community/tree-sitter), the layout's
+# folders in place of /usr. Its helper abuild-tree-sitter builds the grammars
+# here too, on the build machine by host/bin's link to it. Left out for now:
+# cargo-auditable, which the builder has none of, and the program's two
+# helpers, nodejs and wasi-sdk, until they are packages: it reads a grammar
+# written in JavaScript by its own engine (--js-runtime native) without the
+# first, and only a build for the web needs the second.
+. "$startdir/../layout.sh"
+pkgname=tree-sitter
+pkgver=0.27.1
+pkgrel=0
+pkgdesc="Incremental parsing system for programming tools"
+url="https://tree-sitter.github.io/"
+license="MIT"
+arch="aarch64 armv7 x86_64"
+options="!check"
+depends_dev="jq" # needed for abuild-tree-sitter
+makedepends_build="cargo"
+makedepends_host=""
+subpackages="
+	$pkgname-cli
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-grammars::noarch
+	"
+source="
+	tree-sitter-$pkgver.tar.gz::https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v$pkgver.tar.gz
+	abuild-tree-sitter
+	use-system-clang.patch
+	"
+
+build() {
+	# static & shared lib
+	make PREFIX="$_prefix" LIBDIR="$_libdir"
+
+	# the cli; its target, linker and compiler are the builder's
+	cargo build --jobs "${JOBS:-1}" -p tree-sitter-cli --locked --release --target "$CARGO_TARGET_NAME"
+}
+
+package() {
+	make DESTDIR="$pkgdir" PREFIX="$_prefix" LIBDIR="$_libdir" install
+
+	# the folder of the grammars other packages provide
+	mkdir -p "$pkgdir$_libdir"/tree-sitter
+	_reroot
+}
+
+cli() {
+	pkgdesc="$pkgdesc (CLI)"
+
+	install -Dm755 "$builddir"/target/"$CARGO_TARGET_NAME"/release/tree-sitter -t "$subpkgdir/$_BINDIR"/
+}
+
+dev() {
+	default_dev
+
+	# its defaults, the tree's prefix and shell
+	install -Dm755 "$srcdir"/abuild-tree-sitter -t "$subpkgdir/$_BINDIR"/
+	sed -i -e "s|\"/usr\"|\"$_prefix\"|" -e "1s|^#!/bin/|#!$_bindir/|" "$subpkgdir/$_BINDIR"/abuild-tree-sitter
+}
+
+grammars() {
+	pkgdesc="Meta package for pulling in all tree-sitter grammars"
+	depends=""
+
+	mkdir -p "$subpkgdir"
+}
+
+sha512sums="
+e88861271bcd504f79636811c43c0de94483071f1c6f0f57cc590a2e10f921ca24b87ec631bee4d94d1f124a03a4b74f93c4e5fb8653f62bf484517753882cef  tree-sitter-0.27.1.tar.gz
+38e4dd95d68197bb8009f8c71d043881cb9bca2c1e2a8d2b7c12e13981b530285e8823bc63530c6c55e81551571255b63a6c6df2210e315f7138c5e3f68a0d1b  abuild-tree-sitter
+ee832211218568ada94f24f016f73bd04378f0e02cda33a501511f0bc4a8bfe27c7e6b9223a0185af6d58508fddeab7c69cefc7a46a747381a6b5969de20edbc  use-system-clang.patch
+"

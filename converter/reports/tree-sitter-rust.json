@@ -9,9 +9,7 @@
  "tools": [
   "tree-sitter-cli"
  ],
- "subpackages": [
-  "tree-sitter-rust-dev"
- ],
+ "subpackages": [],
  "kept": [],
  "sources": [
   [
