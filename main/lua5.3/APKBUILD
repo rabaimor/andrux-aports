@@ -27,6 +27,7 @@ builddir="$srcdir/$_pkgname-$pkgver"
 
 prepare() {
 	default_prepare
+	_paths src/loslib.c
 	# where modules lie, and the shared folders of a system built on it
 	sed -i -e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
 	# disable readline

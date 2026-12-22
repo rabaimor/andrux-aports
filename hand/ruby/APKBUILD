@@ -114,9 +114,9 @@ _pre_configure() {
 	CFLAGS="${CFLAGS} -fno-strict-aliasing"
 }
 _make_install() {
-	make install;
-	make uninstall;
-	make install;
+	make -j1 install;
+	make -j1 uninstall;
+	make -j1 install;
 	local RBCONFIG=$pkgdir$_prefix/lib/ruby/${_RUBY_API_VERSION}/${CHOST}/rbconfig.rb;
 	perl -p -i -e 's/^.*CONFIG\["INSTALL"\].*$/  CONFIG["INSTALL"] = "install -c"/' $RBCONFIG;
 	perl -p -i -e 's/^.*CONFIG\["PKG_CONFIG"\].*$/  CONFIG["PKG_CONFIG"] = "pkg-config"/' $RBCONFIG;

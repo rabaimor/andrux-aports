@@ -1,4 +1,5 @@
-# proot: converted from the seed's recipe (packages/proot/build.sh) by converter/convert.py
+# proot: by hand, Termux's recipe of its fork, whose changes Android needs;
+# without its use of Termux's library for System V's shared memory.
 . "$startdir/../layout.sh"
 pkgname=proot
 pkgver=5.1.107.102
@@ -8,17 +9,22 @@ url="https://proot-me.github.io/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
 depends="talloc"
-makedepends_host="talloc talloc-dev"
+# its loader is a static program
+makedepends_host="libbionic-compat-static talloc-dev"
 subpackages="$pkgname-doc"
 options="!check"
 source="
 	proot-v$pkgver.zip::https://github.com/termux/proot/archive/v$pkgver.zip
-	termux-chroot
 	"
 builddir="$srcdir/proot-$pkgver"
 _build="$builddir"
-_make_args="-C src PROOT_WITH_LIBANDROID_SHMEM=true"
+_make_args="-C src"
 
+prepare() {
+	default_prepare
+	# uses it unnamed
+	sed -i "1i #include <string.h>" src/extension/ashmem_memfd/ashmem_memfd.c
+}
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	cd "$builddir"
@@ -51,5 +57,4 @@ _post_make_install() {
 
 sha512sums="
 3a71612035706fc0080fc08dd25eef3ee14953887f55783cc6128207b5b151bf1651583945f00e0fc23b3b4339f3efb2c8a64cb2242c3348faf4618ff5abda8e  proot-v5.1.107.102.zip
-d648482ab3a4d1c2d5b2923d9d696522eeff077bb3291552ee263f2be6e9ad272588737c25e0c0fadfa3600abb2641d04df38f38ac9354c29b45cc2dd19b6319  termux-chroot
 "

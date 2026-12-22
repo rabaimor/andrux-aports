@@ -1,120 +1,88 @@
-# coreutils: converted from the seed's recipe (packages/coreutils/build.sh) by converter/convert.py
+# coreutils: by hand, Alpine's recipe (main/coreutils), the layout's folders in
+# place of /usr and /etc;
+# one folder for its programs, so nothing is moved or linked between two; no
+# login records of utmps'.
 . "$startdir/../layout.sh"
 pkgname=coreutils
-pkgver=9.12
+pkgver=9.11
 pkgrel=0
-pkgdesc="Basic file, shell and text manipulation utilities from the GNU project"
+pkgdesc="The basic file, shell and text manipulation utilities"
 url="https://www.gnu.org/software/coreutils/"
 arch="aarch64 armv7 x86_64"
-license="GPL-3.0"
-depends="libandroid-selinux gmp libiconv openssl>=3.5.0_p1"
-makedepends_host="
-	libandroid-selinux
-	libandroid-selinux-dev
-	gmp
-	gmp-dev
-	libiconv
-	libiconv-dev
-	openssl>=3.5.0_p1
-	openssl-dev
-	"
-replaces="chroot busybox"
-subpackages="$pkgname-doc"
 options="!check"
-source="
-	https://mirrors.kernel.org/gnu/coreutils/coreutils-$pkgver.tar.xz
-	backport-782a1e5b-env-sanitizer-too-aggressive.patch
-	cat.alternatives
-	configure.patch
-	date.c.patch
-	fix-paths.patch
-	pwd.c.patch
-	selinux.patch
-	src-hostid.c.patch
-	src-ls.c.patch
+license="GPL-3.0-or-later"
+makedepends_build="bash perl"
+makedepends_host="acl-dev attr-dev libselinux-dev openssl-dev"
+subpackages="$pkgname-doc $pkgname-env $pkgname-fmt $pkgname-sha512sum:_sha512sum"
+install="$pkgname.post-deinstall"
+_render $pkgname.post-deinstall || return 1
+source="https://ftp.gnu.org/gnu/coreutils/coreutils-$pkgver.tar.xz
+	renameat2-fakeroot.patch
+	coreutils-9.10-dash-tests.patch
+	0001-all-set-proc-self-comm-to-the-program-name-in-the-si.patch
 	"
-builddir="$srcdir/coreutils-$pkgver"
-_build="$srcdir/build"
-_configure_args="gl_cv_host_operating_system=Android ac_cv_func_getpass=yes --disable-xattr --with-packager=Termux --enable-no-install-program=pinky,df,users,who --enable-install-program=kill --enable-single-binary=symlinks --with-gmp"
-_bits=64; [ "$CARCH" != armv7 ] || _bits=32
 
 prepare() {
-	_patch backport-782a1e5b-env-sanitizer-too-aggressive.patch
-	_patch configure.patch
-	_patch date.c.patch
-	_patch fix-paths.patch
-	_patch pwd.c.patch
-	_patch selinux.patch
-	_patch src-hostid.c.patch
-	_patch src-ls.c.patch
+	default_prepare
+	_paths src lib
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	# statvfs API is broken on 32 bit and musl implementation is equally
+	# broken on 64 bit. Avoid using it.
+	# https://lists.gnu.org/archive/html/bug-coreutils/2024-08/msg00021.html
+	fu_cv_sys_stat_statvfs=n \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
+		--bindir="$_bindir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
 		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+		--enable-no-install-program=hostname,su,kill,uptime \
+		--enable-single-binary=symlinks \
+		--enable-single-binary-exceptions=env,fmt,sha512sum \
+		--with-openssl \
+		--with-selinux
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
+	# we put this separately
+	depends="
+		coreutils-env=$pkgver-r$pkgrel
+		coreutils-fmt=$pkgver-r$pkgrel
+		coreutils-sha512sum=$pkgver-r$pkgrel
+		"
+	make DESTDIR="$pkgdir" install
+
+	# resolve conflict between shadow and coreutils for cmd:groups
+	rm "$pkgdir$_bindir"/groups
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	if [[ "$_bits" == '32' ]]; then
-		_configure_args="${_configure_args} --disable-year2038";
-	fi;
-	CPPFLAGS="${CPPFLAGS} -D__USE_FORTIFY_LEVEL=0";
-	LDFLAGS="${LDFLAGS} -landroid-selinux"
+
+env() {
+	amove $_BINDIR/env
 }
-_post_make_install() {
-	mkdir -p "$pkgdir$_prefix/libexec/coreutils";
-	{ 
-		echo "#!$_prefix/bin/sh";
-		echo "exec \"$_prefix/bin/cat\" \"\$@\""
-	} > "$pkgdir$_prefix/libexec/coreutils/cat";
-	chmod 700 "$pkgdir$_prefix/libexec/coreutils/cat"
+
+fmt() {
+	amove $_BINDIR/fmt
+}
+
+_sha512sum() {
+	amove $_BINDIR/sha512sum
 }
 
 sha512sums="
-f25514cf02fd25365252d9a8f6fc5f8ed063fffdcb11c7eff380e3fa632741105d11b45ded332a2af5e913f77a143b68a2bd1fbdca0085e127fb17c80c35279b  coreutils-9.12.tar.xz
-81d39492c52d1ace8708ac478622e2624c4c55373f0cb66df66cb31a1d6807333f8747c8ad4c3ac1e3439dd4ac234033dd43849d1b1cd80b3d747e4d344ee86b  backport-782a1e5b-env-sanitizer-too-aggressive.patch
-4d985ad6fbd92ebb1917c3616b831a2f3e366027e99479e2bb953d44780252b071e1cc6a30b4f7b1ad5de31279fb48b5f80595ec3f57f7a401b5da3cfd7d289e  cat.alternatives
-8383fde4440091f6527c93429633d111fe5106f3dc6737d6d9fd263b7cdca34672599a07aaf30d21547f7f3e850b01066c4ba2f643fba7cb739042bbf49386a5  configure.patch
-c4fb6fe68f9344b23cc1b61868ca4ba51b0559bad7f02ccc02b3325c3b2135ca707d33b05010ddcc5f6190df8710dd2f5e196fd386e73ca5a34f3a9067ad2b04  date.c.patch
-6a028b4b1f23aea130791b34beda23eeea3cea1accf5d376b361acc76b0c1fa6986be45c768d0634ed79e16ce79fb36439d3fb29b8e5a6794fb04380b4b93dec  fix-paths.patch
-54dad8861a5d1d8d97c5066953ea19fcf962a0773dae736be3a7a2c54ebaaede8ff592cddba0921f18f84176856ba4d48768b7281c3591bf0eef877aac94a901  pwd.c.patch
-538e194fd26223abc5c9e3e39b2ea42c3f8a5c9bc7e84a5deebbe596d171f2219d94220407bd9c2cfa16238a6a5ed20944b638ffa9e051a67227cf9462e42606  selinux.patch
-3455db62d672fea045e3b7267426955d10cb1e7ca16afe80226ef947707821f0a5e80213a3be86c6070af70dbf0bcb5cce11cd199325ac49e164dd9ac705a902  src-hostid.c.patch
-1cb70a27b98d2b811cec66dfef347563f69a03db39cdad30c1b0244885e18b11d2faabaab6e50cb85982159457633c2c0e3828967fe3b13cac1e1c917cdf4ea0  src-ls.c.patch
+73f4192747ab793fd29cccafeda35c499a11800830227ea4d26b00afb2c496dd69cb493005691d0f62a168beea6b55c1e28e82b6cf795e7370f9d53d13555410  coreutils-9.11.tar.xz
+9e7f32fee800aa5c3e42fcff64eecf66ed562348569aa365986202d10a23b7af5f9f7ae269238801bbbc29ccbb195d6698f3676328d4b597ed55219b20a024ce  renameat2-fakeroot.patch
+7c0d6b65d42a1aa3a94e9a9ad24618f814a38c5c03eca5add29114badc29299aa9e744f4c814d5f6e75db5df57396c47a0cf7016ac461549e47a0eace44e8eee  coreutils-9.10-dash-tests.patch
+06b1a0771060b82e35a4f131430c68d53769d81aaa17b0ee30a6c4d1c118db9b4f3414f23f4599835f0801d1ab68d6ae6c4ac6d11e00dabd63b14e6f63802cb4  0001-all-set-proc-self-comm-to-the-program-name-in-the-si.patch
 "

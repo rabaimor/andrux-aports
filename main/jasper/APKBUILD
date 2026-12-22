@@ -17,6 +17,11 @@ subpackages="
 	"
 source="https://github.com/mdadams/jasper/releases/download/version-$pkgver/jasper-$pkgver.tar.gz"
 
+prepare() {
+	default_prepare
+	_paths src/libjasper/base/jas_stream.c
+}
+
 build() {
 	# The directory "build" already exists in the repo
 	cmake -B build-jasper -G Ninja \

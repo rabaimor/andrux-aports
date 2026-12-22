@@ -78,6 +78,45 @@ _shebangs() {
 		case $l in *"/bin/"*) sed -i "1s|^#! *[^ ]*/bin/|#!$_bindir/|" "$f" ;; esac
 	done
 }
+# _paths FILE|DIR...: every string of these sources that begins with a folder
+# of a Linux's, as "/etc/hosts", "/usr/bin:/bin" or TMPDIR=/tmp, told the
+# layout's; each
+# line changed is printed, a file's time kept, so that no rule makes its build
+# system again. Called after the patches, which still want the old words; by
+# recipe and never on every source, since a list a program only compares
+# with, or the tail of a string begun by a macro, would change too.
+_paths() {
+	local f p s="$srcdir/.paths.sed" o="$srcdir/.paths.old"
+	{
+		echo ":a"
+		while read -r f p; do
+			printf '%s\n' "s%\\([\"':=,]\\)$f\\([^A-Za-z0-9_.-]\\)%\\1$p\\2%g"
+		done <<-EOF
+			/usr/local $_ROOT/$_LOCALDIR
+			/usr/sbin $_sbindir
+			/usr/bin $_bindir
+			/usr/libexec $_libexecdir
+			/usr/lib $_libdir
+			/usr/share $_datadir
+			/usr/include $_includedir
+			/usr $_prefix
+			/etc $_sysconfdir
+			/var/run $_rundir
+			/var $_localstatedir
+			/run $_rundir
+			/sbin $_sbindir
+			/bin $_bindir
+			/lib $_libdir
+			/tmp $_tmpdir
+		EOF
+		echo ta
+	} > "$s"
+	find "$@" -type f | while read -r f; do
+		! sed -f "$s" "$f" | cmp -s - "$f" || continue
+		cp -p "$f" "$o" && sed -i -f "$s" "$f" && touch -r "$o" "$f" || return 1
+		diff "$o" "$f" | sed -n "s|^> |_paths: ${f##*/}: |p" | cut -c1-200
+	done
+}
 # _own_paths FILE...: a script a package keeps of its own build, libtool's
 # above all, told the phone's folders in place of the builder's: the sysroot
 # is the root, the toolchain the prefix, and the tools go by their plain

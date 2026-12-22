@@ -12,6 +12,11 @@ license="BSD-2-Clause"
 subpackages="libmagic-static $pkgname-dev $pkgname-doc libmagic"
 source="https://astron.com/pub/file/file-$pkgver.tar.gz"
 
+prepare() {
+	default_prepare
+	_paths src/compress.c src/landlock.c
+}
+
 build() {
 	# no --build: the file just built, run in the room, compiles its magic
 	./configure \

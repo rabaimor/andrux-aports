@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """paths.py REPO ROOT [NAME...]: what the packages in REPO, a folder of apk
 files, still name of another system's folders: a path under /usr, /etc, /var,
-/run, /lib, /bin, /sbin, /opt, /home, /root or /srv in a program, a library, a
-script or a config file. Android has its own /etc and /bin, and no other of
+/run, /lib, /bin, /sbin, /opt, /home, /root or /srv, or /tmp itself, in a
+program, a library, a script or a config file. Android has its own /etc and /bin, and no other of
 them; the system's own are under ROOT and compiled in, so each line is
 something its program won't find, or, as "#!/bin/sh", finds in Android's.
 
@@ -14,7 +14,7 @@ Exit 1 when it found any.
 import collections, os, re, sys, tarfile
 from concurrent.futures import ProcessPoolExecutor
 
-HIT = re.compile(rb"(?<![\w.$}{)@%~/:*+>\]\\-])/(?:usr|etc|var|run|lib|lib64|bin|sbin|opt|home|root|srv)(?:/[\w.+@%{}$*-]+)+")
+HIT = re.compile(rb"(?<![\w.$}{)@%~/:*+>\]\\-])(?:/(?:usr|etc|var|run|lib|lib64|bin|sbin|opt|home|root|srv)(?:/[\w.+@%{}$*-]+)+|/tmp(?![\w.-])(?:/[\w.+@%{}$*-]+)*)")
 OUT = re.compile(r"(^|/)(include|man|doc|info|licenses|locale|gtk-doc|aclocal)/")
 
 

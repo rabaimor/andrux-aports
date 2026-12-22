@@ -66,7 +66,7 @@ _post_make_install() {
 	local feature;
 	for feature in float long-double;
 	do
-		make clean;
+		make -j1 clean;
 		_configure_args="$COMMON_ARGS --enable-$feature";
 		rm -Rf $_tmp/config-scripts;
 		termux_step_configure;

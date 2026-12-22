@@ -1,0 +1,13 @@
+# paths.tsv: a converted recipe, and those of its source files whose strings
+# still name a Linux's folders once Termux's patches are in: prepare() tells
+# them the layout's by _paths (layout.sh). builder/paths.py finds them.
+abseil-cpp	absl/time/internal/cctz/src/time_zone_info.cc absl/time/internal/cctz/src/time_zone_lookup.cc
+ed	main_loop.c
+gawk	io.c builtin.c
+gdbm	tools/gdbmshell.c
+ldns	drill/drill.c ldns/resolver.h
+libbsd	src/pidfile.c
+libffi	src/closures.c
+libssh	src/bind.c src/config.c src/dh-gex.c src/options.c src/socket.c DefineOptions.cmake
+libtirpc	tirpc/netconfig.h tirpc/rpc/rpcb_prot.h tirpc/rpc/rpcb_prot.x src/netnamer.c src/getrpcent.c src/getpublickey.c src/bindresvport.c
+make	src/read.c src/remake.c

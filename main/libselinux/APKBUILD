@@ -1,0 +1,53 @@
+# libselinux: by hand, Alpine's recipe (main/libselinux), the layout's folders in
+# place of /usr and /etc;
+# Android's labels, for ls -Z, cp and tar; the C library here has fts in
+# itself.
+. "$startdir/../layout.sh"
+pkgname=libselinux
+pkgver=3.11
+pkgrel=0
+pkgdesc="SELinux library and simple utilities"
+url="https://github.com/SELinuxProject/selinux/wiki"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="libselinux-1.0"
+makedepends_build=""
+makedepends_host="libsepol-dev pcre2-dev"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-utils
+	"
+source="https://github.com/SELinuxProject/selinux/releases/download/$pkgver/libselinux-$pkgver.tar.gz
+	busybox-ln.patch
+	"
+
+prepare() {
+	default_prepare
+	_paths src include
+}
+
+build() {
+	make PREFIX="$_prefix" LIBDIR="$_libdir" SHLIBDIR="$_libdir" SBINDIR="$_sbindir" \
+		FTS_LDLIBS=
+}
+
+package() {
+	make PREFIX="$_prefix" LIBDIR="$_libdir" SHLIBDIR="$_libdir" SBINDIR="$_sbindir" \
+		FTS_LDLIBS= DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+utils() {
+	pkgdesc="SELinux libselinux utilies"
+
+	amove $_SBINDIR
+}
+
+sha512sums="
+49eb0b180b77b4b61505117ecd98ab9fdd79a36801b6d2216813ea370a02ba4f58a0f87a18e92a2d4eeffc11d9df67e4692d2d8f5d3ee77a2abd3f606196aaad  libselinux-3.11.tar.gz
+97133d699b8776120d71c89302898cb64ec8e70f7e940c25356f5304f6820e836232e8df598cc55a9659bf550f29cbc4ba4527ddc8653d5197be5a6004a1717f  busybox-ln.patch
+"

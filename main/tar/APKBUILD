@@ -1,97 +1,52 @@
-# tar: converted from the seed's recipe (packages/tar/build.sh) by converter/convert.py
+# tar: by hand, Alpine's recipe (main/tar), the layout's folders in
+# place of /usr and /etc;
+# iconv is libiconv's.
 . "$startdir/../layout.sh"
 pkgname=tar
 pkgver=1.35
-pkgrel=3
-pkgdesc="GNU tar for manipulating tar archives"
+pkgrel=0
+pkgdesc="Utility used to store, backup, and transport files"
 url="https://www.gnu.org/software/tar/"
 arch="aarch64 armv7 x86_64"
-license="GPL-3.0"
-depends="acl-libs libandroid-selinux libiconv"
-makedepends_host="
-	acl-libs
-	acl-dev
-	libandroid-selinux
-	libandroid-selinux-dev
-	libiconv
-	libiconv-dev
-	"
-subpackages="$pkgname-doc"
 options="!check"
-source="
-	https://mirrors.kernel.org/gnu/tar/tar-$pkgver.tar.xz
-	fix-linking-to-iconv.patch
-	libacl-2.4.0.patch
-	selinux.patch
-	src-system.c.patch
-	tmpdir-path.patch
+license="GPL-3.0-or-later"
+makedepends_host="acl-dev libiconv-dev libselinux-dev"
+subpackages="$pkgname-doc"
+source="https://ftp.gnu.org/gnu/tar/tar-$pkgver.tar.xz
+	ignore-apk-tools-checksums.patch
 	"
-builddir="$srcdir/tar-$pkgver"
-_build="$srcdir/build"
-_configure_args="gl_cv_struct_dirent_d_ino=yes ac_cv_func_mkfifoat=yes --enable-acl --with-posix-acls --with-selinux"
-_bits=64; [ "$CARCH" != armv7 ] || _bits=32
 
 prepare() {
-	_patch fix-linking-to-iconv.patch
-	_patch libacl-2.4.0.patch
-	_patch selinux.patch
-	_patch src-system.c.patch
-	_patch tmpdir-path.patch
+	default_prepare
+	_paths src gnu lib
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	gl_cv_func_gettimeofday_clobber=no \
+	gl_cv_func_tzset_clobber=no \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--with-selinux
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
+
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_pre_configure() {
-	CPPFLAGS="${CPPFLAGS} -D__USE_FORTIFY_LEVEL=0";
-	LDFLAGS="${LDFLAGS}";
-	if [ $_bits = 32 ]; then
-		_configure_args="${_configure_args} --disable-year2038";
-	fi;
-	autoreconf -fi
 }
 
 sha512sums="
 8b84ed661e6c878fa33eb5c1808d20351e6f40551ac63f96014fb0d0b9c72d5d94d8865d39e36bcb184fd250f84778a3b271bbd8bd2ceb69eece0c3568577510  tar-1.35.tar.xz
-bdf69376039212df853ab7147e19d4586d9175d54c813c13907b263f15be08c94a415e32b5c745a690291d8adfca8fea62ea6b7f3340f581345babb35139f267  fix-linking-to-iconv.patch
-ac0af3ce8ef6c072ced93cd31e733b756ad40f76bef49791c141710a09cead191ee5445a695114991c89154e4815467ace34074eda461e1acfe707b84bdfc501  libacl-2.4.0.patch
-795634ca8102d657d8c90ee34bd8b2dcc7407800aa9cf95490e78d40cc332b8671deea035ec7da6454c18f7d4cd64a6605a361ea4272de41914c7dda11b5cd31  selinux.patch
-230a2d4c452e812b8b81cec02048dd090c580012e7255e7575a55429db3b368ae70fac1005c7cc7da5afee88b0a88e2c6169308f195477ba1cbe97805ee080d6  src-system.c.patch
-5d81d5ea6bf44be0beef10033948d73690c3eba8cf8bb8180252c32f4f6068faae1f914a737ef91fc9ebcbad029ff67b2d31683637c1a7af38b7bd5f1e31e90c  tmpdir-path.patch
+e60c479c41e8f9bdfbc933857e26b3b7844fb04021a7d4a9cbd7fb44cc2acac98ea109a41dca38bff9b388eac8e17348310e42eb3c70fe5594d83ee0aca27102  ignore-apk-tools-checksums.patch
 "

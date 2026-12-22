@@ -8,7 +8,17 @@ pkgdesc="Android platform tools"
 url="https://developer.android.com/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0 AND BSD 2-Clause"
-depends="abseil-cpp brotli fmt libc++ lz4-libs libprotobuf pcre2 zlib zstd"
+depends="
+	abseil-cpp
+	brotli
+	fmt
+	libc++
+	lz4-libs
+	libprotobuf
+	pcre2
+	zlib
+	zstd-libs
+	"
 makedepends_build="cmake go ninja protobuf"
 makedepends_host="
 	abseil-cpp
@@ -26,7 +36,7 @@ makedepends_host="
 	pcre2-dev
 	zlib
 	zlib-dev
-	zstd
+	zstd-libs
 	zstd-dev
 	gtest
 	gtest-dev

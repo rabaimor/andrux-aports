@@ -27,6 +27,7 @@ builddir="$srcdir/lua-$pkgver"
 
 prepare() {
 	default_prepare
+	_paths src/luaconf.h
 	# where modules lie, and the shared folders of a system built on it
 	sed -i -e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
 

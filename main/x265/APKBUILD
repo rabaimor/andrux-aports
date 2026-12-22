@@ -17,6 +17,11 @@ source="https://bitbucket.org/multicoreware/x265_git/downloads/x265_$pkgver.tar.
 	"
 builddir="$srcdir/${pkgname}_$pkgver"
 
+prepare() {
+	default_prepare
+	_paths source/common/ringmem.cpp
+}
+
 build() {
 	local cmake_opts=""
 	case "$CARCH" in

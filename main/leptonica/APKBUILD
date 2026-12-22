@@ -1,92 +1,51 @@
-# leptonica: converted from the seed's recipe (packages/leptonica/build.sh) by converter/convert.py
+# leptonica: by hand, Alpine's recipe (community/leptonica), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=leptonica
 pkgver=1.87.0
 pkgrel=0
-pkgdesc="Library for image processing and image analysis"
+pkgdesc="Software that is broadly useful for image processing and image analysis applications"
 url="http://www.leptonica.com/"
 arch="aarch64 armv7 x86_64"
-license="BSD 2-Clause"
-depends="giflib libjpeg-turbo libpng tiff libwebp openjpeg zlib"
-makedepends_host="
-	giflib
-	giflib-dev
-	libjpeg-turbo
-	libjpeg-turbo-dev
-	libpng
-	libpng-dev
-	tiff
-	tiff-dev
-	libwebp
-	libwebp-dev
-	openjpeg
-	openjpeg-dev
-	zlib
-	zlib-dev
-	"
-subpackages="$pkgname-static $pkgname-dev"
 options="!check"
-source="
-	leptonica-$pkgver.tar.gz::https://github.com/DanBloomberg/leptonica/archive/refs/tags/$pkgver.tar.gz
+license="custom"
+makedepends_build="automake autoconf libtool bash"
+makedepends_host="libjpeg-turbo-dev tiff-dev libpng-dev zlib-dev giflib-dev libwebp-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/DanBloomberg/leptonica/releases/download/$pkgver/leptonica-$pkgver.tar.gz
+	disable-one-failing-test.patch
 	"
-builddir="$srcdir/leptonica-$pkgver"
-_build="$srcdir/build"
 
 prepare() {
-	_post_get_source
+	default_prepare
+	autoreconf -fi
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir"
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
+	rm -f "$pkgdir$_libdir"/*.a "$pkgdir$_libdir"/*.la
+	install -Dm644 leptonica-license.txt "$pkgdir$_datadir/licenses/$pkgname/leptonica-license.txt"
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_post_get_source() {
-	local _SOVERSION=6;
-	local v=$(sed -En 's/^.*SOVERSION ([0-9]+).*$/\1/p' src/CMakeLists.txt);
-	if [ "${_SOVERSION}" != "${v}" ]; then
-		die "SOVERSION guard check failed.";
-	fi
-}
-_pre_configure() {
-	find src -name '*.c' | xargs -n 1 sed -i 's/L_INFO("work-around: writing to a temp file\\n", __func__)/((void)0)/';
-	./autogen.sh
 }
 
 sha512sums="
-2a1953dd0c962a05dac9bb30eac311896f414c658d976008b0c2d1b3b85ec25c5fd811be3f98a37f2131ded134799ea609a667fb1eaacf42d1aca9cc5cf1bd92  leptonica-1.87.0.tar.gz
+b689b1cfe4d5b884e7ede9d949149410117bbfbb85a1790c0516919f27e8746783c8a04cac9300c761d2736184fb4b2337ab6c3a2653fa9f69f82ba19b493a2d  leptonica-1.87.0.tar.gz
+37afa0a0b7e0b5ef3ed0bd5106ae221bfb48d966ba02f308076eca4a469d79e69b42d86bdd95563bdc6fe976ed218848160670fa7a261ad6a393e3755962952a  disable-one-failing-test.patch
 "

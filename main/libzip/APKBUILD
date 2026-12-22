@@ -7,7 +7,7 @@ pkgdesc="Library for reading, creating, and modifying zip archives"
 url="https://libzip.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD"
-depends="libbz2 xz-libs openssl zlib zstd"
+depends="libbz2 xz-libs openssl zlib zstd-libs"
 makedepends_build="cmake ninja"
 makedepends_host="
 	libbz2
@@ -18,7 +18,7 @@ makedepends_host="
 	openssl-dev
 	zlib
 	zlib-dev
-	zstd
+	zstd-libs
 	zstd-dev
 	"
 subpackages="$pkgname-dev $pkgname-doc"

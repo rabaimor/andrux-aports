@@ -18,6 +18,7 @@ builddir="$srcdir/$pkgname-$_pkgver"
 
 prepare() {
 	default_prepare
+	_paths evdns.c
 
 	sed -i '1s|^#!/usr/bin/env python$|#!/usr/bin/python3|' event_rpcgen.py
 	# help provides tracing work out correctly

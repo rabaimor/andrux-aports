@@ -19,6 +19,9 @@ builddir="$srcdir/abseil-cpp-$pkgver"
 _build="$srcdir/build"
 _configure_args="-DBUILD_SHARED_LIBS=ON"
 
+prepare() {
+	_paths absl/time/internal/cctz/src/time_zone_info.cc absl/time/internal/cctz/src/time_zone_lookup.cc
+}
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"

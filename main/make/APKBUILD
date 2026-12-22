@@ -21,6 +21,7 @@ _ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the pho
 
 prepare() {
 	_patch src-job.c.patch
+	_paths src/read.c src/remake.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

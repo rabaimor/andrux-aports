@@ -7,7 +7,7 @@ pkgdesc="Modular compiler and toolchain technologies library"
 url="https://clang.llvm.org/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0 AND NCSA"
-depends="libc++ libffi libxml2 ncurses zlib zstd !gcc !clang"
+depends="libc++ libffi libxml2 ncurses zlib zstd-libs !gcc !clang"
 makedepends_build="cmake ninja"
 makedepends_host="
 	libc++
@@ -19,7 +19,7 @@ makedepends_host="
 	ncurses-dev
 	zlib
 	zlib-dev
-	zstd
+	zstd-libs
 	zstd-dev
 	ndk-sysroot
 	ndk-sysroot-dev
@@ -282,7 +282,7 @@ _split_lldb() {
 }
 _split_llvm_tools() {
 	pkgdesc="LLVM Development Tools"
-	depends="libc++ ncurses zlib zstd"
+	depends="libc++ ncurses zlib zstd-libs"
 	cd "$pkgdir"
 	amove $_BINDIR/FileCheck $_BINDIR/UnicodeNameMappingGenerator $_BINDIR/count $_BINDIR/lli-child-target $_BINDIR/llvm-PerfectShuffle $_BINDIR/llvm-jitlink-executor $_BINDIR/llvm-test-mustache-spec $_BINDIR/not $_BINDIR/obj2yaml $_BINDIR/yaml-bench $_BINDIR/yaml2obj $_DATADIR/man/man1/FileCheck.1.gz $_DATADIR/man/man1/llvm-test-mustache-spec.1.gz
 }

@@ -23,6 +23,7 @@ _build="$srcdir/build"
 
 prepare() {
 	default_prepare
+	_paths run-parts.c
 	cd "$builddir"
 	autoreconf -vfi
 }

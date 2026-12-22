@@ -22,7 +22,6 @@ depends="
 makedepends_build="cargo cargo-c meson ninja"
 makedepends_host="
 	fontconfig
-	fontconfig-dev
 	freetype
 	freetype-dev
 	gdk-pixbuf

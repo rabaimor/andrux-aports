@@ -16,6 +16,9 @@ builddir="$srcdir/gdbm-$pkgver"
 _build="$srcdir/build"
 _configure_args="--enable-libgdbm-compat"
 
+prepare() {
+	_paths tools/gdbmshell.c
+}
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"

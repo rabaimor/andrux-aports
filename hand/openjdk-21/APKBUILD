@@ -38,13 +38,11 @@ makedepends_host="
 	cups
 	cups-dev
 	fontconfig
-	fontconfig-dev
 	libxrandr
 	libxrandr-dev
 	libxt
 	libxt-dev
 	xorgproto
-	xorgproto-dev
 	alsa-lib
 	alsa-lib-dev
 	"

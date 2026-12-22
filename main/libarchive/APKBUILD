@@ -1,114 +1,71 @@
-# libarchive: converted from the seed's recipe (packages/libarchive/build.sh) by converter/convert.py
+# libarchive: by hand, Alpine's recipe (main/libarchive), the layout's folders in
+# place of /usr and /etc; iconv is libiconv's, bionic's own being of API 28.
 . "$startdir/../layout.sh"
 pkgname=libarchive
 pkgver=3.8.11
 pkgrel=0
-pkgdesc="Multi-format archive and compression library"
-url="https://www.libarchive.org/"
+pkgdesc="library that can create and read several streaming archive formats"
+url="https://libarchive.org/"
 arch="aarch64 armv7 x86_64"
-license="BSD 2-Clause"
-depends="libbz2 libiconv xz-libs libxml2 openssl zlib"
-makedepends_host="
-	libbz2
-	bzip2-dev
-	libiconv
-	libiconv-dev
-	xz-libs
-	xz-dev
-	libxml2
-	libxml2-dev
-	openssl
-	openssl-dev
-	zlib
-	zlib-dev
-	"
-subpackages="bsdtar:_split_bsdtar $pkgname-static $pkgname-dev $pkgname-doc"
+license="BSD-2-Clause AND BSD-3-Clause AND LicenseRef-$pkgname-Public-Domain"
+makedepends_build=""
+makedepends_host="acl-dev attr-dev bzip2-dev expat-dev libiconv-dev lz4-dev openssl-dev xz-dev zlib-dev zstd-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc $pkgname-tools $pkgname-tools-bintar:_tools_tar $pkgname-tools-bincpio:_tools_cpio"
+source="https://libarchive.org/downloads/libarchive-$pkgver.tar.xz"
 options="!check"
-source="
-	https://github.com/libarchive/libarchive/releases/download/v$pkgver/libarchive-$pkgver.tar.gz
-	archive.h.patch
-	archive_entry.h.patch
-	archive_string.c.patch
-	archive_util.c.patch
-	archive_write_disk_posix.c.patch
-	archive_write_set_format_zip.c.patch
-	"
-builddir="$srcdir/libarchive-$pkgver"
-_build="$srcdir/build"
-_configure_args="--without-nettle --without-lz4 --without-zstd --disable-acl --disable-xattr"
 
 prepare() {
-	_post_get_source
-	_patch archive.h.patch
-	_patch archive_entry.h.patch
-	_patch archive_string.c.patch
-	_patch archive_util.c.patch
-	_patch archive_write_disk_posix.c.patch
-	_patch archive_write_set_format_zip.c.patch
+	default_prepare
+	_paths libarchive/*.c
+	# upstream's for Android, which its own Android.mk finds there
+	cp contrib/android/include/android_lf.h libarchive
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--without-xml2
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_post_get_source() {
-	local _SOVERSION=13;
-	local v=$(sed -En 's/^ARCHIVE_INTERFACE=`echo \$\(\(([0-9]+).*/\1/p' configure.ac);
-	if [ "${v}" != "${_SOVERSION}" ]; then
-		die "SOVERSION guard check failed.";
-	fi
+
+tools() {
+	pkgdesc="libarchive tools bsdtar and bsdcpio"
+
+	amove $_BINDIR
 }
-_post_make_install() {
-	sed -i '/^Requires\.private:/s/ iconv//' $pkgdir$_prefix/lib/pkgconfig/libarchive.pc
+
+_tools_tar() {
+	pkgdesc="bsdtar as tar"
+	provides="tar"
+	provider_priority=50
+	depends="$pkgname-tools=$pkgver-r$pkgrel"
+
+	mkdir -p "$subpkgdir/$_BINDIR"
+	ln -s bsdtar "$subpkgdir/$_BINDIR"/tar
 }
-_split_bsdtar() {
-	pkgdesc="The tar(1) and cpio(1) programs from FreeBSD, using libarchive"
-	depends="$pkgname=$pkgver-r$pkgrel"
-	cd "$pkgdir"
-	amove $_BINDIR/ $_DATADIR/man/man1/
+
+_tools_cpio() {
+	pkgdesc="bsdcpio as cpio"
+	provides="cpio"
+	provider_priority=50
+	depends="$pkgname-tools=$pkgver-r$pkgrel"
+
+	mkdir -p "$subpkgdir/$_BINDIR"
+	ln -s bsdcpio "$subpkgdir/$_BINDIR"/cpio
 }
 
 sha512sums="
-ede0c44112d9c5702fb6662521ad386209692971912b1ef5cad1bafbef168e228ab3835352d56fcc5aad5b617d6e8b6e3069bb3207248f87d61aeb420ee65b9b  libarchive-3.8.11.tar.gz
-c85b7b4d792882cdf0c9335ea9b332229a14c202d7689f03ffce7eb45a84f969f804bd15e49a060f37425fbc4e1bf89668942ecf7c102028850cc863eef0fc84  archive.h.patch
-bde816c1a7e1781497b98a64bf58043bcd842f15e4f1342603800333860f006559488019195288e554bf354723fa73e915e3bf385b49001ba85c18c3b5c08e6a  archive_entry.h.patch
-1d0af54212d484fe7fff1ef3b92db7b0f2697d2e8fa16fdb481bf3abba31bf0f896b94da1dc7044738031d561afe3132aa3f8715edbb66c760dc09a270bb89da  archive_string.c.patch
-257fba766abcff943da0e191a1392f31baa716c19a72ecd504ef5ffe132e16cda400e776e0ed53b747fbaec1cd0b5ddc287cb14a1d661bb381128e3202271710  archive_util.c.patch
-343fa94772d880811ba07528fc995a410e42e4ccbb79ff8adf97f99c585ff083bfcd2e809eb4b8469b2568d7423773067805a197b20fd18fcde8fa45cba7d78f  archive_write_disk_posix.c.patch
-0bbf3588ebd20c2f51c8556647f8cb26283d282a82910b15784602d253c76440c5d6a4a6b5aafbc67cc26b19eaa38415b808255162852f4101404c6b6fb0410f  archive_write_set_format_zip.c.patch
+7e9145c51d389ae5fa4e64c9a791dcbe4960ae064ebefa40d73d6079180af17795d7d0f9dffc939f9d050b9be2669f45115bb89a9466f43617e731edab57ccf1  libarchive-3.8.11.tar.xz
 "

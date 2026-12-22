@@ -57,3 +57,11 @@
 : ${gl_cv_func_working_mktime=yes}
 : ${gl_cv_func_working_strerror=yes}
 : ${gl_cv_header_working_fcntl_h=yes}
+# The build machine's tools by their plain names: what a package keeps of its
+# own build then names the system's, not where this machine has them. Not
+# install: config.status takes a plain name for a script of the source's own
+: ${ac_cv_path_mkdir=mkdir}
+: ${ac_cv_path_SED=sed}
+: ${ac_cv_path_GREP=grep}
+: ${ac_cv_path_EGREP='grep -E'}
+: ${ac_cv_path_FGREP='grep -F'}

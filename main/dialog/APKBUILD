@@ -17,6 +17,11 @@ subpackages="$pkgname-doc $pkgname-static"
 source="https://invisible-mirror.net/archives/dialog/dialog-$_pkgver.tgz"
 builddir="$srcdir/$pkgname-$_pkgver"
 
+prepare() {
+	default_prepare
+	_paths rc.c
+}
+
 build() {
 	./configure \
 		--build=$CBUILD \

@@ -38,6 +38,8 @@ source="https://download.gnome.org/sources/glib/${pkgver%.*}/glib-$pkgver.tar.xz
 
 prepare() {
 	_patch layout-paths.patch android-timezone.patch
+	_paths gio/gnetworking.h.in glib/gfileutils.c glib/gtimezone.c glib/gutils.c \
+		girepository/cmph/brz.c
 }
 
 # _setup PREFIX SOURCE DIR OPTION...: meson for the phone, whose compiler the

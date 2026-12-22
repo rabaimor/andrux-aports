@@ -5,7 +5,8 @@ without termux_step_ (_pre_configure, _make_install...), so an early
 return in it ends that step alone, as in Termux; abuild's functions call
 them in Termux's order and folders:
 
-  prepare()  post_get_source, then the patches (_patch, layout.sh's)
+  prepare()  post_get_source, then the patches (_patch, layout.sh's), then
+             the folders of a Linux's told the layout's (_paths)
   build()    pre_configure in the source, then in the build folder
              configure (Termux's default for the build system, written
              out as Alpine writes it), post_configure, make
@@ -17,7 +18,7 @@ Termux's default configure, make and install are written in full where a
 recipe keeps them. What has no mechanical form is named in hand (a list of
 reasons), and convert.py refuses the recipe.
 """
-import re
+import os, re
 from names import rename
 from ashfix import braces
 from header import q, answers
@@ -27,6 +28,9 @@ STEP_ORDER = ["post_get_source", "pre_configure", "configure", "post_configure",
 INSTALL_STEPS = {"make_install", "post_make_install", "install_license", "pre_massage", "post_massage"}
 HAND_STEPS = {"get_source": "its own get_source", "host_build": "a host build",
               "create_debscripts": "Debian install scripts, to be .post-install by hand"}
+# paths.tsv: a recipe, and its files whose strings still name a Linux's folders
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paths.tsv")) as f:
+    PATHS = dict(l.rstrip("\n").split("\t") for l in f if l[0] != "#")
 # Termux's setup functions: the build machine's tool, by Alpine's name
 SETUP_TOOLS = {"termux_setup_cmake": "cmake", "termux_setup_ninja": "ninja", "termux_setup_meson": "meson",
                "termux_setup_rust": "cargo", "termux_setup_golang": "go", "termux_setup_nodejs": "nodejs",
@@ -214,6 +218,8 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
         elif p.endswith(".patch.ondevice"):
             cond = '[ "$_ondevice" != true ] || '
         P.append(f"\t{cond}_patch {p}")
+    if name in PATHS:
+        P.append("\t_paths " + PATHS[name])
     prep = func("prepare", "\n".join(P)) if P else ""
 
     B = ['\texport PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them']

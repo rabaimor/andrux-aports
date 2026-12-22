@@ -19,7 +19,6 @@ makedepends_host="
 	vulkan-icd
 	libglvnd-dev
 	vulkan-headers
-	vulkan-headers-dev
 	"
 subpackages="$pkgname-dev"
 options="!check"

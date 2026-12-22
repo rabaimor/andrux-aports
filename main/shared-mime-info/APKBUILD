@@ -19,6 +19,11 @@ source="https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/$pkgver/sh
 	apk.patch
 	"
 
+prepare() {
+	default_prepare
+	_paths src/update-mime-database.cpp
+}
+
 build() {
 	abuild-meson \
 		-Dupdate-mimedb=false \

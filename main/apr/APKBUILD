@@ -17,6 +17,12 @@ source="https://www.apache.org/dist/apr/apr-$pkgver.tar.bz2
 	semtimedop-s390x.patch
 	"
 
+prepare() {
+	default_prepare
+	_paths file_io/unix/tempdir.c include/arch/unix/apr_arch_threadproc.h \
+		locks/unix/proc_mutex.c
+}
+
 build() {
 	case "$CARCH" in
 	x86)

@@ -1,95 +1,47 @@
-# openjpeg: converted from the seed's recipe (packages/openjpeg/build.sh) by converter/convert.py
+# openjpeg: by hand, Alpine's recipe (main/openjpeg), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=openjpeg
 pkgver=2.5.4
 pkgrel=0
-pkgdesc="JPEG 2000 image compression library"
+pkgdesc="Open-source implementation of JPEG2000 image codec"
 url="https://www.openjpeg.org/"
 arch="aarch64 armv7 x86_64"
-license="BSD 2-Clause"
-makedepends_build="cmake ninja"
-makedepends_host="tiff tiff-dev lcms2 lcms2-dev libpng libpng-dev"
-subpackages="openjpeg-tools:_split_openjpeg_tools $pkgname-dev"
 options="!check"
-source="
-	openjpeg-v$pkgver.tar.gz::https://github.com/uclouvain/openjpeg/archive/refs/tags/v$pkgver.tar.gz
+license="BSD-2-Clause"
+# Some of the development CMake files installed by -dev depend on tools provided by the -tools subpackage
+depends_dev="$pkgname-tools"
+makedepends_build="doxygen cmake samurai"
+makedepends_host="libpng-dev tiff-dev lcms2-dev"
+subpackages="$pkgname-dev $pkgname-tools"
+source="https://github.com/uclouvain/openjpeg/archive/v$pkgver/openjpeg-v$pkgver.tar.gz
+	CVE-2026-6192.patch
+	OSV-2025-219.patch
 	"
-builddir="$srcdir/openjpeg-$pkgver"
-_build="$srcdir/build"
-_configure_args="-DBUILD_STATIC_LIBS=OFF"
-_ondevice=false; [ "$CBUILD" != "$CHOST" ] || _ondevice=true  # built on the phone itself
 
-prepare() {
-	_post_get_source
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
-		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+		-DBUILD_THIRDPARTY=NO # Do not vendor in other libs
+	cmake --build build
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	DESTDIR="$pkgdir" cmake --install build
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_post_get_source() {
-	local _MAJOR_VERSION=2;
-	local _SOVERSION=7;
-	case "$pkgver" in 
-		${_MAJOR_VERSION}.* | *:${_MAJOR_VERSION}.*)
 
-		;;
-		*)
-			die "Version guard check failed."
-		;;
-	esac;
-	local v=$(sed -En 's/^.*set\(OPENJPEG_SOVERSION ([0-9]+).*$/\1/p' CMakeLists.txt);
-	if [ "${v}" != "${_SOVERSION}" ]; then
-		die "SOVERSION guard check failed.";
-	fi
-}
-_pre_configure() {
-	if $_ondevice; then
-		die "Package '$pkgname' is not safe for on-device builds.";
-	fi;
-	rm -Rf $_prefix/lib/libopenjp2.so*
-}
-_split_openjpeg_tools() {
-	pkgdesc="Command-line tools using the JPEG 2000 library"
-	depends="$pkgname=$pkgver-r$pkgrel tiff lcms2 libpng"
-	cd "$pkgdir"
-	amove $_BINDIR/
+tools() {
+	pkgdesc="$pkgdesc - tools"
+	amove $_BINDIR
 }
 
 sha512sums="
 702a10e20caaf8209684ded7c9fcf32f5ba6a972cf2d9fcf2611cdc6a446d2c3bb60324205758e6b6f92278c8cf4ef0fbae511e6ffb45ed6e8df514db0c6ab25  openjpeg-v2.5.4.tar.gz
+542711529351db10cf05c0dcd04a8e8734cbf27558f9b374cf443629e573dee0fae66fcb80ded3267df1f474dd53d8332dd6c24ffecb8fa3d8adc43aae3bea1d  CVE-2026-6192.patch
+9f71cef7ff8feff5455820abe399d180a543510ac1e599b3252cfba7805925314640843339a9cdfeab2843e3d291084baddec7c518571b90697fd194c34828ed  OSV-2025-219.patch
 "

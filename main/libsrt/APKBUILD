@@ -1,73 +1,46 @@
-# libsrt: converted from the seed's recipe (packages/libsrt/build.sh) by converter/convert.py
+# libsrt: by hand, Alpine's recipe (community/libsrt), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=libsrt
-pkgver=1.5.7
+pkgver=1.5.5
 pkgrel=0
-pkgdesc="Secure Reliable Transport (SRT) Protocol"
-url="https://github.com/Haivision/srt"
+pkgdesc="Secure Reliable Transport (SRT)"
+url="https://www.srtalliance.org/"
 arch="aarch64 armv7 x86_64"
-license="MPL-2.0"
-depends="libc++ openssl"
-makedepends_build="cmake ninja"
-makedepends_host="libc++ openssl openssl-dev"
-subpackages="srt-tools:_split_srt_tools $pkgname-dev"
 options="!check"
-source="
-	libsrt-v$pkgver.tar.gz::https://github.com/Haivision/srt/archive/refs/tags/v$pkgver.tar.gz
-	scripts-srt.pc.in.patch
-	"
+license="MPL-2.0"
+makedepends_build="cmake samurai"
+makedepends_host="openssl-dev>3"
+subpackages="$pkgname-progs $pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Haivision/srt/archive/v$pkgver.tar.gz"
 builddir="$srcdir/srt-$pkgver"
-_build="$srcdir/build"
-_configure_args="-DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir} -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DUSE_GNUTLS=OFF -DENABLE_STATIC=OFF -DENABLE_TESTING=OFF -DENABLE_UNITTESTS=OFF"
 
-prepare() {
-	_patch scripts-srt.pc.in.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
+	cmake -B build -G Ninja -Wno-dev \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
-		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DUSE_ENCLIB=openssl-evp \
+		-DENABLE_UNITTESTS=OFF \
+		-DENABLE_TESTING=OFF \
+		-DENABLE_STATIC=OFF \
+		
+	cmake --build build
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	DESTDIR="$pkgdir" cmake --install build
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_split_srt_tools() {
-	pkgdesc="Command-line tools for libsrt"
-	depends="$pkgname=$pkgver-r$pkgrel"
-	cd "$pkgdir"
-	amove $_BINDIR/
+
+progs() {
+	pkgdesc="Tools for working with SRT"
+	depends=""
+	amove $_BINDIR
 }
 
 sha512sums="
-7a7f4281339279db72f1327e83a358156d2161b30992918836f1de140cb753ab9959c3b0960765db8941c10f77152d8f82a227e96b78c548f40d3c5e715cbe02  libsrt-v1.5.7.tar.gz
-b8d7813c15d5758e10bfaa83e8909e6d3ae4a0b21d36b680920136ff35c164d9039d234ac64041f1e086597bcec5d96c0f7e5f8cad9832c36fd900fb64166c14  scripts-srt.pc.in.patch
+afb35de76be5c1b8558b3956586b8b7b044aa7709d7ce1b99b6b55e54f72c604eea50ae44962985c68ef681a69accb0a2a7f6a8678b8165e2aeee93632a0ff2f  libsrt-1.5.5.tar.gz
 "

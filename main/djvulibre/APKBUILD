@@ -1,68 +1,50 @@
-# djvulibre: converted from the seed's recipe (packages/djvulibre/build.sh) by converter/convert.py
+# djvulibre: by hand, Alpine's recipe (community/djvulibre), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=djvulibre
 pkgver=3.5.30
 pkgrel=0
-pkgdesc="Suite to create, manipulate and view DjVu ('déjà vu') documents"
+pkgdesc="Utilities and Libraries for the DjVu image format"
 url="https://djvu.sourceforge.net/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
-depends="libc++ libjpeg-turbo tiff"
-makedepends_host="libc++ libjpeg-turbo libjpeg-turbo-dev tiff tiff-dev"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
-source="http://downloads.sourceforge.net/djvu/djvulibre-$pkgver.tar.gz"
-builddir="$srcdir/djvulibre-$pkgver"
-_build="$srcdir/build"
+license="GPL-2.0-only"
+makedepends_build="automake autoconf libtool"
+makedepends_host="libjpeg-turbo-dev tiff-dev"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-libs"
+source="https://downloads.sourceforge.net/djvu/djvulibre-$pkgver.tar.gz
+	djvulibre-3.5.27-djvuport-stack-overflow.patch
+	djvulibre-3.5.27-export-file.patch
+	"
+
+prepare() {
+	default_prepare
+	autoreconf -fi
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir"
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_pre_configure() {
-	NOCONFIGURE=1 ./autogen.sh;
-	local _libgcc_file="$($CC -print-libgcc-file-name)";
-	local _libgcc_path="$(dirname $_libgcc_file)";
-	local _libgcc_name="$(basename $_libgcc_file)";
-	LDFLAGS="${LDFLAGS} -L$_libgcc_path -l:$_libgcc_name"
 }
 
 sha512sums="
 b68291cd844d9f3b92acae39014a7f3c1b3e8f024053a79f527fa322683ac3d09d170cae8d4dc409249cc9d9feb3ec692cfeea22c9795a64c9418a92d22dc95c  djvulibre-3.5.30.tar.gz
+52feb4b1f3db515fb3228287ddfb82ef62c9ddd85e1f3cae551a25e21e402f69ceec38133aabb9a581ad6fbc113ef65e7297f0bdbe34fb75077314e5cc40a2d7  djvulibre-3.5.27-djvuport-stack-overflow.patch
+b7a05df01060376079a0c59df2ecf20efddbd1b08e42c99e18ed94e89481c1850393488de39421bd8f31b6c6ce647a11b29b1a98306f121584792fc1b040e698  djvulibre-3.5.27-export-file.patch
 "

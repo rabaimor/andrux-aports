@@ -15,6 +15,7 @@ _build="$srcdir/build"
 
 prepare() {
 	_patch configure.patch
+	_paths main_loop.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

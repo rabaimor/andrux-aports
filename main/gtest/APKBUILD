@@ -16,6 +16,11 @@ subpackages="$pkgname-dev gmock $pkgname-src::noarch"
 source="$pkgname-$pkgver.tar.gz::https://github.com/google/googletest/archive/refs/tags/v$pkgver.tar.gz"
 builddir="$srcdir/googletest-$pkgver"
 
+prepare() {
+	default_prepare
+	_paths googletest/src
+}
+
 build() {
 	cmake -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=MinSizeRel \

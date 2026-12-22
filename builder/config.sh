@@ -195,6 +195,10 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	# Alpine's C library holds the mathematics too, so a recipe of its may
 	# call pow and name no libm (freetype, lua): named by what uses it alone
 	echo "\$-lm"
+	# the compiler's own helpers, atomics on arm64 among them: libtool links a
+	# C++ library without them, as it reads only -l words and objects from what
+	# the compiler says it links, and never an archive by its path (libraw)
+	echo "\$-Wl,$("$B/toolchain/bin/clang" --target="$chost$API" -print-libgcc-file-name)"
 	# a version script may name a symbol this build has not, as for binutils'
 	# linker (lame, popt)
 	echo "\$-Wl,--undefined-version"

@@ -1,0 +1,33 @@
+# libfontenc: by hand, Alpine's recipe (main/libfontenc), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libfontenc
+pkgver=1.1.10
+pkgrel=0
+pkgdesc="X11 font encoding library"
+url="https://xorg.freedesktop.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="meson"
+makedepends_host="util-macros xorgproto zlib-dev"
+subpackages="$pkgname-dev"
+source="https://www.x.org/releases/individual/lib/libfontenc-$pkgver.tar.xz"
+options="!check"
+
+build() {
+	abuild-meson \
+		-Dwith-encodingsdir=$_datadir/fonts/encodings \
+		output .
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+5908e6a68cdf2af2078454086f408ccff82d08ca7b9a49213d7a1fd6fbd5682742bd000b354e961d1be0654ab73fd59707bdcb4f1b9e19743e2e8fd1b9806e71  libfontenc-1.1.10.tar.xz
+"

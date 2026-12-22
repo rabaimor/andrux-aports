@@ -14,6 +14,12 @@ makedepends_host="libc++ libiconv-dev"
 subpackages="$pkgname-doc"
 source="https://doxygen.nl/files/doxygen-$pkgver.src.tar.gz"
 
+prepare() {
+	default_prepare
+	_paths src/portable.cpp src/plantuml.cpp deps/filesystem/filesystem.hpp \
+		deps/sqlite3/sqlite3.c
+}
+
 build() {
 	cmake -B build -G Ninja \
 		-DGIT_EXECUTABLE=/bin/false \

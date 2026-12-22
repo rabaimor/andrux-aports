@@ -100,7 +100,7 @@ _post_make_install() {
 	mkdir -p $pkgdir$_sysconfdir/pacman.d;
 	install -m644 $startdir/mirrorlist $pkgdir$_sysconfdir/pacman.d/mirrorlist;
 	cd $builddir/pacman-alternatives-$_PALT_VERSION/;
-	make DEF_OS="android" PREFIX="$_prefix" SYSDIR="$_prefix/";
+	make -j1 DEF_OS="android" PREFIX="$_prefix" SYSDIR="$_prefix/";
 	for dir in var/lib/pacman/sync var/lib/pacman/local var/lib/pacman/alternatives var/cache/pacman/pkg share/pacman-alternatives;
 	do
 		dir="$pkgdir${_prefix}/${dir}";

@@ -25,7 +25,7 @@ options="!check"
 
 build() {
 	make cc="${CC:-gcc}" CFLAGS="$CFLAGS -DHAVE_STDINT_H=1" \
-		TZDIR="$_datadir/zoneinfo"
+		TZDIR="$_datadir/zoneinfo" TZDEFAULT="$_sysconfdir/localtime"
 
 	make -C "$builddir"/posixtz-$_ptzver posixtz
 }

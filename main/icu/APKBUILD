@@ -40,6 +40,7 @@ esac
 
 prepare() {
 	default_prepare
+	_paths common/putil.cpp
 
 	rm -rf data
 	mv "$srcdir"/data .
@@ -76,6 +77,8 @@ package() {
 	make DESTDIR="$pkgdir" install
 
 	install -Dm644 "$srcdir"/icu/license.html -t "$pkgdir$_datadir"/licenses/icu/
+	# what a program with data of its own is built with: the system's tools
+	find "$pkgdir$_libdir"/icu -type f -name '*.inc' -exec sed -i "s|/usr/bin/install|install|g; s|/bin/sh|$_bindir/sh|g" {} +
 	_shebangs
 	_manpages
 	_reroot

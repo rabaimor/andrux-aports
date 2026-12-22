@@ -10,7 +10,6 @@ license="BSD"
 depends="fontconfig fribidi glib harfbuzz"
 makedepends_host="
 	fontconfig
-	fontconfig-dev
 	fribidi
 	fribidi-dev
 	glib

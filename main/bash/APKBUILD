@@ -47,6 +47,7 @@ prepare() {
 
 	# preventively set Version to please 'apk version --check'
 	sed -i "s/@PACKAGE_VERSION@/$pkgver/" "$builddir"/support/bash.pc.in
+	_paths config-top.h
 }
 
 build() {
@@ -100,6 +101,8 @@ package() {
 		sed "s|@sysconfdir@|$_sysconfdir|g; s|@bindir@|$_bindir|g" "$srcdir/${f%%:*}" > "$pkgdir$_sysconfdir/${f#*:}"
 	done
 	rm -rf "$pkgdir$_datadir"/locale
+	# what a module of bash's is built with: the system's shell and install
+	sed -i "s|/usr/bin/install|install|g; s|/bin/sh|$_bindir/sh|g" "$pkgdir$_libdir"/bash/Makefile.inc
 	_shebangs
 	_manpages
 	_reroot

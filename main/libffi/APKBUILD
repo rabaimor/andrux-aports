@@ -18,6 +18,7 @@ _configure_args="--disable-multi-os-directory"
 
 prepare() {
 	_post_get_source
+	_paths src/closures.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

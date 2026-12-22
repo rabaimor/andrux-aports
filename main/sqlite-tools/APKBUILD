@@ -55,6 +55,7 @@ _amalgamation="-DSQLITE_ENABLE_FTS3_PARENTHESIS \
 
 prepare() {
 	default_prepare
+	_paths tool/sqlite3_rsync.c
 
 	if [ -f "$startdir"/../sqlite/APKBUILD ]; then
 		(

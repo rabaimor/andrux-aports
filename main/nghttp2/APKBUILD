@@ -13,6 +13,12 @@ makedepends_host="libev-dev openssl-dev>3 zlib-dev c-ares-dev"
 subpackages="$pkgname-static $pkgname-doc $pkgname-dev $pkgname-libs"
 source="https://github.com/nghttp2/nghttp2/releases/download/v$pkgver/nghttp2-$pkgver.tar.xz"
 
+prepare() {
+	default_prepare
+	_paths src/HttpServer.cc src/HttpServer.h src/shrpx.cc src/nghttp.cc \
+		src/shrpx_api_downstream_connection.cc
+}
+
 build() {
 	./configure \
 		--build=$CBUILD \

@@ -14,6 +14,11 @@ makedepends_host="libtasn1-dev libffi-dev"
 subpackages="$pkgname-dev $pkgname-doc $pkgname-trust $pkgname-server $pkgname-zsh-completion"
 source="https://github.com/p11-glue/p11-kit/releases/download/$pkgver/p11-kit-$pkgver.tar.xz"
 
+prepare() {
+	default_prepare
+	_paths common/runtime.c
+}
+
 build() {
 	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
 	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \

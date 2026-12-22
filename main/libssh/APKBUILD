@@ -25,6 +25,7 @@ prepare() {
 	_post_get_source
 	_patch fix-paths.patch
 	_patch strerror_r.patch
+	_paths src/bind.c src/config.c src/dh-gex.c src/options.c src/socket.c DefineOptions.cmake
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

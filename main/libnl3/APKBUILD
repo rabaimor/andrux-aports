@@ -26,6 +26,7 @@ builddir="$srcdir/libnl-$pkgver"
 
 prepare() {
 	default_prepare
+	_paths lib/route/qdisc/netem.c
 	autoreconf -fi
 }
 

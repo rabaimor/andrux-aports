@@ -18,6 +18,11 @@ options="!check"
 
 _render $pkgname.trigger $pkgname.pre-deinstall || return 1
 
+prepare() {
+	default_prepare
+	_paths tta/perl/texi2any.pl
+}
+
 build() {
 	# the system's own perl and awk by their paths, which its programs keep;
 	# --build the phone's too, whose programs the room runs: for another it

@@ -1,136 +1,52 @@
-# imlib2: converted from the seed's recipe (packages/imlib2/build.sh) by converter/convert.py
+# imlib2: by hand, Alpine's recipe (community/imlib2), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=imlib2
-pkgver=1.13.0
+pkgver=1.12.6
 pkgrel=0
-pkgdesc="Library that does image file loading and saving as well as rendering, manipulation, arbitrary polygon support"
+pkgdesc="Image manipulation library"
 url="https://sourceforge.net/projects/enlightenment/"
 arch="aarch64 armv7 x86_64"
-license="custom"
-depends="
-	freetype
-	gdk-pixbuf
-	giflib
-	glib
-	libbz2
-	cairo
-	libheif
-	libid3tag
-	libjpeg-turbo
-	libjxl
-	xz-libs
-	libpng
-	librsvg
-	tiff
-	libwebp
-	libx11
-	libxcb
-	libxext
-	openjpeg
-	zlib
-	"
-makedepends_host="
-	freetype
-	freetype-dev
-	gdk-pixbuf
-	gdk-pixbuf-dev
-	giflib
-	giflib-dev
-	glib
-	glib-dev
-	libbz2
-	bzip2-dev
-	cairo
-	cairo-dev
-	libheif
-	libheif-dev
-	libid3tag
-	libid3tag-dev
-	libjpeg-turbo
-	libjpeg-turbo-dev
-	libjxl
-	libjxl-dev
-	xz-libs
-	xz-dev
-	libpng
-	libpng-dev
-	librsvg
-	librsvg-dev
-	tiff
-	tiff-dev
-	libwebp
-	libwebp-dev
-	libx11
-	libx11-dev
-	libxcb
-	libxcb-dev
-	libxext
-	libxext-dev
-	openjpeg
-	openjpeg-dev
-	zlib
-	zlib-dev
-	"
-subpackages="$pkgname-static $pkgname-dev"
 options="!check"
-source="
-	https://downloads.sourceforge.net/enlightenment/imlib2-$pkgver.tar.xz
-	0002-fix-hardcoded-paths.patch
-	"
-builddir="$srcdir/imlib2-$pkgver"
-_build="$srcdir/build"
+license="Imlib2"
+subpackages="$pkgname-dev"
+depends_dev="freetype-dev libxext-dev libsm-dev"
+makedepends_build=""
+makedepends_host="$depends_dev tiff-dev bzip2-dev giflib-dev libheif-dev libid3tag-dev libjpeg-turbo-dev libpng-dev libwebp-dev zlib-dev"
+source="https://downloads.sourceforge.net/enlightenment/imlib2-$pkgver.tar.gz"
 
-prepare() {
-	_patch 0002-fix-hardcoded-paths.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir/imlib2" \
+		--x-libraries=$_libdir \
+		--disable-static \
+		--enable-visibility-hiding \
+		--with-x \
+		--with-bzip2 \
+		--with-gif \
+		--with-heif \
+		--with-id3 \
+		--with-jpeg \
+		--with-png \
+		--with-tiff \
+		--with-webp \
+		--with-zlib
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-	install -Dm644 "$builddir/COPYING-PLAIN" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
-	install -Dm644 "$builddir/COPYING" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
-}
-_pre_configure() {
-	LDFLAGS="${LDFLAGS} -lm";
-	autoreconf -fi
 }
 
 sha512sums="
-e7d1f7f6e694217aa136af1ee0f733177982ee2ce85c22f64bf8c55254f077139be2aee12366e9d90243da52d0e0d163ddb78c9f55cae7cf4878b6c4994d4dee  imlib2-1.13.0.tar.xz
-246033f53755ccae86be05df7236894fcc357939a970e4d5b2efb3856025760eab1afb450ecb8f53484831204b2487f65efa97e085c82858a2e9ce229e256157  0002-fix-hardcoded-paths.patch
+13a0b2b9401e1da25c75b15286a6e46e32323f8c8b1d45cc1303f96e881f2a4af8c2cacf2247687b9067ef57378f7e3dc946f693609c5edab2584a59a2bf58e7  imlib2-1.12.6.tar.gz
 "

@@ -54,7 +54,7 @@ _make() {
 	make -C libselinux -f Makefile-android
 }
 _make_install() {
-	make -C libselinux -f Makefile-android install
+	make -j1 -C libselinux -f Makefile-android install
 }
 
 sha512sums="

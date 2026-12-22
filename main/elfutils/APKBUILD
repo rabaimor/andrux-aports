@@ -15,7 +15,7 @@ depends="
 	libelf=$pkgver-r$pkgrel
 	"
 makedepends_build="bison libtool"
-makedepends_host="libiconv-dev argp-standalone bzip2-dev curl-dev flex-dev json-c-dev libarchive-dev libmicrohttpd-dev sqlite-dev xz-dev zlib-dev zstd-dev"
+makedepends_host="libiconv-dev argp-standalone bzip2-dev curl-dev flex-dev json-c-dev libarchive-dev libmicrohttpd-dev musl-obstack-dev sqlite-dev xz-dev zlib-dev zstd-dev"
 subpackages="
 	libasm
 	libdw

@@ -45,6 +45,7 @@ prepare() {
 		patch -p0 < "$p"
 	done
 	_patch rlconf.h.patch
+	_paths rlconf.h
 }
 
 build() {

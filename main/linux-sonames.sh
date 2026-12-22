@@ -17,6 +17,10 @@ set -eu
 v='\$libname\$release\$shared_ext'
 find "$@" -type f \( -name configure -o -name aclocal.m4 -o -name libtool.m4 -o -name libtool \) | while IFS= read -r f; do
 	grep -q '^[[:space:]]*linux\*android\*)' "$f" || continue
+	# how many of those cases are libtool's, one for each language: a configure
+	# may ask of Android on its own account too (fontconfig's)
+	n=$(sed -n '/^[[:space:]]*linux\*android\*)/,/^[[:space:]]*;;/p' "$f" | grep -c 'version_type=' || :)
+	[ "$n" != 0 ] || continue
 	# a release may hold it read-only (libidn2's)
 	[ -w "$f" ] || chmod u+w "$f"
 	cp -p "$f" "$f.sonames"
@@ -29,7 +33,7 @@ find "$@" -type f \( -name configure -o -name aclocal.m4 -o -name libtool.m4 -o 
 	# one this knows
 	for w in 'version_type=linux$' "library_names_spec='.*versuffix .*major .*'" "soname_spec='.*major'"; do
 		[ "$(sed -n '/^[[:space:]]*linux\*android\*)/,/^[[:space:]]*;;/p' "$f" | grep -c "$w")" = \
-			"$(grep -c '^[[:space:]]*linux\*android\*)' "$f")" ] || { echo "linux-sonames.sh: $f: its Android case is none this knows ($w)" >&2; exit 1; }
+			"$n" ] || { echo "linux-sonames.sh: $f: its Android case is none this knows ($w)" >&2; exit 1; }
 	done
 	touch -r "$f.sonames" "$f" && rm "$f.sonames"
 	echo "linux-sonames: ${f#./}"

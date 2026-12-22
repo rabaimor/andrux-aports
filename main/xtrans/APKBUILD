@@ -13,6 +13,11 @@ makedepends_build="xmlto"
 makedepends_host="util-macros"
 source="https://www.x.org/releases/individual/lib/xtrans-$pkgver.tar.xz"
 
+prepare() {
+	default_prepare
+	_paths Xtranslcl.c Xtranssock.c
+}
+
 build() {
 	./configure \
 		--build=$CBUILD \

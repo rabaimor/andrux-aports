@@ -34,7 +34,8 @@ prepare() {
 }
 
 build() {
-	abuild-meson -Ddefault_library=both -Dqv4l2=disabled -Dqvidcap=disabled . build
+	abuild-meson -Ddefault_library=both -Dqv4l2=disabled -Dqvidcap=disabled \
+		-Dudevdir="$_libdir/udev" . build
 
 	meson compile -C "build"
 }

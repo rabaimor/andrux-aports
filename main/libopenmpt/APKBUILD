@@ -1,97 +1,62 @@
-# libopenmpt: converted from the seed's recipe (packages/libopenmpt/build.sh) by converter/convert.py
+# libopenmpt: by hand, Alpine's recipe (community/libopenmpt), the layout's folders in
+# place of /usr and /etc;
+# without PulseAudio and PortAudio until those are packages here.
 . "$startdir/../layout.sh"
 pkgname=libopenmpt
 pkgver=0.8.10
 pkgrel=0
-pkgdesc="Library to render tracker music formats to a PCM audio stream"
+pkgdesc="Cross-platform library to render tracker music to a PCM audio stream"
 url="https://lib.openmpt.org/libopenmpt/"
 arch="aarch64 armv7 x86_64"
-license="BSD 3-Clause"
-depends="libc++ libvorbis mpg123-libs zlib"
-makedepends_host="
-	libc++
-	libvorbis
-	libvorbis-dev
-	mpg123-libs
-	mpg123-dev
-	zlib
-	zlib-dev
-	libflac
-	flac-dev
-	libsndfile
-	libsndfile-dev
-	pulseaudio
-	pulseaudio-dev
-	libogg
-	libogg-dev
-	"
-subpackages="
-	openmpt123:_split_openmpt123
-	$pkgname-static
-	$pkgname-dev
-	$pkgname-doc
-	"
 options="!check"
-source="
-	https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-$pkgver+release.autotools.tar.gz
-	"
+license="BSD-3-Clause"
+makedepends_build=""
+makedepends_host="flac-dev libogg-dev libsndfile-dev libvorbis-dev mpg123-dev zlib-dev"
+subpackages="$pkgname-dev openmpt123:_openmpt123 openmpt123-doc:_openmpt123_doc"
+source="https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-$pkgver+release.autotools.tar.gz"
 builddir="$srcdir/libopenmpt-$pkgver+release.autotools"
-_build="$srcdir/build"
-_configure_args="--without-portaudio --without-portaudiocpp"
+
+prepare() {
+	default_prepare
+	# Drop +release.autotools suffix from version number; otherwise pkgconf
+	# files don't pass abuild's requirements
+	sed -i 's/+release.autotools//' "$builddir"/configure
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	_post_configure
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--disable-static \
+		--without-pulseaudio \
+		--without-portaudio
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
+	# just a readme and license and example .c
+	rm -r "$pkgdir$_datadir"/doc
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	LDFLAGS="${LDFLAGS} $($CC -print-libgcc-file-name)";
-	CXXFLAGS="${CXXFLAGS} -std=c++17"
+
+_openmpt123() {
+	pkgdesc="Command-line module file player"
+	amove $_BINDIR/openmpt123
 }
-_post_configure() {
-	sed -i 's/ -shared / -Wl,--as-needed\0/g' ./libtool
-}
-_split_openmpt123() {
-	pkgdesc="libopenmpt based command-line player for tracker music formats"
-	depends="$pkgname=$pkgver-r$pkgrel libflac libsndfile pulseaudio"
-	cd "$pkgdir"
-	amove $_BINDIR/openmpt123 $_DATADIR/man/man1/openmpt123.1.gz
+
+_openmpt123_doc() {
+	default_doc
+	install_if="openmpt123=$pkgver-r$pkgrel docs"
 }
 
 sha512sums="

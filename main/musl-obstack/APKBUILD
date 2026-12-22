@@ -1,0 +1,41 @@
+# musl-obstack: by hand, Alpine's recipe (main/musl-obstack), the layout's folders in
+# place of /usr and /etc;
+# obstack is in glibc alone, neither in musl nor in bionic.
+. "$startdir/../layout.sh"
+pkgname=musl-obstack
+pkgver=1.2.3
+pkgrel=0
+pkgdesc="Standalone library to implement GNU libc's obstack"
+url="https://github.com/void-linux/musl-obstack"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later"
+options="!check"
+makedepends_build="automake autoconf libtool"
+makedepends_host=""
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/void-linux/musl-obstack/archive/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	./bootstrap.sh
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--libdir="$_libdir"
+	make
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+b2bbed19c4ab2714ca794bdcb1a84fad1af964e884d4f3bbe91c9937ca089d92b8472cb05ebe998a9f5c85cb922b9b458db91eff29077bd099942e1ce18e16cc  musl-obstack-1.2.3.tar.gz
+"

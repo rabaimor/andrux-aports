@@ -24,6 +24,7 @@ prepare() {
 	_patch no-getdomainname.patch
 	_patch poll-definitions.patch
 	_patch types.patch
+	_paths tirpc/netconfig.h tirpc/rpc/rpcb_prot.h tirpc/rpc/rpcb_prot.x src/netnamer.c src/getrpcent.c src/getpublickey.c src/bindresvport.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

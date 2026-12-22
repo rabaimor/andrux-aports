@@ -112,7 +112,7 @@ build() {
 _names() {
 	sed -i -e "s|$CHOST-clang++|c++|g; s|$CHOST-clang|cc|g" \
 		-e "s%[^ '\"=]*llvm-\(ar\|ranlib\|nm\|strip\|readelf\|objcopy\|objdump\)%\1%g" \
-		-e "s%[^ '\"=]*/\(llvm-[a-z]*\)%\1%g" "$@"
+		-e "s%[^ '\"=]*/\(llvm-[a-z]*\)%\1%g" -e "s%/bin/sh -e%$_bindir/sh -e%g; s%/usr/bin/install%install%g" "$@"
 }
 
 package() {

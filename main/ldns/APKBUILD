@@ -21,6 +21,7 @@ _configure_args="--with-ssl=${_prefix} --disable-gost --with-drill"
 
 prepare() {
 	_patch fix-hardcoded-paths.patch
+	_paths drill/drill.c ldns/resolver.h
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

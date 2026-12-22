@@ -1,0 +1,4 @@
+#!@ROOT@/@BINDIR@/busybox sh
+
+# other post scripts might need rm so we don't wait for the trigger
+exec @ROOT@/@BINDIR@/busybox --install -s

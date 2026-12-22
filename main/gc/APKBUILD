@@ -12,6 +12,11 @@ license="Boehm-GC"
 subpackages="$pkgname-static $pkgname-dev $pkgname-doc libgc++:libgccpp"
 source="https://github.com/ivmai/bdwgc/releases/download/v$pkgver/gc-$pkgver.tar.gz"
 
+prepare() {
+	default_prepare
+	_paths os_dep.c
+}
+
 build() {
 	# none: the compiler's own atomics, which configure picks where it can run
 	# its test for them, as on Alpine

@@ -1,0 +1,33 @@
+# libsepol: by hand, Alpine's recipe (main/libsepol), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libsepol
+pkgver=3.11
+pkgrel=0
+pkgdesc="SELinux binary policy manipulation library"
+url="https://github.com/SELinuxProject/selinux/wiki"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.0-or-later"
+makedepends_build=""
+makedepends_host="flex-dev"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://github.com/SELinuxProject/selinux/releases/download/$pkgver/libsepol-$pkgver.tar.gz
+	busybox-ln.patch
+	"
+options="!check"
+
+build() {
+	make PREFIX="$_prefix" LIBDIR="$_libdir" SHLIBDIR="$_libdir"
+}
+
+package() {
+	make PREFIX="$_prefix" LIBDIR="$_libdir" SHLIBDIR="$_libdir" DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+38335292be8b8ce8b22bb2a0e481f92e2bbf532d9a2ee5319ada0b3fd294df487e5eba8041bac2a09ef7b048fee13ca0520c34cb3283fea1f95fcc5752f66b81  libsepol-3.11.tar.gz
+e082474bf6b43fd6a68b7ae1e9a667841e9b5dce48bafd4b8c06a78ada133cc8bae773f583b3ac1f08e53f515bf89f629e2f2f3d826e2120b73fd44edde1b046  busybox-ln.patch
+"

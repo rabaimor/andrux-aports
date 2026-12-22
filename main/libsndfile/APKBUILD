@@ -27,6 +27,11 @@ arm*)   options="!check" ;; # sporadic testsuite failures
 s390x*) options="!check" ;; # broken opus support
 esac
 
+prepare() {
+	default_prepare
+	_paths src/common.c
+}
+
 build() {
 	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build-shared -G Ninja \
 		-DBUILD_SHARED_LIBS=ON \

@@ -1,85 +1,55 @@
-# libraw: converted from the seed's recipe (packages/libraw/build.sh) by converter/convert.py
+# libraw: by hand, Alpine's recipe (community/libraw), the layout's folders in
+# place of /usr and /etc;
+# without OpenMP until its library is a package here.
 . "$startdir/../layout.sh"
 pkgname=libraw
-pkgver=0.22.3
+pkgver=0.22.2
 pkgrel=0
-pkgdesc="Library for reading RAW files from digital cameras"
+pkgdesc="Library for reading RAW files obtained from digital photo cameras"
 url="https://www.libraw.org/"
 arch="aarch64 armv7 x86_64"
-license="CDDL-1.0 AND LGPL-2.1"
-depends="libc++ jasper libjpeg-turbo lcms2 zlib"
-makedepends_host="
-	libc++
-	jasper
-	jasper-dev
-	libjpeg-turbo
-	libjpeg-turbo-dev
-	lcms2
-	lcms2-dev
-	zlib
-	zlib-dev
-	"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+license="CDDL-1.0 OR LGPL-2.1-only"
+makedepends_build=""
+makedepends_host="lcms2-dev"
+subpackages="$pkgname-dev $pkgname-tools"
+source="https://www.libraw.org/data/LibRaw-$pkgver.tar.gz"
+builddir="$srcdir"/LibRaw-$pkgver
 options="!check"
-source="
-	https://www.libraw.org/data/LibRaw-$pkgver.tar.gz
-	0001-pkgconfig-use-libcxx-shared.patch
-	"
-builddir="$srcdir/LibRaw-$pkgver"
-_build="$srcdir/build"
-_configure_args="--disable-openmp"
 
 prepare() {
-	_patch 0001-pkgconfig-use-libcxx-shared.patch
+	default_prepare
+	update_config_sub
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	# trading size for more speed
+	CFLAGS="$CFLAGS -O3 -DLIBRAW_OWN_SWAB" \
+	CXXFLAGS="$CXXFLAGS -O3 -DLIBRAW_OWN_SWAB" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--disable-static \
+		--disable-openmp
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
+	make DESTDIR="$pkgdir" install
+	rm -rf "$pkgdir$_datadir"/doc/
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	local _libgcc_file="$($CC -print-libgcc-file-name)";
-	local _libgcc_path="$(dirname $_libgcc_file)";
-	local _libgcc_name="$(basename $_libgcc_file)";
-	LDFLAGS="${LDFLAGS} -L$_libgcc_path -l:$_libgcc_name"
+
+tools() {
+	pkgdesc="tools for LibRaw"
+	amove $_BINDIR
 }
 
 sha512sums="
-69d463ffc896b7226807a9e926308dba1c0579e4e9bc759ceabba39eb5bdfe98091a4a7402b992b754fdc7a232bdfc2d4b1bae863fe7a689da8d019e5ae2e4f0  LibRaw-0.22.3.tar.gz
-0d6eb2bcd6796332a0d5f6180a3fb04e76e7761035e60fcb3abe0db38d38bd52c45c97ff5e6d2216b45a80665535805617474b920576b189f6c41ad1807defd4  0001-pkgconfig-use-libcxx-shared.patch
+9333bc667c8e68a3572c336d3e2ecda82c5987e7feecb6ceb4e1df7dc7291747ffe66f6d3e01b121946ba4e2b1be95295c030d2754a5ae1cd638cffc8213141a  LibRaw-0.22.2.tar.gz
 "

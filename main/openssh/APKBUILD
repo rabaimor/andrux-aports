@@ -65,6 +65,8 @@ prepare() {
 		0002-seccomp-sandbox-allow-MAP_NORESERVE-in-mmap-2.patch \
 		default-internal-sftp.patch include-config-dir.patch \
 		openbsd-compat_explicit_bzero.c.patch
+	_paths pathnames.h defines.h session.c ssh-agent.c
+	sed -i "s|/etc/ssh/|$_sysconfdir/ssh/|" sshd_config
 }
 
 build() {
@@ -80,7 +82,7 @@ build() {
 		ac_cv_func_bzero=yes ac_cv_func_endgrent=yes ac_cv_func_fmt_scaled=no ac_cv_func_readpassphrase=no \
 		ac_cv_func_strnvis=no ac_cv_lib_crypt_crypt=no ac_cv_header_sys_un_h=yes \
 		--prefix="$_prefix" --bindir="$_bindir" --sbindir="$_sbindir" --libexecdir="$_libexecdir/ssh" \
-		--datadir="$_datadir" --mandir="$_datadir/man" --sysconfdir="$_sysconfdir/ssh" --with-pid-dir="$_rundir" \
+		--datadir="$_datadir" --mandir="$_datadir/man" --sysconfdir="$_sysconfdir/ssh" --with-pid-dir="$_rundir" --with-xauth="$_bindir/xauth" \
 		--with-privsep-path="$_datadir/empty.sshd" --with-privsep-user=sshd \
 		--with-default-path="$_ROOT/$_LOCALDIR/bin:$_bindir:/system/bin" \
 		--with-superuser-path="$_ROOT/$_LOCALDIR/sbin:$_ROOT/$_LOCALDIR/bin:$_sbindir:$_bindir:/system/bin" \

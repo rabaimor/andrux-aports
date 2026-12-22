@@ -1,0 +1,3 @@
+#!@ROOT@/@BINDIR@/busybox sh
+
+@ROOT@/@BINDIR@/fc-cache --system-only > /dev/null

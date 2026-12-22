@@ -33,6 +33,7 @@ esac
 
 prepare() {
 	default_prepare
+	_paths src/top/top.h src/sysctl.c
 	# a field is named FLT_MIN here, which bionic's headers bring in as float.h's
 	sed -i '/^#define makEXT/i #undef FLT_MIN' src/ps/common.h
 	sed -i '/^REG_set(FLT_MIN,/i #undef FLT_MIN' library/pids.c

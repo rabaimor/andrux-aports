@@ -28,6 +28,7 @@ prepare() {
 	_patch local-elf.h.patch
 	_patch nlist.c.patch
 	_patch progname.c.patch
+	_paths src/pidfile.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

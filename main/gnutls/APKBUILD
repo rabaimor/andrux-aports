@@ -29,6 +29,7 @@ source="https://www.gnupg.org/ftp/gcrypt/gnutls/v$_v/gnutls-$pkgver.tar.xz
 
 prepare() {
 	default_prepare
+	_paths lib/pkcs11.c src/p11tool-options.c
 
 	case "$CARCH" in
 	riscv64|x86)

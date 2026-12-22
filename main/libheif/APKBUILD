@@ -1,121 +1,192 @@
-# libheif: converted from the seed's recipe (packages/libheif/build.sh) by converter/convert.py
+# libheif: by hand, Alpine's recipe (community/libheif), the layout's folders in
+# place of /usr and /etc;
+# without its FFmpeg and OpenH264 plugins until those are packages here.
 . "$startdir/../layout.sh"
 pkgname=libheif
 pkgver=1.23.7
 pkgrel=0
-pkgdesc="HEIF (HEIC/AVIF) image encoding and decoding library"
-url="https://github.com/strukturag/libheif"
+pkgdesc="ISO/IEC 23008-12:2017 HEIF file format decoder and encoder"
+url="https://www.libde265.org/"
 arch="aarch64 armv7 x86_64"
-license="LGPL-3.0 AND MIT"
-depends="
-	gdk-pixbuf
-	glib
-	aom-libs
-	libc++
-	libdav1d
-	libde265
-	rav1e-libs
-	x264-libs
-	x265-libs
-	"
-makedepends_build="cmake ninja"
-makedepends_host="
-	gdk-pixbuf
-	gdk-pixbuf-dev
-	glib
-	glib-dev
-	aom-libs
-	aom-dev
-	libc++
-	libdav1d
-	dav1d-dev
-	libde265
-	libde265-dev
-	rav1e-libs
-	rav1e-dev
-	x264-libs
-	x264-dev
-	x265-libs
-	x265-dev
-	libjpeg-turbo
-	libjpeg-turbo-dev
-	libpng
-	libpng-dev
-	libaom-static
-	"
-subpackages="libheif-progs:_split_libheif_progs $pkgname-dev"
 options="!check"
-source="
-	https://github.com/strukturag/libheif/releases/download/v$pkgver/libheif-$pkgver.tar.gz
+license="LGPL-3.0-or-later"
+# AVIF and HEIC decoders.
+depends="
+	$pkgname-dav1d
+	$pkgname-libde265
 	"
-builddir="$srcdir/libheif-$pkgver"
-_build="$srcdir/build"
-_configure_args="-DENABLE_PLUGIN_LOADING=OFF"
+# libwebp-dev is needed for libsharpyuv
+makedepends_build="cmake samurai"
+makedepends_host="aom-dev dav1d-dev libde265-dev libjpeg-turbo-dev libpng-dev libwebp-dev openjpeg-dev rav1e-dev x264-dev x265-dev"
+install="$pkgname.post-install"
+_render $pkgname.post-install || return 1
+subpackages="
+	$pkgname-dev
+	heif-thumbnailer
+	$pkgname-tools
+	$pkgname-doc
+	$pkgname-plugins-all:_plugins_all
+	"
+source="https://github.com/strukturag/libheif/releases/download/v$pkgver/libheif-$pkgver.tar.gz
+	fix-HEVC-test.patch
+	"
+
+# <subpackage>:[<plugin-name>...]
+_plugins="
+	aom:aomdec:aomenc
+	dav1d
+	jpeg:jpegdec:jpegenc
+	libde265
+	openjpeg:j2kdec:j2kenc
+	rav1e
+	x264
+	x265
+	"
+
+case "$CARCH" in
+# Blocked by svt-av1-dev.
+x86 | armhf | armv7)
+	_svtenc="OFF";;
+*)
+	makedepends_host="$makedepends_host svt-av1-dev"
+	_plugins="$_plugins svtenc"
+	_svtenc="ON" ;;
+esac
+
+for _i in $_plugins; do
+	subpackages="$subpackages $pkgname-${_i%%:*}:_plugin"
+done
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
+	# This is en/decoder, so performance matters more than size.
+	export CFLAGS="${CFLAGS/-Os/}"
+	export CXXFLAGS="${CXXFLAGS/-Os/}"
+
+	cmake -B build -G Ninja \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
+		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
+		-DCMAKE_VERBOSE_MAKEFILE=ON \
 		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+		\
+		-DENABLE_PLUGIN_LOADING=ON \
+		-DWITH_AOM_DECODER=ON \
+		-DWITH_AOM_DECODER_PLUGIN=ON \
+		-DWITH_AOM_ENCODER=ON \
+		-DWITH_AOM_ENCODER_PLUGIN=ON \
+		-DWITH_DAV1D=ON \
+		-DWITH_DAV1D_PLUGIN=ON \
+		-DWITH_LIBDE265=ON \
+		-DWITH_LIBDE265_PLUGIN=ON \
+		-DWITH_RAV1E=ON \
+		-DWITH_RAV1E_PLUGIN=ON \
+		-DWITH_SvtEnc="$_svtenc" \
+		-DWITH_SvtEnc_PLUGIN="$_svtenc" \
+		-DWITH_X265=ON \
+		-DWITH_X265_PLUGIN=ON \
+		-DWITH_X264=ON \
+		-DWITH_X264_PLUGIN=ON \
+		-DWITH_JPEG_DECODER=ON \
+		-DWITH_JPEG_DECODER_PLUGIN=ON \
+		-DWITH_JPEG_ENCODER=ON \
+		-DWITH_JPEG_ENCODER_PLUGIN=ON \
+		-DWITH_UNCOMPRESSED_CODEC=OFF \
+		-DWITH_KVAZAAR=OFF \
+		-DWITH_KVAZAAR_PLUGIN=OFF \
+		-DWITH_OpenJPEG_DECODER=ON \
+		-DWITH_OpenJPEG_DECODER_PLUGIN=ON \
+		-DWITH_OpenJPEG_ENCODER=ON \
+		-DWITH_OpenJPEG_ENCODER_PLUGIN=ON \
+		-DWITH_OPENJPH_ENCODER=OFF \
+		-DWITH_OPENJPH_ENCODER_PLUGIN=OFF \
+		-DWITH_FFMPEG_DECODER=OFF \
+		-DWITH_OpenH264_DECODER=OFF \
+		-DWITH_UVG266=OFF \
+		-DWITH_UVG266_PLUGIN=OFF \
+		-DWITH_VVDEC=OFF \
+		-DWITH_VVDEC_PLUGIN=OFF \
+		-DWITH_VVENC=OFF \
+		-DWITH_VVENC_PLUGIN=OFF \
+		\
+		-DWITH_HEADER_COMPRESSION=OFF \
+		-DWITH_LIBSHARPYUV=ON \
+		-DWITH_EXAMPLES=ON \
+		-DWITH_EXAMPLE_HEIF_THUMB=ON \
+		-DWITH_EXAMPLE_HEIF_VIEW=ON \
+		-DWITH_GDK_PIXBUF=OFF
+
+	cmake --build build
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
-	cd "$pkgdir$_prefix"
-	_post_massage
+	DESTDIR="$pkgdir" cmake --install build
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	_configure_args="${_configure_args} -DCMAKE_SYSTEM_NAME=Linux"
+
+thumbnailer() {
+	pkgdesc="$pkgdesc (thumbnailer)"
+	depends=""
+
+	amove $_BINDIR/heif-thumbnailer
 }
-_post_massage() {
-	local _SOVERSION_GUARD_FILES="lib/libheif.so.1";
-	local f;
-	for f in ${_SOVERSION_GUARD_FILES};
-	do
-		if [ ! -e "${f}" ]; then
-			die "SOVERSION guard check failed.";
-		fi;
-	done;
-	if ! readelf -d lib/libheif.so | grep -q '(SONAME).*\[libheif\.so\.'; then
-		die "SONAME for libheif.so is not properly set.";
-	fi
+
+tools() {
+	pkgdesc="$pkgdesc (tools)"
+	depends="heif-thumbnailer=$pkgver-r$pkgrel"
+
+	amove $_BINDIR
 }
-_split_libheif_progs() {
-	pkgdesc="Programs for manipulating HEIF (HEIC/AVIF) image files"
-	depends="$pkgname=$pkgver-r$pkgrel libjpeg-turbo libpng"
-	cd "$pkgdir"
-	amove $_BINDIR/ $_DATADIR/man/man1/
+
+_plugin() {
+	local name="${subpkgname#$pkgname-}"
+	local plugnames="$(printf '%s\n' $_plugins | grep "^$name:" | cut -d: -f2- | tr : ' ')"
+
+	depends="$pkgname=$pkgver-r$pkgrel"
+	[ "$plugnames" ] && provides="$(printf "$pkgname-%s=$pkgver-r$pkgrel\n" $plugnames)"
+
+	case "$name" in
+	aom)
+		pkgdesc="libheif AVIF/AV1 encoder and decoder plugins using libaom"
+		install_if="$pkgname=$pkgver-r$pkgrel aom-libs" ;;
+	dav1d)
+		pkgdesc="libheif AVIF/AV1 decoder plugin using dav1d" ;;
+	jpeg)
+		pkgdesc="libheif JPEG decoder and encoder plugins for JPEG-in-HEIF images"
+		install_if="$pkgname=$pkgver-r$pkgrel libjpeg-turbo" ;;
+	libde265)
+		pkgdesc="libheif HEIC/HEVC (H.265) decoder plugin using libde265" ;;
+	openjpeg)
+		pkgdesc="libheif JPEG 2000 encoder and decoder plugins using OpenJPEG"
+		install_if="$pkgname=$pkgver-r$pkgrel openjpeg" ;;
+	rav1e)
+		pkgdesc="libheif AVIF/AV1 encoder plugin using rav1e"
+		install_if="$pkgname=$pkgver-r$pkgrel rav1e-libs" ;;
+	svtenc)
+		pkgdesc="libheif AVIF/AV1 encoder plugin using SVT-AV1"
+		install_if="$pkgname=$pkgver-r$pkgrel libSvtAv1Enc" ;;
+	x264)
+		pkgdesc="libheif AVC (H.264) encoder plugin using x264"
+		install_if="$pkgname=$pkgver-r$pkgrel x264-libs" ;;
+	x265)
+		pkgdesc="libheif HEIC/HEVC (H.265) encoder plugin using x265"
+		install_if="$pkgname=$pkgver-r$pkgrel x265-libs" ;;
+	esac
+
+	local plugname; for plugname in ${plugnames:-$name}; do
+		amove $_LIBDIR/$pkgname/libheif-$plugname.so
+	done
+}
+
+_plugins_all() {
+	pkgdesc="Meta-package with all libheif plugins"
+	depends="$(printf "$pkgname-%s\n" $_plugins | cut -d: -f1)"
+
+	mkdir -p "$subpkgdir"
 }
 
 sha512sums="
 953f2a59a426de6e2baf717801ee6248eb0713e22e1ccb5213ebd5fa199b1100f443a4e69ee19ff1eb9796ce4e5620a44e8762c03060649214105330df6ee62d  libheif-1.23.7.tar.gz
+ce972f751b470accab379b8e42dc267ecc18712b6abbfb50dd15451c89b8a0263495ed8eaa6b4e69cfaeea1d6f65395fa7f810d62ab609542f0882bc9d5951b8  fix-HEVC-test.patch
 "

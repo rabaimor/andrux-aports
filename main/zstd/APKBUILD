@@ -1,94 +1,74 @@
-# zstd: converted from the seed's recipe (packages/zstd/build.sh) by converter/convert.py
+# zstd: by hand, Alpine's recipe (main/zstd), the layout's folders in
+# place of /usr and /etc; without Alpine's second pass by a profile, which
+# runs the tests through an emulator here.
 . "$startdir/../layout.sh"
 pkgname=zstd
 pkgver=1.6.0
 pkgrel=0
-pkgdesc="Zstandard compression"
-url="https://github.com/facebook/zstd"
+pkgdesc="Zstandard - Fast real-time compression algorithm"
+url="https://facebook.github.io/zstd/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
-depends="xz-libs zlib"
-makedepends_build="cmake ninja"
-makedepends_host="xz-libs xz-dev zlib zlib-dev libc++"
-subpackages="pzstd:_split_pzstd $pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	zstd-v$pkgver.tar.gz::https://github.com/facebook/zstd/archive/refs/tags/v$pkgver.tar.gz
-	build-cmake-contrib-CMakeLists.txt.patch
+license="BSD-3-Clause OR GPL-2.0-or-later"
+depends="$pkgname-libs=$pkgver-r$pkgrel"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_build="grep meson"
+makedepends_host=""
+subpackages="
+	$pkgname-libs
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-frugal
 	"
-builddir="$srcdir/zstd-$pkgver"
-_build="$srcdir/build"
-_configure_args="-DZSTD_BUILD_CONTRIB=ON -DZSTD_BUILD_PROGRAMS=ON -DZSTD_BUILD_STATIC=OFF -DZSTD_BUILD_TESTS=OFF -DZSTD_LZ4_SUPPORT=OFF -DZSTD_LZMA_SUPPORT=ON -DZSTD_PROGRAMS_LINK_SHARED=ON -DZSTD_ZLIB_SUPPORT=ON"
+source="zstd-$pkgver.tar.gz::https://github.com/facebook/zstd/archive/v$pkgver.tar.gz
+	fix-32bit-multithread-tests_patch
+	"
 
 prepare() {
-	_patch build-cmake-contrib-CMakeLists.txt.patch
+	default_prepare
+	case "$CARCH" in
+	arm*)
+		# zstd: error 11 : Allocation error : not enough memory
+		patch tests/playTests.sh \
+			"$srcdir"/fix-32bit-multithread-tests_patch
+	esac
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
-		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+	export CFLAGS="${CFLAGS/-Os/-O3}"
+	export CXXFLAGS="${CXXFLAGS/-Os/-O3}"
+	export CPPFLAGS="${CPPFLAGS/-Os/-O3}"
+	abuild-meson \
+		--default-library=both \
+		-Db_ndebug=true \
+		-Dbin_contrib=true \
+		-Dbin_programs=true \
+		-Dbin_tests=false \
+		-Dbacktrace=disabled \
+		-Dmulti_thread=enabled \
+		-Dlz4=disabled \
+		-Dlzma=disabled \
+		-Dzlib=disabled \
+		build/meson output
+
+	meson compile -C output
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
-	cd "$pkgdir$_prefix"
-	_post_massage
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_pre_configure() {
-	builddir="${builddir}/build/cmake";
-	_configure_args="${_configure_args} -DCMAKE_SYSTEM_NAME=Linux"
-}
-_post_massage() {
-	local _SOVERSION_GUARD_FILES="lib/libzstd.so.1";
-	local f;
-	for f in ${_SOVERSION_GUARD_FILES};
-	do
-		if [ ! -e "${f}" ]; then
-			die "SOVERSION guard check failed.";
-		fi;
-	done;
-	if ! readelf -d lib/libzstd.so | grep -q '(SONAME).*\[libzstd\.so\.'; then
-		die "SONAME for libzstd.so is not properly set.";
-	fi
-}
-_split_pzstd() {
-	pkgdesc="A Pigz-like tool for Zstandard"
-	depends="$pkgname=$pkgver-r$pkgrel libc++"
-	cd "$pkgdir"
-	amove $_BINDIR/pzstd
+
+frugal() {
+	pkgdesc="$pkgdesc (frugal cli)"
+
+	amove $_BINDIR/zstd-frugal
 }
 
 sha512sums="
-da2c039eae103c6c4d1be89601af5a097b46d1598d4b749fe10903b78c5eb797c820869eaa2ef4f4694e70d5f01a44621cd2a0a12050ef69b3e0e4b7e3fcc309  zstd-v1.6.0.tar.gz
-abf9c3376a90474b494c044e110dc062fc60b2cc5aef8371dfe3983ebea9c7dbbbe652295b36aad88c3cf23b7383004a04299b6a57235a2d814b72447f9498da  build-cmake-contrib-CMakeLists.txt.patch
+da2c039eae103c6c4d1be89601af5a097b46d1598d4b749fe10903b78c5eb797c820869eaa2ef4f4694e70d5f01a44621cd2a0a12050ef69b3e0e4b7e3fcc309  zstd-1.6.0.tar.gz
+0dd23197fb6a4b4b64473e5a550e99dd4524117816cb084576c0e799d3dc947697e1966064c49c37e570c74b04691ac8c425610f087370ec0fca4db997dea97b  fix-32bit-multithread-tests_patch
 "

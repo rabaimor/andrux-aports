@@ -1,89 +1,63 @@
-# libwebp: converted from the seed's recipe (packages/libwebp/build.sh) by converter/convert.py
+# libwebp: by hand, Alpine's recipe (main/libwebp), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=libwebp
 pkgver=1.6.0
 pkgrel=0
-pkgdesc="Library to encode and decode images in WebP format"
-url="https://github.com/webmproject/libwebp"
+pkgdesc="Libraries for working with WebP images"
+url="https://developers.google.com/speed/webp"
 arch="aarch64 armv7 x86_64"
-license="BSD 3-Clause"
-depends="giflib libjpeg-turbo libpng tiff zlib"
-makedepends_build="cmake ninja"
-makedepends_host="
-	giflib
-	giflib-dev
-	libjpeg-turbo
-	libjpeg-turbo-dev
-	libpng
-	libpng-dev
-	tiff
-	tiff-dev
-	zlib
-	zlib-dev
-	"
-subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	libwebp-v$pkgver.tar.gz::https://github.com/webmproject/libwebp/archive/refs/tags/v$pkgver.tar.gz
-	disable-check-cpufeatures.patch
-	libwebp-1.3.1-pkgconfig-files.patch
+license="BSD-3-Clause"
+makedepends_build=""
+makedepends_host="giflib-dev libjpeg-turbo-dev libpng-dev"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-tools
+	libsharpyuv:_lib
+	libwebpdecoder:_lib
+	libwebpdemux:_lib
+	libwebpmux:_lib
 	"
-builddir="$srcdir/libwebp-$pkgver"
-_build="$srcdir/build"
-_configure_args="-DBUILD_SHARED_LIBS=ON -DWEBP_BUILD_VWEBP=OFF -DWEBP_BUILD_CWEBP=ON -DWEBP_BUILD_DWEBP=ON -DWEBP_BUILD_GIF2WEBP=ON -DWEBP_BUILD_IMG2WEBP=ON -DWEBP_BUILD_EXTRAS=ON -DWEBP_ENABLE_SWAP_16BIT_CSP=ON"
+source="https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-$pkgver.tar.gz"
 
-prepare() {
-	_post_get_source
-	_patch disable-check-cpufeatures.patch
-	_patch libwebp-1.3.1-pkgconfig-files.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
-		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+	CFLAGS="$CFLAGS -O2" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--enable-libwebpmux \
+		--enable-libwebpdemux \
+		--enable-libwebpdecoder \
+		--disable-tiff # dependency-loop
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	make DESTDIR="$pkgdir" install
+	mkdir -p "$pkgdir$_datadir"/doc/$pkgname
+	install -Dm644 PATENTS README.md "$pkgdir$_datadir"/doc/$pkgname
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_post_get_source() {
-	local _SOVERSION=7;
-	local e=$(sed -En 's/^libwebp_la_LDFLAGS\s*=.*\s+-version-info\s+([0-9]+):([0-9]+):([0-9]+).*/\1-\3/p' src/Makefile.am);
-	if [ ! "${e}" ] || [ "${_SOVERSION}" != "$(( "${e}" ))" ]; then
-		die "SOVERSION guard check failed.";
-	fi
+
+tools() {
+	pkgdesc="The WebP command line tools"
+	amove $_BINDIR
+}
+
+_lib() {
+	pkgdesc="$pkgdesc ($subpkgname library)"
+	amove $_LIBDIR/$subpkgname.so.*
 }
 
 sha512sums="
-298e0ad4c09392213baf5abb69d330c6203b618800073fe2df91d01d35034197c5d3e29a74573b06971473c52c74514f0e6e0f6c8162f923e2dd15cb1a692aef  libwebp-v1.6.0.tar.gz
-643cfd43fe2a8bff39bd7cd1b6467da2e636f59d4746d800070a7d3acbff68e07d959b0d51e827be4a26d899cd66e5f6186113d1fcb3d1e5353bd8f1f529fcf0  disable-check-cpufeatures.patch
-36228cd2436f99aa224964ab47c781836046b18bb573c458957e0bb94c0c67b565f7fbaa1baa92faee2818078726dcd96f4fe9dafd3e26132dea15f50a6c21d4  libwebp-1.3.1-pkgconfig-files.patch
+5c159d9760efcb92749092536daada22c0a73c20926c76097a5f0448ddbf874cf761324ca97925ca5f578b30477564b2b072b47667e504673797128b31cafcbf  libwebp-1.6.0.tar.gz
 "
