@@ -7,7 +7,8 @@
 # as on Arch, where all of them lead into usr/bin and usr/lib.
 # Owner and group are the layout's one value, OWNER, which the base package
 # reads too; tmp and root are root's on any system. Labels are no part of a
-# package: the root's file_contexts gives them. run, tmp and home are
+# package: the file_contexts this one ships gives them, by setfiles, as on a
+# Linux with SELinux (12-22). run, tmp and home are
 # folders here, as Arch and Alpine ship them, since a mount point must
 # exist; initrc mounts run and tmp, tmpfiles.d sets what is made in them,
 # and a user's home is made at first login.
@@ -21,7 +22,7 @@
 . "$startdir/../layout.sh"
 pkgname=baselayout
 pkgver=2026.12.22
-pkgrel=0
+pkgrel=3
 pkgdesc="The base folders, links and files"
 url="https://github.com/rabaimor"
 arch="noarch"
@@ -84,6 +85,31 @@ package() {
 	printf '%s\n' "# the tree's tmp emptied once a boot, as Arch's tmp.conf empties /tmp" \
 		"D! $_tmpdir 1777 root root -" > "$_LIBDIR/tmpfiles.d/tmp.conf"
 	chmod 644 "$_LIBDIR/tmpfiles.d/tmp.conf" && chown "$o:$o" "$_LIBDIR/tmpfiles.d/tmp.conf"
+	# the tree's SELinux labels, in the policy's folder every Linux with
+	# SELinux keeps them in, named targeted as Fedora's, whose two domains
+	# andrux's are
+	f=$_SYSCONFDIR/selinux/targeted/contexts/files
+	for p in selinux selinux/targeted selinux/targeted/contexts selinux/targeted/contexts/files; do
+		install -d -m 755 -o "$o" -g "$o" "$_SYSCONFDIR/$p"
+	done
+	{
+		cat <<-EOS
+			# file_contexts: the SELinux label of every path of this system, as a
+			# Linux with SELinux keeps them. After a change here, as root:
+			#   setfiles -q $_ROOT/$f/file_contexts $_ROOT
+			# A line: a path, a regular expression, then its label; of two lines
+			# that fit a path, the one naming more of it wins.
+			# Both labels are Android's own: its shared media's, so an app the owner
+			# lets in can be, and its system files', which every app may run and
+			# none may write. A new file takes its folder's label by itself.
+			$_ROOT(/.*)?	u:object_r:media_rw_data_file:s0
+		EOS
+		for p in "$_BINDIR" "$_SBINDIR" "$_LIBDIR" "$_LIBEXECDIR"; do echo "$p"; done | sort -u |
+			while read -r p; do printf '%s(/.*)?\tu:object_r:system_file:s0\n' "$_ROOT/$p"; done
+		echo "# what these hold keeps the label it was made with"
+		printf '%s/.*\t<<none>>\n' "$_rundir" "$_tmpdir"
+	} > "$f/file_contexts"
+	chmod 644 "$f/file_contexts" && chown "$o:$o" "$f/file_contexts"
 	# Linux's usual names for the bin and lib folders, each a link to the
 	# layout's folder for its role where the layout made no folder of it
 	for n in bin:"$_BINDIR" sbin:"$_SBINDIR" lib:"$_LIBDIR" usr/bin:"$_BINDIR" usr/sbin:"$_SBINDIR" usr/lib:"$_LIBDIR"; do

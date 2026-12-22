@@ -6,7 +6,7 @@
 # installed, not enabled. The rest of the project's tree is baselayout's
 # (12-20).
 # From the environment: PROJECT, andrux's project; NDK and RUST_TOOLS, as
-# the project's bionicbox/build.sh reads them, its defaults without them.
+# the project's bionicbox/build.sh reads them.
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
