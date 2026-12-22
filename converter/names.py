@@ -127,8 +127,11 @@ def _search(text):
 def rename(text, install=False):
     # a folded library's part is the one library's, which every package
     # links already (header.FOLDED): its own link flag goes
-    for lib in header.FOLDED:
+    for lib in [*header.FOLDED, *(l for l in header.LEFT_OUT if l.startswith("lib"))]:
         text = re.sub(r"[ \t]*-l" + re.escape(lib[3:]) + r"\b", "", text)
+    # every library is versioned as on Linux, the builder's meson for each
+    # build (host-meson.sh), so Termux's switch for one recipe goes
+    text = re.sub(r"(?m)^[ \t]*export TERMUX_MESON_ENABLE_SOVERSION=1[ \t]*;?[ \t]*\n?", "", text)
     for a, b in _ALL:
         text = _sub_name(text, a, b)
     for a, b in COMMANDS.items():

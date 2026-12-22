@@ -1,99 +1,93 @@
-# readline: converted from the seed's recipe (packages/readline/build.sh) by converter/convert.py
+# readline: by hand, Alpine's recipe (main/readline), at upstream's patch
+# level 6 where Alpine stands at 3, the layout's folders in place of /usr and
+# /etc. Upstream's patches are sources of their own, as Alpine names them;
+# Alpine's fix-ncurses-underlinking.patch and its inputrc; Termux's
+# rlconf.h.patch, the layout forcing the path of etc/inputrc. Not taken:
+# Alpine's chrpath, since Android's loader finds the tree's libraries by the
+# RUNPATH; Termux's -fexceptions, its own choice. The one cross answer:
+# configure runs its wcwidth test, which the build machine can't.
 . "$startdir/../layout.sh"
 pkgname=readline
 pkgver=8.3.6
 pkgrel=0
-pkgdesc="Library that allow users to edit command lines as they are typed in"
-url="https://tiswww.case.edu/php/chet/readline/rltop.html"
+_myver=${pkgver%.*}
+pkgdesc="GNU readline library"
+url="https://tiswww.cwru.edu/php/chet/readline/rltop.html"
 arch="aarch64 armv7 x86_64"
-license="GPL-3.0"
-depends="ncurses"
-makedepends_host="ncurses ncurses-dev"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	https://mirrors.kernel.org/gnu/readline/readline-8.3.tar.gz
-	inputrc
-	rlconf.h.patch
+license="GPL-3.0-or-later"
+makedepends_host="ncurses-dev"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	libhistory
 	"
-builddir="$srcdir/readline-8.3"
-_build="$srcdir/build"
-_configure_args="--with-curses --enable-multibyte bash_cv_wcwidth_broken=no"
-_make_args="SHLIB_LIBS=-lncursesw"
+source="https://ftp.gnu.org/gnu/readline/readline-$_myver.tar.gz
+	fix-ncurses-underlinking.patch
+	rlconf.h.patch
+	inputrc
+	"
+_i=1
+while [ $_i -le ${pkgver##*.} ]; do
+	_name=$pkgname${_myver%.*}${_myver#*.}-$(printf "%03d" $_i)
+	source="$source
+		$_name.patch::https://ftp.gnu.org/gnu/readline/readline-$_myver-patches/$_name"
+	_i=$((_i+1))
+done
+builddir="$srcdir/$pkgname-$_myver"
 
 prepare() {
+	cd "$builddir"
+	local p
+	# the patch level upstream's own patches use, and Alpine's with them
+	for p in "$srcdir"/$pkgname[0-9]*-[0-9]*.patch "$srcdir"/fix-ncurses-underlinking.patch; do
+		patch -p0 < "$p"
+	done
 	_patch rlconf.h.patch
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
 		--libdir="$_libdir" \
-		--includedir="$_includedir" \
-		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
-		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
 		--enable-static \
-		$_configure_args
-	make $_make_args
+		--enable-shared \
+		bash_cv_wcwidth_broken=no
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
-	_shebangs
-	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
+	make DESTDIR="$pkgdir" install
+	# verify that it is not underlinked as upstream designed it
+	if ! $READELF -d "$pkgdir$_libdir"/libreadline.so | grep -q 'NEEDED.*ncurses'; then
+		error "readline needs to be linked against ncurses"
+		return 1
+	fi
+	rmdir "$pkgdir$_bindir" 2> /dev/null || true
+	install -Dm644 "$srcdir"/inputrc "$pkgdir$_sysconfdir"/inputrc
 	_reroot
 }
-_pre_configure() {
-	local _MAIN_VERSION="${pkgver%.*}" _PATCH_VERSION="${pkgver##*.}";
-	(( _PATCH_VERSION == 0 )) && return;
-	local PATCH_NUM PATCHFILE;
-	local -A PATCH_CHECKSUMS=();
-	PATCH_CHECKSUMS[001]=21f0a03106dbe697337cd25c70eb0edbaa2bdb6d595b45f83285cdd35bac84de;
-	PATCH_CHECKSUMS[002]=e27364396ba9f6debf7cbaaf1a669e2b2854241ae07f7eca74ca8a8ba0c97472;
-	PATCH_CHECKSUMS[003]=72dee13601ce38f6746eb15239999a7c56f8e1ff5eb1ec8153a1f213e4acdb29;
-	PATCH_CHECKSUMS[004]=1f189c4566aa35950964647b9ec3be1a821e42b86048129c63eb7f9d4d2f5a74;
-	PATCH_CHECKSUMS[005]=5481adbe161c9f6ba972c74db9e18c7aa351d3df3035cc4a673a1aa06247d1c6;
-	PATCH_CHECKSUMS[006]=4ebd261a608287796e171af0ea9af5a1e3122e46672accda2484b6698c47c1a4;
-	for PATCH_NUM in $(seq -f '%03g' "${_PATCH_VERSION}");
-	do
-		PATCHFILE=$srcdir/readline_patch_${PATCH_NUM}.patch;
-		termux_download "https://mirrors.kernel.org/gnu/readline/readline-${_MAIN_VERSION}-patches/readline${_MAIN_VERSION/./}-$PATCH_NUM" "$PATCHFILE" "${PATCH_CHECKSUMS[$PATCH_NUM]}";
-		patch -p0 -i "$PATCHFILE";
-	done;
-	CFLAGS="${CFLAGS} -fexceptions"
-}
-_post_make_install() {
-	mkdir -p "$pkgdir$_prefix/lib/pkgconfig";
-	cp readline.pc "$pkgdir$_prefix/lib/pkgconfig/";
-	mkdir -p "$pkgdir$_sysconfdir";
-	cp "$startdir/inputrc" "$pkgdir$_sysconfdir/"
+
+libhistory() {
+	pkgdesc="GNU History Library"
+
+	amove $_LIBDIR/libhistory.so.*
 }
 
 sha512sums="
 513002753dcf5db9213dbbb61d51217245f6a40d33b1dd45238e8062dfa8eef0c890b87a5548e11db959e842724fb572c4d3d7fb433773762a63c30efe808344  readline-8.3.tar.gz
-ba8a585689750bf4a190237da061c96639e326fe333caa9c0a7c261057bc230f1af6cd93088a863aef199a3636dc1620fc348039b0e20aa6c243a647c308600a  inputrc
+3fa096385feee5f6c01866ef220a92ba646dcebf59c6bba701bc5a3d234df899c37c8f7954b900aa2738c70697b7444da2c9b76dc64ba33c68dec02ac2244371  fix-ncurses-underlinking.patch
 66a50bc93e6d297ea398039d7bee27ad691f17ea4b87d05c554df70484e7b29d3d684e3337403f72a7413eb77b293e680ded21715da0019b42310690ffa13539  rlconf.h.patch
+5dbe872e94166aaed7ca2edec5a34ef9b13b254381e252cc6d851877b461579903cbb5b5dc588eabececcf1ebe636f6cb4da406cd01b64757f8c7e7f62e9a276  inputrc
+ced50af353ed527f6ec0eac5f65261f2ed208825ec72fe2acf5f0217f34f84f33dcbf01b895325f6b33664b5a426bac99506193e2ddb6eea8c79ccad37364b89  readline83-001.patch
+e45ad6443bd4e271ec8e8ab883de561b6420aec362b0b7f0256086cb5a023d946df55994ed99c76ceb191e8a25e8059ae9b553ef1d546626d671b80af292f04d  readline83-002.patch
+6b3ebffe994d0cd4d3466b15e3aee9a73613109283a4442f3bf10e28edcd1204df824c71356d66d01ac21014a806023a101fedf94526a19f6f590d9ffdc864cd  readline83-003.patch
+406ec17b77389f9416c2bed824fea29b6661cde8892437a08067214c9ba92ae64083d79cee7ebef90bbccf0be94d0e43012a21d74c8b8bb36024ff4d353a3a9d  readline83-004.patch
+2a4992bab4382e55456d33328c003c16e94da0c7dbad38b5064d570181823338d37ef756f422413f18a702a93f0ae0606f34ecb8ceaf35c89affac7aefb73265  readline83-005.patch
+f3fb51f24c0d635a4b23e3b23ef6ade5c20adbc7a47dd42a2a5c020ae5ee694a662102af2aeb61895625477342fa4d8832dce3ad7ee4e8e5ee422caea8ed36c8  readline83-006.patch
 "

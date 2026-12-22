@@ -65,6 +65,11 @@ LEFT_OUT = {
     "termux-keyring": "Termux's apt keys: apk's keys package in its place",
     "termux-auth": "Termux's app login: andrux's real users and stock login in its place",
     "command-not-found": "Termux's package-name database: Alpine ships none",
+    # the emulations of System V IPC, which Android's kernels are built
+    # without (CONFIG_SYSVIPC, measured on the a53 12-19 23:0x): a program
+    # takes its POSIX way, /dev/shm, or has none
+    "libandroid-shmem": "System V shared memory: no Android kernel has it",
+    "libandroid-sysv-semaphore": "System V semaphores: no Android kernel has them",
 }
 
 
