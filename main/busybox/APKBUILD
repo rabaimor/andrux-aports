@@ -94,13 +94,15 @@ source="
 	0045-wget-fix-heap-overflow-on-FTP-resume-past-reported-file-size.patch
 	0046-ash-fix-stack-overflow-in-evalfun.patch
 	bionic-in6_ifreq.patch
-	bionic-strchrnul.patch
+	bionic-platform.patch
 	bionic-syscalls.patch
 	busyboxconfig
 	busyboxconfig-extras
 	busyboxconfig.android
 	busyboxconfig-extras.android
 	dad.if-up
+	interfaces
+	networking.dinit
 	ssl_client.c
 	default.script
 	udhcpc.conf
@@ -259,9 +261,10 @@ build() {
 	# by LDLIBS: LDFLAGS go into every folder's partial link too, and an object
 	# there is linked twice
 	local cl=${CBUILDROOT:?the sysroot of the builder} wrap
-	mkdir -p "$srcdir/compatlib/include" &&
+	mkdir -p "$srcdir/compatlib/include/sys" &&
 		cp "$cl/$_LIBDIR/libbionic-compat.a" "$srcdir/compatlib/" &&
 		cp "$cl/$_PREFIX/include/shadow.h" "$srcdir/compatlib/include/" &&
+		cp "$cl/$_PREFIX/include/sys/kd.h" "$srcdir/compatlib/include/sys/" &&
 		wrap=$(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") || return 1
 	# BB_GLOBAL_CONST: busybox's own switch for a compiler that takes its
 	# constant pointers at their word, as clang does (Termux's issue 21522)
@@ -313,6 +316,10 @@ package() {
 	# ifupdown needs those folders to be present
 	for d in down post-down post-up pre-down pre-up up; do install -d "$pkgdir/$_SYSCONFDIR"/network/if-$d.d; done
 	install -m755 "$srcdir"/dad.if-up "$pkgdir/$_SYSCONFDIR"/network/if-up.d/dad
+	install -m644 "$srcdir"/interfaces "$pkgdir/$_SYSCONFDIR"/network/interfaces
+	install -d "$pkgdir/$_LIBDIR"/dinit.d
+	sed "s|@bindir@|$_bindir|g; s|@rundir@|$_rundir|g" "$srcdir"/networking.dinit > "$pkgdir/$_LIBDIR"/dinit.d/networking
+	chmod 644 "$pkgdir/$_LIBDIR"/dinit.d/networking
 	install -Dm644 "$srcdir"/udhcpc.conf "$pkgdir/$_SYSCONFDIR"/udhcpc/udhcpc.conf
 	# the terminals root may log in on, and su's blank password needs
 	# (SU_BLANK_PW_NEEDS_SECURE_TTY); Android's terminals, pts, are none of them
@@ -369,7 +376,6 @@ binsh() {
 	ln -s busybox "$subpkgdir/$_BINDIR"/sh
 }
 
-
 sha512sums="
 ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00  busybox-1.38.0.tar.bz2
 f21ace1bf8a3883175b318a225460642d5356e184173a394620e681664745ea7a2e766f5d4b1712c2029872e2353bc33b4cfcddf5961d4d862854d83ade9c7be  busybox-1.38.0.tar.bz2.sig
@@ -420,13 +426,15 @@ ef15d1a91c4bdfa18a6d450df558be44976769ec3a4e8fe1482b8298ed48da714a6c7653fd821995
 4e275bc981a168e2d408d5bf04425ac43c403c285585cc8645dcfdc678fc2d43dad7d82e06a988ecd43a070395d1c61b82ffe5ab6be3c07054458a2b36e83c25  0045-wget-fix-heap-overflow-on-FTP-resume-past-reported-file-size.patch
 8ee48be07346f8c4a1641127d5b4e3634ba3cbb1cdb6d8e8aaf2b0888f8f90fbad1e6340100a124c69362373ba8a4929b4863711d8488f9fe5442f2fbe6a62d9  0046-ash-fix-stack-overflow-in-evalfun.patch
 e2ae18afbe15dbb2daf7717601cdaeac38ed6d53a72ee755891e08bd3f60484f6e807add6b21a7b11b6fe988b00a6abd921397df5dcd098279a7ef57d9d58652  bionic-in6_ifreq.patch
-a28237a3ce041c9a6c498305b0ecdd539175414430bb9994f6ccc30ddf43efc2ca56d38a549a4e62811b6f6fc1352bc4ee180f98329af91d43c2fd9e66dc8676  bionic-strchrnul.patch
+74de601509673c20a2b918d2643122d993b7686f77196690a21ad5ab206e70909b2ad0bc2a9c0beeb794ddd15d86a0b6e49bee621c473385fa9e2f4273d2646e  bionic-platform.patch
 5fdbc1dbe14a4e4ad02d66c7ffcbf70396cefd3526cf364f0e7b3201673dae1dd0a6df800f07b354bf3fc702ef48f5fe33d1f582438f53996571cb7c5f3eb34e  bionic-syscalls.patch
 d84416b9f78c82f389ff0e810187083b11a632b081265fa63eda264296c90b87e77d5b6f2b3344bb37e67e690b5fcbcf28e119cd637b5a58cc9c77e48ffb145a  busyboxconfig
 33dbba1a23ae4f15a1c778f7cdbe2edb1d8ac39d6617ce4d2421237fe87ec2facba7ad45716ffb6ebaf12c99bd6ee216d2ea1be101aa7a973a92dd140baecfa6  busyboxconfig-extras
 4aa048d383ec3fba898b7a6d41a05026f67c345491a6d186aa99ad3c55f18d45b2019ef99c738069c69419c0637ab91620d871ef5c6712572938c61b618b1e57  busyboxconfig.android
 ffbd3c5fe5d24f57966c1a27d74433bcb4a605037e0288f88f7f8588d56eeb7afec9e3a19397beb80ce05ab6cf57ff2c5c2f596a9c31bffa211fd6822f7df0a1  busyboxconfig-extras.android
 afc27da5f95bec3e3ccb5b1fcb5bd80a8317d8753e6c70cc0750d0875313e44bf2e487472c8499d7bbe5afba3e583c75548ccdcff4dcadc94bb791f53fb77ba3  dad.if-up
+5597e4583d282b2c936adfdbd76e4cb42412f02e917d7c25229a3885b09ad419487137789436d584cad18f83f0ea4084a03151a7c4f1df1586807a8dfa583287  interfaces
+47734885ef49ca77808f5b7fdbc31d2c2ac5588c430b2a22eeb0e0e5259a166432da58bf692e37a3bc311f8dc950d7e1d36d2f914c50abfa0bbb5eeb60f1bd1b  networking.dinit
 1c7c78afb274d1316725b22585452efd7de9a80ad326f099f25e34d0877c5d81ced579e2dc795314221e316f58071374f61ee22c6ffd34072266525f65d3614c  ssl_client.c
 6a34185447d48537317379181abc703f47f93f6a5399d8dcb33fcb0d9247c8659ef739b011ec9e16052505d9a5e4950d557d7f5a8236f5744be0b206390e9a10  default.script
 5f9ff70f99a970e88460c0de81a6637d8a82252fba6715e259833f16ed8cbfc3440972b1fa454eb77dbbcd1e244774c96b4eef96f71a2b67a9039a0dd5e6fc1e  udhcpc.conf

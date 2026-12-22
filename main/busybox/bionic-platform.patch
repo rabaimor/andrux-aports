@@ -1,0 +1,20 @@
+What Android has now and busybox still thinks missing: strchrnul, bionic's
+own from API 24, and wait3, the compat library's, declared in sys/wait.h.
+
+--- a/include/platform.h
++++ b/include/platform.h
+@@ -547,11 +547,10 @@
+ #  undef HAVE_STPCPY
+ #  undef HAVE_STPNCPY
+ # endif
+-# if __ANDROID_API__ >= 21
+-#  undef HAVE_WAIT3
+-# endif
+ # undef HAVE_MEMPCPY
+-# undef HAVE_STRCHRNUL
++# if __ANDROID_API__ < 24
++#  undef HAVE_STRCHRNUL
++# endif
+ # undef HAVE_STRVERSCMP
+ # undef HAVE_UNLOCKED_LINE_OPS
+ # undef HAVE_NET_ETHERNET_H

@@ -1,0 +1,7 @@
+# a cable, by an adapter on the phone's USB port
+auto eth0
+iface eth0 inet dhcp
+
+# Wi-Fi, wpa_supplicant@wlan0 enabled too
+auto wlan0
+iface wlan0 inet dhcp
