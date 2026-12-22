@@ -76,7 +76,7 @@ rm usr/include/sys/capability.h usr/include/sys/shm.h usr/include/sys/sem.h \
 # finds them at any API; a guarded __RENAME, a header alias of another name
 # with no symbol of its own (spawn.h's addchdir of API 34), keeps its guard,
 # since a configure test links the name itself
-for h in glob.h spawn.h execinfo.h complex.h; do
+for h in glob.h spawn.h execinfo.h complex.h sys/random.h bits/getentropy.h; do
 	awk '/^#if __BIONIC_AVAILABILITY_GUARD\([0-9]+\)$/ { open = 1; block = $0 "\n"; plain = ""; next }
 		open && /^#endif/ {
 			open = 0
@@ -98,7 +98,13 @@ done
 rm -rf usr/include/vulkan usr/include/EGL usr/include/GLES usr/include/GLES2 usr/include/GLES3
 
 "$ELF_CLEANER" --api-level="$api" usr/lib/*/*/*.so > /dev/null
-for d in usr/lib/*; do echo 'INPUT(-lunwind)' > "$d/libgcc.a"; done
+for d in usr/lib/*; do
+	echo 'INPUT(-lunwind)' > "$d/libgcc.a"
+	# the names Linux programs ask the linker for, whose calls bionic's libc
+	# holds itself: empty archives, as musl ships them, so a stock -lpthread
+	# links and records nothing
+	for l in pthread rt util resolv xnet; do printf '!<arch>\n' > "$d/lib$l.a"; done
+done
 grep -lrw usr/include/c++/v1 -e 'include <version>' | xargs -r -n 1 sed -i 's/include <version>/include "version"/g'
 cd - > /dev/null
 mv "$OUT" "$2"

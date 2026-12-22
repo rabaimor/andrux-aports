@@ -59,8 +59,11 @@ cp "$PACKAGER_PRIVKEY.pub" "$B/keys/"
 # the sysroot: the toolchain's, hard-linked, its root a link back to it
 cp -al "$B/toolchain/sysroot" "$S"
 mkdir -p "$S/${L_ROOT%/*}"
-up=$(echo "${L_ROOT#/}" | sed 's|[^/]*|..|g')
-ln -s "$up" "$S$L_ROOT"
+# the link's target counts from the folder that holds it, so one .. for each
+# folder above the root's own name
+up=$(echo "${L_ROOT%/*}" | sed -e 's|^/||' -e 's|[^/][^/]*|..|g')
+ln -s "${up:-.}" "$S$L_ROOT"
+[ "$(cd "$S$L_ROOT" && pwd -P)" = "$(cd "$S" && pwd -P)" ] || { echo "$S$L_ROOT does not lead back to the sysroot" >&2; exit 1; }
 "$B/host/bin/apk" --root "$S" --usermode --initdb --arch "$arch" --keys-dir "$B/keys" add > /dev/null
 echo "sysroot: $S, its $L_ROOT a link back to it"
 
