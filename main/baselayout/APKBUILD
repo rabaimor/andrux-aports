@@ -16,7 +16,7 @@
 # needs, dev, proc, sys, the modules' and the firmware's, and for the places of
 # mounts, media and mnt, which Android has its own of (12-22).
 # The files are the project's tree (PROJECT, from the environment), all but
-# the door's own etc/enter.conf, bionicbox's: base-layout with its table,
+# the door's etc/enter.conf and af's etc/solo.conf, bionicbox's: base-layout with its table,
 # the login's profile, hostname, hosts, shells and os-release (12-20).
 # etc/protocols and etc/services are Debian's netbase's, as Alpine takes
 # them, its version and checksums (12-22): names a program asks for when
@@ -28,7 +28,7 @@
 . "$startdir/../layout.sh"
 pkgname=baselayout
 pkgver=2026.12.22
-pkgrel=7
+pkgrel=8
 pkgdesc="The base folders, links and files"
 url="https://github.com/rabaimor"
 arch="noarch"
@@ -98,7 +98,7 @@ package() {
 	chmod 600 "$_SYSCONFDIR/crontabs/root" && chown 0:0 "$_SYSCONFDIR/crontabs/root"
 	# the tree's files, each with the mode it has there
 	local s=${PROJECT:?andrux\'s project}/tree f
-	for f in $(cd "$s" && find . -type f ! -path ./etc/enter.conf | sed 's|^\./||' | sort); do
+	for f in $(cd "$s" && find . -type f ! -path ./etc/enter.conf ! -path ./etc/solo.conf | sed 's|^\./||' | sort); do
 		install -D -m "$(stat -c %a "$s/$f")" -o "$o" -g "$o" "$s/$f" "$f" || return 1
 	done
 	for f in protocols services; do

@@ -2,7 +2,7 @@
 # APKBUILD, made by hand: bionicbox, one static program, the door, the boot
 # entry, sud, the stand-ins and the switch, each a link to it in the bin,
 # which it tells apart by the name it was started as; the door's config,
-# etc/enter.conf; sud's service, enabled at first install, dinit-user's,
+# etc/enter.conf, and af's, etc/solo.conf; sud's service, enabled at first install, dinit-user's,
 # installed, not enabled, and solo, which af starts and ends. The rest of the project's tree is baselayout's
 # (12-20).
 # From the environment: PROJECT, andrux's project; NDK and RUST_TOOLS, as
@@ -10,7 +10,7 @@
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
-pkgrel=17
+pkgrel=18
 pkgdesc="The door, the boot entry, sud and its stand-ins, and the switch"
 url="https://github.com/rabaimor"
 arch="aarch64 armv7 x86_64"
@@ -49,7 +49,10 @@ package() {
 	# table, bionicbox.links, as busybox's build writes busybox.links
 	for n in $(cat "$b/bionicbox.links"); do ln -s bionicbox "$pkgdir/$_BINDIR/$n" || return 1; done
 	[ -L "$pkgdir/$_BINDIR/enter" ] || { echo "bionicbox.links: no enter in it"; return 1; }
-	install -D -m 644 "${PROJECT:?andrux\'s project}/tree/etc/enter.conf" "$pkgdir/$_SYSCONFDIR/enter.conf"
+	# the door's config and af's, what stays of Android while it is stopped
+	for n in enter.conf solo.conf; do
+		install -D -m 644 "${PROJECT:?andrux\'s project}/tree/etc/$n" "$pkgdir/$_SYSCONFDIR/$n" || return 1
+	done
 	local d=$pkgdir/$_LIBDIR/dinit.d
 	install -d -m 755 "$d"
 	# dinit-user@<user>: that user's own dinit, as Arch's user@ with linger;
