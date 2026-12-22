@@ -11,17 +11,11 @@ depends="pcre2"
 makedepends_host="pcre2 pcre2-dev"
 subpackages="$pkgname-doc"
 options="!check"
-source="
-	https://mirrors.kernel.org/gnu/grep/grep-$pkgver.tar.xz
-	fix-locale.patch
-	"
+source="https://mirrors.kernel.org/gnu/grep/grep-$pkgver.tar.xz"
 builddir="$srcdir/grep-$pkgver"
 _build="$srcdir/build"
-_configure_args="ac_cv_func_nl_langinfo=no ac_cv_header_langinfo_h=no am_cv_langinfo_codeset=no gl_cv_func_setlocale_works=yes am_cv_func_iconv=no"
+_configure_args="am_cv_langinfo_codeset=no gl_cv_func_setlocale_works=yes am_cv_func_iconv=no"
 
-prepare() {
-	_patch fix-locale.patch
-}
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
@@ -63,5 +57,4 @@ package() {
 
 sha512sums="
 c54b4db5a8b9afe098c088decd94977746305284d716666a60bac82b4edc0fae4acf828970b5b6fc7d58ecd549f638e17e6958f33a71fedcc7d7415b9228b161  grep-3.12.tar.xz
-0cf0db9dbb6b557abbcaef3c23160ba4d101c4f90cb38df7200c9ebfd36e978d13a2965c3687edf9e65e941ed3b1d7cd2ba2240ff89979b7a16f30f3e09b6c44  fix-locale.patch
 "

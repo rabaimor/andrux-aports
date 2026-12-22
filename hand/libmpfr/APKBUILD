@@ -16,7 +16,6 @@ source="
 	"
 builddir="$srcdir/mpfr-$pkgver"
 _build="$srcdir/build"
-_configure_args="ac_cv_header_locale_h=no"
 
 prepare() {
 	_post_get_source

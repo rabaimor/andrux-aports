@@ -8,6 +8,14 @@ url="https://www.openjpeg.org/"
 arch="aarch64 armv7 x86_64"
 license="BSD 2-Clause"
 makedepends_build="cmake ninja"
+makedepends_host="
+	libtiff
+	libtiff-dev
+	littlecms
+	littlecms-dev
+	libpng
+	libpng-dev
+	"
 subpackages="openjpeg-tools:_split_openjpeg_tools $pkgname-dev"
 options="!check"
 source="

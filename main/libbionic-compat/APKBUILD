@@ -1,36 +1,36 @@
 # libbionic-compat: what bionic lacks that Linux programs expect, linked
 # ahead of bionic in every package (the builder's clang config), its own build
-# the one without it; the seed's recipe (packages/libbionic-compat/build.sh)
-# as an APKBUILD. Its sources are andrux's own, libbionic-compat/ in the
-# project, named by COMPAT_SRC.
+# the one without it. Its sources are andrux's own, libbionic-compat/ in the
+# project, named by COMPAT_SRC; its table there, calls.tsv, names every call
+# it gives and is held to below, a difference either way stopping the build.
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=13
+pkgrel=14
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
-license="custom AND BSD-3-Clause"
+license="custom AND BSD-3-Clause AND MIT"
 options="!check"
 subpackages="$pkgname-dev $pkgname-static"
-# bionic's own glob (FreeBSD's), posix_spawn, backtrace and complex calls at one bionic
-# commit, the newest public one: what a phone with the newest Android runs
-# (glob.c, spawn.cpp and execinfo.cpp in COMPAT_SRC); their headers are the NDK's own, in the
-# toolchain with their level guards lifted (builder/toolchain.sh). gitiles
-# gives a file at a commit as base64, fixed by its commit
+# bionic's own files at one bionic commit, the newest public one: what a phone
+# with the newest Android runs. gitiles gives a file at a commit as base64,
+# fixed by its commit
 _bionic=731631f300090436d7f5df80d50b6275c8c60a93
 _gitiles="https://android.googlesource.com/platform/bionic/+/$_bionic"
-source="bionic-$_bionic-glob.c.b64::$_gitiles/libc/upstream-freebsd/lib/libc/gen/glob.c?format=TEXT
-	bionic-$_bionic-spawn.cpp.b64::$_gitiles/libc/bionic/spawn.cpp?format=TEXT
-	bionic-$_bionic-ScopedSignalBlocker.h.b64::$_gitiles/libc/private/ScopedSignalBlocker.h?format=TEXT
-	bionic-$_bionic-macros.h.b64::$_gitiles/libc/platform/bionic/macros.h?format=TEXT
-	bionic-$_bionic-execinfo.cpp.b64::$_gitiles/libc/bionic/execinfo.cpp?format=TEXT
-	bionic-$_bionic-ScopedFd.h.b64::$_gitiles/libc/private/ScopedFd.h?format=TEXT
-	bionic-$_bionic-ErrnoRestorer.h.b64::$_gitiles/libc/private/ErrnoRestorer.h?format=TEXT
-	"
+# compiled by the file of the same name in COMPAT_SRC, with what they include
+_bionicc="libc/upstream-freebsd/lib/libc/gen/glob.c libc/bionic/spawn.cpp libc/bionic/execinfo.cpp
+	libc/private/ScopedSignalBlocker.h libc/platform/bionic/macros.h libc/private/ScopedFd.h
+	libc/private/ErrnoRestorer.h"
+# each compiled as its own unit, unchanged: the shared library alone, r30's
+# libc.a having them
+_bionicu="libc/bionic/langinfo.cpp libc/bionic/nl_types.cpp libc/upstream-freebsd/lib/libc/stdlib/hcreate.c
+	libc/upstream-freebsd/lib/libc/stdlib/hcreate_r.c libc/upstream-freebsd/lib/libc/stdlib/hdestroy_r.c
+	libc/upstream-freebsd/lib/libc/stdlib/hsearch_r.c"
+_bionicuh="libc/upstream-freebsd/lib/libc/stdlib/hsearch.h"
 # bionic's libm files for the complex calls of API 26 (complex.c in
-# COMPAT_SRC), by their path under libm/, with what they include; the
-# first line's three only on 64-bit, as bionic's lib64 list
+# COMPAT_SRC), with what they include; the first line's three only on 64-bit,
+# as bionic's lib64 list
 _libm64="upstream-freebsd/lib/msun/src/s_clogl.c upstream-freebsd/lib/msun/src/catrigl.c upstream-freebsd/lib/msun/ld128/invtrig.c"
 _libm="upstream-freebsd/lib/msun/src/s_clog.c upstream-freebsd/lib/msun/src/s_clogf.c
 	upstream-freebsd/lib/msun/src/s_cpow.c upstream-freebsd/lib/msun/src/s_cpowf.c
@@ -42,26 +42,39 @@ _libm="upstream-freebsd/lib/msun/src/s_clog.c upstream-freebsd/lib/msun/src/s_cl
 _libmh="freebsd-compat.h fpmath.h upstream-freebsd/lib/msun/src/math_private.h
 	upstream-freebsd/lib/msun/ld128/invtrig.h upstream-freebsd/android/include/machine/endian.h
 	upstream-netbsd/lib/libm/complex/cephes_subrl.h"
-# musl's wordexp, confstr, named semaphores and shared memory objects at one
-# release, andrux's own musl's (wordexp.c, confstr.c and shm.c in
-# COMPAT_SRC): bionic has none
-_musl=v1.2.6
-_muslgit="https://git.musl-libc.org/cgit/musl/plain"
-source="$source musl-$_musl-wordexp.c::$_muslgit/src/misc/wordexp.c?h=$_musl
-	musl-$_musl-wordexp.h::$_muslgit/include/wordexp.h?h=$_musl
-	musl-$_musl-confstr.c::$_muslgit/src/conf/confstr.c?h=$_musl
-	musl-$_musl-sem_open.c::$_muslgit/src/thread/sem_open.c?h=$_musl
-	musl-$_musl-sem_unlink.c::$_muslgit/src/thread/sem_unlink.c?h=$_musl
-	musl-$_musl-shm_open.c::$_muslgit/src/mman/shm_open.c?h=$_musl"
+# musl's files, the C library of andrux's own Linux programs, at one release.
+# Each of _muslc is compiled as its own unit, unchanged, behind musl.h; the
+# archive gets those that give a call it is to hold
+_musl=1.2.6
+_muslc="ctype/iswalnum ctype/iswalpha ctype/iswblank ctype/iswcntrl ctype/iswctype ctype/iswdigit ctype/iswgraph
+	ctype/iswlower ctype/iswprint ctype/iswpunct ctype/iswspace ctype/iswupper ctype/iswxdigit ctype/towctrans
+	ctype/wcswidth ctype/wctrans ctype/wcwidth dirent/posix_getdents dirent/versionsort
+	legacy/cuserid legacy/getdtablesize legacy/getloadavg legacy/getpass legacy/isastream legacy/ulimit legacy/valloc
+	linux/adjtime linux/fanotify linux/getdents linux/memfd_create linux/name_to_handle_at
+	linux/open_by_handle_at linux/pivot_root linux/quotactl linux/remap_file_pages linux/renameat2 linux/statx
+	linux/stime linux/syncfs linux/vhangup linux/wait3
+	locale/strfmon malloc/reallocarray math/exp10 math/exp10f math/exp10l
+	misc/a64l misc/fmtmsg misc/get_current_dir_name misc/getdomainname misc/gethostid misc/mntent misc/setdomainname
+	network/proto network/sockatmark process/system
+	signal/sighold signal/sigignore signal/sigpause signal/sigrelse signal/sigset stdio/getw stdio/putw
+	stdlib/ecvt stdlib/fcvt stdlib/gcvt stdlib/qsort
+	string/explicit_bzero string/strverscmp string/wcswcs
+	thread/pthread_getconcurrency thread/pthread_setconcurrency
+	time/ftime time/getdate time/timespec_get unistd/ctermid unistd/posix_close unistd/ualarm"
+# compiled by wordexp.c, confstr.c and shm.c in COMPAT_SRC
+_muslo="conf/confstr misc/wordexp mman/shm_open thread/sem_open thread/sem_unlink"
 # musl's stub resolver, for lookups while Android's dnsproxyd is absent
-# (resolver.c in COMPAT_SRC): its files under src/network, each compiled
-# as its own unit with musl-net.h ahead (gai_strerror stays bionic's)
-_muslnet="dn_expand.c dns_parse.c freeaddrinfo.c getaddrinfo.c gethostbyaddr.c
-	gethostbyaddr_r.c gethostbyname2.c gethostbyname2_r.c gethostbyname.c
-	gethostbyname_r.c getnameinfo.c inet_aton.c lookup_ipliteral.c lookup_name.c
-	lookup_serv.c res_mkquery.c res_msend.c resolvconf.c res_query.c res_send.c"
-for _f in $_muslnet lookup.h; do
-	source="$source musl-$_musl-net-$_f::$_muslgit/src/network/$_f?h=$_musl"
+# (resolver.c and serv.c in COMPAT_SRC), each file its own unit with
+# musl-net.h ahead (gai_strerror stays bionic's)
+_muslnet="dn_expand dns_parse freeaddrinfo getaddrinfo gethostbyaddr gethostbyaddr_r gethostbyname2
+	gethostbyname2_r gethostbyname gethostbyname_r getnameinfo getservbyname_r getservbyport_r inet_aton
+	lookup_ipliteral lookup_name lookup_serv res_mkquery res_msend resolvconf res_query res_send"
+# the headers bionic lacks whole
+_muslh="fmtmsg.h monetary.h stropts.h ulimit.h values.h wordexp.h sys/acct.h sys/dir.h sys/fanotify.h
+	sys/membarrier.h sys/stropts.h sys/termios.h sys/timeb.h"
+source="https://musl.libc.org/releases/musl-$_musl.tar.gz"
+for _f in $_bionicc $_bionicu $_bionicuh; do
+	source="$source bionic-$_bionic-${_f##*/}.b64::$_gitiles/$_f?format=TEXT"
 done
 for _f in $_libm64 $_libm $_libmh; do
 	source="$source bionic-$_bionic-libm-${_f##*/}.b64::$_gitiles/libm/$_f?format=TEXT"
@@ -73,122 +86,164 @@ _bionic_file() {
 	base64 -d "$srcdir/bionic-$_bionic-$1.b64" > "$2"
 }
 
+# _tree FILE FROM TO N: a path of Linux's in one of musl's files made the
+# tree's, as the layout forces, in its N places
+_tree() {
+	[ "$(grep -oF -- "$2" "$1" | wc -l)" = "$4" ] || die "${1##*/}: $2 not in $4 places"
+	sed -i "s|$2|$3|g" "$1"
+}
+
 prepare() {
 	default_prepare
-	[ -r "${COMPAT_SRC:?the compat library\'s sources}/compat.h" ] || die "COMPAT_SRC: andrux's libbionic-compat/, the library's sources"
-	mkdir -p "$builddir/include"
-	sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_ROOT/$_SYSCONFDIR|" "$COMPAT_SRC/shadow.h" > "$builddir/include/shadow.h"
+	[ -r "${COMPAT_SRC:?the sources of the compat library}/compat.h" ] || die "COMPAT_SRC: andrux's libbionic-compat/, the library's sources"
+	local f m="$srcdir/musl-$_musl" b="$builddir/bionic" o="$builddir/musl"
 	# bionic's sources beside the empty collate.h it builds glob.c with
-	_bionic_file glob.c "$builddir/bionic/glob.c"
-	: > "$builddir/bionic/collate.h"
-	_bionic_file spawn.cpp "$builddir/bionic/spawn.cpp"
-	_bionic_file ScopedSignalBlocker.h "$builddir/bionic/private/ScopedSignalBlocker.h"
-	_bionic_file macros.h "$builddir/bionic/platform/bionic/macros.h"
-	_bionic_file execinfo.cpp "$builddir/bionic/execinfo.cpp"
-	_bionic_file ScopedFd.h "$builddir/bionic/private/ScopedFd.h"
-	_bionic_file ErrnoRestorer.h "$builddir/bionic/private/ErrnoRestorer.h"
+	for f in glob.c spawn.cpp execinfo.cpp; do _bionic_file $f "$b/$f"; done
+	for f in ScopedSignalBlocker.h ScopedFd.h ErrnoRestorer.h; do _bionic_file $f "$b/private/$f"; done
+	_bionic_file macros.h "$b/platform/bionic/macros.h"
+	: > "$b/collate.h"
+	for f in $_bionicu $_bionicuh; do _bionic_file "${f##*/}" "$b/unit/${f##*/}"; done
 	# libm's files under libm/, as bionic's tree has them; NetBSD's
 	# namespace.h is empty in bionic too
-	local f
 	for f in $_libm64 $_libm $_libmh; do
-		_bionic_file "libm-${f##*/}" "$builddir/bionic/libm/$f"
+		_bionic_file "libm-${f##*/}" "$b/libm/$f"
 	done
-	mkdir -p "$builddir/bionic/libm/upstream-netbsd/lib/libm/src"
-	: > "$builddir/bionic/libm/upstream-netbsd/lib/libm/src/namespace.h"
-	# musl's wordexp: the tree's sh where musl names /bin/sh, as the layout
-	# forces; its header's musl-internal type include made stddef.h; its
-	# pthread_impl.h's two calls are wordexp.c's own
-	mkdir -p "$builddir/musl"
-	sed 's|execl("/bin/sh", |execl("'"$_ROOT/$_BINDIR/sh"'", |' "$srcdir/musl-$_musl-wordexp.c" > "$builddir/musl/wordexp.c"
-	[ "$(grep -c "execl(\"$_ROOT/$_BINDIR/sh\", " "$builddir/musl/wordexp.c")" = 1 ] &&
-		! grep -q '"/bin/sh"' "$builddir/musl/wordexp.c" || die "wordexp.c: the tree's sh not written"
-	: > "$builddir/musl/pthread_impl.h"
-	# musl's confstr: the tree's bin where musl names its standard programs'
-	# folders
-	sed 's|"/bin:/usr/bin"|"'"$_ROOT/$_BINDIR"'"|' "$srcdir/musl-$_musl-confstr.c" > "$builddir/musl/confstr.c"
-	grep -q "s = \"$_ROOT/$_BINDIR\";" "$builddir/musl/confstr.c" || die "confstr.c: the tree's bin not written"
-	# musl's semaphores and shared memory, unchanged; their lock.h and
-	# fork_impl.h are shm.c's own
-	for f in sem_open.c sem_unlink.c shm_open.c; do
-		cp "$srcdir/musl-$_musl-$f" "$builddir/musl/$f"
+	mkdir -p "$b/libm/upstream-netbsd/lib/libm/src"
+	: > "$b/libm/upstream-netbsd/lib/libm/src/namespace.h"
+	# musl's, each set in a folder with an empty file for every header of
+	# musl's inside, whose words musl.h, musl-net.h and COMPAT_SRC's files give
+	mkdir -p "$o/unit" "$o/net"
+	for f in $_muslo; do cp "$m/src/$f.c" "$o/"; done
+	for f in $_muslc; do cp "$m/src/$f.c" "$o/unit/"; done
+	for f in $_muslnet; do cp "$m/src/network/$f.c" "$o/net/"; done
+	cp "$m/src/network/lookup.h" "$o/net/"
+	cp "$m/src/internal/libm.h" "$m"/src/ctype/*.h "$o/unit/"
+	for f in pthread_impl.h lock.h fork_impl.h; do : > "$o/$f"; done
+	for f in syscall.h stdio_impl.h lock.h; do : > "$o/net/$f"; done
+	for f in syscall.h libc.h atomic.h locale_impl.h pthread_impl.h fp_arch.h; do : > "$o/unit/$f"; done
+	_tree "$o/wordexp.c" '"/bin/sh"' "\"$_bindir/sh\"" 1
+	_tree "$o/unit/system.c" '"/bin/sh"' "\"$_bindir/sh\"" 1
+	_tree "$o/confstr.c" '"/bin:/usr/bin"' "\"$_bindir\"" 1
+	for f in $_muslnet; do sed -i "s|\"/etc/|\"$_sysconfdir/|g" "$o/net/$f.c"; done
+	[ "$(grep -l "\"$_sysconfdir/" "$o"/net/*.c | wc -l)" = 4 ] || die "musl's resolver: the root's etc not in its four files"
+	# the headers: musl's, their types from bionic's, and andrux's own
+	for f in $_muslh; do
+		mkdir -p "$builddir/include/$(dirname $f)"
+		sed -e '/^#define __NEED_/d' -e 's|^#include <bits/alltypes.h>$|#include <sys/types.h>\n#include <xlocale.h>|' \
+			-e 's|^int ioctl(int, int, \.\.\.);$||' "$m/include/$f" > "$builddir/include/$f"
+		! grep -qE 'alltypes|__NEED|_REDIR_TIME64' "$builddir/include/$f" || sed -i '/^#if _REDIR_TIME64/,/^#endif/d' "$builddir/include/$f"
 	done
-	: > "$builddir/musl/lock.h"
-	: > "$builddir/musl/fork_impl.h"
-	# musl's resolver: the root's etc where musl names /etc, as the layout
-	# forces; its internal headers are musl-net.h's
-	mkdir -p "$builddir/musl/net"
-	for f in $_muslnet lookup.h; do
-		sed 's|"/etc/|"'"$_ROOT/$_SYSCONFDIR"'/|g' "$srcdir/musl-$_musl-net-$f" > "$builddir/musl/net/$f"
-	done
-	! grep -q '"/etc/' "$builddir"/musl/net/*.c || die "musl's resolver: an /etc path left"
-	[ "$(grep -l "\"$_ROOT/$_SYSCONFDIR/" "$builddir"/musl/net/*.c | wc -l)" = 4 ] ||
-		die "musl's resolver: the root's etc not written in its four files"
-	: > "$builddir/musl/net/syscall.h"
-	: > "$builddir/musl/net/stdio_impl.h"
-	: > "$builddir/musl/net/lock.h"
-	sed -e '/^#define __NEED_size_t$/d' -e 's|^#include <bits/alltypes.h>$|#include <stddef.h>|' \
-		"$srcdir/musl-$_musl-wordexp.h" > "$builddir/include/wordexp.h"
-	! grep -q 'alltypes\|__NEED' "$builddir/include/wordexp.h" || die "wordexp.h: a musl-internal include left"
+	! grep -rnE 'alltypes|__NEED|_REDIR' "$builddir/include" || die "a header of musl's names musl's inside"
+	echo '#include <linux/kd.h>' > "$builddir/include/sys/kd.h"
+	echo '#include <linux/soundcard.h>' > "$builddir/include/sys/soundcard.h"
+	cp "$COMPAT_SRC/libintl.h" "$builddir/include/"
+	sed "s|@BIONIC_COMPAT_SYSCONFDIR@|$_sysconfdir|" "$COMPAT_SRC/shadow.h" > "$builddir/include/shadow.h"
+}
+
+# _calls WORD...: the table's calls whose archive column is one of the words
+_calls() {
+	awk -F '\t' -v want=" $* " '!/^#/ && NF && index(want, " " $4 " ") { print $1 }' "$COMPAT_SRC/calls.tsv"
+}
+# _defined FILE...: the names objects or an archive define for others
+_defined() {
+	$NM --defined-only --extern-only "$@" 2>/dev/null | awk 'NF == 3 { print $3 }' | sort -u
 }
 
 build() {
+	mkdir -p "$builddir/o" && cd "$builddir/o"
+	local c n objs= own= pics= m=$builddir/bionic/libm libm=$_libm
+	local cc="$CC $CPPFLAGS $CFLAGS" pic="-fPIC -fvisibility=hidden"
 	set -- -I"$builddir/include" -I"$builddir" -I"$builddir/bionic" \
-		-DBIONIC_COMPAT_SYSCONFDIR="\"$_ROOT/$_SYSCONFDIR\"" \
-		-DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" \
-		-DBIONIC_COMPAT_NOLOGIN="\"$_ROOT/$_SBINDIR/nologin\""
-	local c objs= pics=
+		-DBIONIC_COMPAT_SYSCONFDIR="\"$_sysconfdir\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" \
+		-DBIONIC_COMPAT_NOLOGIN="\"$_sbindir/nologin\"" -DBIONIC_COMPAT_SH="\"$_bindir/sh\"" \
+		-DBIONIC_COMPAT_TMPDIR="\"$_tmpdir\""
+	_calls own > archive.own; _calls wrap > archive.wrap; _calls own wrap - > all
 	for c in "$COMPAT_SRC"/*.c "$COMPAT_SRC"/*.cpp; do
 		[ "$(wc -l < "$c")" -le 300 ] || die "${c##*/} is past 300 lines: split it by topic"
 	done
-	# the archive first: the builder links -lbionic-compat into everything,
-	# so this build's own .so finds its own archive by -L. on a first build,
-	# takes nothing from it, and --as-needed leaves no trace of it
+	# andrux's own, once for each library
 	for c in "$COMPAT_SRC"/*.c; do
-		$CC $CPPFLAGS $CFLAGS "$@" -c -DBIONIC_COMPAT_STATIC "$c" -o "${c##*/}.o"
-		objs="$objs ${c##*/}.o"
+		n=${c##*/}
+		$cc "$@" -DBIONIC_COMPAT_STATIC -c "$c" -o "$n.o"
+		$cc "$@" $pic -c "$c" -o "$n.pic.o"
+		objs="$objs $n.o" own="$own $n.pic.o"
 	done
-	# musl's resolver, each file its own unit, into both libraries
-	for c in $_muslnet; do
-		$CC $CPPFLAGS $CFLAGS -include "$COMPAT_SRC/musl-net.h" -I"$builddir/musl/net" \
-			-fvisibility=hidden -c "$builddir/musl/net/$c" -o "musl-$c.o"
-		$CC $CPPFLAGS $CFLAGS -include "$COMPAT_SRC/musl-net.h" -I"$builddir/musl/net" \
-			-fPIC -fvisibility=hidden -c "$builddir/musl/net/$c" -o "musl-$c.pic.o"
-		objs="$objs musl-$c.o"
-		pics="$pics musl-$c.pic.o"
-	done
-	$AR rcs libbionic-compat.a $objs
 	# C++ as bionic's own is, with no C++ runtime: the shared library alone
 	for c in "$COMPAT_SRC"/*.cpp; do
-		$CXX $CPPFLAGS $CXXFLAGS "$@" -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -fno-threadsafe-statics -fvisibility-inlines-hidden \
-			-c "$c" -o "${c##*/}.pic.o"
-		pics="$pics ${c##*/}.pic.o"
+		n=${c##*/}
+		$CXX $CPPFLAGS $CXXFLAGS "$@" $pic -fno-exceptions -fno-rtti -fno-threadsafe-statics -fvisibility-inlines-hidden \
+			-c "$c" -o "$n.pic.o"
+		own="$own $n.pic.o"
 	done
-	# bionic's libm files, each its own unit with libm's flags, as bionic
-	# builds them: the shared library alone
-	local m=$builddir/bionic/libm libm=$_libm
+	for c in $_bionicu; do
+		n=${c##*/}
+		case $n in
+		*.cpp) $CXX $CPPFLAGS $CXXFLAGS -fPIC -fno-exceptions -fno-rtti -c "$builddir/bionic/unit/$n" -o "$n.pic.o" ;;
+		# the NDK's search.h names the table's one member __opaque
+		*) $cc -D_GNU_SOURCE '-D__FBSDID(x)=' -D__hsearch=__opaque -fPIC -c "$builddir/bionic/unit/$n" -o "$n.pic.o" ;;
+		esac
+		pics="$pics $n.pic.o"
+	done
+	# musl's, unchanged; one that gives a call the archive is to hold, there too
+	for c in $_muslc; do
+		n=${c##*/}
+		$cc -include "$COMPAT_SRC/musl.h" -I"$builddir/musl/unit" -I"$builddir/include" -Wno-everything \
+			-fPIC -c "$builddir/musl/unit/$n.c" -o "musl-$n.pic.o"
+		pics="$pics musl-$n.pic.o"
+		_defined "musl-$n.pic.o" | grep -qxF -f archive.own -f archive.wrap || continue
+		$cc -include "$COMPAT_SRC/musl.h" -I"$builddir/musl/unit" -I"$builddir/include" -Wno-everything \
+			-c "$builddir/musl/unit/$n.c" -o "musl-$n.o"
+		for c in $(_defined "musl-$n.o" | grep -xF -f archive.wrap); do
+			$OBJCOPY --redefine-sym "$c=__wrap_$c" "musl-$n.o"
+		done
+		objs="$objs musl-$n.o"
+	done
+	for n in $_muslnet; do
+		c="-include $COMPAT_SRC/musl-net.h -I$builddir/musl/net -fvisibility=hidden -c $builddir/musl/net/$n.c"
+		$cc $c -o "net-$n.o"
+		$cc $c -fPIC -o "net-$n.pic.o"
+		objs="$objs net-$n.o" pics="$pics net-$n.pic.o"
+	done
+	# bionic's libm files, with libm's flags, as bionic builds them
 	case $CARCH in aarch64|x86_64) libm="$_libm64 $libm" ;; esac
 	for c in $libm; do
-		$CC $CPPFLAGS $CFLAGS -I"$builddir/include" -include "$COMPAT_SRC/libm.h" \
-			-include "$m/freebsd-compat.h" -I"$m" -I"$m/upstream-freebsd/android/include" \
-			-I"$m/upstream-freebsd/lib/msun/src" -I"$m/upstream-freebsd/lib/msun/ld128" \
-			-fno-builtin -fno-math-errno -fPIC -fvisibility=hidden -c "$m/$c" -o "libm-${c##*/}.o"
-		pics="$pics libm-${c##*/}.o"
+		n=${c##*/}
+		$cc -I"$builddir/include" -include "$COMPAT_SRC/libm.h" -include "$m/freebsd-compat.h" -I"$m" \
+			-I"$m/upstream-freebsd/android/include" -I"$m/upstream-freebsd/lib/msun/src" \
+			-I"$m/upstream-freebsd/lib/msun/ld128" -fno-builtin -fno-math-errno $pic -c "$m/$c" -o "libm-$n.o"
+		pics="$pics libm-$n.o"
 	done
-	# global: the loader searches it ahead of everything a program names, so
-	# one that names bionic's libc.so first still finds what is here
-	$CC $CPPFLAGS $CFLAGS "$@" -shared -fPIC -fvisibility=hidden -Wl,-z,global \
-		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c $pics -o libbionic-compat.so -L. $LDFLAGS -lm
-	$READELF -d libbionic-compat.so | grep -q 'FLAGS_1.*GLOBAL' || die "the library is not marked global"
-	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*bionic-compat' || die "the library needs itself"
-	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*c++' || die "the library needs a C++ runtime"
+
+	# the archive first: the builder links -lbionic-compat into everything, so
+	# this build's own .so finds its own archive by -L. on a first build,
+	# takes nothing from it, and --as-needed leaves no trace of it
+	$AR rcs libbionic-compat.a $objs
+	echo "-Wl,--undefined=__bionic_compat_netd_proxy$(sed 's/^/,--wrap=/' archive.wrap | tr -d '\n')" > wrap.flags
+	# it exports the table's calls and nothing else, the linker stopping at one
+	# not there; global: the loader searches it ahead of everything a program
+	# names, so one that names bionic's libc.so first still finds what is here
+	{ echo '{ global:'; sed 's/$/;/' all; echo 'local: *; };'; } > exports.map
+	$cc -shared -Wl,-z,global -Wl,-soname,libbionic-compat.so -Wl,--version-script=exports.map \
+		$own $pics -o libbionic-compat.so -L. $LDFLAGS -lm
+
+	# held to the table: each call an andrux source exports stands in it, and
+	# the archive holds what it says
+	$READELF --symbols --wide $own | awk '$5 == "GLOBAL" && $6 == "DEFAULT" && $7 != "UND" { print $8 }' | sort -u > exported
+	! grep -vxF -f all exported || die "exported by a source, not in calls.tsv"
+	_defined libbionic-compat.a > held
+	! { cat archive.own; sed 's/^/__wrap_/' archive.wrap; } | grep -vxF -f held || die "in calls.tsv, not in the archive"
+	$READELF -d libbionic-compat.so > dynamic
+	grep -q 'FLAGS_1.*GLOBAL' dynamic || die "the library is not marked global"
+	! grep 'NEEDED.*\(bionic-compat\|c++\)' dynamic || die "the library needs what it must not"
 }
 
 package() {
+	cd "$builddir/o"
 	install -Dm755 libbionic-compat.so "$pkgdir/$_LIBDIR/libbionic-compat.so"
 	install -Dm644 libbionic-compat.a "$pkgdir/$_LIBDIR/libbionic-compat.a"
-	install -Dm644 include/shadow.h "$pkgdir/$_PREFIX/include/shadow.h"
-	install -Dm644 include/wordexp.h "$pkgdir/$_PREFIX/include/wordexp.h"
-	install -Dm644 "$COMPAT_SRC/wrap.flags" "$pkgdir/$_DATADIR/libbionic-compat/wrap.flags"
+	install -Dm644 wrap.flags "$pkgdir/$_DATADIR/libbionic-compat/wrap.flags"
+	mkdir -p "$pkgdir/$_PREFIX"
+	cp -r "$builddir/include" "$pkgdir/$_PREFIX/include"
 }
 
 # the static archive and its --wrap flags, for a program linked statically
@@ -202,40 +257,21 @@ dev() {
 }
 
 sha512sums="
+1adad96eddb3a2eb0cacb3e363b0046568925fcdd75cf8b0503f2139df1f693d64730779ca0ce8131b7624ab2d37f4247bb1d3393c523de6e30d2b1d7732555c  musl-1.2.6.tar.gz
 2458e1245da7b654a1114a2d994a82cc62462062db2e48e302996cffa3b52311a3a5cf92de4b803300d3fb333bb482ec1adc99374127f43cbabbdc9b7df9fc05  bionic-731631f300090436d7f5df80d50b6275c8c60a93-glob.c.b64
 c443000a3f6b1eef089b6fab7c5593ccfba08b34e104fdcd07640757c7db335c749bec8bf51f19ce0f3bcaebca2edc514dd9581b8155368070bc95c3d062c9b2  bionic-731631f300090436d7f5df80d50b6275c8c60a93-spawn.cpp.b64
+158960847f076a943bb9b37b8b50c1a5ba078a3324ac2978370fdeeff825ee7a3e100730206190485a300956d5512748c701e65dcc7412f915d1756bbf8dfe3c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-execinfo.cpp.b64
 05677566cce571e8faebed485776299428abd8a57d36f76edd79a9bf17f095b56e6d9bb7919ac8a1b909a8fa132853dc95c5b43325fdc2005f5a33c705fb9bf1  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ScopedSignalBlocker.h.b64
 1d480f25fa9b0d6c906e99487a530060d2e6f6b4ef41fe0a8b25a8894598a1d5d64a3b360464aecf0af39503da644fe838d5b72797ece10d6b1ca695f242ced8  bionic-731631f300090436d7f5df80d50b6275c8c60a93-macros.h.b64
-158960847f076a943bb9b37b8b50c1a5ba078a3324ac2978370fdeeff825ee7a3e100730206190485a300956d5512748c701e65dcc7412f915d1756bbf8dfe3c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-execinfo.cpp.b64
 1b39e6f740583378b60880945996d2836f6ce60afecf5eea239846cb0e35e785e284c4f9b964929fd1207810db76554874f07c594760c5ca23b4f1b29e6d8b19  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ScopedFd.h.b64
 cca6aea26f73a3f6b9d0565bdc155a3bf2d4b16786226d0a686215b13d6c65679dd50c3c5eba06bc92f627a2e8e044c6c84f3e8e07d2a20f0c981fa7ff70eaa3  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ErrnoRestorer.h.b64
-da60f50edeaf5a7693a1eb2a7068085613a99cb0a75fcc37a713a2eaec3447a867b2ecb02bf1039d671c83d8cf6a7b859f7c55b500534f76f87a1e481e336efa  musl-v1.2.6-wordexp.c
-ba6bbdeb3525cf0dbf26a5a211473b1c7e73a2b90567e5ccc80350eca39bce6b8234a8e412f91cb2869ee1b9ca4c1b6cc81181e074790672a09d2794b80e3cf1  musl-v1.2.6-wordexp.h
-dad7c38f880882bf8b6d36b2e805c39d22a59ba1bd4994fbfe7076725fbc6cb42aa178138ee8be328b1aa901b33b22f5a3d78433f464bb5b2246a0307bd0c786  musl-v1.2.6-confstr.c
-cbecaef385812db9ef467103877086555c52474b76a117a28603428d22de43ac59ffd84e9e55547656842abafb5d5d2347c126ef4a620190f9c759ba4d904556  musl-v1.2.6-sem_open.c
-fad1935924586ef42e0b1f0f323e7739e72ae161bf4ebfe593b39f9a6b30657ba82440202bfad8478e5356314860779bd2d8c395d28adfa49d1faf826dd4a23c  musl-v1.2.6-sem_unlink.c
-3e84d0aa84060a973ed5919e8563b03502d3fdb7f1462a187da89a4923354c8aa37647f5c539f3bf2e34e2be74479f53d67b96c230864afeff28e01d688a68c7  musl-v1.2.6-shm_open.c
-992cb6f03c00d02192aa06331ed485a2a3e2546ded0b4f7da742d48b0d745a52eeeb2a5bde111e08d064c8c9c17ce66df01bdde6c2ba88ae271a314ded363eb9  musl-v1.2.6-net-dn_expand.c
-3e49d2e2f7e4a11b0ae157e0e561398af6fe0d7d2c3f77da56b3829833646ee3e68feb6ddeb14453ee3d1e7cd5565eaf63e4159e921e5c08bf8658cba949a689  musl-v1.2.6-net-dns_parse.c
-818f6f0924cad64ad2f43bbb91ea3db1f3fa65ca65a4b3ed2ed4de4f4e06eded5f659551418e1d1192766899f00426ec7099d1f05a8e54e1f91d2cbc62af8bd9  musl-v1.2.6-net-freeaddrinfo.c
-6d523f6ac3ba0f44b616c924f46dc2bbbbbf87e1e99eddde75ecacc4a7787d4bb406ffa23901b1b9bddc806ac98ee7bfc6731857df2b58ad7d6384dd625cd367  musl-v1.2.6-net-getaddrinfo.c
-778e2b04113ab51ff1c5bf02d840913a77afff121f32482acbf0da32b1e180ba306a0b032ef04dd8e391b9153b65bb0a97dda11c688cbe1f2ebd1b96e7c143c0  musl-v1.2.6-net-gethostbyaddr.c
-9b75f9ef41ac9a96b7b55af65666c21fd32a838e702d0aa592aadbdf2a0076e22ee613452e8c892783f2a80e2f70fa75ccc75e4601732847c4b39d332b28630a  musl-v1.2.6-net-gethostbyaddr_r.c
-6c7ef6906b580500e3e694701bb8548224f5646240210f1f063386c44830bc4bca214e81c552cf653105216d2a989983acfbd61af3fd658ff04c78b26a9b7e45  musl-v1.2.6-net-gethostbyname2.c
-ab1e5053acbfbaa3ed47ca8b89bc7bfda44ae5247f7f9622230cd221601ffd0fba8f8a663dd04342c05367eaf7ffaef3e645c5e0a0b06a30f0609e2a70bb61f3  musl-v1.2.6-net-gethostbyname2_r.c
-590a680a037b237353e61fa305b13980cc19ce56f4e7f20c7f03deaf0bc0619e073c85c53e08a6f353ca84a31afe65eec0c3b12bbacf67c28c2c636e24342fda  musl-v1.2.6-net-gethostbyname.c
-0873418e07ec3fe956f66bc2a523d80fc806f3a77c9e8536b03e076a83ec892ce8715aa242a0d9e7f376c49a322d8f9cb2f796f94054361016b8178aab93420d  musl-v1.2.6-net-gethostbyname_r.c
-9a0cfde7e0bee05cf1fb542c6e8581733f61babbaaa9075c4fd8a21f365be7e0c10577ae843598957aa538af9d806f6be0f0a6a84d0d3376751bb3e256225b2f  musl-v1.2.6-net-getnameinfo.c
-758796ffb21a71fb276fdcfe0265dcf3291c1c96301e506c5f766746a0c93ed71c440c71e28247d08229ddb2378d96362e3a0f588d5db2261c6c5f588bc90d2e  musl-v1.2.6-net-inet_aton.c
-06502d569505976034997459c48f0816087845a0fdbfc7925f62971b9240bc792101f58f2f8034f513642e208637bb14f1d2a2009c1ee628f58a59ee9ec17069  musl-v1.2.6-net-lookup_ipliteral.c
-324bbc769c839995f4b3738b17e6253ecb00c379886519c36c8da382d9d03240e4c70718253ce51e7f62f419b71e61507da1f66ce9c3b5ec0ef3d5271b049286  musl-v1.2.6-net-lookup_name.c
-1fc68525bc55f6543f9666b6797bb8c7ab181318f7a8b63e128a0594fb850a44d928e23ab0fffa6e51c71c395d13f989052a525ad89f643eb14570efd4a170f2  musl-v1.2.6-net-lookup_serv.c
-00c4c45ceae4ffd4a50ee736bd23305453119474b6f74408a19e72a52a179b852c511181a49b43105e2cff8a39b739bbe01f34f37acb1df2929773ba1915a0cc  musl-v1.2.6-net-res_mkquery.c
-0c63d0f5e01eb76b5d1916225f4bce9b08913527e5d3c44f6733de2be3e31b9e4af4b6e718dcde6e17e39e3388870e2b2782ad1dc69c6cf29531466d6f219c1c  musl-v1.2.6-net-res_msend.c
-4f916ba610c2af414bf99634ae7fe705baef81a4867f254bcc102ae46d7cc6d1c728e730c353ea1d71390307366f482efff66ea725c2646668581038d3b7b9e1  musl-v1.2.6-net-resolvconf.c
-f9ea386fe207325f494840726c0c62690aca8920270bff17fb539defae92befbf510c0f3c12236bf78b9d0b777b64d0b83b420276f4633b9ab91a61008d3bb91  musl-v1.2.6-net-res_query.c
-696247749cfdb56bc09b0a51787ce08f983f3db2ad8ca93a98208e209fe230d0633716c6119d491236e6be89ed578c23b3e99439cbac829eeee22e050bb115c2  musl-v1.2.6-net-res_send.c
-8906f94270f94c1906316575fc1740a5e0144b0cd0faadf6dae95df82137d19dfde5a16a8bc9d01643094c8c1fba448a14f11a2d7edf58a22be5a83c5910b19a  musl-v1.2.6-net-lookup.h
+71ac4c84d012330f30fce5bd0afc9f4af21b7b98dccd7ec37a01ffc8f2074cd669f98d4703d52c26c8fc2d03935a0303f998d1ed8daee36d61d070cd601442e7  bionic-731631f300090436d7f5df80d50b6275c8c60a93-langinfo.cpp.b64
+e7738092181940829f19419eed72b923140210b23dbccb75847e239543f1893a94ac86a6bf981efe0725575ca96dbe2d1dfe5d33820fadc56d8e9a518cc161ae  bionic-731631f300090436d7f5df80d50b6275c8c60a93-nl_types.cpp.b64
+bb06365fe449b0890495d9703a42b870296cd201e38fe8bf5203a11dc0056ec53f694ec27d73f0713bccba31f002b6bd3b532120d1d5e517219d73fa5f908236  bionic-731631f300090436d7f5df80d50b6275c8c60a93-hcreate.c.b64
+9d7133d452a1365383c51d6d17f569237bb4a09b03cf167b4051ebe7d6e62d0f9f4088ff599dfc07c125a5528ad82452ef11ca9d1b1fe5f99ae3ba746edac2f7  bionic-731631f300090436d7f5df80d50b6275c8c60a93-hcreate_r.c.b64
+63746f98ee1b16211ea54e771591a1008734e0e187c2dd7f5faa7cdceb3164eda730ed5b9dd750a61fb199e3f97be90a9a4320b1af7b7696016c953c7730c77d  bionic-731631f300090436d7f5df80d50b6275c8c60a93-hdestroy_r.c.b64
+adba335cd4b5e2dcc0bc6f57c3d83f010ed0748663c4c0b976eb6c82557c9a221a7a023ebed354a8b8d576b57d09b818d525efcbb4aa4c472242ee468c31bea0  bionic-731631f300090436d7f5df80d50b6275c8c60a93-hsearch_r.c.b64
+af2b9446fa4d5e3ecd3a408e58462ce52d26cb6a51e0b946324d4700771455d4b574c190442781842124d7c693144f6dea98c18dce0e04831b17babc201c04e0  bionic-731631f300090436d7f5df80d50b6275c8c60a93-hsearch.h.b64
 effe6a35c1f4de75c3c1cbb988788285244fc954541e1d0e59bd045acc96ecc6921a1f7ad68e791b152cef49e3828cee48911dea5948475f6f4c2dc4010f2b6c  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-s_clogl.c.b64
 29d8c8f77d994cb1b1cfc671e02d096e1ae1dc2d3d395b177051141da277f6fc7aefa51244484ea7666c8228161841855f7fc31dca0a8d0bed5563108b2543b4  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-catrigl.c.b64
 ec401315664d1f2bb0a444bc692a019a2c85289e94d52d4bcac4adea20ac6c4048b727690cdfd725e3992d6e7be388af5818a555fc5bc9d2e6a88bce4b770984  bionic-731631f300090436d7f5df80d50b6275c8c60a93-libm-invtrig.c.b64

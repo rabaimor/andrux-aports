@@ -13,7 +13,6 @@ makedepends_host="
 	libllvm
 	libllvm-dev
 	libllvm-static
-	libllvm-static-dev
 	lld
 	llvm
 	spirv-llvm-translator

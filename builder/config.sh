@@ -101,6 +101,9 @@ export ABUILD_USERDIR=$U LAYOUT=$LAYOUT CC=clang CXX=clang++ LD=ld
 # the rest of the binary tools as the seed exports them, llvm's
 export AR=llvm-ar RANLIB=llvm-ranlib NM=llvm-nm STRIP=llvm-strip OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf
 export PATH=$B/host/bin:$B/toolchain/bin:\$PATH
+# abuild's step after strip: each program and library made one Android's
+# loader reads without a warning (0003-abuild-elf-step.patch)
+export ELF_STEP=$here/android-elf.py
 # the API level, for a recipe that names it; Termux's answers for configure
 export API=$API CONFIG_SITE=$here/config.site
 # cmake's and meson's cross setup, cross-files.sh's

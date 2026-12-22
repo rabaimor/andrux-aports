@@ -8,7 +8,16 @@ url="https://en.wikipedia.org/wiki/Util-linux"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD 3-Clause AND BSD AND ISC"
 depends="libcap-ng libsmartcols ncurses zlib"
-makedepends_host="libcap-ng libcap-ng-dev ncurses ncurses-dev zlib zlib-dev"
+makedepends_host="
+	libcap-ng
+	libcap-ng-dev
+	ncurses
+	ncurses-dev
+	zlib
+	zlib-dev
+	readline
+	readline-dev
+	"
 subpackages="
 	blk-utils:_split_blk_utils
 	fdisk:_split_fdisk
@@ -45,7 +54,7 @@ source="
 	"
 builddir="$srcdir/util-linux-$pkgver"
 _build="$srcdir/build"
-_configure_args="ac_cv_func_setns=yes ac_cv_func_statx=no ac_cv_func_unshare=yes ac_cv_func_uselocale=no ac_cv_type_struct_statx=no ac_cv_type_struct_fanotify_event_info_header=no --enable-setpriv --disable-agetty --disable-chmem --disable-copyfilerange --disable-eject --disable-fdformat --disable-hwclock-cmos --disable-ipcmk --disable-ipcrm --disable-ipcs --disable-kill --disable-last --disable-liblastlog2 --disable-logger --disable-lsmem --disable-makeinstall-chown --disable-mesg --disable-mountpoint --disable-nologin --disable-pivot_root --disable-poman --disable-raw --disable-rfkill --disable-switch_root --disable-wall"
+_configure_args="ac_cv_func_setns=yes ac_cv_func_unshare=yes ac_cv_func_uselocale=no ac_cv_type_struct_statx=no ac_cv_type_struct_fanotify_event_info_header=no --enable-setpriv --disable-agetty --disable-chmem --disable-copyfilerange --disable-eject --disable-fdformat --disable-hwclock-cmos --disable-ipcmk --disable-ipcrm --disable-ipcs --disable-kill --disable-last --disable-liblastlog2 --disable-logger --disable-lsmem --disable-makeinstall-chown --disable-mesg --disable-mountpoint --disable-nologin --disable-pivot_root --disable-poman --disable-raw --disable-rfkill --disable-switch_root --disable-wall"
 _bits=64; [ "$CARCH" != armv7 ] || _bits=32
 
 prepare() {
@@ -181,7 +190,7 @@ sha512sums="
 0a43abc8fa35dceac921f86faf3be1987393ca0cecc9d0cc26fc276ba2a5d10b407ec8113a0bfd1535878cafbc368ef2164969fdfc855063e72a4c49dcd05118  lib-ismounted.c.patch
 b94716a96b07229639a49cd81ca8d512c57cd30396a2936532149a5637fb7774af22bcc1fbc9530f710d22031ed614d90b07af07243c16a50cbc4fd1332feb97  lib-shells.c.patch
 915282b55671649eca2273e32cec3ebc5b0db9395de8ebae89124c9c4c1b6491b33589fe26f31ee07fd9d63aeef03cbf168016756dce8148a8419921054343bf  lib-sysfs.c.patch
-4894f9ab87a2cdc75ec89af16339e8554662a58e73a4316e9147d74bf57e8ec08d3a67996cacbe09695433a1c35305dbb97cd2d3e6f5d8334793b43b93189ea6  misc-utils-Makemodule.am.patch
+f05d4f0f380d06eca452f224f380e835190922db93958a706bef88b146bc93e9ded780e0464defb9ac69c96c00667b9b4f750ca329bc34e93d8c87425615080d  misc-utils-Makemodule.am.patch
 ae3016f3c2909f886d0a8678c1dcb88b29c3f556d82e5d510039ed7a4a5609ed394b70d1d82b8ee622a4c8ff5421e5d502e1042f5c753f3d5dda5c4cbc2b667c  misc-utils-lsfd-sock-xinfo.c.patch
 4ad3158b6c2bbbfa56d665478fb2383ec583f116322b63fe32b63e2f7aaad07f97be7eb6ed6b895e2c3a864ba85002e8a92f51e2e12a0d8809d605b21f3c7401  misc-utuls-lsfd-file.c.patch
 296d10445259a0bf615eab8f531510b01746bdfe19380904036c3eee72c8b786a2ae737718c8f20ed282bb059d7cfccea25c09677809f079b89b7754f9a49fec  more.alternatives

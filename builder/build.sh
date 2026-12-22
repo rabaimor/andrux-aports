@@ -41,6 +41,8 @@ for r in "$@"; do
 	keep=$(grep -x -e "$name" -e "$name-[a-z0-9-]*" "$here/sysroot-base" | tr '\n' ' ')
 	if [ -n "$keep" ]; then
 		$APK --root "$CBUILDROOT" --usermode --no-interactive --repository "$REPO/$repo" add --upgrade $keep > /dev/null
+		# the same version built again is taken too
+		$APK --root "$CBUILDROOT" --no-interactive --repository "$REPO/$repo" upgrade --available > /dev/null
 		echo "$name: kept in the sysroot, sysroot-base, its new build in place: $keep"
 	fi
 done

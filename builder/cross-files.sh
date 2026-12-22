@@ -31,7 +31,7 @@ S=$B/sysroot-$arch T=$B/toolchain/bin
 # environment, where cmake and configure find them
 list() { (. "$B/abuild-$arch/abuild.conf" && eval "printf \"'%s', \" \$$1") | sed 's/, $//'; }
 while IFS='=' read -r k v; do
-	case $k in ROOT|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
+	case $k in ROOT|PREFIX|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
 done < "$LAYOUT"
 
 # cmake's Android module takes its sysroot only from a standalone
@@ -59,11 +59,20 @@ set(CMAKE_ASM_COMPILER_TARGET $chost$API)
 # shared libraries named as on Linux, libfoo.so.1: cmake's own switch, off
 # for Android by convention alone
 set(CMAKE_PLATFORM_NO_VERSIONED_SONAME 0)
+# read at the end of each project(): the system's own folder of headers,
+# which the compiler searches by itself, is never named, as /usr/include
+# isn't: named, it would stand ahead of C++'s own headers
+set(CMAKE_PROJECT_INCLUDE $B/implicit-$arch.cmake)
 set(CMAKE_FIND_ROOT_PATH $L_ROOT)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+EOF
+
+cat > "$B/implicit-$arch.cmake" <<EOF
+list(APPEND CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES $L_ROOT/$L_PREFIX/include)
+list(APPEND CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES $L_ROOT/$L_PREFIX/include)
 EOF
 
 cat > "$B/cross-$arch.meson" <<EOF

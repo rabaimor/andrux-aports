@@ -18,12 +18,12 @@ makedepends_host="
 	zlib-dev
 	libflac
 	libflac-dev
-	libogg
-	libogg-dev
 	libsndfile
 	libsndfile-dev
 	pulseaudio
 	pulseaudio-dev
+	libogg
+	libogg-dev
 	"
 subpackages="
 	openmpt123:_split_openmpt123

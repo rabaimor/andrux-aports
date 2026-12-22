@@ -21,6 +21,13 @@ makedepends_host="
 	zlib-dev
 	zstd
 	zstd-dev
+	ndk-sysroot
+	ndk-sysroot-dev
+	libedit
+	libedit-dev
+	python
+	python-dev
+	ncurses-libs
 	"
 replaces="gcc libclang libclang-dev"
 subpackages="

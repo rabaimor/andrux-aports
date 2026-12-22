@@ -19,8 +19,6 @@ source="
 	sigreturn.c.patch
 	src-affinity.c.patch
 	src-defs.h.patch
-	strace.c.patch
-	xlat-faccessat_flags.h.patch
 	"
 builddir="$srcdir/strace-$pkgver"
 _build="$srcdir/build"
@@ -34,8 +32,6 @@ prepare() {
 	_patch sigreturn.c.patch
 	_patch src-affinity.c.patch
 	_patch src-defs.h.patch
-	_patch strace.c.patch
-	_patch xlat-faccessat_flags.h.patch
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
@@ -96,6 +92,4 @@ c3d3ff1ffcde6a563eee33e9d25eb74ce38b04dbf450884ae261f2d719f85881bebd3e44b092d1e9
 e470352186c197058dc11908b625f92bd053f767ca782b53843afbf5c20a90fe27ddc26b787ebd6da751ca976d4bcff5491dbf3ff751fce8c66ec5e414b1684f  sigreturn.c.patch
 01cd1ca13c2a2d16a4a7399102346eae89dd979557aab71098a371f259b77e4a726d0c8a609dfb255118a4efee49199e9bad08b696cb4bbb94003c86a7d41463  src-affinity.c.patch
 52650a2ff617706c01746509e769bcd5a1ced3dc539c702e3a89870c1b638602c34088e8765b56163c4a6a11b77b2f39990003c60efb8c3e0d5c76e2994c27ba  src-defs.h.patch
-f1ae110e5b455afab129f11fb8503d3856068c96736eb72e938c2b95969b5f56dff20b5416ffe885b93a9dd4ee48e86f9252b1e4b56644ca17af0eb10e84d147  strace.c.patch
-4de0e4d4ee3cade76b38ee03ad4dc21168c42d785ef20c65a2252330d4a441916ba9e169229b7528dae800feb5b9735e3f15f8af20254e5116d3b28b173935f3  xlat-faccessat_flags.h.patch
 "

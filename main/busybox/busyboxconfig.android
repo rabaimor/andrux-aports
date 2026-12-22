@@ -92,7 +92,3 @@ CONFIG_INIT_TERMINAL_TYPE=""
 # CONFIG_FEATURE_LOGREAD_REDUCED_LOCKING is not set
 # CONFIG_FEATURE_IPC_SYSLOG is not set
 CONFIG_FEATURE_IPC_SYSLOG_BUFFER_SIZE=0
-
-# gethostid and ether_hostton are the compat library's from its next build on.
-# CONFIG_HOSTID is not set
-# CONFIG_ETHER_WAKE is not set

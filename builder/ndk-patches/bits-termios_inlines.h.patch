@@ -1,0 +1,22 @@
+The compat library gives tcsetattr at every level, for the sake of TCSAFLUSH
+(its tty.c); headers/termios.h declares it.
+--- a/usr/include/bits/termios_inlines.h
++++ b/usr/include/bits/termios_inlines.h
+@@ -113,17 +113,6 @@
+   return ioctl(fd, TCSBRKP, __BIONIC_CAST(static_cast, unsigned long, duration));
+ }
+ 
+-__BIONIC_TERMIOS_INLINE int tcsetattr(int fd, int optional_actions, const struct termios* _Nonnull s) {
+-  int cmd;
+-  switch (optional_actions) {
+-    case TCSANOW: cmd = TCSETS; break;
+-    case TCSADRAIN: cmd = TCSETSW; break;
+-    case TCSAFLUSH: cmd = TCSETSF; break;
+-    default: errno = EINVAL; return -1;
+-  }
+-  return ioctl(fd, cmd, s);
+-}
+-
+ __END_DECLS
+ 
+ #endif

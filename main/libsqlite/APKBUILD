@@ -8,7 +8,7 @@ url="https://www.sqlite.org"
 arch="aarch64 armv7 x86_64"
 license="Public Domain"
 depends="zlib"
-makedepends_host="zlib zlib-dev tcl tcl-dev"
+makedepends_host="zlib zlib-dev tcl tcl-dev readline readline-dev"
 subpackages="
 	libsqlite-tcl:_split_libsqlite_tcl
 	sqlite:_split_sqlite

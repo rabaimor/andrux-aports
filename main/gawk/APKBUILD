@@ -14,7 +14,6 @@ options="!check"
 source="
 	https://mirrors.kernel.org/gnu/gawk/gawk-$pkgver.tar.xz
 	fix-include-order.patch
-	fix-locale.patch
 	io.c.patch
 	minrx-nosub-invalid-byte.patch
 	no_pw_gecos.patch
@@ -26,7 +25,6 @@ _configure_args="--disable-pma"
 
 prepare() {
 	_patch fix-include-order.patch
-	_patch fix-locale.patch
 	_patch io.c.patch
 	_patch minrx-nosub-invalid-byte.patch
 	_patch no_pw_gecos.patch
@@ -85,7 +83,6 @@ _pre_configure() {
 sha512sums="
 2d51e9788d1e39b3b6528a5c15d14282582c6c54bcf2678d0c57936556e65da6eed903bad03c8ddbde33322af5754710ea7dcaaa451a225b6f4271f10fb810ae  gawk-5.4.2.tar.xz
 b1f436e63eeebf23ffe91cc72ad417e2beeaae37f39c28861362ed58686152459fad82ae5fab8cf559003ce5b02f74436dba66f56f45e6f3c613a2cdad4a4a4f  fix-include-order.patch
-a7ec0565b64ef41d37d3570f159806bad64b85b5f878f92ee68d7d20a64716acc8852a0b860e4a02a24d0d29a69637f8b9509df38debbd1fb3d9f6d2020e94f4  fix-locale.patch
 1d0eb7bb057fb5af2944e0812e93063e16d73b5ed831fc26210b73a229e249250065b8f29e8691cee6b7db3f5c482fc5f3c691372ced4d790593f5e3a2ae2817  io.c.patch
 54b698711a6b66a9129aeef4cfcf700cb087044130afebf2645d490bb5d77d7daa060159110c00f74c43d950e31081afd7b607492c9f365747b6c3ce0f8472ec  minrx-nosub-invalid-byte.patch
 4c3dbcea4d8afce9b1df9b9b9df3668e0e1dd260463554326ec516cb14c9f17dc9a96127a7d76abdbbec0fb6dc50736838fadeacd5ad312545d044a74f7c17a8  no_pw_gecos.patch

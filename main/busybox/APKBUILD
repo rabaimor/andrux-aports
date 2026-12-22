@@ -9,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=10
+pkgrel=11
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="aarch64 armv7 x86_64"
@@ -93,8 +93,6 @@ source="
 	0044-wget-control-chars-or-spaces-in-url.patch
 	0045-wget-fix-heap-overflow-on-FTP-resume-past-reported-file-size.patch
 	0046-ash-fix-stack-overflow-in-evalfun.patch
-	bionic-addmntent.patch
-	bionic-explicit_bzero.patch
 	bionic-in6_ifreq.patch
 	bionic-strchrnul.patch
 	bionic-syscalls.patch
@@ -265,9 +263,6 @@ build() {
 		cp "$cl/$_LIBDIR/libbionic-compat.a" "$srcdir/compatlib/" &&
 		cp "$cl/$_PREFIX/include/shadow.h" "$srcdir/compatlib/include/" &&
 		wrap=$(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") || return 1
-	# the console's header, bionic's kernel headers holding all of it, until
-	# the compat library's -dev gives it
-	mkdir -p "$srcdir/compatlib/include/sys" && echo '#include <linux/kd.h>' > "$srcdir/compatlib/include/sys/kd.h"
 	# BB_GLOBAL_CONST: busybox's own switch for a compiler that takes its
 	# constant pointers at their word, as clang does (Termux's issue 21522)
 	_cf="$CFLAGS -DBB_GLOBAL_CONST= -I$srcdir/sel/include -I$srcdir/compatlib/include"
@@ -424,14 +419,12 @@ ef15d1a91c4bdfa18a6d450df558be44976769ec3a4e8fe1482b8298ed48da714a6c7653fd821995
 63a5c9072195a0279d7865becca228f79ca848aad5b19476edcbffd6da78f479e78f82c602a4706d9bae1bbb775c0adbedea2ee6deccd82b6c98d057db174bf0  0044-wget-control-chars-or-spaces-in-url.patch
 4e275bc981a168e2d408d5bf04425ac43c403c285585cc8645dcfdc678fc2d43dad7d82e06a988ecd43a070395d1c61b82ffe5ab6be3c07054458a2b36e83c25  0045-wget-fix-heap-overflow-on-FTP-resume-past-reported-file-size.patch
 8ee48be07346f8c4a1641127d5b4e3634ba3cbb1cdb6d8e8aaf2b0888f8f90fbad1e6340100a124c69362373ba8a4929b4863711d8488f9fe5442f2fbe6a62d9  0046-ash-fix-stack-overflow-in-evalfun.patch
-cc75850efbb9183e1342d05eef86e7477f35254c5d11ea67e470f286992402d72e3a781e604ae5e67f158ec29525a3aa64621c2547227308bc08ba6cf2e09dd2  bionic-addmntent.patch
-bc9ac30545c18a3db26cab89ee5b5815fc278d15977766f6eead850510a005acf42bb00d5b1335ff00dbc0a00ec7eb24a28abac79e2981b5a011fdbce8cfa822  bionic-explicit_bzero.patch
 e2ae18afbe15dbb2daf7717601cdaeac38ed6d53a72ee755891e08bd3f60484f6e807add6b21a7b11b6fe988b00a6abd921397df5dcd098279a7ef57d9d58652  bionic-in6_ifreq.patch
 a28237a3ce041c9a6c498305b0ecdd539175414430bb9994f6ccc30ddf43efc2ca56d38a549a4e62811b6f6fc1352bc4ee180f98329af91d43c2fd9e66dc8676  bionic-strchrnul.patch
 5fdbc1dbe14a4e4ad02d66c7ffcbf70396cefd3526cf364f0e7b3201673dae1dd0a6df800f07b354bf3fc702ef48f5fe33d1f582438f53996571cb7c5f3eb34e  bionic-syscalls.patch
 d84416b9f78c82f389ff0e810187083b11a632b081265fa63eda264296c90b87e77d5b6f2b3344bb37e67e690b5fcbcf28e119cd637b5a58cc9c77e48ffb145a  busyboxconfig
 33dbba1a23ae4f15a1c778f7cdbe2edb1d8ac39d6617ce4d2421237fe87ec2facba7ad45716ffb6ebaf12c99bd6ee216d2ea1be101aa7a973a92dd140baecfa6  busyboxconfig-extras
-f24cb3b6f4bebd489e3fa5e6dc4d81a9bc34839f98e11f398f9d8413a3f347b80cac3792e97c4e4a12e6ddcb6b357abaffde69dddba0aad2575202d1a59eb75e  busyboxconfig.android
+4aa048d383ec3fba898b7a6d41a05026f67c345491a6d186aa99ad3c55f18d45b2019ef99c738069c69419c0637ab91620d871ef5c6712572938c61b618b1e57  busyboxconfig.android
 ffbd3c5fe5d24f57966c1a27d74433bcb4a605037e0288f88f7f8588d56eeb7afec9e3a19397beb80ce05ab6cf57ff2c5c2f596a9c31bffa211fd6822f7df0a1  busyboxconfig-extras.android
 afc27da5f95bec3e3ccb5b1fcb5bd80a8317d8753e6c70cc0750d0875313e44bf2e487472c8499d7bbe5afba3e583c75548ccdcff4dcadc94bb791f53fb77ba3  dad.if-up
 1c7c78afb274d1316725b22585452efd7de9a80ad326f099f25e34d0877c5d81ced579e2dc795314221e316f58071374f61ee22c6ffd34072266525f65d3614c  ssl_client.c

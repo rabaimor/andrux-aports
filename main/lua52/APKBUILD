@@ -75,7 +75,7 @@ _make() {
 }
 _make_install() {
 	local LUA_VERSION="${pkgver%.*}";
-	make TO_BIN="lua${LUA_VERSION} luac${LUA_VERSION}" TO_LIB="liblua${LUA_VERSION}.so liblua${LUA_VERSION}.so.${LUA_VERSION} liblua${LUA_VERSION}.so.${pkgver} liblua${LUA_VERSION}.a" INSTALL_DATA="cp -d" INSTALL_TOP="$_prefix" INSTALL_INC="$_prefix/include/lua${LUA_VERSION}" INSTALL_MAN="$_prefix/share/man/man1" install;
+	make TO_BIN="lua${LUA_VERSION} luac${LUA_VERSION}" TO_LIB="liblua${LUA_VERSION}.so liblua${LUA_VERSION}.so.${LUA_VERSION} liblua${LUA_VERSION}.so.${pkgver} liblua${LUA_VERSION}.a" INSTALL_DATA="cp -d" INSTALL_TOP="$pkgdir$_prefix" INSTALL_INC="$pkgdir$_prefix/include/lua${LUA_VERSION}" INSTALL_MAN="$pkgdir$_prefix/share/man/man1" install;
 	install -vDm600 lua.pc "$pkgdir$_prefix/lib/pkgconfig/lua${LUA_VERSION/.}.pc";
 	ln -vsf "lua${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua${LUA_VERSION}.pc";
 	ln -vsf "lua${LUA_VERSION/.}.pc" "$pkgdir$_prefix/lib/pkgconfig/lua-${LUA_VERSION}.pc";

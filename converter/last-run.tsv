@@ -22,7 +22,7 @@ brotli	rewritten	cmake	1
 build-essential	clean	make	0	
 busybox	kept	None	0	made by hand: never overwritten
 c-ares	clean	cmake	0	
-ca-certificates	refused	None	0	the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_PKG_SHA256, TERMUX_PKG_SRCURL, termux_download
+ca-certificates	kept	None	0	made by hand: never overwritten
 calc	refused	make	0	TERMUX_PKG_EXTRA_MAKE_ARGS differs per architecture
 chafa	clean	autotools	0	
 check	clean	autotools	0	
@@ -35,7 +35,7 @@ dash	rewritten	autotools	2
 dbus	refused	meson	1	Debian install scripts, to be .post-install by hand
 debianutils	kept	None	0	made by hand: never overwritten
 desktop-file-utils	refused	meson	0	Debian install scripts, to be .post-install by hand
-dialog	clean	autotools	0	
+dialog	kept	None	0	made by hand: never overwritten
 diffutils	clean	autotools	0	
 dinit	kept	None	0	made by hand: never overwritten
 djvulibre	rewritten	autotools	1	
@@ -51,7 +51,7 @@ fish	refused	cmake	5	a host build; Termux names left: TERMUX_HOSTBUILD_MARKER; r
 flex	refused	autotools	1	a host build
 fmt	clean	cmake	0	
 fontconfig	clean	autotools	0	
-freetype	clean	autotools	0	
+freetype	kept	None	0	made by hand: never overwritten
 fribidi	refused	autotools	0	refused: ${x^^} or ${x,,}: case conversion
 game-music-emu	clean	cmake	0	
 gawk	rewritten	autotools	1	
@@ -133,7 +133,7 @@ libexpat	clean	autotools	0
 libffi	clean	autotools	0	
 libflac	clean	autotools	0	
 libgc	clean	autotools	0	
-libgcrypt	rewritten	autotools	4	
+libgcrypt	kept	None	0	made by hand: never overwritten
 libgd	clean	autotools	0	
 libglvnd	clean	meson	0	
 libgmp	rewritten	autotools	1	
@@ -151,7 +151,7 @@ libidn2	clean	autotools	0
 libjasper	clean	cmake	0	
 libjpeg-turbo	rewritten	cmake	1	
 libjxl	rewritten	cmake	1	
-libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 230: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
+libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 237: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
 liblqr	clean	autotools	0	
 liblz4	rewritten	cmake	1	
 liblzma	clean	autotools	0	
@@ -219,7 +219,7 @@ libvterm	clean	make	0
 libwebp	clean	cmake	0	
 libwebrtc-audio-processing	rewritten	meson	1	
 libx11	clean	autotools	0	
-libx264	rewritten	autotools	2	
+libx264	replaced	None	0	Alpine's x264-libs in its place
 libx265	refused	own	2	source-CMakeLists.txt.patch: placeholders _patch does not fill: @TERMUX_CLANG_TARGET_AARCH64@, @TERMUX_CLANG_TARGET_ARM@; Termux names left: TERMUX_CLANG_TARGET_, termux_step_configure_cmake; ash -n: APKBUILD: line 79: syntax error: unexpected "(" (expecting "}"); refused: ${x^^} or ${x,,}: case conversion; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array element; refused: an array element; refused: an array element
 libxau	clean	autotools	0	
 libxcb	clean	autotools	0	
@@ -332,7 +332,7 @@ termux-keyring	left out	None	0	Termux's apt keys: apk's keys package in its plac
 texinfo	clean	autotools	0	
 tk	rewritten	autotools	1	
 tmux	rewritten	autotools	1	
-tree-sitter	refused	cmake	0	Termux names left: TERMUX_STANDALONE_TOOLCHAIN
+tree-sitter	kept	None	0	made by hand: never overwritten
 tree-sitter-bash	clean	own	0	
 tree-sitter-c	clean	own	0	
 tree-sitter-css	clean	own	0	
@@ -370,7 +370,7 @@ vulkan-loader	clean	make	0
 vulkan-loader-generic	rewritten	cmake	1	
 wget	clean	autotools	0	
 x11-repo	left out	None	0	Termux's apt source: apk's repositories in its place
-xcb-proto	clean	autotools	0	
+xcb-proto	kept	None	0	made by hand: never overwritten
 xkeyboard-config	clean	meson	0	
 xorg-util-macros	clean	autotools	0	
 xorgproto	clean	meson	0	

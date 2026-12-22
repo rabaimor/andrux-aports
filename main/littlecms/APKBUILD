@@ -7,6 +7,7 @@ pkgdesc="Color management library"
 url="http://www.littlecms.com/"
 arch="aarch64 armv7 x86_64"
 license="MIT"
+makedepends_host="libjpeg-turbo libjpeg-turbo-dev libtiff libtiff-dev"
 subpackages="
 	littlecms-utils:_split_littlecms_utils
 	$pkgname-static

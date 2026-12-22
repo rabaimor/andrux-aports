@@ -65,7 +65,7 @@ it should be able to support either dymamic linking mode or dynamic loading mode
 -		-e 'ccdlflags' | sed -e 's/-bE:perl.exp//' \
 -		-e 's/-specs=[^ ]*//g' `
 +                                    perlcppflags="-D__USE_BSD=1 -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64  -I@TERMUX_PREFIX@/lib/perl5/@PERL_VERSION@/@PERL_PLATFORM@/CORE"
-+                  perllibs="-Wl,-E -landroid-utimes -L@TERMUX_PREFIX@/lib/perl5/@PERL_VERSION@/@PERL_PLATFORM@/CORE -lperl -lm"
++                  perllibs="-Wl,-E -L@TERMUX_PREFIX@/lib/perl5/@PERL_VERSION@/@PERL_PLATFORM@/CORE -lperl -lm"
 +                        perlldflags="-Wl,-E"
  
                    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking if compile and link flags for Perl are sane" >&5

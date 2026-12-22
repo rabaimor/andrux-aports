@@ -9,7 +9,6 @@ arch="aarch64 armv7 x86_64"
 license="BSD"
 depends="libbz2"
 makedepends_host="libbz2 bzip2-dev"
-subpackages="$pkgname-doc"
 options="!check"
 source="
 	https://downloads.sourceforge.net/infozip/zip30.tar.gz

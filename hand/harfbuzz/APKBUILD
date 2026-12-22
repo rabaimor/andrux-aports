@@ -18,6 +18,8 @@ makedepends_host="
 	libcairo-dev
 	libgraphite
 	libgraphite-dev
+	libicu
+	libicu-dev
 	g-ir-scanner
 	glib-cross
 	"

@@ -150,7 +150,10 @@ def rename(text, install=False):
         text = re.sub(r"\b" + a + r"\b", b, text)
     # a path into the prefix a build step reads stands as it is: a room has
     # the sysroot at the root's own path (room.sh)
-    return _grammars(_dest(text) if install else text)
+    if install:
+        # Lua's Makefile has no DESTDIR: the folders it installs into are named
+        text = re.sub(r'\b(INSTALL_[A-Z]+=")(\$_prefix)', r"\1$pkgdir\2", _dest(text))
+    return _grammars(text)
 
 
 def used_defined(text):

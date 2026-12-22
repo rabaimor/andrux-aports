@@ -52,12 +52,21 @@ ALPINE = {"pkg-config": "pkgconf",
           # bzip2 by hand as Alpine's, whose library package is libbz2 too
           "libbz2": "libbz2",
           # x264 by hand as Alpine's, the library its -libs
-          "libx264": "x264-libs"}
-# the -dev of such a package where it is not its own name with -dev
-ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev"}
+          "libx264": "x264-libs",
+          # openssl by hand as Alpine's, whose program is the package itself
+          "openssl-tool": "openssl"}
+# the -dev of such a package where it is not its own name with -dev; none
+# where Alpine's has none (xcb-proto, read by programs as they build)
+ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "xcb-proto": None}
 # Termux's patches that give one recipe's library its version, or take it
 # away, which linux-sonames.sh now gives every library (2026-12-20)
-PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"}}
+PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"},
+               # setlocale, mblen, nl_langinfo and AT_EACCESS, which the compat
+               # library gives as Linux has them
+               "gawk": {"fix-locale.patch"}, "grep": {"fix-locale.patch"}, "sed": {"fix-locale.patch"},
+               "imlib2": {"0000-fix-mblen.patch"}, "libv4l": {"lib-libv4l2-meson.build.patch"}, "procps": {"langinfo.patch"},
+               # strace for another user, which Termux has none of
+               "strace": {"strace.c.patch", "xlat-faccessat_flags.h.patch"}}
 # Termux's packages whose part Android forces lives in the one library,
 # libbionic-compat, which every package links (his word of 12-19 17:47, "one
 # library and one coretools"; the head's call (b), 21:4x): dropped from every
@@ -86,9 +95,20 @@ LEFT_OUT = {
 # what libbionic-compat gives at every level (GIVEN), and by recipe no to
 # what a system with users of its own and root has, or to a call bionic has
 # had since before API 24
-GIVEN = (r"posix_spawn\w*", "spawn_h", "glob", "globfree", "glob_h", "getrandom", "getentropy", r"sem_\w+",
-         "shm_open", "shm_unlink", "wordexp", "wordfree", "wordexp_h", "aligned_alloc", "getsubopt", "mblen",
-         "futimes", "lutimes", "futimesat", r"backtrace\w*", "execinfo_h", "confstr")
+def given():
+    """Every call the compat library gives and every header that declares one,
+    by its table, as a configure script's answers name them."""
+    names, heads = set(), set()
+    with open(os.path.join(os.environ["COMPAT_SRC"], "calls.tsv")) as f:
+        for line in f:
+            if line.strip() and line[0] != "#":
+                call, header = line.split("\t")[:2]
+                names.add(call)
+                heads.add(re.sub(r"\W", "_", header))
+    return sorted(names | heads - {"_"})
+
+
+GIVEN = given()
 ANSWERS_OUT = {"libunbound": ("chown", "chroot", "getpwnam"), "libunistring": ("uselocale",), "nano": ("pwd_h",)}
 
 
@@ -203,11 +223,12 @@ def build_deps(names, seed, owner):
     for d in names:
         b = bare(d)
         out.append(d)
-        if b.startswith("tree-sitter-"):   # a grammar has none, as Alpine's
+        # a grammar has none, as Alpine's, nor has a split of archives
+        if b.startswith("tree-sitter-") or b.endswith("-static"):
             continue
         if owner.get(b, b) == b and has_dev(seed.get(b, [])):
             out.append(ALPINE_DEV.get(b, b + "-dev"))
-    return list(dict.fromkeys(out))
+    return list(dict.fromkeys(d for d in out if d))
 
 
 def q(s):

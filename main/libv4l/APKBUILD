@@ -14,6 +14,7 @@ makedepends_host="
 	libjpeg-turbo-dev
 	argp
 	argp-dev
+	libc++
 	libiconv
 	libiconv-dev
 	"
@@ -21,7 +22,6 @@ subpackages="v4l-utils:_split_v4l_utils $pkgname-dev"
 options="!check"
 source="
 	libv4l-v4l-utils-$pkgver.tar.xz::https://linuxtv.org/downloads/v4l-utils/v4l-utils-$pkgver.tar.xz
-	lib-libv4l2-meson.build.patch
 	lib-libv4lconvert-control-libv4lcontrol.c.patch
 	meson.build.patch
 	utils-meson.build.patch
@@ -32,7 +32,6 @@ _build="$srcdir/build"
 _configure_args="-Dbpf=disabled -Ddoxygen-doc=disabled -Dgconv=disabled -Djpeg=enabled -Dlibdvbv5=disabled -Dqv4l2=disabled -Dqvidcap=disabled -Dudevdir=${_sysconfdir} -Dv4l2-tracer=disabled -Dv4l-plugins=true -Dv4l-utils=true -Dv4l-wrappers=true"
 
 prepare() {
-	_patch lib-libv4l2-meson.build.patch
 	_patch lib-libv4lconvert-control-libv4lcontrol.c.patch
 	_patch meson.build.patch
 	_patch utils-meson.build.patch
@@ -86,7 +85,6 @@ _split_v4l_utils() {
 
 sha512sums="
 5bf24c28ec66a7ac1a0c9ee976521d825d4c2f8abbbeb59c7ac55e89db10dde6ebb643d238d217d636d79fda363244558fee1effe8c5e8c573c1a3e957fe391f  libv4l-v4l-utils-1.32.0.tar.xz
-1300ed225045db2ba325de241de25dcc30e2b7384a7edb30a9145a513adbb5ca9d4d3b8f7f015cacf5a52f9101faec26a875f38f166a1c18cad1fff18de8b68a  lib-libv4l2-meson.build.patch
 27a9b275128db76312a4484117ca650b29003f84f6aef9e90d151491bde0d39f766c01952a0b625ca4abab62c489cef743122b29fe82ed3f804aa853df40aced  lib-libv4lconvert-control-libv4lcontrol.c.patch
 e0c064565f364eb5d14bc537fa04d05b127b9a3fbb67326468d486a6f4bc6f14ef12744db4f9760f68e4f6dfc059aa9bcf89ffd3f1529ba329104b2ac2b6c398  meson.build.patch
 99c301e2c7158bb4f2e9b11178ec48fc88eb6948454a1e7b1ae2e5e4047bbc90d44cf47e71ad5a6b62cc07c41f9ddbbd0a82cf46beb0078136869f1433524ee6  utils-meson.build.patch

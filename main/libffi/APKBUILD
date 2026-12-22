@@ -14,7 +14,7 @@ source="
 	"
 builddir="$srcdir/libffi-$pkgver"
 _build="$srcdir/build"
-_configure_args="--disable-multi-os-directory ac_cv_func_memfd_create=no"
+_configure_args="--disable-multi-os-directory"
 
 prepare() {
 	_post_get_source

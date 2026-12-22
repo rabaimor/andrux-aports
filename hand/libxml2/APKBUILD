@@ -13,11 +13,11 @@ makedepends_host="
 	libiconv-dev
 	zlib
 	zlib-dev
-	doxygen
 	python
 	python-dev
 	readline
 	readline-dev
+	doxygen
 	"
 subpackages="
 	libxml2-python:_split_libxml2_python

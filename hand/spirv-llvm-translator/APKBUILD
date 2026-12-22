@@ -14,7 +14,6 @@ makedepends_host="
 	libllvm
 	libllvm-dev
 	libllvm-static
-	libllvm-static-dev
 	spirv-tools
 	spirv-tools-dev
 	"

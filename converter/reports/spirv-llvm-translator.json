@@ -7,7 +7,7 @@
   "Termux names left: TERMUX_PKG_SRCURL"
  ],
  "check": [
-  "APKBUILD:75: refused: an array element"
+  "APKBUILD:74: refused: an array element"
  ],
  "notes": [
   "several sources: abuild unpacks each into srcdir; Termux's places checked by hand"

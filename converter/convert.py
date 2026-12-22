@@ -105,6 +105,18 @@ def main(recipe, out, owner=None):
             notes.append(f"folder {f}/ copied beside the APKBUILD, outside source=")
     for f in files:
         shutil.copy2(os.path.join(recipe, f), os.path.join(out, f))
+        # what a patch does on Termux alone, it does here: no header of ours
+        # says __TERMUX__
+        if re.search(r"\.(patch\w*|diff)$", f):
+            t = open(os.path.join(out, f), errors="surrogateescape").read()
+            new = re.sub(r"^\+(\s*#\s*)ifdef\s+__TERMUX__", r"+\1if 1", t, flags=re.M)
+            new = re.sub(r"^\+(\s*#\s*)ifndef\s+__TERMUX__", r"+\1if 0", new, flags=re.M)
+            new = re.sub(r"defined(\s+__TERMUX__\b|\s*\(\s*__TERMUX__\s*\))", "1", new)
+            # nor is there a library of Termux's for what the compat library gives
+            folded = "|".join(x.removeprefix("lib") for x in header.FOLDED)
+            new = re.sub(r"^(\+.*?)((?: -l(?:" + folded + r"))+)", r"\1", new, flags=re.M)
+            if new != t:
+                open(os.path.join(out, f), "w", errors="surrogateescape").write(new)
     patches = sorted(f for f in files if re.search(r"\.patch(32|64|\.ondevice)?$", f))
     for p in patches:
         left = set(re.findall(r"@TERMUX_\w+@", open(os.path.join(recipe, p), errors="replace").read()))
@@ -140,7 +152,10 @@ def main(recipe, out, owner=None):
     grammar = "abuild-tree-sitter" in funcs
     if grammar:
         sublist = [s for s in sublist if s != name + "-dev"]
-    mkhost = header.build_deps([d for d in dep if header.bare(d) not in own] + bdep, seed(), owner or {})
+    # and what its split packages need, as Termux's build order has it: they
+    # are built with it (libelf's elfutils wants argp)
+    sdep = [d for sv in tsubs.values() for d in header.deps(sv.get("TERMUX_SUBPKG_DEPENDS"))]
+    mkhost = header.build_deps([d for d in dep + sdep if header.bare(d) not in own] + bdep, seed(), owner or {})
 
     L = [f"# {name}: converted from the seed's recipe (packages/{name}/build.sh) by converter/convert.py",
          '. "$startdir/../layout.sh"', f"pkgname={name}"]

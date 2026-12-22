@@ -23,6 +23,9 @@ makedepends_host="
 	pcre2-dev
 	zlib
 	zlib-dev
+	tk
+	tk-dev
+	subversion-perl
 	"
 subpackages="
 	git-gitk:_split_git_gitk
@@ -47,7 +50,7 @@ source="
 	"
 builddir="$srcdir/git-$pkgver"
 _build="$builddir"
-_configure_args="ac_cv_fread_reads_directories=yes ac_cv_header_libintl_h=no ac_cv_iconv_omits_bom=no ac_cv_snprintf_returns_bogus=no --with-curl --with-expat --with-shell=${_prefix}/bin/sh --with-tcltk=${_prefix}/bin/wish"
+_configure_args="ac_cv_fread_reads_directories=yes ac_cv_iconv_omits_bom=no ac_cv_snprintf_returns_bogus=no --with-curl --with-expat --with-shell=${_prefix}/bin/sh --with-tcltk=${_prefix}/bin/wish"
 _make_args="NO_NSEC=1 NO_GETTEXT=1 NO_INSTALL_HARDLINKS=1 INSTALL_SYMLINKS=1 CSPRNG_METHOD=openssl USE_LIBPCRE2=1 DEFAULT_PAGER=pager DEFAULT_EDITOR=editor"
 
 prepare() {

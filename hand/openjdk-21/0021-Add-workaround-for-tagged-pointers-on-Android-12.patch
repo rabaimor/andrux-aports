@@ -16,7 +16,7 @@ index 3b4a15bac5b..514291c5811 100644
  #include "java.h"
  #include "jni.h"
  
-+#ifdef __TERMUX__
++#if 1
 +#include <stdbool.h>
 +#include <dlfcn.h>
 +static void android_disable_tags() {

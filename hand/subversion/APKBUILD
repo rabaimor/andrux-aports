@@ -27,6 +27,8 @@ makedepends_host="
 	zlib-dev
 	libmagic
 	libmagic-dev
+	perl
+	perl-dev
 	"
 subpackages="
 	subversion-perl-static:_split_subversion_perl_static

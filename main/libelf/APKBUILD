@@ -8,7 +8,29 @@ url="https://sourceware.org/elfutils/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
 depends="zlib zstd json-c !libelf-dev"
-makedepends_host="zlib zlib-dev zstd zstd-dev json-c json-c-dev"
+makedepends_host="
+	zlib
+	zlib-dev
+	zstd
+	zstd-dev
+	json-c
+	json-c-dev
+	argp
+	argp-dev
+	libarchive
+	libarchive-dev
+	libc++
+	libmicrohttpd
+	libmicrohttpd-dev
+	libsqlite
+	libsqlite-dev
+	libcurl
+	libcurl-dev
+	libbz2
+	bzip2-dev
+	liblzma
+	liblzma-dev
+	"
 subpackages="
 	elfutils:_split_elfutils
 	libasm-static:_split_libasm_static

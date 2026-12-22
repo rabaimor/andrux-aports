@@ -75,14 +75,12 @@ subpackages="$pkgname-static $pkgname-dev"
 options="!check"
 source="
 	https://downloads.sourceforge.net/enlightenment/imlib2-$pkgver.tar.xz
-	0000-fix-mblen.patch
 	0002-fix-hardcoded-paths.patch
 	"
 builddir="$srcdir/imlib2-$pkgver"
 _build="$srcdir/build"
 
 prepare() {
-	_patch 0000-fix-mblen.patch
 	_patch 0002-fix-hardcoded-paths.patch
 }
 build() {
@@ -134,6 +132,5 @@ _pre_configure() {
 
 sha512sums="
 e7d1f7f6e694217aa136af1ee0f733177982ee2ce85c22f64bf8c55254f077139be2aee12366e9d90243da52d0e0d163ddb78c9f55cae7cf4878b6c4994d4dee  imlib2-1.13.0.tar.xz
-f927ab642647e2cb25fb219792bef396daf1d1b94c670d08156e534008c03a1d8aae7fb55742d242741b3ab88ca94ce7bfdb614326bde8e383bdb0bb68a3d55f  0000-fix-mblen.patch
 246033f53755ccae86be05df7236894fcc357939a970e4d5b2efb3856025760eab1afb450ecb8f53484831204b2487f65efa97e085c82858a2e9ce229e256157  0002-fix-hardcoded-paths.patch
 "

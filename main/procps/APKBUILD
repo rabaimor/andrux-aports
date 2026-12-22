@@ -14,7 +14,6 @@ options="!check"
 source="
 	https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-$pkgver.tar.xz
 	hsearch.patch
-	langinfo.patch
 	library-readproc.c.patch
 	library-stat.c.patch
 	library-sysinfo.c.patch
@@ -36,7 +35,6 @@ _configure_args="ac_cv_search_dlopen= --enable-sigwinch --enable-watch8bit --dis
 
 prepare() {
 	_patch hsearch.patch
-	_patch langinfo.patch
 	_patch library-readproc.c.patch
 	_patch library-stat.c.patch
 	_patch library-sysinfo.c.patch
@@ -126,7 +124,6 @@ _post_make_install() {
 sha512sums="
 8c4cd796af9edcf027661b7f97a02f47d8c96c732b334f5943278780026e774ab490ae0a836ee67d2624f0762510f4098fec23e13f405c2263a1ee1a17edf35e  procps-ng-4.0.7.tar.xz
 4187dbf961a55192396c412307c7e4466516919bf461ebbde8abed790c3ea6c1a664560e0788032c320c09d321cf07f637f49795bbaf4768eff5b8fb4858cf17  hsearch.patch
-6a59409408bac7dfa0672e5dae35d5ed10ea0a688522d6de89c8448004b755bfc57d2a9a666d8d63a2ffede5fdb8cb38ae9041563d2bc2a9f5a38e9b31545028  langinfo.patch
 ca0f1088dd21fea620e4997ffc582b855f686352fe3bdfd2c1c73ec9e190da0723fa4a6515682d0a08e17fe299320fbd0049c6cea99019364e45a8624541acd8  library-readproc.c.patch
 0ce8b8da7f12b73e5f6acc68f7bd7e6debd2296c7fc7e380da06726b6551ca70fdf57d2c2c2627858f1992955fbb4ee9ca956745a39957be1261b4a164d6d127  library-stat.c.patch
 c7344599f9eea6dd7b8e6b71da09f6d322236f42d8a8d18891230dea393d5b36fda6279a3a5ac6d0015f033cfbe43567837914491a9d5020e65f75bfefcd6c5c  library-sysinfo.c.patch

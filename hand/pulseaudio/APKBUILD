@@ -31,10 +31,10 @@ makedepends_host="
 	libwebrtc-audio-processing-dev
 	speexdsp
 	speexdsp-dev
-	libtool
-	libtool-dev
 	glib
 	glib-dev
+	libtool
+	libtool-dev
 	check
 	check-dev
 	"

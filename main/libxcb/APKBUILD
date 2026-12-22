@@ -14,7 +14,6 @@ makedepends_host="
 	libxdmcp
 	libxdmcp-dev
 	xcb-proto
-	xcb-proto-dev
 	xorg-util-macros
 	xorg-util-macros-dev
 	"

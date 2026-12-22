@@ -20,6 +20,8 @@ makedepends_host="
 	resolv-conf
 	python
 	python-dev
+	libexpat
+	libexpat-dev
 	swig
 	"
 replaces="unbound"

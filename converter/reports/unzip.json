@@ -5,11 +5,11 @@
  "rewritten": 13,
  "hand": [],
  "check": [],
- "notes": [],
- "tools": [],
- "subpackages": [
-  "unzip-doc"
+ "notes": [
+  "unzip-doc: empty in our own build, left out"
  ],
+ "tools": [],
+ "subpackages": [],
  "kept": [],
  "sources": [
   [

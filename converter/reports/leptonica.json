@@ -5,12 +5,13 @@
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
+ "notes": [
+  "leptonica-doc: empty in our own build, left out"
+ ],
  "tools": [],
  "subpackages": [
   "leptonica-static",
-  "leptonica-dev",
-  "leptonica-doc"
+  "leptonica-dev"
  ],
  "kept": [],
  "sources": [

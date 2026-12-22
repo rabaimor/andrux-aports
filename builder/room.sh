@@ -15,6 +15,9 @@
 #     their source files, name no folder of the build machine;
 #   - cmake's and meson's cross files are copies in /mnt/.cross, for the same
 #     reason: a library may keep the path of its toolchain file (libaom);
+#   - the interpreters a script of the sysroot's may name in its first line
+#     (gpgrt-config's sh, glib-mkenums' env) are the build machine's, at the
+#     tree's path, as an Alpine that builds has its own there;
 # and then goes back to its caller's own id, since abuild refuses root.
 # From the environment, env-ARCH.sh sourced: ABUILD_USERDIR; LAYOUT;
 # REPODEST, where the packages go; ROOM_SIZE, the memory a room may take (3g).
@@ -78,6 +81,11 @@ if [ -n "${deps% }" ]; then
 		--repository "$REPO/$(basename "$(dirname "$r")")" \
 		add --virtual ".makedepends-$name" $deps
 fi
+bin=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^BINDIR=//p' "$LAYOUT")
+mkdir -p "$bin"
+for t in sh env bash perl python3 awk; do
+	m=$(command -v "$t") && ln -sfn "$m" "$bin/$t"
+done
 abuild -d
 # the loud check: a package that names a folder of the build machine fails
 sh "$here/leaks.sh" "$r"

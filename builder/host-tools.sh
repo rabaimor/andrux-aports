@@ -64,7 +64,7 @@ echo "built apk"
 # abuild, with Alpine's patch and one of the builder's own; its config and
 # share under PREFIX; no manual pages, which need scdoc
 rm -rf "$W/abuild-3.19.0_rc1" && tar -xzf "$SRCDEST/abuild-3.19.0_rc1.tar.gz" -C "$W"
-(cd "$W/abuild-3.19.0_rc1" && git apply "$here/0001-abuild-preserve-APKBUILD-perms-in-checksum.patch" "$here/0002-abuild-no-sysroot-in-flags.patch" &&
+(cd "$W/abuild-3.19.0_rc1" && git apply "$here/0001-abuild-preserve-APKBUILD-perms-in-checksum.patch" "$here/0002-abuild-no-sysroot-in-flags.patch" "$here/0003-abuild-elf-step.patch" &&
 	make prefix="$PREFIX" sysconfdir="$PREFIX/etc" MAN_1_PAGES= MAN_5_PAGES= > "$W/abuild-make.log" 2>&1 &&
 	make install prefix="$PREFIX" sysconfdir="$PREFIX/etc" MAN_1_PAGES= MAN_5_PAGES= > "$W/abuild-install.log" 2>&1) ||
 	{ tail "$W/abuild-make.log" "$W/abuild-install.log" >&2; exit 1; }

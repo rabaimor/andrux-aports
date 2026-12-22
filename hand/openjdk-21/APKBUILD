@@ -26,6 +26,22 @@ makedepends_host="
 	littlecms
 	littlecms-dev
 	alsa-plugins
+	freetype
+	freetype-dev
+	giflib
+	giflib-dev
+	libpng
+	libpng-dev
+	libx11
+	libx11-dev
+	libxext
+	libxext-dev
+	libxi
+	libxi-dev
+	libxrender
+	libxrender-dev
+	libxtst
+	libxtst-dev
 	cups
 	cups-dev
 	fontconfig
@@ -252,7 +268,7 @@ a322ca6e41c37ca401e6507c5ddd83b9c6a96fc79609ab2418c8389227f1390eed37269ef3ff886b
 3c7c9fbcb2f510f1d307ee47bfe3f870cdabb131b75b938b406ab013421bd21fc36574796e76902a8b708c41b6ab93104bfc66381a081b7b12ddb0cad28d8bf4  0018-Warn-instead-of-exiting-if-getcpu-2-is-unsupported.patch
 cbdbc71e01d2b2382d5ac697296cc239b8b19bca9b1defb3fff76c2aab03aa86d92e0c3154bdf15ff1b6476a9be38a2034cd950baeea1d7f67d1ad7045673411  0019-Remove-pre-UAL-aliases.patch
 df54ef11b67eb1cd1b8056f3eebe387321b3096e7e00b020aa3ccd8a638196072796bb1b217344c49b24a3c322e58917011f95c658672b339536c6393358bcfe  0020-arm-fix-assembly-in-os_linux_arm.cpp.patch
-d216bf7483cd8ca26932abc44b706ead6862338df028dc98a2bc66f4c4d3089384ed2ea774745059f02b7eca2f67ea777d0dde0341958dffb84695b9f606e813  0021-Add-workaround-for-tagged-pointers-on-Android-12.patch
+6d2994dbf4cf9526a81d371c0c8797a3e9e3ad9fc925ff4badabb860f91a6b59ddd0f46c5d7c91b8bd7b22df1388c85d4bf4f7a1263e5962408dd243be807614  0021-Add-workaround-for-tagged-pointers-on-Android-12.patch
 6b2fc87f298786ef10b48a07396bca6188a086c341852e13e3a990554414e87fa84aa8afafb3a8c028e4c8be6c1e445a21d34ed8d0de507af94f51ea65d05cb2  0022-x86-always-compile-with-PIC.patch
 5a47dd996db40518bd6325f2aca20fb7d04d422fe0036d9aa0935dd581186b6b7421e8288e43281262fd65c3c30bcea6b9898be701b2567070f07d8136d3f05d  0023-Fix-StackOverflowError-on-ARM.patch
 f0bc860a077fc02718f07e538e61e264c7b200d23ac4bc4074026f878d40a2bb13b7882fb7a9616901226f649587f75b83c38dde0970dd82546306c31c261186  0024-android-dlvsym-is-available-if-ANDROID_API-24.patch

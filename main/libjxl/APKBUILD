@@ -40,6 +40,12 @@ makedepends_host="
 	libpng-dev
 	zlib
 	zlib-dev
+	imath
+	imath-dev
+	libwebp
+	libwebp-dev
+	openexr
+	openexr-dev
 	gdk-pixbuf
 	gdk-pixbuf-dev
 	littlecms
@@ -125,7 +131,7 @@ _split_libjxl_progs() {
 
 sha512sums="
 f5a6cc4c875c9cdd217001096d34e5912afffdf3a58bae816c1c28c7e241eb0909ea37af0bef6d4b2fb8fae20ae94e29b2ef30fb65f778d4a7d62e07e20e3f85  libjxl-v0.13.0.tar.gz
-8d1c796deac5f077aca111bb6a25e6daa7a0ca2ec70c33b05cb93fd52386c897e664c9e38f4639c6c57eb2a888041feb6e5bf4f4810d23d1405e6dfdb4159a3d  cmake_fixes.patch
+49248fc26b3d8fe5e4b3343e6ea0da9fc0dd7fb83acd9d8a4d0577348c5a8204a6fafe4a1414f8ee865d77265c41acc958367617c2982126d6b89d1a3c6a4c91  cmake_fixes.patch
 18bb307c5db70467a5a1e048615c44a3145536df495e2087ea7244b762dc9916b594e32c4fbbefe2bd9bbf406db42743adfaa57c55c037f6da7d89f293660a80  fix-pkgconfig-file.patch
-1f2092fdd76ba7a4b260fcbbe0a35ab123c6f204fc3a53246ec0e9790298b813b5d863e3f34320d965de267d50cc325b13162a2d5edc472713e50ad9a53f20f7  use-libandroid-glob-and-spawn.patch
+5761789d2f1d011721a1ad9f5c0bbba22c8c9eacd9e20bdacb29ed94970f742897120431222692efd4722efdf2cfc2966844ab4586fcb76a3ee8a0fd4578558b  use-libandroid-glob-and-spawn.patch
 "
