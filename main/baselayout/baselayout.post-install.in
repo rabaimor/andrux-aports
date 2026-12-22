@@ -1,0 +1,14 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# The system's users' files, from the phone's own ids, when missing: the
+# lines base-layout's table gives kind u. Alpine ships them as files; here
+# the numbers of root, system, shell and inet are Android's own.
+r=@ROOT@
+e=$r/@SYSCONFDIR@
+umask 077
+for f in passwd:644 group:644 shadow:600; do
+	m=${f#*:} f=${f%:*}
+	[ -e "$e/$f" ] || [ -L "$e/$f" ] && continue
+	"$r/@BINDIR@/base-layout" $f --root "$r" > "$e/$f.new" && [ -s "$e/$f.new" ] && chmod $m "$e/$f.new" && mv "$e/$f.new" "$e/$f" ||
+		{ rm -f "$e/$f.new"; echo "baselayout: @SYSCONFDIR@/$f not written"; exit 1; }
+done
+exit 0

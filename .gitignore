@@ -1,4 +1,6 @@
 # install scripts rendered from their .in template by layout.sh's _render
+main/baselayout/baselayout.post-install
+main/bionicbox/bionicbox.post-install
 main/busybox/busybox.post-install
 main/busybox/busybox.post-upgrade
 main/busybox/busybox.trigger

@@ -1,14 +1,8 @@
 #!@ROOT@/@BINDIR@/busybox sh
-# The system's users' files, from the phone's own ids, when missing: the
-# lines base-layout's table gives kind u; then sud enabled, on the first
-# install alone (no post-upgrade does it), as rc-update add in a
-# post-install on Alpine, so dinitctl disable sud survives every upgrade.
-r=@ROOT@
-for f in passwd group; do
-	[ -e "$r/@SYSCONFDIR@/$f" ] && continue
-	"$r/@BINDIR@/base-layout" $f --root "$r" > "$r/@SYSCONFDIR@/$f.new" && [ -s "$r/@SYSCONFDIR@/$f.new" ] &&
-		chmod 644 "$r/@SYSCONFDIR@/$f.new" && mv "$r/@SYSCONFDIR@/$f.new" "$r/@SYSCONFDIR@/$f" || { rm -f "$r/@SYSCONFDIR@/$f.new"; echo "bionicbox: @SYSCONFDIR@/$f not written"; exit 1; }
-done
-b=$r/@SYSCONFDIR@/dinit.d/boot.d
-[ -e "$b/sud" ] || [ -L "$b/sud" ] || { mkdir -p "$b" && ln -s "$r/@LIBDIR@/dinit.d/sud" "$b/sud"; } || { echo "bionicbox: sud not enabled"; exit 1; }
+# sud enabled, on the first install alone (no post-upgrade does it), as
+# rc-update add in a post-install on Alpine, so dinitctl disable sud
+# survives every upgrade: the link dinitctl enable makes, in boot's
+# waits-for.d.
+b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
+[ -e "$b/sud" ] || [ -L "$b/sud" ] || { mkdir -p "$b" && ln -s @ROOT@/@LIBDIR@/dinit.d/sud "$b/sud"; } || { echo "bionicbox: sud not enabled"; exit 1; }
 exit 0

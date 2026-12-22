@@ -1,20 +1,17 @@
 # bionicbox: andrux's own core, the base's PKGBUILD (base/andrux) as an
 # APKBUILD, made by hand: bionicbox, one static program, the door, the boot
-# entry, sud and the stand-ins, each a link to it in the bin, which it tells
-# apart by the name it was started as; the project's tree beside it, as the
-# installer copies it: base-layout and its table, etc/profile and the
-# door's config; sud's service, enabled at first install, and dinit-user's,
-# installed, not enabled. Its install script writes etc/passwd and
-# etc/group from the phone's own ids when they are missing, base-layout's
-# own two lines, so they are the system's files, never this package's.
-# The name is a placeholder until its owner names the base's packages.
+# entry, sud, the stand-ins and the switch, each a link to it in the bin,
+# which it tells apart by the name it was started as; the door's config,
+# etc/enter.conf; sud's service, enabled at first install, and dinit-user's,
+# installed, not enabled. The rest of the project's tree is baselayout's
+# (his yes of 12-20 00:04, via H-android-43).
 # From the environment: PROJECT, andrux's project; NDK and RUST_TOOLS, as
 # the project's bionicbox/build.sh reads them, its defaults without them.
 . "$startdir/../layout.sh"
 pkgname=bionicbox
-pkgver=2026.12.20
+pkgver=2026.12.22
 pkgrel=0
-pkgdesc="The door, the boot entry, sud and the stand-ins, and the base's tree"
+pkgdesc="The door, the boot entry, sud and its stand-ins, and the switch"
 url="https://github.com/rabaimor"
 arch="aarch64 armv7 x86_64"
 # andrux's own code: no license chosen yet, its owner's call
@@ -27,8 +24,6 @@ depends="baselayout busybox dinit opentmpfiles"
 options="!check !tracedeps"
 _render $pkgname.post-install || return 1
 install="$pkgname.post-install"
-# bionicbox's commands, each a link to it in the bin (H-android-42, 12-16 09:2x)
-_links="enter initrc sud su passwd doas login"
 
 _rust_target() {
 	case $CARCH in
@@ -48,33 +43,13 @@ build() {
 }
 
 package() {
-	local s=${PROJECT:?andrux\'s project}/tree f n=0
-	mkdir -p "$pkgdir"
-	(cd "$s" && find . -type f) | sort | while read -r f; do
-		f=${f#./}
-		install -D -m "$(stat -c %a "$s/$f")" "$s/$f" "$pkgdir/$f"
-	done
-	# every script of the tree that starts with busybox's sh gets the
-	# layout's busybox, written in the tree for the default layout
-	for f in $(cd "$pkgdir" && find . -type f | sed 's|^\./||'); do
-		head -1 "$pkgdir/$f" | grep -q '^#!.*/busybox sh$' || continue
-		sed -i "1s|^#!.*/busybox sh\$|#!$_bindir/busybox sh|" "$pkgdir/$f"
-	done
-	install -D -m 755 "$srcdir/bbx/$(_rust_target)/bionicbox" "$pkgdir/$_BINDIR/bionicbox"
-	for f in $_links; do
-		[ ! -e "$pkgdir/$_BINDIR/$f" ] || { echo "$_BINDIR/$f: the tree ships it, bionicbox's name"; return 1; }
-		ln -s bionicbox "$pkgdir/$_BINDIR/$f"
-	done
-	# etc/profile, Alpine's: its profile.d loop names the folder by its full
-	# path, the layout's
-	sed -i "s|^for script in .*/etc/profile\.d/\*\.sh ; do\$|for script in $_sysconfdir/profile.d/*.sh ; do|" "$pkgdir/$_SYSCONFDIR/profile"
-	grep -qx "for script in $_sysconfdir/profile.d/\*\.sh ; do" "$pkgdir/$_SYSCONFDIR/profile" || { echo "etc/profile: its profile.d loop not written"; return 1; }
-	# the tree's tmp, on /data, survives a restart where Linux's /tmp does
-	# not: emptied once a boot by its tmpfiles rule, as Arch's tmp.conf
-	install -d -m 755 "$pkgdir/$_LIBDIR/tmpfiles.d"
-	printf '%s\n' "# the tree's tmp emptied once a boot, as Arch's tmp.conf empties /tmp" \
-		"D! $_tmpdir 1777 root root -" > "$pkgdir/$_LIBDIR/tmpfiles.d/tmp.conf"
-	chmod 644 "$pkgdir/$_LIBDIR/tmpfiles.d/tmp.conf"
+	local b="$srcdir/bbx/$(_rust_target)" n
+	install -D -m 755 "$b/bionicbox" "$pkgdir/$_BINDIR/bionicbox"
+	# each command a link to it, by the list its build writes from its own
+	# table, bionicbox.links, as busybox's build writes busybox.links
+	for n in $(cat "$b/bionicbox.links"); do ln -s bionicbox "$pkgdir/$_BINDIR/$n" || return 1; done
+	[ -L "$pkgdir/$_BINDIR/enter" ] || { echo "bionicbox.links: no enter in it"; return 1; }
+	install -D -m 644 "${PROJECT:?andrux\'s project}/tree/etc/enter.conf" "$pkgdir/$_SYSCONFDIR/enter.conf"
 	local d=$pkgdir/$_LIBDIR/dinit.d
 	install -d -m 755 "$d"
 	# dinit-user@<user>: that user's own dinit, as Arch's user@ with linger;
