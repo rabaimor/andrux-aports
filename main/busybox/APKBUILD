@@ -1,9 +1,5 @@
-# busybox: the base's PKGBUILD (andrux-base/busybox) as an APKBUILD; its
-# comments there hold every why. Converted: source and sums in abuild's form
-# (sha512, every file, local ones too), the signatures checked in prepare(),
-# Arch's armv7h as Alpine's armv7, builddir, the POSIX layout.sh.
-# The base's own login tools since 12-16, Alpine's way (his yes of 06:1x):
-# su, passwd, login, adduser, addgroup, deluser, delgroup, chpasswd, cryptpw
+# busybox, the base's: static, the signatures of its sources checked in
+# prepare(). The base's own login tools, Alpine's way (2026-12-16): su, passwd, login, adduser, addgroup, deluser, delgroup, chpasswd, cryptpw
 # and mkpasswd, with shadow support, looking users up through the users'
 # library (busybox's own lookup off, which would read the files alone and
 # lose Android's users); their files and literals moved into the tree; the
@@ -13,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=7
+pkgrel=9
 subpackages="$pkgname-doc $pkgname-suid $pkgname-binsh::noarch"
 pkgdesc="Utilities for rescue and embedded systems"
 url="https://busybox.net"
@@ -21,17 +17,18 @@ arch="aarch64 armv7 x86_64"
 license="GPL-2.0-only"
 # the compat library, linked statically: its archive, --wrap flags and shadow.h
 makedepends="libbionic-compat-dev libbionic-compat-static"
-# suid: busybox-suid's bbsuid is setuid root, 4111 (below); abuild refuses a
-# setuid file without it
+# suid: busybox-suid's own busybox is setuid root, 4111 (below); abuild
+# refuses a setuid file without it
 options="!check suid"
-# The applets sud starts (H-android-42, 12-16 09:2x and 09:5x), Alpine's
-# way: busybox itself stays 755, and busybox-suid ships Alpine's bbsuid,
-# setuid root at 4111, which runs busybox's applet of the name it was
-# started as, from its own list; each of these is linked from the layout's
-# lib/sud/<name>, where sud looks, to bbsuid. Their names in the bin are
-# bionicbox's stand-ins, so the install scripts never link busybox there.
-# FEATURE_SUID below as Alpine's config has it, on: every applet not marked
-# to need root drops to the caller before its main().
+# The applets sud starts: busybox itself stays 755, and busybox-suid ships a
+# second busybox, setuid root at 4111, that holds these alone, as Yocto
+# splits it (BUSYBOX_SPLIT_SUID); each is linked to it from the layout's
+# lib/sud/<name>, where sud looks. Alpine's bbsuid, a small setuid program
+# that execs busybox, can't stand there: Samsung's kernels kill a program
+# that execs a file of /data while any of its ids is root's (DEFEX, measured
+# 2026-12-22), and what sud starts has root's effective id. Their names in
+# the bin are bionicbox's stand-ins, so the install scripts never link
+# busybox there. FEATURE_SUID below as Alpine's config has it, on.
 _sud_applets="su passwd login"
 # the scripts' paths are the tree's: made from their .in by the layout, and
 # the sud applets' names
@@ -45,7 +42,6 @@ source="https://busybox.net/downloads/busybox-$pkgver.tar.bz2
 	https://busybox.net/downloads/busybox-$pkgver.tar.bz2.sig
 	busybox.config
 	securetty
-	bbsuid.c
 	0000-use-clang.patch 0001-clang-fix.patch 0002-hardcoded-paths-fix.patch 0003-strchrnul-fix.patch
 	0010-util-linux-mount-no-addmntent.patch 0011-busybox-1.36.1-kernel-6.8.patch 0012-fix-segfault.patch
 	0013-fix-ipv6.patch 0014-fix-ipv6-2.patch 0016-explicit_bzero.patch
@@ -67,14 +63,15 @@ builddir="$srcdir/busybox-$pkgver"
 # Alpine's three lines: the shell every untaken account names (the users'
 # library's BIONIC_COMPAT_NOLOGIN, the layout's sbin), a script busybox
 # embeds, bzip2-compressed by the build machine's bzip2 at build time.
-_users_on="FEATURE_SHADOWPASSWDS ADDGROUP FEATURE_ADDUSER_TO_GROUP ADDUSER FEATURE_CHECK_NAMES DELGROUP FEATURE_DEL_USER_FROM_GROUP DELUSER
-	CHPASSWD CRYPTPW MKPASSWD LOGIN LOGIN_SESSION_AS_CHILD LOGIN_SCRIPTS FEATURE_NOLOGIN FEATURE_SECURETTY PASSWD FEATURE_PASSWD_WEAK_CHECK
-	SU FEATURE_SU_SYSLOG FEATURE_SU_CHECKS_SHELLS FEATURE_SU_BLANK_PW_NEEDS_SECURE_TTY
-	FEATURE_SH_EMBEDDED_SCRIPTS NOLOGIN NOLOGIN_DEPENDENCIES
-	FEATURE_SUID"
-# The ids adduser and addgroup give (his calls of 12-16, via H-android-42):
-# system accounts from 101, as shadow's recipe; new people 89000-89999,
-# exactly 1000, 70000-88999 left to Android (his word of 08:47), as shadow's
+# _sud_on are those of the applets sud starts, which busybox-suid's own
+# busybox keeps.
+_sud_on="FEATURE_SHADOWPASSWDS LOGIN LOGIN_SESSION_AS_CHILD LOGIN_SCRIPTS FEATURE_NOLOGIN FEATURE_SECURETTY PASSWD FEATURE_PASSWD_WEAK_CHECK
+	SU FEATURE_SU_SYSLOG FEATURE_SU_CHECKS_SHELLS FEATURE_SU_BLANK_PW_NEEDS_SECURE_TTY FEATURE_SUID"
+_users_on="$_sud_on ADDGROUP FEATURE_ADDUSER_TO_GROUP ADDUSER FEATURE_CHECK_NAMES DELGROUP FEATURE_DEL_USER_FROM_GROUP DELUSER
+	CHPASSWD CRYPTPW MKPASSWD FEATURE_SH_EMBEDDED_SCRIPTS NOLOGIN NOLOGIN_DEPENDENCIES"
+# The ids adduser and addgroup give (2026-12-16): system accounts from 101,
+# as shadow's recipe; new people 89000-89999, exactly 1000, 70000-88999 left
+# to Android, as shadow's
 # login.defs in the recommended preset. busybox has no first id for
 # people: a plain adduser counts up from LAST_SYSTEM_ID + 1, so that is 88999,
 # and LAST_ID, the top of both, 89999. adduser -S takes the first free id
@@ -91,18 +88,20 @@ for _a in $_users_on; do _users="$_users;s|^# CONFIG_$_a is not set\$|CONFIG_$_a
 _users="${_users#;};s|^CONFIG_LAST_ID=.*|CONFIG_LAST_ID=$_last_id|;s|^CONFIG_FIRST_SYSTEM_ID=.*|CONFIG_FIRST_SYSTEM_ID=$_first_system_id|"
 _users="$_users;s|^CONFIG_LAST_SYSTEM_ID=.*|CONFIG_LAST_SYSTEM_ID=$_last_system_id|;s|^CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=.*|CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=\"$_passwd_algo\"|"
 unset _a
-# each login setting in .config, and busybox's own lookup and shadow reader
+# each setting named in .config, and busybox's own lookup and shadow reader
 # off, so every lookup is the compat library's
 _users_check() {
 	local a
-	for a in $_users_on; do grep -qxF "CONFIG_$a=y" .config || return 1; done
-	grep -qxF "CONFIG_LAST_ID=$_last_id" .config && grep -qxF "CONFIG_FIRST_SYSTEM_ID=$_first_system_id" .config &&
-		grep -qxF "CONFIG_LAST_SYSTEM_ID=$_last_system_id" .config && grep -qxF "CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=\"$_passwd_algo\"" .config &&
-		grep -qxF 'CONFIG_USE_BB_CRYPT_YES=y' .config &&
+	for a; do grep -qxF "CONFIG_$a=y" .config || return 1; done
+	grep -qxF "CONFIG_FEATURE_DEFAULT_PASSWD_ALGO=\"$_passwd_algo\"" .config && grep -qxF 'CONFIG_USE_BB_CRYPT_YES=y' .config &&
 		grep -qxF '# CONFIG_USE_BB_PWD_GRP is not set' .config && grep -qxF '# CONFIG_USE_BB_SHADOW is not set' .config
 }
+_ids_check() {
+	grep -qxF "CONFIG_LAST_ID=$_last_id" .config && grep -qxF "CONFIG_FIRST_SYSTEM_ID=$_first_system_id" .config &&
+		grep -qxF "CONFIG_LAST_SYSTEM_ID=$_last_system_id" .config
+}
 
-# Android 7, API 24, is the oldest andrux runs on (his word, 12-16 07:34).
+# Android 7, API 24, is the oldest andrux runs on.
 # A static program's compile level picks declarations only: its libc is r30's
 # libc.a, Android 37's, at any level. So busybox compiles at 37 and its
 # libraries at 29, where each links clean (libselinux needs fgets_unlocked,
@@ -123,16 +122,6 @@ prepare() {
 	for s in busybox-$pkgver.tar.bz2.sig libselinux-3.12.1.tar.gz.asc libsepol-3.12.1.tar.gz.asc pcre2-10.49.tar.bz2.sig; do
 		gpgv --keyring "${GNUPGHOME:?the keyring of the base}/pubring.kbx" "$srcdir/$s" "$srcdir/${s%.*}" 2>/dev/null || { error "$s: bad signature"; return 1; }
 	done
-	# bbsuid, Alpine's: its own path, busybox's and where its applets are
-	# linked are the layout's, lib/sud for the applets, where sud looks; and
-	# login joins its list, which sud starts too (Alpine's lacks it)
-	local d=$_ROOT/$_LIBDIR/sud a
-	sed -i -e "s|\"/bin/bbsuid\"|\"$_ROOT/$_BINDIR/bbsuid\"|" -e "s|\"/bin/busybox\"|\"$_ROOT/$_BINDIR/busybox\"|" \
-		-e "s|^\(\t\)\"/\(usr/\)\{0,1\}bin/\([a-z0-9]*\)\",\$|\1\"$d/\3\",|" "$srcdir/bbsuid.c" &&
-		sed -i "s|^\tNULL\$|\t\"$d/login\",\n\tNULL|" "$srcdir/bbsuid.c" || return 1
-	! grep -nE '"/(usr/)?bin/' "$srcdir/bbsuid.c" || { echo "bbsuid.c: a path left"; return 1; }
-	grep -qF "\"$_ROOT/$_BINDIR/busybox\"" "$srcdir/bbsuid.c" || { echo "bbsuid.c: busybox's path not taken"; return 1; }
-	for a in $_sud_applets; do grep -qxF "	\"$d/$a\"," "$srcdir/bbsuid.c" || { echo "bbsuid.c: $a not in its list"; return 1; }; done
 	cd "$builddir"
 	local p
 	for p in "$srcdir"/0*.patch; do
@@ -158,11 +147,13 @@ prepare() {
 	for f in applets_sh/*; do sed -i "s|/etc/|$e/|g" "$f" || return 1; done
 	! grep -nE '(^|[^[:alnum:]_.-])/etc/' applets_sh/* | grep -vF "$e/" || { echo "a script's path left in /etc"; return 1; }
 	# busybox's PATH for root, login and su -l, and ash's when none is set:
-	# the tree's sbin and bin, to which busybox on Android appends Android's
-	# own (platform.h). bb_default_path, a user's, is the same string past
-	# its sbin part, by sizeof: both move together, one folder when the
-	# layout's sbin is its bin.
-	if [ "$s" = "$b" ]; then rp="PATH=$b" ro=PATH; else rp="PATH=$s:$b" ro="PATH=$s"; fi
+	# the tree's usr/local ahead of its own, as Alpine's profile has it, to
+	# which busybox on Android appends Android's own (platform.h).
+	# bb_default_path, a user's, is the same string past its sbin part, by
+	# sizeof: both move together, and are one when the layout's sbin is its
+	# bin.
+	local l=$_ROOT/$_LOCALDIR
+	if [ "$s" = "$b" ]; then rp="PATH=$l/bin:$b" ro=PATH; else rp="PATH=$l/sbin:$s:$l/bin:$b" ro="PATH=$l/sbin:$s"; fi
 	sed -i -e "s|\"PATH=/sbin:/usr/sbin:/bin:/usr/bin\"|\"$rp\"|" -e "s|sizeof(\"PATH=/sbin:/usr/sbin\")|sizeof(\"$ro\")|" include/libbb.h &&
 	# adduser: the homes' folder and -S's shell (busybox's false, stock, in
 	# the tree's bin); -S's group stays nogroup, a name, which the system's
@@ -225,7 +216,7 @@ build() {
 		"$srcdir/busybox.config" > .config
 	grep -q '^CONFIG_STATIC=y$' .config && grep -q '^CONFIG_GETFATTR=y$' .config && grep -q '^CONFIG_SETFATTR=y$' .config &&
 		grep -q '^CONFIG_SELINUX=y$' .config && grep -q '^CONFIG_SETFILES=y$' .config && grep -q '^# CONFIG_RESTORECON is not set$' .config &&
-		! grep -q '@TERMUX' .config && _users_check || { echo ".config: a setting not taken"; return 1; }
+		! grep -q '@TERMUX' .config && _users_check $_users_on && _ids_check || { echo ".config: a setting not taken"; return 1; }
 	# no pkg-config: busybox then links selinux and sepol by name, from sel/,
 	# never a library of the build machine's own
 	export PKG_CONFIG=false
@@ -236,33 +227,59 @@ build() {
 	# the settings above checked again after oldconfig, which drops one whose
 	# dependency is unmet
 	yes '' | PATH=$T:$TOOLS/bin:$PATH make HOSTCC="${TOOLS:?}/cc-build" oldconfig > /dev/null
-	_users_check || { echo ".config: oldconfig dropped a login tool's setting"; return 1; }
-	PATH=$T:$TOOLS/bin:$PATH make HOSTCC="$TOOLS/cc-build" -j3 busybox docs/busybox.1 || return 1
-	# bbsuid, static as busybox, Alpine's flags its own
-	"$T/$_clang-clang" -static -O2 -Wall "$srcdir/bbsuid.c" -o "$srcdir/bbsuid"
+	_users_check $_users_on && _ids_check || { echo ".config: oldconfig dropped a login tool's setting"; return 1; }
+	PATH=$T:$TOOLS/bin:$PATH make HOSTCC="$TOOLS/cc-build" -j3 busybox docs/busybox.1 busybox.cfg.suid busybox.cfg.nosuid || return 1
+	mkdir -p "$srcdir/out" && cp busybox docs/busybox.1 "$srcdir/out/" || return 1
+	_suid_build "$T"
+}
+
+# busybox-suid's own busybox, from the same source and settings: every applet
+# of busybox's own two lists off, with its settings, those that may be setuid
+# and those that never are, but the ones sud starts. And what neither list
+# names: busybox by its own name, which keeps root's id, and its --install,
+# which would write links anywhere for a caller who gives that name. No shell
+# is a choice busybox asks for by name.
+_suid_build() {
+	local a keep=" " off=
+	for a in BUSYBOX FEATURE_INSTALLER; do off="$off;s|^CONFIG_$a=y\$|# CONFIG_$a is not set|"; done
+	for a in $_sud_on; do keep="${keep}CONFIG_$a "; done
+	for a in $(sort -u busybox.cfg.suid busybox.cfg.nosuid); do
+		case $keep in *" $a "*) ;; *) off="$off;s|^$a=y\$|# $a is not set|" ;; esac
+	done
+	sed -i -e "${off#;}" -e 's|^# CONFIG_SH_IS_NONE is not set$|CONFIG_SH_IS_NONE=y|' \
+		-e 's|^# CONFIG_BASH_IS_NONE is not set$|CONFIG_BASH_IS_NONE=y|' .config
+	yes '' | PATH=$1:$TOOLS/bin:$PATH make HOSTCC="$TOOLS/cc-build" oldconfig > /dev/null
+	_users_check $_sud_on && grep -qxF '# CONFIG_BUSYBOX is not set' .config && ! grep -q '^CONFIG_FEATURE_INSTALLER=y' .config ||
+		{ echo ".config: a setting of the applets sud starts dropped, or busybox's own left"; return 1; }
+	PATH=$1:$TOOLS/bin:$PATH make HOSTCC="$TOOLS/cc-build" -j3 busybox busybox.links || return 1
+	# what it holds, by busybox's own list, is what sud starts and no more
+	[ "$(sed 's|.*/||' busybox.links | sort)" = "$(echo "$_sud_applets" | tr ' ' '\n' | sort)" ] ||
+		{ echo "busybox-suid's busybox holds:" $(cat busybox.links); return 1; }
+	cp busybox "$srcdir/out/busybox.suid"
 }
 
 # the package's paths are relative to the root, as apk installs it there
 package() {
-	cd "$builddir"
+	cd "$srcdir/out"
 	install -D -m 755 busybox "$pkgdir/$_BINDIR/busybox"
-	install -D -m 644 docs/busybox.1 "$pkgdir/$_DATADIR/man/man1/busybox.1"
+	install -D -m 644 busybox.1 "$pkgdir/$_DATADIR/man/man1/busybox.1"
 	# Alpine's: the terminals root may log in on, and su's blank password
 	# needs (SU_BLANK_PW_NEEDS_SECURE_TTY); Android's terminals, pts, are
 	# none of them
 	install -D -m 644 "$srcdir/securetty" "$pkgdir/$_SYSCONFDIR/securetty"
 }
 
-# Alpine's busybox-suid: bbsuid, setuid root, 4111; and lib/sud/<name> for
-# each applet sud starts, relative links to it, as the package's others
+# Alpine's busybox-suid, with Yocto's program in it: busybox.suid, setuid
+# root, 4111; and lib/sud/<name> for each applet sud starts, relative links
+# to it, as the package's others
 suid() {
 	pkgdesc="suid binaries of Busybox"
 	depends="$pkgname=$pkgver-r$pkgrel"
-	install -D -m 4111 "$srcdir/bbsuid" "$subpkgdir/$_BINDIR/bbsuid"
+	install -D -m 4111 "$srcdir/out/busybox.suid" "$subpkgdir/$_BINDIR/busybox.suid"
 	local a up=
 	for a in $(echo "$_LIBDIR/sud" | tr '/' ' '); do up="../$up"; done
 	install -d "$subpkgdir/$_LIBDIR/sud"
-	for a in $_sud_applets; do ln -s "$up$_BINDIR/bbsuid" "$subpkgdir/$_LIBDIR/sud/$a"; done
+	for a in $_sud_applets; do ln -s "$up$_BINDIR/busybox.suid" "$subpkgdir/$_LIBDIR/sud/$a"; done
 }
 
 # The root's sh, ash, as Alpine's busybox-binsh: a link to busybox, which
@@ -284,7 +301,6 @@ ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3e
 f21ace1bf8a3883175b318a225460642d5356e184173a394620e681664745ea7a2e766f5d4b1712c2029872e2353bc33b4cfcddf5961d4d862854d83ade9c7be  busybox-1.38.0.tar.bz2.sig
 c64c5ba48296da22c220c40627aa531aff4d3a4c588d1a7e665629964db821c89f90075c21b91dc4a3f137ceee85d47f52e1861385e1cdd631645ac4cd736643  busybox.config
 38d6ce0dfff65ce7ec644f5d7aca70de943f4d5fb8820c772f5d945926b678de280f19831d3f3d0dc0dcda16812841748b57eaa745b784a5e216a59657afbd71  securetty
-0becc2186d6c32fb0c401cf7bc0e46268b38ce8892db33be1daf40273024c1c02d518283f44086a313a2ccef34230a1d945ec148cc173f26e6aa9d88a7426e54  bbsuid.c
 0bbc0197bbbe00fe542a7ecc9daa0aa42bbcae51bb8a6a9ef628053a760185cf7272d35060c524e1adcf3ad85c478941de79eabe22881ac14be2999c52e008ca  0000-use-clang.patch
 a25001004c2bb8e4ac5018e49c32f86b9f4311512a9396c64bcf009cb51d182c6967e52fc45c40d898501bc409aab8c57b353718f8f8aa230ea571bf40acb4f7  0001-clang-fix.patch
 d08c1f26c11d68d544d37bd7d9f5509edfca63e7fd91cd94739d74a8154f4735425b83f5ea9e9bcf74ce7f1b71cd3ac08b38e7e08c757ebd24fb6e37e3336b5c  0002-hardcoded-paths-fix.patch

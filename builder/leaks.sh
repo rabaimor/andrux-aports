@@ -23,7 +23,7 @@ for f in $(cd "$r" && abuild listpkg); do
 	[ -f "$dir/$f" ] || { echo "leaks: $f: not in $dir" >&2; exit 2; }
 	t=$(mktemp -d)
 	tar xzf "$dir/$f" -C "$t" --exclude='.PKGINFO' --exclude='.SIGN.*' --exclude='.*-install' --exclude='.trigger' 2> /dev/null || true
-	# a file its mode keeps unreadable, a setuid one as bbsuid, is checked too
+	# a file its mode keeps unreadable, a setuid one as busybox.suid, is checked too
 	chmod -R u+r "$t"
 	hits=$(cd "$t" && grep -rlaF -e "$bad" -e "$builder" -e "$r/" . || true)
 	if [ -n "$hits" ]; then
