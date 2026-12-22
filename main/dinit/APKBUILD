@@ -12,7 +12,7 @@
 . "$startdir/../layout.sh"
 pkgname=dinit
 pkgver=0.23.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Service monitoring and init system"
 url="https://github.com/davmac314/dinit"
 arch="aarch64 armv7 x86_64"

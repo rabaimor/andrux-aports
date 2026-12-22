@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=15
+pkgrel=16
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
@@ -51,7 +51,7 @@ _muslc="ctype/iswalnum ctype/iswalpha ctype/iswblank ctype/iswcntrl ctype/iswcty
 	ctype/wcswidth ctype/wctrans ctype/wcwidth dirent/posix_getdents dirent/versionsort
 	legacy/cuserid legacy/getdtablesize legacy/getloadavg legacy/getpass legacy/isastream legacy/ulimit legacy/valloc
 	linux/adjtime linux/fanotify linux/getdents linux/memfd_create linux/name_to_handle_at
-	linux/open_by_handle_at linux/pivot_root linux/quotactl linux/remap_file_pages linux/renameat2 linux/statx
+	linux/open_by_handle_at linux/pivot_root linux/quotactl linux/remap_file_pages linux/statx
 	linux/stime linux/syncfs linux/vhangup linux/wait3
 	locale/strfmon malloc/reallocarray math/exp10 math/exp10f math/exp10l
 	misc/a64l misc/fmtmsg misc/get_current_dir_name misc/getdomainname misc/gethostid misc/mntent misc/setdomainname
@@ -157,7 +157,7 @@ build() {
 		-DBIONIC_COMPAT_SYSCONFDIR="\"$_sysconfdir\"" -DBIONIC_COMPAT_HOMEDIR="\"$_ROOT/home\"" \
 		-DBIONIC_COMPAT_NOLOGIN="\"$_sbindir/nologin\"" -DBIONIC_COMPAT_SH="\"$_bindir/sh\"" \
 		-DBIONIC_COMPAT_TMPDIR="\"$_tmpdir\""
-	_calls own > archive.own; _calls wrap > archive.wrap; _calls own wrap - > all
+	_calls own > archive.own; _calls wrap static > archive.wrap; _calls own wrap - > all
 	for c in "$COMPAT_SRC"/*.c "$COMPAT_SRC"/*.cpp; do
 		[ "$(wc -l < "$c")" -le 300 ] || die "${c##*/} is past 300 lines: split it by topic"
 	done

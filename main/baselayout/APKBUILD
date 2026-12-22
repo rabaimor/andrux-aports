@@ -28,7 +28,7 @@
 . "$startdir/../layout.sh"
 pkgname=baselayout
 pkgver=2026.12.22
-pkgrel=5
+pkgrel=6
 pkgdesc="The base folders, links and files"
 url="https://github.com/rabaimor"
 arch="noarch"

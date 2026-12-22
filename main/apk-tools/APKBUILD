@@ -18,7 +18,7 @@
 . "$startdir/../layout.sh"
 pkgname=apk-tools
 pkgver=3.0.14
-pkgrel=0
+pkgrel=1
 pkgdesc="Alpine Package Keeper - package manager for alpine"
 url="https://gitlab.alpinelinux.org/alpine/apk-tools"
 arch="aarch64 armv7 x86_64"
