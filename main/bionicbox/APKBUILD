@@ -2,15 +2,15 @@
 # APKBUILD, made by hand: bionicbox, one static program, the door, the boot
 # entry, sud, the stand-ins and the switch, each a link to it in the bin,
 # which it tells apart by the name it was started as; the door's config,
-# etc/enter.conf; sud's service, enabled at first install, and dinit-user's,
-# installed, not enabled. The rest of the project's tree is baselayout's
+# etc/enter.conf; sud's service, enabled at first install, dinit-user's,
+# installed, not enabled, and solo, which af starts and ends. The rest of the project's tree is baselayout's
 # (12-20).
 # From the environment: PROJECT, andrux's project; NDK and RUST_TOOLS, as
 # the project's bionicbox/build.sh reads them.
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
-pkgrel=7
+pkgrel=8
 pkgdesc="The door, the boot entry, sud and its stand-ins, and the switch"
 url="https://github.com/rabaimor"
 arch="aarch64 armv7 x86_64"
@@ -63,5 +63,12 @@ package() {
 	# a post-install on Alpine, so dinitctl disable sud survives upgrades
 	printf '%s\n' "# sud: setuid as a service, for the stand-ins su, passwd, doas and login; enabled at first install" \
 		"type = process" "command = $_bindir/sud" "restart = yes" "log-type = buffer" > "$d/sud"
-	chmod 644 "$d/dinit-user" "$d/sud"
+	# solo: a second boot, for the time Android is stopped, which af stop
+	# starts last and af start ends first; a service whose file says
+	# "@meta enable-via solo" goes there by a plain dinitctl enable; its
+	# folder is shipped empty, as boot's
+	printf '%s\n' "# solo: af stop starts it once Android is stopped, af start ends it first; its services are those root enables in it" \
+		"type = internal" "waits-for.d = $_sysconfdir/dinit.d/solo.d" > "$d/solo"
+	install -d -m 755 "$pkgdir/$_SYSCONFDIR/dinit.d/solo.d"
+	chmod 644 "$d/dinit-user" "$d/sud" "$d/solo"
 }
