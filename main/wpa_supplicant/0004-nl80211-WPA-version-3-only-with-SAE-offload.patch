@@ -10,10 +10,37 @@ compares the attribute with NL80211_WPA_VERSION_2, takes no RSN element
 from a request of version 3, and its firmware refuses the connection with
 status 40 before a frame is sent (Galaxy A53, 2026-12-22).
 
+brcmfmac keeps version 3: it takes FT-SAE by it alone, and by 7.2 can leave
+SAE to the program without offload (read in its source, not run).
+
 ---
---- a/src/drivers/driver_nl80211.c	2026-12-22 17:13:47.210285491 +0100
-+++ b/src/drivers/driver_nl80211.c	2026-12-22 17:13:47.822290218 +0100
-@@ -7621,6 +7621,18 @@
+--- a/src/drivers/driver_nl80211.c	2026-12-07 11:10:43.000000000 +0100
++++ b/src/drivers/driver_nl80211.c	2026-12-22 20:42:24.399216591 +0100
+@@ -7484,6 +7484,23 @@
+ }
+ 
+ 
++/* brcmfmac, by the name the system gives the interface's driver */
++static int nl80211_reads_wpa_version_3(const char *ifname)
++{
++	char path[128], link[128], *name;
++	ssize_t len;
++
++	os_snprintf(path, sizeof(path), "/sys/class/net/%s/device/driver",
++		    ifname);
++	len = readlink(path, link, sizeof(link) - 1);
++	if (len < 0)
++		return 0;
++	link[len] = '\0';
++	name = os_strrchr(link, '/');
++	return os_strcmp(name ? name + 1 : link, "brcmfmac") == 0;
++}
++
++
+ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
+ 				  struct wpa_driver_associate_params *params,
+ 				  struct nl_msg *msg)
+@@ -7621,6 +7638,20 @@
  
  		ver = wpa_ver_supported(drv, params->key_mgmt_suite,
  					params->wpa_proto);
@@ -22,10 +49,12 @@ status 40 before a frame is sent (Galaxy A53, 2026-12-22).
 +		 * Without SAE offload the driver is given an RSN association
 +		 * and SAE is run here: drivers written when version 2 was
 +		 * sent there may take no RSN element from a request of
-+		 * version 3.
++		 * version 3. One driver of Linux's own reads version 3
++		 * without offload too, and takes FT-SAE by it alone.
 +		 */
 +		if ((ver & NL80211_WPA_VERSION_3) &&
-+		    !(drv->capa.flags2 & WPA_DRIVER_FLAGS2_SAE_OFFLOAD_STA)) {
++		    !(drv->capa.flags2 & WPA_DRIVER_FLAGS2_SAE_OFFLOAD_STA) &&
++		    !nl80211_reads_wpa_version_3(drv->first_bss->ifname)) {
 +			ver &= ~NL80211_WPA_VERSION_3;
 +			ver |= NL80211_WPA_VERSION_2;
 +		}
