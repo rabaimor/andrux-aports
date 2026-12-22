@@ -20,8 +20,8 @@ builddir="$srcdir/tcl$pkgver/unix"
 prepare() {
 	local builddir="$srcdir/tcl$pkgver"
 	default_prepare
-	_paths tclUnixFCmd.c
-	sed -i -e "s|/usr/share/zoneinfo|$_datadir/zoneinfo|" -e "s|/etc/localtime|$_sysconfdir/localtime|g" ../library/clock.tcl
+	_paths unix/tclUnixFCmd.c
+	sed -i -e "s|/usr/share/zoneinfo|$_datadir/zoneinfo|" -e "s|/etc/localtime|$_sysconfdir/localtime|g" library/clock.tcl
 
 	rm -r pkgs/sqlite3*
 }

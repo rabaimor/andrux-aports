@@ -87,6 +87,9 @@ _shebangs() {
 # with, or the tail of a string begun by a macro, would change too.
 _paths() {
 	local f p s="$srcdir/.paths.sed" o="$srcdir/.paths.old"
+	for f; do
+		[ -e "$f" ] || { echo "_paths: no $f in this source" >&2; return 1; }
+	done
 	{
 		echo ":a"
 		while read -r f p; do
