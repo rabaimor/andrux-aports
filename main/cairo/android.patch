@@ -1,0 +1,57 @@
+What Android asks of cairo. It has no System V shared memory, and so no
+sys/shm.h: X's shared images are left out where that is missing, by cairo's own
+way of building without them. Its loader knows LD_PRELOAD, by which cairo-trace
+works.
+
+diff -ru a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -356,11 +356,13 @@
+   }]
+ 
+   extra_headers = ['X11/Xlibint.h', 'X11/Xproto.h']
+-  check_headers += [
+-    ['X11/extensions/XShm.h', {'extra-headers': extra_headers}],
+-    ['X11/extensions/shmproto.h', {'extra-headers': extra_headers}],
+-    ['X11/extensions/shmstr.h', {'extra-headers': extra_headers}],
+-  ]
++  if cc.has_header('sys/shm.h')
++    check_headers += [
++      ['X11/extensions/XShm.h', {'extra-headers': extra_headers}],
++      ['X11/extensions/shmproto.h', {'extra-headers': extra_headers}],
++      ['X11/extensions/shmstr.h', {'extra-headers': extra_headers}],
++    ]
++  endif
+   deps += [x11_dep, xext_dep]
+ 
+   # Can skip the run check by providing the result in a cross file or
+@@ -439,7 +441,7 @@
+ 
+ if feature_conf.get('CAIRO_HAS_XCB_SURFACE', 0) == 1
+   xcbshm_dep = dependency('xcb-shm', required: get_option('xcb'))
+-  if xcbshm_dep.found()
++  if xcbshm_dep.found() and cc.has_header('sys/shm.h')
+     feature_conf.set('CAIRO_HAS_XCB_SHM_FUNCTIONS', 1)
+     deps += [xcbshm_dep]
+     built_features += [{
+@@ -771,7 +773,7 @@
+   conf.set('ATOMIC_OP_NEEDS_MEMORY_BARRIER', 1)
+ endif
+ 
+-have_ld_preload = ['linux', 'freebsd', 'darwin', 'dragonfly', 'sunos'].contains(host_machine.system())
++have_ld_preload = ['linux', 'android', 'freebsd', 'darwin', 'dragonfly', 'sunos'].contains(host_machine.system())
+ 
+ if have_ld_preload and zlib_dep.found() and conf.get('CAIRO_HAS_REAL_PTHREAD', 0) == 1 and conf.get('CAIRO_HAS_DLSYM', 0) == 1
+   conf.set('CAIRO_HAS_TRACE', 1)
+diff -ru a/src/cairo-xlib-surface.c b/src/cairo-xlib-surface.c
+--- a/src/cairo-xlib-surface.c
++++ b/src/cairo-xlib-surface.c
+@@ -78,8 +78,6 @@
+ #include <X11/Xutil.h> /* for XDestroyImage */
+ 
+ #include <X11/extensions/XShm.h>
+-#include <sys/ipc.h>
+-#include <sys/shm.h>
+ 
+ #define DEBUG 0
+ 

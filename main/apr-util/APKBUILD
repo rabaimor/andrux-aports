@@ -45,7 +45,9 @@ build() {
 		--without-sqlite2 \
 		--with-dbm=gdbm \
 		--with-gdbm
-	make
+	# where Linux shows its drivers every library their program was started
+	# with, Android's loader shows them those marked global alone
+	make APRUTIL_LDFLAGS=-Wl,-z,global
 }
 
 package() {

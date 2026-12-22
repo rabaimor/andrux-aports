@@ -1,62 +1,65 @@
-# highway: converted from the seed's recipe (packages/highway/build.sh) by converter/convert.py
+# highway: by hand, Alpine's recipe (main/highway), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=highway
 pkgver=1.4.0
-pkgrel=1
+pkgrel=0
 pkgdesc="Performance-portable, length-agnostic SIMD with runtime dispatch"
 url="https://github.com/google/highway"
 arch="aarch64 armv7 x86_64"
-license="Apache-2.0 AND BSD 3-Clause"
-depends="libc++ !libjxl"
-makedepends_build="cmake ninja"
-makedepends_host="libc++"
-subpackages="$pkgname-dev"
 options="!check"
-source="
-	https://github.com/google/highway/releases/download/$pkgver/highway-$pkgver.tar.gz
+license="Apache-2.0"
+makedepends_build="cmake samurai"
+makedepends_host="gtest-dev"
+subpackages="
+	$pkgname-dev
+	libhwy
+	libhwy_contrib
+	libhwy_test
 	"
-builddir="$srcdir/highway-$pkgver"
-_build="$srcdir/build"
-_configure_args="-DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_LIBDIR=${_libsubdir} -DCMAKE_INSTALL_INCLUDEDIR=${_includesubdir}"
+source="https://github.com/google/highway/archive/$pkgver/highway-$pkgver.tar.gz"
+
+case "$CARCH" in
+	# ppc64le: detects PPC9 as baseline on the builder cpu, even though actually PPC8
+	# aarch64|loongarch64: ICE
+	ppc64le|aarch64|loongarch64) options="!check" ;;
+esac
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
+
+
+	CFLAGS="$CFLAGS -O2 -DNDEBUG -DHWY_BROKEN_EMU128=0" \
+	CXXFLAGS="$CXXFLAGS -O2 -DNDEBUG -DHWY_BROKEN_EMU128=0" \
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
+		-DBUILD_SHARED_LIBS=ON \
 		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+		-DHWY_SYSTEM_GTEST=ON \
+		-DHWY_CMAKE_RVV=OFF \
+		-DHWY_ENABLE_EXAMPLES=OFF
+	cmake --build build
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	DESTDIR="$pkgdir" cmake --install build
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
+libhwy() {
+	amove $_LIBDIR/libhwy.so.*
+}
+
+libhwy_contrib() {
+	amove $_LIBDIR/libhwy_contrib.so.*
+}
+
+libhwy_test() {
+	amove $_LIBDIR/libhwy_test.so.*
+}
+
 sha512sums="
-f3859e5ec2afde7798407a7eef46a48418e4b3b26dc48d5802930aaba040bd627403d0c0e8bae7d43cdd29b3bd5a9abcc2f0c528067eae444195aea46f6669a9  highway-1.4.0.tar.gz
+819422857d6a74e3a936c402698e078db5b7b88fb43767e62429ec7bd954fe93b017e75029a4df4a1a97ef3a2486107eef5247da751eb487640dea409f3f2fa2  highway-1.4.0.tar.gz
 "

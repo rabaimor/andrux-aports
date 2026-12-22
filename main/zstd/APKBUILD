@@ -4,7 +4,7 @@
 . "$startdir/../layout.sh"
 pkgname=zstd
 pkgver=1.6.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Zstandard - Fast real-time compression algorithm"
 url="https://facebook.github.io/zstd/"
 arch="aarch64 armv7 x86_64"
@@ -36,9 +36,9 @@ prepare() {
 }
 
 build() {
-	export CFLAGS="${CFLAGS/-Os/-O3}"
-	export CXXFLAGS="${CXXFLAGS/-Os/-O3}"
-	export CPPFLAGS="${CPPFLAGS/-Os/-O3}"
+	export CFLAGS="${CFLAGS/-Oz/-O3}"
+	export CXXFLAGS="${CXXFLAGS/-Oz/-O3}"
+	export CPPFLAGS="${CPPFLAGS/-Oz/-O3}"
 	abuild-meson \
 		--default-library=both \
 		-Db_ndebug=true \

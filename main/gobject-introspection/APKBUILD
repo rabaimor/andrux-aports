@@ -24,6 +24,18 @@ source="https://download.gnome.org/sources/gobject-introspection/${pkgver%.*}/go
 	setuptools-84-tests.patch
 	"
 
+prepare() {
+	default_prepare
+	# the scanner just made: asked for the build machine's, meson finds that of
+	# the build machine's own packages, which looks for the phone's module in C
+	sed -i "s/find_program('g-ir-scanner', native: true)/girscanner/" gir/meson.build
+	grep -q 'girscanner,' gir/meson.build
+	# the room it makes for that folder's name is of ten letters
+	sed -i 's%calloc((size_t)10,%calloc(sizeof("/var/tmp/"),%' girepository/cmph/brz.c
+	grep -q 'sizeof("/var/tmp/")' girepository/cmph/brz.c
+	_paths girepository/cmph/brz.c
+}
+
 build() {
 	abuild-meson \
 		-Dcairo=enabled \

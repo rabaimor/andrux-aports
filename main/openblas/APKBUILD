@@ -118,6 +118,10 @@ prepare() {
 		sed 's/level2 level3/level2/g' -i "$builddir"/test/Makefile
 		sed 's/all2 all3/all2/g' -i "$builddir"/ctest/Makefile
 	fi
+	# for Android it leaves the version out of the library's own name, by which
+	# the loader looks for the file
+	sed -i '/^ifeq ($(OSNAME), Android)$/,/^else$/s/^INTERNALNAME = .*[.]so$/&.$(MAJOR_VERSION)/' exports/Makefile
+	[ "$(grep -c '^INTERNALNAME = .*[.]so[.]' exports/Makefile)" = 2 ]
 	cp -ar "$builddir" "$_builddir64"
 }
 

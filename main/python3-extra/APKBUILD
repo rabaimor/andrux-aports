@@ -53,6 +53,7 @@ build() {
 		--host=$CHOST \
 		--prefix="$_prefix" \
 		--with-build-python=python$_basever \
+		--enable-ipv6 \
 		--enable-shared \
 		--with-dbmliborder=gdbm:ndbm \
 		--with-computed-gotos \

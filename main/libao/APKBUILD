@@ -37,6 +37,9 @@ build() {
 		--enable-alsa-mmap \
 		--disable-pulse \
 		--disable-sndio
+	# where Linux shows its plugins every library their program was started
+	# with, Android's loader shows them those marked global alone
+	make -C src libao.la LDFLAGS="$LDFLAGS -Wl,-z,global"
 	make
 }
 

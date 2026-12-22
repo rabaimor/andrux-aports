@@ -45,7 +45,9 @@ build() {
 		--datadir="$_datadir" \
 		--enable-nonportable-atomics=$atomics \
 		--with-devrandom=/dev/urandom
-	make
+	# where Linux shows apr-util's drivers every library their program was
+	# started with, Android's loader shows them those marked global alone
+	make LDFLAGS="$LDFLAGS -Wl,-z,global"
 }
 
 package() {

@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=ninja-build
 pkgver=1.13.2
-pkgrel=0
+pkgrel=1
 pkgdesc="Small build system with a focus on speed"
 url="https://ninja-build.org/"
 arch="aarch64 armv7 x86_64"
@@ -31,7 +31,7 @@ build() {
 	# well as as conflict with samurai.
 	# add $_libdir/ninja-build/bin to PATH or invoke it directly to use it.
 	# or, add the compat subpackage here.
-	CXXFLAGS="${CXXFLAGS//-Os/-O2} -DNDEBUG" \
+	CXXFLAGS="${CXXFLAGS//-Oz/-O2} -DNDEBUG" \
 	cmake -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX="$_libdir/ninja-build" \

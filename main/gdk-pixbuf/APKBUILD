@@ -35,6 +35,7 @@ build() {
 		-Dinstalled_tests=false \
 		-Dintrospection=enabled \
 		-Dglycin=disabled \
+		-Dandroid=disabled \
 		-Dgif=enabled \
 		-Djpeg=enabled \
 		-Dlegacy_xpm=enabled \

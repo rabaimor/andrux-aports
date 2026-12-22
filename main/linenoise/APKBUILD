@@ -20,6 +20,8 @@ build() {
 
 package() {
 	make LIBDIR="$_libdir" INCLUDEDIR="$_includedir" DESTDIR="$pkgdir" install
+	# the build machine's ldconfig passes over a phone's library
+	ln -s liblinenoise.so.0.0.0 "$pkgdir$_libdir"/liblinenoise.so.0
 	_shebangs
 	_manpages
 	_reroot

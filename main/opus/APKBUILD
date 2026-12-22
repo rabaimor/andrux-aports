@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=opus
 pkgver=1.6.1
-pkgrel=0
+pkgrel=1
 pkgdesc="Codec designed for interactive speech and audio transmission over the Internet"
 url="https://www.opus-codec.org/"
 arch="aarch64 armv7 x86_64"
@@ -15,8 +15,8 @@ subpackages="$pkgname-dev $pkgname-doc"
 source="https://downloads.xiph.org/releases/opus/opus-$pkgver.tar.gz"
 
 build() {
-	CFLAGS="${CFLAGS/-Os/-O2}" \
-	CPPFLAGS="${CPPFLAGS/-Os/-O2}" \
+	CFLAGS="${CFLAGS/-Oz/-O2}" \
+	CPPFLAGS="${CPPFLAGS/-Oz/-O2}" \
 	abuild-meson \
 		-Dcustom-modes=true \
 		-Dextra-programs=enabled \

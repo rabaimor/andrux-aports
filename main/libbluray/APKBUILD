@@ -11,6 +11,7 @@ depends="fontconfig freetype libudfread libxml2"
 makedepends_build="meson ninja"
 makedepends_host="
 	fontconfig
+	fontconfig-dev
 	freetype
 	freetype-dev
 	libudfread

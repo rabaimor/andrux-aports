@@ -13,7 +13,14 @@ subpackages="$pkgname-dev"
 depends_dev="freetype-dev libxext-dev libsm-dev"
 makedepends_build=""
 makedepends_host="$depends_dev tiff-dev bzip2-dev giflib-dev libheif-dev libid3tag-dev libjpeg-turbo-dev libpng-dev libwebp-dev zlib-dev"
-source="https://downloads.sourceforge.net/enlightenment/imlib2-$pkgver.tar.gz"
+source="https://downloads.sourceforge.net/enlightenment/imlib2-$pkgver.tar.gz
+	no-sysv-shm.patch
+	"
+
+prepare() {
+	default_prepare
+	_paths src/modules/loaders/loader_xpm.c src/modules/loaders/loader_id3.c src/modules/loaders/decompress_load.c
+}
 
 build() {
 	./configure \
@@ -49,4 +56,5 @@ package() {
 
 sha512sums="
 13a0b2b9401e1da25c75b15286a6e46e32323f8c8b1d45cc1303f96e881f2a4af8c2cacf2247687b9067ef57378f7e3dc946f693609c5edab2584a59a2bf58e7  imlib2-1.12.6.tar.gz
+c95f1236443d665960db6ffcd3f3ed2cf100dc53539d31c543089c6499f8053eaf00aeaca6d05a981e34dfd02a4869c5a10ab397a548791c408093bc5d37eee6  no-sysv-shm.patch
 "

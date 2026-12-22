@@ -55,7 +55,10 @@ _amalgamation="-DSQLITE_ENABLE_FTS3_PARENTHESIS \
 
 prepare() {
 	default_prepare
-	_paths tool/sqlite3_rsync.c
+	# the shell it starts here; the PATH it gives the other machine is that
+	# one's affair
+	sed -i "s%\"/bin/sh\"%\"$_bindir/sh\"%g" tool/sqlite3_rsync.c
+	grep -q "\"$_bindir/sh\"" tool/sqlite3_rsync.c
 
 	if [ -f "$startdir"/../sqlite/APKBUILD ]; then
 		(

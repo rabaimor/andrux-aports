@@ -4,7 +4,7 @@
 . "$startdir/../layout.sh"
 pkgname=libheif
 pkgver=1.23.7
-pkgrel=0
+pkgrel=1
 pkgdesc="ISO/IEC 23008-12:2017 HEIF file format decoder and encoder"
 url="https://www.libde265.org/"
 arch="aarch64 armv7 x86_64"
@@ -59,8 +59,8 @@ done
 
 build() {
 	# This is en/decoder, so performance matters more than size.
-	export CFLAGS="${CFLAGS/-Os/}"
-	export CXXFLAGS="${CXXFLAGS/-Os/}"
+	export CFLAGS="${CFLAGS/-Oz/}"
+	export CXXFLAGS="${CXXFLAGS/-Oz/}"
 
 	cmake -B build -G Ninja \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \

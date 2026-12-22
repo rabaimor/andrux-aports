@@ -65,7 +65,8 @@ build() {
 		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
 		--sysconfdir="$_sysconfdir" \
-		--with-dyn-default
+		--with-dyn-default \
+		--disable-openmp
 	make
 }
 

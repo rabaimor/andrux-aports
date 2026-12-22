@@ -1,0 +1,57 @@
+Android has no System V shared memory, and so no sys/shm.h: X's shared images go
+by a file descriptor alone, imlib2's newer way, where the server knows it.
+
+diff -ru a/src/lib/x11_grab.c b/src/lib/x11_grab.c
+--- a/src/lib/x11_grab.c
++++ b/src/lib/x11_grab.c
+@@ -4,8 +4,6 @@
+ #include <X11/Xutil.h>
+ #include <X11/extensions/shape.h>
+ #include <X11/extensions/XShm.h>
+-#include <sys/ipc.h>
+-#include <sys/shm.h>
+ 
+ #include "x11_grab.h"
+ #include "x11_ximage.h"
+diff -ru a/src/lib/x11_ximage.c b/src/lib/x11_ximage.c
+--- a/src/lib/x11_ximage.c
++++ b/src/lib/x11_ximage.c
+@@ -11,8 +11,11 @@
+ #include <xcb/shm.h>
+ #include <sys/mman.h>
+ #endif
++#if __has_include(<sys/shm.h>)
+ #include <sys/ipc.h>
+ #include <sys/shm.h>
++#define HAVE_SYSV_SHM 1
++#endif
+ 
+ #include "x11_ximage.h"
+ 
+@@ -179,6 +182,7 @@
+     else
+ #endif
+     {
++#ifdef HAVE_SYSV_SHM
+         /* get an shm id of this image */
+         si->shmid = shmget(IPC_PRIVATE, xim->bytes_per_line * xim->height,
+                            IPC_CREAT | 0666);
+@@ -229,6 +233,7 @@
+             /* remove the shm id we created */
+             shmctl(si->shmid, IPC_RMID, 0);
+         }
++#endif
+     }
+ 
+     /* couldnt create SHM image ? */
+@@ -252,8 +257,10 @@
+     else
+ #endif
+     {
++#ifdef HAVE_SYSV_SHM
+         shmdt(si->shmaddr);
+         shmctl(si->shmid, IPC_RMID, 0);
++#endif
+     }
+     XDestroyImage(xim);
+ }

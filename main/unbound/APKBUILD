@@ -12,7 +12,7 @@ license="BSD-3-Clause"
 depends="dnssec-root"
 depends_dev="expat-dev"
 makedepends_build="swig"
-makedepends_host="$depends_dev hiredis-dev libevent-dev nghttp2-dev openssl-dev>3 protobuf-c-dev python3-dev"
+makedepends_host="$depends_dev hiredis-dev libevent-dev nghttp2-dev openssl-dev>3 protobuf-c-dev protobuf-c-compiler python3-dev"
 _render $pkgname.pre-install || return 1
 install="$pkgname.pre-install"
 pkgusers="unbound"
@@ -34,7 +34,10 @@ prepare() {
 }
 
 build() {
-
+	# the phone's own programs, which run here, off the PATH
+	PROTOC="$_bindir/protoc --plugin=protoc-gen-c=$_bindir/protoc-gen-c" \
+	PROTOC_GEN_C="$_bindir/protoc-gen-c" \
+	PYTHON_SITE_PKG="$(ls -d "$_libdir"/python3.*)/site-packages" \
 	PYTHON_VERSION=3 ./configure \
 		--build="$CBUILD" \
 		--host="$CHOST" \
@@ -68,9 +71,8 @@ build() {
 		--with-libhiredis="$_prefix" \
 		--with-libnghttp2="$_prefix"
 
-	# do not link to libpython
-	sed -i -e '/^LIBS=/s/-lpython.*[[:space:]]/ /' Makefile
-
+	# linked to libpython, which Alpine takes out: Android's loader shows it to
+	# a module only by name
 	make
 }
 
