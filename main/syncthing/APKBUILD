@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=syncthing
 pkgver=2.1.7
-pkgrel=2
+pkgrel=3
 pkgdesc="Decentralized file synchronization"
 url="https://syncthing.net/"
 arch="aarch64 armv7 x86_64"
@@ -78,7 +78,9 @@ command = $_prefix/bin/syncthing serve --home=$_localstatedir/lib/syncthing --no
 run-as = syncthing
 restart = yes
 after = networking
-log-type = buffer
+log-type = file
+logfile = $_localstatedir/log/syncthing.log
+logfile-permissions = 0640
 EOS
 	cat > "$pkgdir$_prefix/lib/dinit.d/user/syncthing" <<-EOS
 # syncthing: Syncthing for this user, as Arch's syncthing.service runs it; installed, not enabled

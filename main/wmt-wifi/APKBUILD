@@ -1,0 +1,31 @@
+# wmt-wifi: by hand, andrux's own; Alpine has none. MediaTek's Wi-Fi chip has a
+# switch of its own, /dev/wmtWifi, which Android's Wi-Fi service throws: with
+# it off wlan0 is there and can't be set up, and iwd started so never joins.
+# This one service throws it first, for whoever adds this package and enables
+# it; nothing depends on it. The name is a placeholder.
+. "$startdir/../layout.sh"
+pkgname=wmt-wifi
+pkgver=2026.12.23
+pkgrel=0
+pkgdesc="Turns MediaTek's Wi-Fi chip on before a Wi-Fi client starts"
+url="https://github.com/rabaimor"
+arch="noarch"
+# andrux's own code: no license chosen yet, its owner's call
+license="LicenseRef-none-chosen-yet"
+options="!check"
+builddir="$srcdir"
+
+package() {
+	install -d "$pkgdir/$_PREFIX/lib/dinit.d"
+	# the chip stays on once this is stopped, as Android expects it back
+	printf '%s\n' "# wmt-wifi: MediaTek's Wi-Fi chip turned on, ahead of iwd and wpa_supplicant on wlan0; installed, not enabled" \
+		"type = scripted" \
+		"command = $_bindir/sh -c \"test -c /dev/wmtWifi && echo 1 > /dev/wmtWifi\"" \
+		"before = iwd" \
+		"before = iwd@wlan0" \
+		"before = wpa_supplicant@wlan0" \
+		"before = networking" \
+		"log-type = buffer" \
+		"@meta enable-via solo" > "$pkgdir/$_PREFIX/lib/dinit.d/wmt-wifi"
+	chmod 644 "$pkgdir/$_PREFIX/lib/dinit.d/wmt-wifi"
+}

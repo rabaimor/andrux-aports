@@ -5,7 +5,7 @@
 . "$startdir/../layout.sh"
 pkgname=gost
 pkgver=3.3.3
-pkgrel=1
+pkgrel=2
 pkgdesc="GO Simple Tunnel - a simple tunnel written in golang"
 url="https://github.com/go-gost/gost"
 arch="aarch64 armv7 x86_64"
@@ -39,14 +39,14 @@ package() {
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	install -d -m750 -g gost "$pkgdir$_sysconfdir/gost"
-	install -d "$pkgdir$_prefix/lib/dinit.d"
+	install -d "$pkgdir$_prefix/lib/dinit.d" "$pkgdir$_localstatedir/log/gost"
 	printf '%s\n' "# gost: a tunnel or proxy by etc/gost/gost.yml, gost@NAME by NAME.yml beside it; installed, not enabled" \
 		"type = process" \
 		"command = $_bindir/gost -C $_sysconfdir/gost/\${1:-gost}.yml" \
 		"run-as = gost" \
 		"restart = on-failure" \
 		"after = networking" \
-		"log-type = buffer" > "$pkgdir$_prefix/lib/dinit.d/gost"
+		"log-type = file" "logfile = $_localstatedir/log/gost/\${1:-gost}.log" "logfile-permissions = 0640" > "$pkgdir$_prefix/lib/dinit.d/gost"
 	chmod 644 "$pkgdir$_prefix/lib/dinit.d/gost"
 	_reroot
 }

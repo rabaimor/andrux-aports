@@ -11,7 +11,7 @@
 . "$startdir/../layout.sh"
 pkgname=util-linux
 pkgver=2.42.4
-pkgrel=1
+pkgrel=2
 pkgdesc="Random collection of Linux utilities"
 url="https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
 arch="aarch64 armv7 x86_64"
@@ -53,6 +53,7 @@ subpackages="
 	wipefs:_mv_bin
 
 	$pkgname-doc
+	$pkgname-login
 	$pkgname-misc
 	"
 source="https://www.kernel.org/pub/linux/utils/util-linux/v${pkgver%.*}/util-linux-$pkgver.tar.xz
@@ -200,6 +201,21 @@ _mv_lib() {
 		pkgdesc="DCE compatible Universally Unique Identifier library" ;;
 	esac
 	amove $_LIBDIR/$libname.so.*
+}
+
+# Alpine's _login_cmds that are built here
+login() {
+	license="GPL-2.0-or-later AND BSD-1-Clause"
+	pkgdesc="Login utils from util-linux package: newgrp, lslogins, nologin, sulogin"
+	depends=
+	# commands in conflict with shadow-login: newgrp, nologin
+	provides="login-utils"
+	provider_priority=100  # highest (other provider is shadow-login)
+	replaces="$pkgname-misc"
+
+	local cmd; for cmd in newgrp lslogins nologin sulogin; do
+		amove $_BINDIR/$cmd
+	done
 }
 
 misc() {

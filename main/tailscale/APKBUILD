@@ -9,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=tailscale
 pkgver=1.106.7
-pkgrel=0
+pkgrel=1
 pkgdesc="The easiest, most secure way to use WireGuard and 2FA"
 url="https://tailscale.com/"
 arch="aarch64 armv7 x86_64"
@@ -63,7 +63,7 @@ package() {
 	install -m644 -D LICENSE -t "$pkgdir/$_DATADIR/licenses/$pkgname"
 
 	# Alpine's OpenRC service as a dinit one, as root, which Alpine's is by
-	# default too; its log kept by dinit. What /dev lacks on an older
+	# default too, its log Alpine's file. What /dev lacks on an older
 	# Android, the device's usual place, is a line of tmpfiles.d
 	install -d "$pkgdir/$_PREFIX/lib/dinit.d" "$pkgdir/$_PREFIX/lib/tmpfiles.d"
 	printf '%s\n' "# tailscale: Tailscale's daemon, as Alpine's tailscale service runs it; installed, not enabled" \
@@ -71,7 +71,7 @@ package() {
 		"command = $_sbindir/tailscaled --socket=$_rundir/tailscale/tailscaled.sock --state=$_localstatedir/lib/tailscale/tailscaled.state --port=41641 --no-logs-no-support" \
 		"restart = yes" \
 		"after = networking" \
-		"log-type = buffer" > "$pkgdir/$_PREFIX/lib/dinit.d/tailscale"
+		"log-type = file" "logfile = $_localstatedir/log/tailscaled.log" "logfile-permissions = 0640" > "$pkgdir/$_PREFIX/lib/dinit.d/tailscale"
 	printf '%s\n' "# the network device's node by the name Linux programs open" \
 		"d /dev/net 0755 root root -" \
 		"L /dev/net/tun - - - - /dev/tun" > "$pkgdir/$_PREFIX/lib/tmpfiles.d/tailscale.conf"
