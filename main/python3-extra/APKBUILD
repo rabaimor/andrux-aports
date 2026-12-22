@@ -1,0 +1,108 @@
+# python3-extra: by hand, Alpine's recipe (community/python3-extra): the
+# modules of python's own source that need a library python3 does without,
+# tk above all. Configured as python3 is, so that they fit it, and linked
+# against its library, which Android's loader shows a module only by name.
+. "$startdir/../layout.sh"
+pkgname=python3-extra
+# the same as python3's, or prepare() stops
+pkgver=3.14.11
+_basever="${pkgver%.*}"
+pkgrel=0
+pkgdesc="Python stdlib extension modules from Python upstream"
+url="https://www.python.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="PSF-2.0"
+subpackages="
+	python3-gdbm:_gdbm
+	python3-ndbm:_ndbm
+	python3-tkinter:_tkinter
+	python3-uuid:_uuid
+	python3-zstd:_zstd
+	"
+makedepends_build="python3~$_basever"
+makedepends_host="
+	python3-dev
+	gdbm-dev
+	util-linux-dev
+	tcl-dev
+	tk-dev
+	zstd-dev
+	"
+source="https://www.python.org/ftp/python/$pkgver/Python-$pkgver.tar.xz"
+builddir="$srcdir/Python-$pkgver"
+
+prepare() {
+	default_prepare
+	grep -qx "pkgver=$pkgver" "$startdir"/../python3/APKBUILD || {
+		error "python3 has another version than $pkgver"
+		return 1
+	}
+}
+
+build() {
+	local wchar=yes
+	! echo __WCHAR_TYPE__ | $CC -E -P - | grep -q unsigned || wchar=no
+
+	# all that python3 has is left out
+	echo "*disabled*" > Modules/Setup.local
+	ls "$CBUILDROOT$_ROOT/$_LIBDIR/python$_basever"/lib-dynload | sed 's/[.].*//' >> Modules/Setup.local
+
+	MACHDEP=linux ac_sys_system=Linux ac_sys_release= ./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--with-build-python=python$_basever \
+		--enable-shared \
+		--with-dbmliborder=gdbm:ndbm \
+		--with-computed-gotos \
+		ac_cv_file__dev_ptmx=yes \
+		ac_cv_file__dev_ptc=no \
+		ac_cv_pthread_is_default=yes \
+		ac_cv_pthread_system_supported=yes \
+		ac_cv_aligned_required=no \
+		ac_cv_broken_sem_getvalue=no \
+		ac_cv_working_tzset=yes \
+		ac_cv_wchar_t_signed=$wchar
+
+	make PYTHON_FOR_BUILD_DEPS= MODULE_DEPS_SHARED= LIBPYTHON=yes BLDLIBRARY="-lpython$_basever" sharedmods
+}
+
+package() {
+	# python3-extra installs all its subpackages
+	depends=
+	local i; for i in $subpackages; do
+		depends="$depends ${i%%:*}=$pkgver-r$pkgrel"
+	done
+
+	install -Dm755 -t "$pkgdir/$_LIBDIR/python$_basever"/lib-dynload Modules/_*.so
+}
+
+_gdbm() {
+	pkgdesc="Python backend for GNU gdbm"
+	amove $_LIBDIR/python$_basever/lib-dynload/_gdbm.*
+}
+
+_ndbm() {
+	pkgdesc="Python stdlib extension module _dbm (dbm.ndbm)"
+	amove $_LIBDIR/python$_basever/lib-dynload/_dbm.*
+}
+
+_tkinter() {
+	pkgdesc="A graphical user interface for the Python programming language"
+	amove $_LIBDIR/python$_basever/lib-dynload/_tkinter.*
+}
+
+_uuid() {
+	pkgdesc="Python stdlib extension module _uuid"
+	amove $_LIBDIR/python$_basever/lib-dynload/_uuid.*
+}
+
+_zstd() {
+	pkgdesc="Python stdlib extension module _zstd"
+	amove $_LIBDIR/python$_basever/lib-dynload/_zstd.*
+}
+
+sha512sums="
+73312fae8029ac6c1717eac8cb56260810da3ac7820ef5f47df9feb0fba802b515e92a2fb313ba2c7aa7da44a55e7b783a88c9cb922dc1c5c92310b1264456e5  Python-3.14.11.tar.xz
+"

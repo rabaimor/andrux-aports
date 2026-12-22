@@ -1,83 +1,73 @@
-# tcl: converted from the seed's recipe (packages/tcl/build.sh) by converter/convert.py
+# tcl: by hand, Alpine's recipe (main/tcl), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=tcl
-pkgver=8.6.16
+pkgver=8.6.18
 pkgrel=0
-pkgdesc="Powerful but easy to learn dynamic programming language"
+_major=${pkgver%.*}
+pkgdesc="The Tcl scripting language"
 url="https://www.tcl-lang.org/"
 arch="aarch64 armv7 x86_64"
-license="custom"
-depends="zlib"
-makedepends_host="zlib zlib-dev"
-subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	https://downloads.sourceforge.net/project/tcl/Tcl/$pkgver/tcl$pkgver-src.tar.gz
-	"
-builddir="$srcdir/tcl$pkgver"
-_build="$srcdir/build"
-_configure_args="ac_cv_func_memcmp_working=yes ac_cv_func_memcmp=yes ac_cv_func_strtod=yes ac_cv_func_strtoul=yes tcl_cv_strstr_unbroken=ok tcl_cv_strtod_buggy=ok tcl_cv_strtod_unbroken=ok tcl_cv_strtoul_unbroken=ok --disable-rpath --enable-man-symlinks --mandir=${_prefix}/share/man"
+license="TCL"
+[ -z "$BOOTSTRAP" ] && depends="tzdata"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_host="zlib-dev sqlite-dev"
+subpackages="$pkgname-doc $pkgname-dev"
+source="https://downloads.sourceforge.net/sourceforge/tcl/tcl$pkgver-src.tar.gz"
+builddir="$srcdir/tcl$pkgver/unix"
+
+prepare() {
+	local builddir="$srcdir/tcl$pkgver"
+	default_prepare
+
+	rm -r pkgs/sqlite3*
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	case "$CARCH" in
+		arm*|x86)	_64bit="--disable-64bit" ;;
+		*)		_64bit="--enable-64bit"  ;;
+	esac
+
+	# no --build: its tests are programs, and run on the Android of the room
+	./configure \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
-	# package() runs in a process of its own: what the steps above set, kept for it
-	_keep builddir
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--with-system-sqlite \
+		$_64bit
+	make
 }
+
 package() {
-	_kept
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
+	make INSTALL_ROOT="$pkgdir" install install-private-headers
+
+	ln -sf tclsh$_major "$pkgdir$_bindir"/tclsh
+	install -Dm644 ../license.terms \
+		"$pkgdir$_datadir"/licenses/$pkgname/LICENSE
+
+	# remove buildroot traces
+	find "$pkgdir" -name '*Config.sh' -print0 |
+		xargs -0 sed -i -e "s#${srcdir}#$_prefix/src#"
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-	install -Dm644 "$builddir/license.terms" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
 }
-_pre_configure() {
-	rm -rf $builddir/pkgs/sqlite3*;
-	builddir=$builddir/unix;
-	CFLAGS="${CFLAGS} -DBIONIC_IOCTL_NO_SIGNEDNESS_OVERLOAD"
-}
-_post_make_install() {
-	make install-private-headers;
-	local _MAJOR_VERSION=${pkgver:0:3};
-	cd $pkgdir$_prefix/bin;
-	ln -f -s tclsh$_MAJOR_VERSION tclsh;
-	builddir=$(dirname "$builddir");
-	mv $pkgdir$_prefix/share/man/man3/Thread.3 $pkgdir$_prefix/share/man/man3/Tcl_Thread.3
+
+dev() {
+	default_dev
+
+	local file; find "$pkgdir" -name '*Config.sh' | while read -r file; do
+		amove "${file#"$pkgdir"}"
+	done
 }
 
 sha512sums="
-434c92f8181fb8dca6bc065b0f1f5078779086f19adf008818c90a3108596c63465ef43e9f3c1cfb3d4151a9de244d0bf0e6ee5b40e714b1ddca4a78eb43050b  tcl8.6.16-src.tar.gz
+949a66a6db613f85fc84f1f60b1034812c15f6549786aca8143d938feaa81e7d84a155757d5a4e83671b148870dc67fea8435c3dbb14b6c94973c7a63358a001  tcl8.6.18-src.tar.gz
 "

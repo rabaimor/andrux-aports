@@ -10,6 +10,7 @@ libbz2	libbz2	bzip2-dev
 libx264	x264-libs	x264-dev
 libx265	x265-libs	x265-dev
 libsqlite	sqlite-libs	sqlite-dev
+libsqlite-tcl	sqlite-tcl	-
 python	python3	python3-dev
 python-pip	py3-pip	-
 openssl-tool	openssl	openssl-dev

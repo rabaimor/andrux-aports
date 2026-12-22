@@ -115,6 +115,9 @@ export GOPATH=/mnt/$name/go GOCACHE=/mnt/$name/go-cache GOMODCACHE=$SRCDEST/go-m
 # other with EINVAL, which fakeroot takes for a failure: fakeroot only
 # records them, as abuild's own rootbld has it
 export FAKEROOTDONTTRYCHOWN=1
+# and its library is the build machine's: a program of the phone's that
+# package() starts (tzdata's zic) is started without it
+export QEMU_UNSET_ENV=LD_PRELOAD
 HOME=$(sed -n 's/^ROOT=//p' "$LAYOUT")/root
 export HOME USER=builder LOGNAME=builder
 mkdir -p "$HOME"
