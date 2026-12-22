@@ -3,18 +3,18 @@
 . "$startdir/../layout.sh"
 pkgname=shared-mime-info
 pkgver=2.4
-pkgrel=0
+pkgrel=1
 pkgdesc="Freedesktop.org Shared MIME Info"
 url="https://www.freedesktop.org/Software/shared-mime-info"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="GPL-2.0-or-later"
-makedepends_build="meson itstool xmlto"
+makedepends_build="gettext meson itstool xmlto"
 makedepends_host="libxml2-utils libxml2-dev glib-dev"
 _render $pkgname.post-deinstall $pkgname.trigger || return 1
 install="$pkgname.post-deinstall"
 triggers="$pkgname.trigger=/$_DATADIR/mime"
-subpackages="$pkgname-doc "
+subpackages="$pkgname-doc $pkgname-lang"
 source="https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/$pkgver/shared-mime-info-$pkgver.tar.gz
 	apk.patch
 	"

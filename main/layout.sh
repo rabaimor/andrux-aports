@@ -9,6 +9,8 @@ unset _k _v
 # root set to ROOT; what they build has ROOT's full paths compiled in.
 # The system's library folder, where abuild looks for sonames to provide
 ldpath="/$_LIBDIR"
+# and the folder of translations, for its -lang split
+langdir=$_DATADIR/locale
 # The folders as full paths, ROOT joined: what a package compiles in, and,
 # behind $pkgdir, where a DESTDIR install puts it
 _prefix=$_ROOT/$_PREFIX _sysconfdir=$_ROOT/$_SYSCONFDIR _localstatedir=$_ROOT/$_LOCALSTATEDIR

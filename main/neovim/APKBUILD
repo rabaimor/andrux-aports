@@ -5,7 +5,7 @@
 # TODO: Try to trim the base package to include only common syntax files etc.
 pkgname=neovim
 pkgver=0.12.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Vim-fork focused on extensibility and agility"
 url="https://neovim.io/"
 arch="aarch64 armv7 x86_64"
@@ -18,7 +18,7 @@ depends="
 	tree-sitter-vimdoc
 	tree-sitter-query
 	"
-makedepends_build="cmake gperf samurai"
+makedepends_build="cmake gettext gperf samurai"
 # libtermkey, libvterm, mpack and msgpack, which Alpine names too, this version
 # has in its own source
 makedepends_host="libiconv-dev libuv-dev lua-lpeg-dev lua-luv-dev tree-sitter-dev unibilium-dev utf8proc-dev"
@@ -32,7 +32,7 @@ case "$CARCH" in
 		options="!check" ;; # Tests do presently not work w/o LuaJIT
 	*) makedepends_host="$makedepends_host luajit-dev" ;;
 esac
-subpackages=" $pkgname-doc"
+subpackages="$pkgname-lang $pkgname-doc"
 source="https://github.com/neovim/neovim/archive/v$pkgver/neovim-$pkgver.tar.gz
 	make-tree-sitter-optional.patch
 	fix-test-openresty-luajit.patch
@@ -68,8 +68,7 @@ build() {
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
 		-DCMAKE_VERBOSE_MAKEFILE=TRUE \
-		-DENABLE_TRANSLATIONS=OFF \
-		-DENABLE_LIBINTL=OFF \
+		-DENABLE_TRANSLATIONS=ON \
 		-DLPEG_LIBRARY="$_libdir/lua/5.1/lpeg.a" \
 		-DLUA_PRG="$_bindir/luajit" \
 		-DHAVE_XATTR=1 \

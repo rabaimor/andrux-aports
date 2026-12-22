@@ -4,7 +4,7 @@
 . "$startdir/../layout.sh"
 pkgname=gettext
 pkgver=1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="GNU locale utilities"
 url="https://www.gnu.org/software/gettext/gettext.html"
 arch="aarch64 armv7 x86_64"
@@ -20,6 +20,7 @@ subpackages="
 	$pkgname-doc
 	$pkgname-static
 	$pkgname-dev
+	$pkgname-lang
 	$pkgname-envsubst:_envsubst
 	libintl
 	$pkgname-asprintf
@@ -42,8 +43,10 @@ build() {
 	# no OpenMP, whose library is no package here yet
 	# force using system posix complaint printf
 	# the test is broken and fails with ash
+	# its own libintl, as on Alpine, though the C library reads catalogs too
 	gt_cv_func_printf_posix=yes \
 	./configure \
+		--with-included-libintl \
 		--build=$CBUILD \
 		--host=$CHOST \
 		--prefix="$_prefix" \
@@ -67,6 +70,12 @@ package() {
 	_shebangs
 	_manpages
 	_reroot
+}
+
+dev() {
+	default_dev
+	# GNU's libintl.h in place of the compat library's, once this is installed
+	replaces="libbionic-compat-dev"
 }
 
 libintl() {

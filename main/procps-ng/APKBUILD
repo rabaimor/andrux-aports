@@ -4,15 +4,15 @@
 . "$startdir/../layout.sh"
 pkgname=procps-ng
 pkgver=4.0.8
-pkgrel=0
+pkgrel=1
 pkgdesc="Utilities for monitoring your system and processes on your system"
 url="https://gitlab.com/procps-ng/procps"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="GPL-2.0-or-later AND LGPL-2.1-or-later"
-makedepends_build="autoconf automake libtool"
+makedepends_build="autoconf automake gettext libtool"
 makedepends_host="ncurses-dev"
-subpackages="$pkgname-dev $pkgname-doc  libproc2"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang libproc2"
 source="$pkgname-$pkgver.tar.xz::https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-$pkgver.tar.xz/download
 	disable-test_pids-check.patch
 	pmap-no-sysv.patch
@@ -41,6 +41,8 @@ prepare() {
 }
 
 build() {
+	# its old test for gettext in the C library asks for GNU's inner names
+	gt_cv_func_gnugettext1_libc=yes \
 	./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
@@ -56,7 +58,6 @@ build() {
 		--datarootdir="$_datadir" \
 		--disable-static \
 		--disable-w \
-		--disable-nls \
 		--disable-kill \
 		--disable-rpath \
 		--with-ncurses \

@@ -8,8 +8,8 @@ main/NAME, or from CACHE/NAME where it lies already, then rewrites the
 APKBUILD: layout.sh sourced, the layout's folders in place of /usr, /etc, /var
 and /run (full paths up to the end of package(), where _reroot moves the files,
 paths under the root in the split functions after it), Alpine's three
-architectures, no check, no -dbg, -openrc and -lang, makedepends told apart
-into what runs on the build machine and what is built against.
+architectures, no check, no -dbg and -openrc, makedepends told apart into what
+runs on the build machine and what is built against.
 
 Prints what is left to a reader: names of makedepends no package or recipe
 here gives, files of OpenRC's, lines that still name a folder of Alpine's.
@@ -32,10 +32,11 @@ meson mandoc nasm ninja ninja-build pandoc patch patchelf perl pkgconf po4a pyth
 vala wayland-protocols xmlto xz yasm zip""".split())
 # headers and libraries bionic, the NDK and the compat library have in themselves
 OURS = set("linux-headers musl-dev libc-dev musl-fts-dev musl-obstack-dev libexecinfo-dev bsd-compat-headers".split())
-# and what no package here has: translations, off in every one; login records,
-# which Android keeps none of; NUMA, which no phone has
-ABSENT = set("gettext-dev libintl musl-libintl utmps-dev numactl-dev".split())
-SPLITS_OUT = re.compile(r"(?<!\S)\S*-(?:dbg|openrc|lang)(?::\S*)?(?!\S)")
+# and what no package here is built against: gettext's libintl, the compat
+# library reading the translations; login records, which Android keeps none of;
+# NUMA, which no phone has
+ABSENT = set("libintl musl-libintl utmps-dev numactl-dev".split())
+SPLITS_OUT = re.compile(r"(?<!\S)\S*-(?:dbg|openrc)(?::\S*)?(?!\S)")
 
 # Alpine's folder -> the layout's key; longest first
 FOLDERS = [("/usr/local", "LOCALDIR"), ("/usr/bin", "BINDIR"), ("/usr/sbin", "SBINDIR"), ("/usr/libexec", "LIBEXECDIR"),
@@ -117,7 +118,7 @@ def translate(area, name):
     t = re.sub(r"(?ms)^\w*openrc\(\) \{\n.*?^\}\n\n?", "", t)
     t = re.sub(r'(?m)^\t+\n', "", t)
     # makedepends: what runs here, and what is built against
-    deps = [x for d in values(t, "makedepends") for x in (("meson", "ninja") if d == "muon" else (d,))]
+    deps = [x for d in values(t, "makedepends") for x in (("meson", "ninja") if d == "muon" else ("gettext",) if d == "gettext-dev" else (d,))]
     split = re.search(r'(?m)^makedepends_(build|host)=', t)
     if deps and not split:
         run = [d for d in deps if d in TOOLS or (d.startswith("py3-") and not d.endswith("-dev"))]

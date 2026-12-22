@@ -1,77 +1,40 @@
-# psmisc: converted from the seed's recipe (packages/psmisc/build.sh) by converter/convert.py
+# psmisc: by hand, Alpine's recipe (main/psmisc), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=psmisc
 pkgver=23.7
-pkgrel=1
-pkgdesc="Some small useful utilities that use the proc filesystem"
+pkgrel=2
+pkgdesc="set of some small useful utilities that use the proc filesystem"
 url="https://gitlab.com/psmisc/psmisc"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
-depends="ncurses"
-makedepends_host="ncurses ncurses-dev"
-subpackages="$pkgname-doc"
 options="!check"
-source="
-	https://fossies.org/linux/misc/psmisc-$pkgver.tar.xz
-	pstree.c.patch
-	src-fuser.c.patch
-	src-killall.c.patch
-	src-pstree.c.patch
-	"
-builddir="$srcdir/psmisc-$pkgver"
-_build="$builddir"
+license="GPL-2.0-or-later"
+makedepends_build="gettext"
+makedepends_host="ncurses-dev"
+subpackages="$pkgname-doc $pkgname-lang"
+source="https://downloads.sourceforge.net/psmisc/psmisc-$pkgver.tar.xz"
 
-prepare() {
-	_patch pstree.c.patch
-	_patch src-fuser.c.patch
-	_patch src-killall.c.patch
-	_patch src-pstree.c.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info"
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$pkgdir$_prefix"
-	rm -rf bin/pstree.x11
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
 sha512sums="
 8180d24355b3b0f3102044916d078b1aa9a1af3d84f1e14db79e33e505390167012adbb1a8a5f47a692f3a14aba1eb5f1f8f37f328392e8635b89966af9b2128  psmisc-23.7.tar.xz
-32b40767f6f98ad1d23a0a1908c334e4d379dcd289e0d0260549f9e20a6fbd3e7ecf31045303e249de530bb75459509d98ff00a2a195afd0fc41f7a807ef8ccc  pstree.c.patch
-511451711801a6724ae3fb9357e84aad798cb301d041f6a49857885a59f40aec3a02ca2aba9edbf91b73405ace55f025fe9d0eb9174b0442d7899dd604c051d6  src-fuser.c.patch
-5649334caad9f02623d1915910d1313073be617e50f021b4da9462a5699f1e864776f637392ec83d7ee5baab3b8bf39daf9dde25510f5a8bd455ec7ab40df199  src-killall.c.patch
-00d3a3f8435ec0468d7064e21cf284860b8a17ac7daed52fc2cb30d2b551990211c0fce7f98b3f16a2712de557b3d6fef75e75ed364eb81eeaeef20146b3d501  src-pstree.c.patch
 "

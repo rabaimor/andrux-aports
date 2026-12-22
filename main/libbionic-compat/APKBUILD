@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=17
+pkgrel=19
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
@@ -69,6 +69,10 @@ _muslo="conf/confstr misc/wordexp mman/shm_open thread/sem_open thread/sem_unlin
 _muslnet="dn_expand dns_parse freeaddrinfo getaddrinfo gethostbyaddr gethostbyaddr_r gethostbyname2
 	gethostbyname2_r gethostbyname gethostbyname_r getnameinfo getservbyname_r getservbyport_r inet_aton
 	lookup_ipliteral lookup_name lookup_serv res_mkquery res_msend resolvconf res_query res_send"
+# musl's reader of translations, each file its own unit with musl-text.h
+# ahead, the language from setlocale (catalog.c in COMPAT_SRC)
+_musltext="locale/__mo_lookup locale/bind_textdomain_codeset locale/dcngettext locale/pleval locale/textdomain
+	time/__map_file"
 # the headers bionic lacks whole
 _muslh="fmtmsg.h monetary.h stropts.h ulimit.h values.h wordexp.h sys/acct.h sys/dir.h sys/fanotify.h
 	sys/membarrier.h sys/stropts.h sys/termios.h sys/timeb.h"
@@ -112,14 +116,17 @@ prepare() {
 	: > "$b/libm/upstream-netbsd/lib/libm/src/namespace.h"
 	# musl's, each set in a folder with an empty file for every header of
 	# musl's inside, whose words musl.h, musl-net.h and COMPAT_SRC's files give
-	mkdir -p "$o/unit" "$o/net"
+	mkdir -p "$o/unit" "$o/net" "$o/text"
 	for f in $_muslo; do cp "$m/src/$f.c" "$o/"; done
 	for f in $_muslc; do cp "$m/src/$f.c" "$o/unit/"; done
 	for f in $_muslnet; do cp "$m/src/network/$f.c" "$o/net/"; done
+	for f in $_musltext; do cp "$m/src/$f.c" "$o/text/"; done
 	cp "$m/src/network/lookup.h" "$o/net/"
+	cp "$m/src/locale/pleval.h" "$o/text/"
 	cp "$m/src/internal/libm.h" "$m"/src/ctype/*.h "$o/unit/"
 	for f in pthread_impl.h lock.h fork_impl.h; do : > "$o/$f"; done
 	for f in syscall.h stdio_impl.h lock.h; do : > "$o/net/$f"; done
+	for f in syscall.h locale_impl.h atomic.h lock.h fork_impl.h; do : > "$o/text/$f"; done
 	for f in syscall.h libc.h atomic.h locale_impl.h pthread_impl.h fp_arch.h; do : > "$o/unit/$f"; done
 	_tree "$o/wordexp.c" '"/bin/sh"' "\"$_bindir/sh\"" 1
 	_tree "$o/unit/system.c" '"/bin/sh"' "\"$_bindir/sh\"" 1
@@ -204,6 +211,13 @@ build() {
 		$cc $c -fPIC -o "net-$n.pic.o"
 		objs="$objs net-$n.o" pics="$pics net-$n.pic.o"
 	done
+	for n in $_musltext; do
+		n=${n##*/}
+		c="-include $COMPAT_SRC/musl-text.h -I$builddir/musl/text -I$builddir/include -Wno-everything -c $builddir/musl/text/$n.c"
+		$cc $c -o "text-$n.o"
+		$cc $c -fPIC -o "text-$n.pic.o"
+		objs="$objs text-$n.o" pics="$pics text-$n.pic.o"
+	done
 	# bionic's libm files, with libm's flags, as bionic builds them
 	case $CARCH in aarch64|x86_64) libm="$_libm64 $libm" ;; esac
 	for c in $libm; do
@@ -218,7 +232,7 @@ build() {
 	# this build's own .so finds its own archive by -L. on a first build,
 	# takes nothing from it, and --as-needed leaves no trace of it
 	$AR rcs libbionic-compat.a $objs
-	echo "-Wl,--undefined=__bionic_compat_netd_proxy$(sed 's/^/,--wrap=/' archive.wrap | tr -d '\n')" > wrap.flags
+	echo "-Wl,--undefined=__bionic_compat_netd_proxy,--undefined=__bionic_compat_no_fdsan$(sed 's/^/,--wrap=/' archive.wrap | tr -d '\n')" > wrap.flags
 	# it exports the table's calls and nothing else, the linker stopping at one
 	# not there; global: the loader searches it ahead of everything a program
 	# names, so one that names bionic's libc.so first still finds what is here

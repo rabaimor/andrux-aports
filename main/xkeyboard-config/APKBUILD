@@ -1,53 +1,37 @@
-# xkeyboard-config: converted from the seed's recipe (packages/xkeyboard-config/build.sh) by converter/convert.py
+# xkeyboard-config: by hand, Alpine's recipe (main/xkeyboard-config), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=xkeyboard-config
 pkgver=2.49
-pkgrel=0
+pkgrel=1
 pkgdesc="X keyboard configuration files"
 url="https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config"
 arch="noarch"
-license="HPND AND MIT"
-makedepends_build="meson ninja"
-makedepends_host="python3 python3-dev"
-subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-$pkgver/xkeyboard-config-xkeyboard-config-$pkgver.tar.gz
+license="MIT"
+subpackages="$pkgname-dev $pkgname-doc $pkgname-lang"
+depends_dev="$pkgname"
+makedepends_build="gettext meson perl libxslt"
+makedepends_host=""
+source="https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-$pkgver/xkeyboard-config-xkeyboard-config-$pkgver.tar.gz
 	"
-builddir="$srcdir/xkeyboard-config-xkeyboard-config-$pkgver"
-_build="$srcdir/build"
-_configure_args="-Dcompat-rules=true -Dxorg-rules-symlinks=true"
+builddir="$srcdir"/xkeyboard-config-xkeyboard-config-$pkgver
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
-		--prefix "$_prefix" \
-		--libdir "$_libsubdir" \
-		--includedir "$_includesubdir" \
-		--sbindir "${_sbindir#"$_prefix"/}" \
-		--libexecdir "${_libexecdir#"$_prefix"/}" \
-		--sysconfdir "$_sysconfdir" \
-		--localstatedir "$_localstatedir" \
-		--buildtype release \
-		$_configure_args \
-		"$builddir" \
-		"$_build"
-	ninja
+	abuild-meson . output
+	meson compile -C output
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	# apk bug: can't migrate directory -> symlink
+	# https://gitlab.alpinelinux.org/alpine/apk-tools/-/issues/11110
+	rm "$pkgdir$_datadir"/X11/xkb
+	mv "$pkgdir$_datadir"/xkeyboard-config-2/ "$pkgdir$_datadir"/X11/xkb/
+	ln -s X11/xkb "$pkgdir$_datadir"/xkeyboard-config-2
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 

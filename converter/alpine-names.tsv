@@ -163,3 +163,5 @@ fish	fish	fish-dev
 shadow	shadow	-
 libcap	libcap	libcap-dev
 tailscale	tailscale	-
+psmisc	psmisc	-
+xkeyboard-config	xkeyboard-config	xkeyboard-config-dev

@@ -1,0 +1,19 @@
+# lang: by hand, Alpine's recipe (main/lang), the layout's folders in
+# place of /usr and /etc.
+# Without musl-locales, the words of musl itself, its errors and its days, in
+# other languages: bionic has them in English alone.
+. "$startdir/../layout.sh"
+pkgname=lang
+pkgver=0.1
+pkgrel=0
+pkgdesc="Meta package for translations"
+url="https://alpinelinux.org"
+arch="noarch"
+license="GPL-2.0-only"
+options="!check"
+builddir="$srcdir"
+
+package() {
+	mkdir -p "$pkgdir"
+}
+

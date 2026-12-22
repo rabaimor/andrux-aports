@@ -5,14 +5,15 @@
 # android-timezone.patch is Termux's: a program's local time is Android's, as
 # the C library's is, there being no /etc/localtime.
 # iconv is libiconv's, where musl has it in itself.
-# Off for now: translations, off in every package here; and of glib-dev's
-# needs, for building documentation, docbook-xml, docbook-xsl, gettext-dev and
-# libxslt, until they are packages here. Alpine's patches are for its tests.
+# Translations are read by the compat library, so no libintl of gettext's.
+# Off for now, of glib-dev's needs, for building documentation: docbook-xml,
+# docbook-xsl, gettext-dev and libxslt, until they are packages here. Alpine's
+# patches are for its tests.
 . "$startdir/../layout.sh"
 pkgname=glib
 pkgver=2.90.2
 _gi_version=1.86.0
-pkgrel=0
+pkgrel=1
 # NOTE: Upgrade only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
 pkgdesc="Low-level core library that forms the basis for projects such as GTK and GNOME"
 url="https://developer.gnome.org/glib/"
@@ -22,12 +23,13 @@ license="LGPL-2.1-or-later"
 _render $pkgname.trigger || return 1
 triggers="$pkgname.trigger=/$_DATADIR/glib-2.0/schemas:/$_LIBDIR/gio/modules:/$_LIBDIR/gtk-4.0"
 depends_dev="bzip2-dev libxml2-utils python3 py3-packaging"
-makedepends_build="bash bison flex meson ninja py3-docutils py3-packaging py3-setuptools"
+makedepends_build="bash bison flex gettext meson ninja py3-docutils py3-packaging py3-setuptools"
 makedepends_host="bzip2-dev libffi-dev libiconv-dev pcre2-dev python3-dev util-linux-dev zlib-dev"
 subpackages="
 	$pkgname-doc
 	$pkgname-static
 	$pkgname-dev
+	$pkgname-lang
 	$pkgname-bash-completion
 	"
 source="https://download.gnome.org/sources/glib/${pkgver%.*}/glib-$pkgver.tar.xz
@@ -96,7 +98,7 @@ build() {
 		-Dlibmount=enabled \
 		-Dtests=false \
 		-Dintrospection=enabled \
-		-Dnls=disabled \
+		-Dnls=enabled \
 		-Dglib_debug=disabled \
 		-Druntime_dir="$_rundir"
 	meson compile -C output
