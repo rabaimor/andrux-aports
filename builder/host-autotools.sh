@@ -63,6 +63,9 @@ gnu flex-2.6.4.tar.gz
 gnu autoconf-2.73.tar.gz
 gnu automake-1.18.1.tar.xz
 gnu libtool-2.6.2.tar.gz
+# its Android case names libraries as on Linux, for every recipe that runs
+# autoreconf, as the shipped configure scripts by main/layout.sh
+sh "$here/../main/linux-sonames.sh" "$PREFIX/share/aclocal"
 # pkgconf for its pkg.m4, and as the build machine's pkg-config, Alpine's way
 gnu pkgconf-3.0.11.tar.xz --disable-static
 ln -sf pkgconf "$PREFIX/bin/pkg-config"

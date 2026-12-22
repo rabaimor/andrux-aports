@@ -32,7 +32,7 @@ ln -sfn ../toolchain/bin "$B/standalone-$arch/bin"
 ln -sfn "../sysroot-$arch" "$B/standalone-$arch/sysroot"
 cat > "$B/cross-$arch.cmake" <<EOF
 # cmake's cross setup for $arch, made by cross-files.sh; a recipe may name
-# another system itself, as libmad's Linux for its versioned library names
+# another system itself
 if(NOT DEFINED CMAKE_SYSTEM_NAME)
   set(CMAKE_SYSTEM_NAME Android)
 endif()
@@ -46,6 +46,9 @@ set(CMAKE_CXX_COMPILER $T/$chost-clang++)
 set(CMAKE_C_COMPILER_TARGET $chost$API)
 set(CMAKE_CXX_COMPILER_TARGET $chost$API)
 set(CMAKE_ASM_COMPILER_TARGET $chost$API)
+# shared libraries named as on Linux, libfoo.so.1: cmake's own switch, off
+# for Android by convention alone
+set(CMAKE_PLATFORM_NO_VERSIONED_SONAME 0)
 set(CMAKE_FIND_ROOT_PATH $S)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

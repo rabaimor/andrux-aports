@@ -15,6 +15,12 @@ _prefix=$_ROOT/$_PREFIX _sysconfdir=$_ROOT/$_SYSCONFDIR _localstatedir=$_ROOT/$_
 _tmpdir=$_ROOT/$_TEMPDIR _libdir=$_ROOT/$_LIBDIR _libexecdir=$_ROOT/$_LIBEXECDIR
 _bindir=$_ROOT/$_BINDIR _sbindir=$_ROOT/$_SBINDIR _datadir=$_ROOT/$_DATADIR _rundir=$_ROOT/$_RUNSTATEDIR
 _includedir=$_ROOT/$_PREFIX/include _includesubdir=include _libsubdir=${_LIBDIR#"$_PREFIX"/}
+# Every shared library is named as on Linux, libfoo.so.1: libtool's case for
+# Android, which drops the version, taken out of each source as it is
+# unpacked, once here for every recipe (linux-sonames.sh).
+unpack() {
+	default_unpack && sh "$startdir/../linux-sonames.sh" "$srcdir"
+}
 # _patch PATCH...: each patch beside the APKBUILD applied in the current
 # folder by patch -p1, as Termux's builder applies a recipe's patches: its
 # @TERMUX_PREFIX@ placeholder made the layout's prefix first, followed by
