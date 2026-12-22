@@ -8,13 +8,14 @@
 . "$startdir/../layout.sh"
 pkgname=perl
 pkgver=5.44.0
-pkgrel=0
+pkgrel=1
 _cross=1.6.5
 pkgdesc="Larry Wall's Practical Extraction and Report Language"
 url="https://www.perl.org/"
 arch="aarch64 armv7 x86_64"
 license="Artistic-1.0-Perl OR GPL-1.0-or-later"
-depends_dev="perl-utils=$pkgver-r$pkgrel"
+# its headers read crypt.h, which on Alpine is the C library's own
+depends_dev="perl-utils=$pkgver-r$pkgrel libxcrypt-dev"
 makedepends_host="bzip2-dev zlib-dev libxcrypt-dev"
 subpackages="$pkgname-doc $pkgname-dev $pkgname-utils::noarch"
 source="https://cpan.metacpan.org/authors/id/L/LE/LEONT/perl-$pkgver.tar.gz

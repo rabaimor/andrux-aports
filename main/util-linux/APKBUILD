@@ -11,7 +11,7 @@
 . "$startdir/../layout.sh"
 pkgname=util-linux
 pkgver=2.42.4
-pkgrel=0
+pkgrel=1
 pkgdesc="Random collection of Linux utilities"
 url="https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
 arch="aarch64 armv7 x86_64"
@@ -76,7 +76,7 @@ prepare() {
 
 build() {
 	# --disable-chfn-chsh: chfn and chsh are shadow's, as on Alpine
-	./configure \
+	ADJTIME_PATH=$_sysconfdir/adjtime ./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
 		--prefix="$_prefix" \

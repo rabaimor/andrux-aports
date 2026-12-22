@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=c-ares
 pkgver=1.34.9
-pkgrel=0
+pkgrel=1
 pkgdesc="Library for asynchronous DNS requests (including name resolves)"
 url="https://c-ares.org/"
 arch="aarch64 armv7 x86_64"
@@ -25,6 +25,7 @@ prepare() {
 	_post_get_source
 	_patch 0001-disable-ares-android.patch
 	_patch 0002-fix-path-etc-hosts.patch
+	_paths src/lib/ares_sysconfig_files.c src/lib/event/ares_event_configchg.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

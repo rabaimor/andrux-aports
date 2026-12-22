@@ -11,3 +11,5 @@ libffi	src/closures.c
 libssh	src/bind.c src/config.c src/dh-gex.c src/options.c src/socket.c
 libtirpc	tirpc/netconfig.h tirpc/rpc/rpcb_prot.h tirpc/rpc/rpcb_prot.x src/netnamer.c src/getrpcent.c src/getpublickey.c src/bindresvport.c
 make	src/read.c src/remake.c
+c-ares	src/lib/ares_sysconfig_files.c src/lib/event/ares_event_configchg.c
+libx11	modules/im/ximcp/imLcIm.c

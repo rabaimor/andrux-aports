@@ -27,7 +27,7 @@ pkgname=openssh
 pkgver=10.6_p2
 # upstream writes 10.6p2, which apk takes as no version: Alpine's form
 _myver=${pkgver%_*}${pkgver#*_}
-pkgrel=1
+pkgrel=2
 pkgdesc="SSH protocol implementation for remote login, command execution and file transfer"
 url="https://www.openssh.com/portable.html"
 arch="aarch64 armv7 x86_64"
@@ -65,7 +65,8 @@ prepare() {
 		0002-seccomp-sandbox-allow-MAP_NORESERVE-in-mmap-2.patch \
 		default-internal-sftp.patch include-config-dir.patch \
 		openbsd-compat_explicit_bzero.c.patch
-	_paths pathnames.h defines.h session.c ssh-agent.c
+	_paths pathnames.h defines.h session.c ssh-agent.c misc.c
+	sed -i "s|/var/log/btmp|$_localstatedir/log/btmp|" configure
 	sed -i "s|/etc/ssh/|$_sysconfdir/ssh/|" sshd_config
 }
 
@@ -76,7 +77,7 @@ build() {
 	x86_64) host=x86_64-linux-gnu ;;
 	armv7) host=armv7a-linux-gnueabi gecos=ac_cv_member_struct_passwd_pw_gecos=no ;;
 	esac
-	./configure --build="$CBUILD" --host="$host" $gecos \
+	ac_cv_path_PATH_PASSWD_PROG=$_bindir/passwd ./configure --build="$CBUILD" --host="$host" $gecos \
 		CPPFLAGS="$CPPFLAGS -DHAVE_ATTRIBUTE__SENTINEL__=1 -include $srcdir/res.h" \
 		ac_cv_func_recallocarray=no ac_cv_member_struct___res_state_retrans=yes \
 		ac_cv_func_bzero=yes ac_cv_func_endgrent=yes ac_cv_func_fmt_scaled=no ac_cv_func_readpassphrase=no \

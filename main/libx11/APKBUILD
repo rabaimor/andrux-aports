@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=libx11
 pkgver=1.8.14
-pkgrel=0
+pkgrel=1
 pkgdesc="X11 client-side library"
 url="https://xorg.freedesktop.org/"
 arch="aarch64 armv7 x86_64"
@@ -22,6 +22,7 @@ _configure_args="ac_cv_path_RAWCPP=cpp --enable-malloc0returnsnull"
 
 prepare() {
 	_patch src-XlibInt.c.patch
+	_paths modules/im/ximcp/imLcIm.c
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

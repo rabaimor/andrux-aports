@@ -4,7 +4,7 @@
 . "$startdir/../layout.sh"
 pkgname=libheif
 pkgver=1.23.7
-pkgrel=1
+pkgrel=2
 pkgdesc="ISO/IEC 23008-12:2017 HEIF file format decoder and encoder"
 url="https://www.libde265.org/"
 arch="aarch64 armv7 x86_64"
@@ -56,6 +56,11 @@ esac
 for _i in $_plugins; do
 	subpackages="$subpackages $pkgname-${_i%%:*}:_plugin"
 done
+
+prepare() {
+	default_prepare
+	_paths libheif/box.cc
+}
 
 build() {
 	# This is en/decoder, so performance matters more than size.

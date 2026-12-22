@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=texinfo
 pkgver=7.3
-pkgrel=0
+pkgrel=1
 pkgdesc="Utilities to work with and produce manuals, ASCII text, and on-line documentation from a single source file"
 url="https://www.gnu.org/software/texinfo/"
 arch="aarch64 armv7 x86_64"
@@ -27,7 +27,9 @@ build() {
 	# the system's own perl and awk by their paths, which its programs keep;
 	# --build the phone's too, whose programs the room runs: for another it
 	# would first build its tools for the build machine, in a bare environment
-	PERL=$_bindir/perl ac_cv_path_TI_AWK=$_bindir/awk ./configure \
+	# PERL_EXT_CC: perl names its compiler cc, in the room the build machine's,
+	# and the C modules were left out for it without a word
+	PERL=$_bindir/perl PERL_EXT_CC="$CC" ac_cv_path_TI_AWK=$_bindir/awk ./configure \
 		--build=$CHOST \
 		--host=$CHOST \
 		--prefix="$_prefix" \
