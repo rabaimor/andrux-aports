@@ -20,8 +20,8 @@ READ = r'''
 for r in "$1"/*/APKBUILD; do
 	r=${r%/APKBUILD}
 	(startdir=$r; cd "$r" && . ./APKBUILD > /dev/null 2>&1 && printf '%s\t' "${r##*/}" "$pkgname" \
-		"$(echo $subpackages)" "$(echo $provides)" "$(echo ${makedepends_host-$makedepends})" "$(echo $depends)" && echo) ||
-		printf '%s\tERROR\t\t\t\t\t\n' "${r##*/}"
+		"$(echo $subpackages)" "$(echo $provides)" "$(echo ${makedepends_host-$makedepends})" "$(echo $depends)" "$(echo $install $triggers)" && echo) ||
+		printf '%s\tERROR\t\t\t\t\t\t\n' "${r##*/}"
 done
 '''
 
@@ -65,13 +65,13 @@ def read(main):
     out = subprocess.run(["sh", "-c", READ, "-", main], env=env, capture_output=True, text=True).stdout
     recipes = {}
     for line in out.splitlines():
-        r, name, subs, prov, build, need = (line.split("\t") + [""] * 6)[:6]
+        r, name, subs, prov, build, need, script = (line.split("\t") + [""] * 7)[:7]
         if name == "ERROR":
             print(f"{r}: its APKBUILD could not be read")
             continue
         made = [name] + [s.split(":")[0] for s in subs.split()] + [bare(p) for p in prov.split()]
         recipes[r] = dict(made=set(made), build=[bare(d) for d in build.split() if d[0] != "!"],
-                          need=[bare(d) for d in need.split() if d[0] != "!"])
+                          need=[bare(d) for d in need.split() if d[0] != "!"], script=bool(script.strip()))
     return recipes
 
 
@@ -93,6 +93,13 @@ def order(recipes, wanted):
             elif o != r and o not in seen:
                 seen.add(o)
                 todo += recipes[o]["need"]
+        # what abuild makes a package need by itself: pkgconf each -dev with a
+        # .pc file, sh each with a script
+        if any(d.endswith("-dev") for d in recipes[r]["build"]):
+            seen.add(by.get("pkgconf", r))
+        if any(recipes[o]["script"] for o in seen):
+            seen.add(by.get("busybox-binsh", r))
+        seen.discard(r)
         before[r] = seen & set(wanted)
     # what a package needs to run may need it back: such a pair waits for
     # neither, only what a recipe builds against is an order
