@@ -7,7 +7,8 @@ a warning for each at every start: DF_1_PIE among the flags, a program's own
 mark, which no Android reads; the marks of arm64's branch protection and
 vector calls, read from API 31; and RPATH, which none reads, RUNPATH being
 its successor. They are taken out in place, the file's size and everything
-else as they were. After termux-elf-cleaner 3.0.1, which does the same.
+else as they were. After termux-elf-cleaner 3.0.1, which does the same. And a
+colon before the first folder of RUNPATH, as cmake leaves one, an empty name.
 
 It stops at a program whose own thread-local block is aligned to less than
 Android's C library asks, 64 bytes on 64-bit and 32 on 32-bit: that one would
@@ -22,7 +23,7 @@ NULL, RPATH, FLAGS_1 = 0, 15, 0x6FFFFFFB
 KNOWN = 0x1 | 0x2 | 0x8
 LATER = {0x70000001, 0x70000003, 0x70000005}  # arm64's BTI_PLT, PAC_PLT, VARIANT_PCS
 LOAD, DYNAMIC, INTERP, TLS = 1, 2, 3, 7
-NEEDED, STRTAB = 1, 5
+NEEDED, STRTAB, RUNPATH = 1, 5, 29
 ARM64 = 183
 
 
@@ -79,6 +80,12 @@ def fix(path, api):
                 if tag == RPATH or (machine == ARM64 and tag in LATER and api < 31):
                     done.append(hex(tag))
                     continue
+                if tag == RUNPATH:
+                    f.seek(text + value)
+                    way = f.read(4096).split(b"\0")[0]
+                    if way[:1] == b":":
+                        done.append("no folder before a colon in RUNPATH")
+                        value += len(way) - len(way.lstrip(b":"))
                 if tag == FLAGS_1 and value & ~KNOWN:
                     done.append(f"flags {hex(value)}")
                     value &= KNOWN

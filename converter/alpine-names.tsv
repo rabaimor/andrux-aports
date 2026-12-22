@@ -152,3 +152,11 @@ leptonica	leptonica	leptonica-dev
 fontconfig	fontconfig	fontconfig-dev
 fontconfig-utils	fontconfig	-
 m4	m4	-
+highway	highway	highway-dev
+luajit	luajit	luajit-dev
+lua-lpeg	lua-lpeg	lua-lpeg-dev
+neovim	neovim	-
+utf8proc	utf8proc	utf8proc-dev
+git	git	-
+liberror-perl	perl-error	-
+fish	fish	fish-dev

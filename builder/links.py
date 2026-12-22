@@ -6,7 +6,8 @@ a phone does.
 ANDROID is the toolchain's folder of Android's own libraries at the lowest
 level a package runs on (sysroot/usr/lib/<target>/24), LIBDIR the system's
 library folder by its full path. Prints, by package:
-  - a library named and nowhere: neither here nor Android's;
+  - a library named and nowhere: neither here nor Android's; or one here under
+    another file name alone, the loader going by the file's;
   - a symbol asked for that none of a file's libraries has, all of them
     together. On Linux whatever the program was started with gives it; on
     Android the program itself does and a library marked global
@@ -103,24 +104,26 @@ def count(b, d, at, wide):
 
 
 def read(path):
-    out = []
+    out, names = [], set()
     with tarfile.open(path, "r:gz", ignore_zeros=True) as t:
         for m in t:
+            names.add(os.path.basename(m.name))
             if m.isfile() and m.size > 64:
                 f = t.extractfile(m)
                 if f.read(4) == b"\x7fELF":
                     e = elf(b"\x7fELF" + f.read())
                     if e:
                         out.append((m.name, e))
-    return path, out
+    return path, out, names
 
 
 def main(repo, android, libdir):
     apks = [os.path.join(repo, f) for f in sorted(os.listdir(repo))
             if f.endswith(".apk") and not re.search(r"-(doc|dev|static)-[0-9]", f)]
-    files, libs = [], {}
+    files, libs, there = [], {}, set()
     with ProcessPoolExecutor(3) as pool:
-        for path, out in pool.map(read, apks, chunksize=8):
+        for path, out, names in pool.map(read, apks, chunksize=8):
+            there |= names
             package = re.sub(r"-[0-9][^-]*-r[0-9]+\.apk$", "", os.path.basename(path))
             for n, e in out:
                 files.append((package, n, e))
@@ -153,6 +156,8 @@ def main(repo, android, libdir):
                 todo += libs[x]["need"] if x in libs else []
         for x in sorted(seen - set(libs)):
             found[package].append(f"{n}: {x} is nowhere")
+        for x in sorted(seen & own - there):
+            found[package].append(f"{n}: {x} is a library's own name, and no file or link has it")
         lost = e["ask"].difference(e["give"], shown, *(libs[x]["give"] for x in seen if x in libs))
         lost = sorted(lost - beside if os.path.dirname(n) == libdir_here else lost)
         if lost:

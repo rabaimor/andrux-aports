@@ -8,6 +8,6 @@ gdbm	tools/gdbmshell.c
 ldns	drill/drill.c ldns/resolver.h
 libbsd	src/pidfile.c
 libffi	src/closures.c
-libssh	src/bind.c src/config.c src/dh-gex.c src/options.c src/socket.c DefineOptions.cmake
+libssh	src/bind.c src/config.c src/dh-gex.c src/options.c src/socket.c
 libtirpc	tirpc/netconfig.h tirpc/rpc/rpcb_prot.h tirpc/rpc/rpcb_prot.x src/netnamer.c src/getrpcent.c src/getpublickey.c src/bindresvport.c
 make	src/read.c src/remake.c

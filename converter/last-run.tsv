@@ -257,7 +257,7 @@ lua54	replaced	None	0	Alpine's lua5.4-libs in its place
 lua55	replaced	None	0	Alpine's lua5.5-libs in its place
 luajit	refused	None	1	version '1:2.1.1795119671+g96f7b29' has no apk form; a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_ARCH_BITS, TERMUX_LUAJIT_DIR; refused: (( )): an arithmetic command
 luv	replaced	None	0	Alpine's libluv in its place
-m4	rewritten	autotools	1	
+m4	replaced	None	0	Alpine's m4 in its place
 make	rewritten	autotools	1	
 mandoc	kept	None	0	made by hand: never overwritten
 nano	clean	autotools	0	

@@ -16,7 +16,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(sed -n 's/^ROOT=//p' "${LAYOUT:?}") bin=$(sed -n 's/^BINDIR=//p' "$LAYOUT")
 w=$(mktemp -d)
 trap 'rm -rf "$w"' EXIT
-mkdir "$w/out"
+mkdir "$w/out" "$w/end"
 # each program, a file that names a loader, by its path on the system
 python3 -I - "$2" "$root" > "$w/names" <<'EOF'
 import os, struct, sys
@@ -36,6 +36,7 @@ for d, _, names in os.walk(tree):
         if any(struct.unpack_from("<I", b, at + i * size)[0] == 3 for i in range(count) if at + i * size + 4 <= len(b)):
             print(root + p[len(tree):])
 EOF
+sort "$w/names" > "$w/sorted"
 # its tools by busybox's own name: a tree made without its trigger has no links
 b=$root/$bin/busybox
 cat > "$w/one" <<EOF
@@ -45,9 +46,15 @@ r=\$?
 l=\$($b grep -m1 -aE 'CANNOT LINK|cannot locate|WARNING: linker|text relocations|unexpected e_machine' "\$o")
 case \$r in 129 | 13[0-689] | 14[0-2] | 159) l="ended by signal \$((r - 128)) \$l" ;; esac
 [ -z "\$l" ] || echo "\$1: \$l" | $b cut -c1-300
+echo "\$1" > "/starts/end/\${o##*/}"
 EOF
+# xargs stops at the first child a signal ends, so its child is one more shell
+echo "$b sh /starts/one \"\$1\" || :" > "$w/each"
 BINDS="${BINDS:-} $w:/starts" sh "$here/room.sh" "$1" "$2" "$b" sh -c \
-	"$b xargs -P ${JOBS:-3} -n 1 $b sh /starts/one < /starts/names" > "$w/found" || true
+	"$b xargs -P ${JOBS:-3} -n 1 $b sh /starts/each < /starts/names" > "$w/found" || true
+# one whose look at a program ended half way is named too
+cat "$w/end"/* 2> /dev/null | sort | comm -23 "$w/sorted" - | sed 's/$/: started, and the look at it ended half way/' >> "$w/found"
 sort "$w/found"
-echo "$(wc -l < "$w/names") programs started on Android at API $1, $(wc -l < "$w/found") named"
-[ ! -s "$w/found" ]
+ran=$(ls "$w/out" | wc -l)
+echo "$ran of $(wc -l < "$w/names") programs started on Android at API $1, $(wc -l < "$w/found") named"
+[ "$ran" -gt 0 ] && [ "$ran" = "$(wc -l < "$w/names")" ] && [ ! -s "$w/found" ]

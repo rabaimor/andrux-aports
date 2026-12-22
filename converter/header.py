@@ -53,7 +53,8 @@ def alpine_names():
             if line.strip() and line[0] != "#":
                 termux, name, dev = line.rstrip("\n").split("\t")
                 names[termux] = name
-                devs[name] = None if dev == "-" else dev
+                # two of Termux's can be one of Alpine's: the -dev of either counts
+                devs[name] = devs.get(name) or (None if dev == "-" else dev)
     return names, devs
 
 

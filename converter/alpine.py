@@ -170,6 +170,8 @@ def translate(area, name):
     t = re.sub(r"(?m)^(\t.*\bcargo (?:build|cbuild|cinstall|install|rustc))\b(?!.*--target)", r'\1 --target "$CARGO_TARGET_NAME"', t)
     t = re.sub(r"\btarget/release\b", "target/$CARGO_TARGET_NAME/release", t)
     t = re.sub(r'(?m)^\t+(export )?(CFLAGS="\$CFLAGS"|CXXFLAGS="\$CXXFLAGS"|CPPFLAGS="\$CPPFLAGS")( \\)?\n', "", t)
+    # Alpine's flag for a small program is -Os, the builder's -Oz
+    t = t.replace("FLAGS/-Os/", "FLAGS/-Oz/").replace("FLAGS//-Os/", "FLAGS//-Oz/")
     t = re.sub(r"\bcmake3\.5\b", "cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5", t)
     t = t.replace('python3 -m installer -d "$pkgdir" ', 'python3 -m installer -d "$pkgdir" --prefix "$_prefix" ')
     # muon, a small meson, is meson here

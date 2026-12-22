@@ -85,6 +85,14 @@ make)
 		done
 	}
 	for f in passwd group; do mount --bind "/mnt/.accounts/$f" "/mnt/etc/$f"; done
+	# the build machine's libraries in folders of their own, told to its loader
+	# by the cache it reads anyway: LD_LIBRARY_PATH would send the phone's
+	# programs, which run here too, to those of the same name
+	if [ -n "${LD_LIBRARY_PATH:-}" ]; then
+		{ echo "$LD_LIBRARY_PATH" | tr : '\n'; echo "include /etc/ld.so.conf"; } > /mnt/.accounts/ld.so.conf
+		ldconfig -X -f /mnt/.accounts/ld.so.conf -C /mnt/.accounts/ld.so.cache
+		mount --bind /mnt/.accounts/ld.so.cache /mnt/etc/ld.so.cache
+	fi
 	if [ -n "${ROOM_ANDROID:-}" ]; then
 		mkdir -p /mnt/system /mnt/apex /mnt/linkerconfig
 		mount --rbind "$ROOM_ANDROID/system" /mnt/system
@@ -105,6 +113,7 @@ make)
 esac
 
 # inside, as the caller
+unset LD_LIBRARY_PATH
 . "$ABUILD_USERDIR/abuild.conf"
 r=$1 name=$(basename "$1")
 export srcdir=/mnt/$name/src pkgbasedir=/mnt/$name/pkg tmpdir=/mnt/$name/tmp REPODEST CARCH
@@ -145,7 +154,12 @@ mkdir -p "$bin"
 for t in sh env bash perl python3 awk m4; do
 	# but a recipe with perl-dev builds for the system's own perl, which runs
 	# here and answers for itself: its compiler, its headers, its folders
-	case "$t $deps" in "perl "*perl-dev*) continue ;; esac
+	case "$t $deps" in "perl "*perl-dev*)
+		# by its plain name too, as a module's Makefile.PL is started
+		phone=/mnt/$name.phone
+		mkdir -p "$phone" && ln -sfn "$bin/perl" "$phone/perl"
+		continue ;;
+	esac
 	m=$(command -v "$t") && ln -sfn "$m" "$bin/$t"
 done
 # where a recipe builds against the system's python, the build machine's,
@@ -164,7 +178,7 @@ GISCANNER_C=$(command -v g-ir-scanner) &&
 	export GISCANNER_C GI_SCANNER_DISABLE_CACHE=1 || :
 [ -z "$GISCANNER_C" ] || [ ! -d "$lib/gobject-introspection/giscanner" ] ||
 	ln -sfn "$GISCANNER_C" "$lib/gobject-introspection/giscanner/"
-export PATH="$here/room-bin:$PATH"
+export PATH="${phone:+$phone:}$here/room-bin:$PATH"
 abuild -d
 # the loud check: a package that names a folder of the build machine fails
 sh "$here/leaks.sh" "$r"

@@ -19,6 +19,19 @@ done
 # files, by one of which setuptools gives the distutils g-ir-scanner loads
 mkdir -p "$dir/python"
 echo "import site; site.addsitedir('$(ls -d "$root"/usr/lib/python3.*/site-packages)')" > "$dir/python/sitecustomize.py"
+# gtk-doc asks for the module gtkdoc_uninstalled first, its own way to run
+# where it isn't installed: a folder with its settings, the tools it calls by
+# name alone, its stylesheets, and the style folder beside them
+gtk=$root/usr/share/gtk-doc
+mkdir -p "$dir/gtk-doc/gtkdoc"
+sed "s%'/usr/bin/%'%" "$gtk/python/gtkdoc/config_data.py" > "$dir/gtk-doc/gtkdoc/config_data.py"
+ln -sf "$gtk"/data/* "$dir/gtk-doc/"
+ln -sfn "$gtk/data" "$dir/gtk-doc/style"
+cat > "$dir/python/gtkdoc_uninstalled.py" <<E
+import sys
+builddir = sourcedir = '$dir/gtk-doc'
+sys.path.append('$gtk/python')
+E
 cat > "$dir/env.sh" <<E
 # made by host-root.sh; sourced by the builder's env file
 # perl's programs (po4a, help2man) and their modules
@@ -31,5 +44,7 @@ export pandoc_datadir=$root/usr/share/haskell-pandoc
 export XML_CATALOG_FILES=$dir/xml/catalog
 # xmlto's formats
 export FORMAT_DIR=$root/usr/share/xmlto/format
+# swig's library
+export SWIG_LIB=$(ls -d "$root"/usr/share/swig/* 2> /dev/null | head -n 1)
 E
 echo "$dir/env.sh"
