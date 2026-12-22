@@ -15,8 +15,6 @@ makedepends_host="alsa-lib-dev argp-standalone json-c-dev libiconv-dev libjpeg-t
 subpackages="
 	$pkgname-dev
 	$pkgname-doc
-	$pkgname-dvbv5
-	libdvbv5
 	ir_keytable
 	$pkgname-libs
 	"
@@ -30,6 +28,9 @@ prepare() {
 	# Linux's headers for it, and its tools for Linux alone: meson is told
 	# android here, whose kernel is Linux
 	sed -i "s/host_machine.system() == 'linux'/true/" meson.build contrib/meson.build
+	# without the tester of drivers, which stops its threads by
+	# pthread_cancel, a call bionic has not
+	sed -i "/subdir('v4l2-compliance')/d" utils/meson.build
 }
 
 build() {
@@ -45,17 +46,8 @@ package() {
 	_reroot
 }
 
-dvbv5() {
-	pkgdesc="Backwards compatible DVBv5 command line utilities"
+# Alpine's v4l-utils-dvbv5 and libdvbv5 wait for libudev, no package here yet
 
-	amove $_BINDIR/dvb*
-}
-
-libdvbv5() {
-	pkgdesc="libdvbv5 library"
-
-	amove $_LIBDIR/libdvbv5.*
-}
 
 libs() {
 	pkgdesc="Collection of video4linux support libraries"

@@ -1,0 +1,34 @@
+From: rabaimor <rabaimor@protonmail.com>
+Subject: [PATCH] nl80211: Use WPA version 3 only with SAE offload
+
+NL80211_WPA_VERSION_3 came with SAE offload and is read in the kernel by
+brcmfmac alone, which runs SAE itself when it sees it. Since it is sent
+with every SAE AKM, a driver that leaves SAE to wpa_supplicant by external
+authentication gets it too. Such drivers were written when version 2 was
+sent there, as every Android release up to 15 does: Samsung's scsc_wlbt
+compares the attribute with NL80211_WPA_VERSION_2, takes no RSN element
+from a request of version 3, and its firmware refuses the connection with
+status 40 before a frame is sent (Galaxy A53, 2026-12-22).
+
+---
+--- a/src/drivers/driver_nl80211.c	2026-12-22 17:13:47.210285491 +0100
++++ b/src/drivers/driver_nl80211.c	2026-12-22 17:13:47.822290218 +0100
+@@ -7621,6 +7621,18 @@
+ 
+ 		ver = wpa_ver_supported(drv, params->key_mgmt_suite,
+ 					params->wpa_proto);
++		/*
++		 * NL80211_WPA_VERSION_3 asks the driver to run SAE itself.
++		 * Without SAE offload the driver is given an RSN association
++		 * and SAE is run here: drivers written when version 2 was
++		 * sent there may take no RSN element from a request of
++		 * version 3.
++		 */
++		if ((ver & NL80211_WPA_VERSION_3) &&
++		    !(drv->capa.flags2 & WPA_DRIVER_FLAGS2_SAE_OFFLOAD_STA)) {
++			ver &= ~NL80211_WPA_VERSION_3;
++			ver |= NL80211_WPA_VERSION_2;
++		}
+ 		wpa_printf(MSG_DEBUG, "  * WPA Versions 0x%x", ver);
+ 		if (nla_put_u32(msg, NL80211_ATTR_WPA_VERSIONS, ver))
+ 			return -1;
