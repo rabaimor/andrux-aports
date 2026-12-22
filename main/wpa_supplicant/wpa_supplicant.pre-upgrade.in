@@ -1,0 +1,7 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# wpa_supplicant's own account, as Alpine's package makes it: a system id, no
+# home made, the system's nologin; an existing one is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^wpa_supplicant:' $e/group || $b addgroup -S wpa_supplicant || exit 1
+$b grep -q '^wpa_supplicant:' $e/passwd || $b adduser -S -D -H -h @ROOT@/@LOCALSTATEDIR@/empty -s @ROOT@/@SBINDIR@/nologin -G wpa_supplicant -g "wpa_supplicant user" wpa_supplicant || exit 1
+exit 0

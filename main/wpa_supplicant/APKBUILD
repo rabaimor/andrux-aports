@@ -1,0 +1,91 @@
+# wpa_supplicant: by hand, Alpine's recipe (main/wpa_supplicant), its config
+# and its patches, the layout's folders in place of /sbin, /etc, /run and
+# /tmp. Off for now, until dbus and pcsc-lite are packages here: the D-Bus
+# interface and smart cards. Not taken: -flto, and the services for OpenRC
+# and systemd, in whose place stands one for dinit.
+. "$startdir/../layout.sh"
+pkgname=wpa_supplicant
+pkgver=2.12.2
+pkgrel=0
+pkgdesc="utility providing key negotiation for WPA wireless networks"
+url="https://w1.fi/wpa_supplicant/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause"
+# its own account, as Alpine's: the scripts' paths are the tree's
+_render $pkgname.pre-install $pkgname.pre-upgrade || return 1
+install="$pkgname.pre-install $pkgname.pre-upgrade"
+subpackages="$pkgname-doc"
+makedepends_host="openssl-dev libnl3-dev"
+provides="nm-wifi-backend"
+provider_priority=10
+source="https://w1.fi/releases/wpa_supplicant-$pkgver.tar.gz
+	0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch
+	0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch
+	0003-wpa_ctrl-Align-client-socket-file-permissions-with-d.patch
+	config
+	wpa_cli.sh
+	"
+
+prepare() {
+	default_prepare
+	sed -e 's|^CONFIG_CTRL_IFACE_DBUS_NEW=y|#&|' -e 's|^CONFIG_CTRL_IFACE_DBUS_INTRO=y|#&|' \
+		-e 's|^CONFIG_PCSC=y|#&|' "$srcdir"/config > "$builddir"/wpa_supplicant/.config
+	# its own copy of the kernel's netlink header, which says it stands in
+	# until the C library has one: bionic has, and the two clash
+	printf '#include <%s>\n' net/if.h linux/netlink.h linux/rtnetlink.h > "$builddir"/src/drivers/priv_netlink.h
+	# where engines and tokens may be loaded from, and the paths its help,
+	# manuals and example name
+	sed -i "s|\"/usr/lib/\"|\"$_libdir/\"|" "$builddir"/src/crypto/tls_openssl.c
+	cd "$builddir"/wpa_supplicant
+	sed -i "s|-c/etc/|-c$_sysconfdir/|g" main.c
+	sed -i -e "s|/etc/wpa_supplicant|$_sysconfdir/wpa_supplicant|g" -e "s|/var/run/wpa_supplicant|$_rundir/wpa_supplicant|g" \
+		doc/docbook/*.[58] wpa_supplicant.conf
+}
+
+build() {
+	# where its control sockets lie, wpa_cli's side and the daemon's
+	export CFLAGS="$CFLAGS -DCONFIG_CTRL_IFACE_DIR='\"$_rundir/wpa_supplicant\"' -DCONFIG_CTRL_IFACE_CLIENT_DIR='\"$_tmpdir\"'"
+	cd "$builddir"/wpa_supplicant
+	make LIBDIR="$_libdir" BINDIR="$_sbindir"
+	make LIBDIR="$_libdir" BINDIR="$_sbindir" eapol_test
+}
+
+package() {
+	cd "$builddir"/wpa_supplicant
+	make DESTDIR="$pkgdir" LIBDIR="$_libdir" BINDIR="$_sbindir" install
+	install -Dm755 eapol_test "$pkgdir$_sbindir"/eapol_test
+	install -Dm644 wpa_supplicant.conf \
+		"$pkgdir$_datadir"/doc/wpa_supplicant/examples/wpa_supplicant.conf
+	# the action script that tells busybox's udhcpc of a new network
+	install -d "$pkgdir$_sysconfdir"/wpa_supplicant
+	sed "s|/var/run/|$_rundir/|g" "$srcdir"/wpa_cli.sh > "$pkgdir$_sysconfdir"/wpa_supplicant/wpa_cli.sh
+	chmod 755 "$pkgdir$_sysconfdir"/wpa_supplicant/wpa_cli.sh
+	local man
+	for man in doc/docbook/*.[58]; do
+		install -Dm644 "$man" "$pkgdir$_datadir/man/man${man##*.}/${man##*/}"
+	done
+	# Arch's wpa_supplicant@.service as a dinit service, one file for every
+	# interface: wpa_supplicant@wlan0 reads wpa_supplicant-wlan0.conf;
+	# installed, not enabled
+	install -d "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d"
+	printf '%s\n' "# wpa_supplicant@INTERFACE: the Wi-Fi client on one interface, as Arch's" \
+		"# wpa_supplicant@.service runs it, its networks in" \
+		"# $_sysconfdir/wpa_supplicant/wpa_supplicant-INTERFACE.conf; installed, not enabled" \
+		"type = process" \
+		"command = $_sbindir/wpa_supplicant -c$_sysconfdir/wpa_supplicant/wpa_supplicant-\$1.conf -i\$1" \
+		"restart = yes" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
+	chmod 644 "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+8ec95f7cd215ab310d569fb2dc63fb822d93d24cf93dd34c829b620b313c6912f82b33228d6d377beb47e63d430b0314e220febb47b1400ec90bbe89742dd8c1  wpa_supplicant-2.12.2.tar.gz
+fb328872087268056b035802f71df2f7af8d11699822fe68611201a07dc693c4fdb8c50dd4fd509ed6db4cca89f6003ce3303770951686a35633977f466f4fb5  0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch
+b6460a30174175be191249649a5be1f891cf29e503abfab782fcb6001f685e11a2e79ceb95e0707f3f102d613b227d673b3bcd784e48868fb8a58a4d84f2eef0  0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch
+76aead3c9049f30decd117356d30850894ece01ad8244b16bb3175ec7af26ecbbb102bc85cf2a4a3bf923e7f89d717193027cfedbef9de56ba76d967494a14a7  0003-wpa_ctrl-Align-client-socket-file-permissions-with-d.patch
+5808bbfc01b97ab784d12b1cb5a7e5fed70d6c3befc4e5451a6107d7f33d4bd1027f8a818ea27856f5553ff1b51abb8b9f43975c7399e4950b275ed655a209e8  config
+212c4265afce2e72b95a32cd785612d6c3e821b47101ead154136d184ac4add01434ada6c87edbb9a98496552e76e1a4d79c6b5840e3a5cfe5e6d602fceae576  wpa_cli.sh
+"

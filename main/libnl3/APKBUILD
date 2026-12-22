@@ -1,0 +1,63 @@
+# libnl3: by hand, Alpine's recipe (main/libnl3), the layout's folders in
+# place of /usr, /etc and /var. Alpine's libnl3-musl.patch is musl's own case
+# and stays out; in its place Termux's patches for bionic: in_addr_t beside
+# the in_addr of the kernel header libnl carries, and sys/select.h named
+# where glibc's sys/types.h brings it.
+. "$startdir/../layout.sh"
+pkgname=libnl3
+pkgver=3.12.0
+pkgrel=0
+pkgdesc="Library for applications dealing with netlink sockets"
+url="http://www.infradead.org/~tgr/libnl/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-or-later"
+options="!check"
+makedepends_build="flex bison autoconf automake libtool"
+makedepends_host=""
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc $pkgname-cli"
+source="https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-$pkgver.tar.gz
+	include-linux-private-linux-in.h.patch
+	nf-log.c.patch
+	nf-monitor.c.patch
+	nf-queue.c.patch
+	nl-monitor.c.patch
+	"
+builddir="$srcdir/libnl-$pkgver"
+
+prepare() {
+	default_prepare
+	autoreconf -fi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--enable-static
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_manpages
+	_reroot
+}
+
+cli() {
+	pkgdesc="Command line interface utils for libnl3"
+	amove $_LIBDIR/libnl-cli*.so.* $_LIBDIR/libnl $_BINDIR
+}
+
+sha512sums="
+6230b8cab608355346030cf32f37c43983b1d1b632cb7677ae383d4f2369b4a3773b35d2d51007d3b9c16f333aaf351682c4602b3d229cd602eec5ad53efd6f3  libnl-3.12.0.tar.gz
+a9ca1756e39a37251a9612f85f0e9f0fb489ce8fa881e715ff52e87935607ea51896ad50619432eec6610c2b39274d31a02a1cb1c481910784d47ef39b8e7ae3  include-linux-private-linux-in.h.patch
+aeded9c742c56d3af91068e6489ec1ec82ab11ae9666040e96ae1c792e0f8229fddb4b6e7a218a66bbf66ff8d73e4e487a3b138e8be412785cfc5adcafce36a6  nf-log.c.patch
+cd513af15f0edf5ed47afeac1af1d219c2f4aa3129d18a59e3115e98d016cb0794a914069864ba0d5f43f950910d5852adee03f7e75e4e952da540916624870a  nf-monitor.c.patch
+a74ff1011991e8af80082a57a0d0c85acb2d6f596579cfd7a48e16fe1568858fa5a815eb3b376a8ed21e68e26759e93cb8bfc1f24ab4f8e873b39b8290017b59  nf-queue.c.patch
+76d51397e78225ac29f9b0d3dab4992bd17cb25e4b97fdc9f9555e7067c5ee3c081b1815f47f0b57f11465c9181b781148b87f15b3cf64ee23f4074a957b5869  nl-monitor.c.patch
+"

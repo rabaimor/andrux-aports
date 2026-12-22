@@ -6,6 +6,8 @@ main/busybox/busybox.post-upgrade
 main/busybox/busybox.trigger
 main/mandoc/mandoc-apropos.trigger
 main/mandoc/mandoc-apropos.post-deinstall
+main/wpa_supplicant/wpa_supplicant.pre-install
+main/wpa_supplicant/wpa_supplicant.pre-upgrade
 # abuild's work
 src/
 pkg/
