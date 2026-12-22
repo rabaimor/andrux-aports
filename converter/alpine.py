@@ -35,7 +35,7 @@ OURS = set("linux-headers musl-dev libc-dev musl-fts-dev musl-obstack-dev libexe
 # and what no package here has: translations, off in every one; login records,
 # which Android keeps none of; NUMA, which no phone has
 ABSENT = set("gettext-dev libintl musl-libintl utmps-dev numactl-dev".split())
-SPLITS_OUT = re.compile(r"(\$pkgname|[a-z0-9_.+-]+)-(dbg|openrc|lang)(:[^\s\"]*)?(?=[\s\"]|$)")
+SPLITS_OUT = re.compile(r"(?<!\S)\S*-(?:dbg|openrc|lang)(?::\S*)?(?!\S)")
 
 # Alpine's folder -> the layout's key; longest first
 FOLDERS = [("/usr/local", "LOCALDIR"), ("/usr/bin", "BINDIR"), ("/usr/sbin", "SBINDIR"), ("/usr/libexec", "LIBEXECDIR"),
@@ -113,7 +113,8 @@ def translate(area, name):
         t = re.sub(r'(?m)^options="([^"]*)".*', lambda m: 'options="' + " ".join(dict.fromkeys(["!check"] + [o for o in m[1].split() if o != "$options"])) + '"', t, count=1)
     else:
         t = re.sub(r'(?m)^(arch="[^"]*")\n', r'\1\noptions="!check"\n', t, count=1)
-    t = SPLITS_OUT.sub("", t)
+    t = re.sub(r'(?ms)^(\s*subpackages=")([^"]*)(")', lambda m: m[1] + SPLITS_OUT.sub("", m[2]) + m[3], t)
+    t = re.sub(r"(?ms)^\w*openrc\(\) \{\n.*?^\}\n\n?", "", t)
     t = re.sub(r'(?m)^\t+\n', "", t)
     # makedepends: what runs here, and what is built against
     deps = [x for d in values(t, "makedepends") for x in (("meson", "ninja") if d == "muon" else (d,))]
