@@ -1,0 +1,126 @@
+# glib: by hand, Alpine's recipe (main/glib): a glib and a
+# gobject-introspection for the build alone, then glib with its introspection
+# data, for which programs just built run in the room, as on an Alpine
+# (builder/room.sh). layout-paths.patch: the folders its code names.
+# android-timezone.patch is Termux's: a program's local time is Android's, as
+# the C library's is, there being no /etc/localtime.
+# iconv is libiconv's, where musl has it in itself.
+# Off for now: translations, off in every package here; and of glib-dev's
+# needs, for building documentation, docbook-xml, docbook-xsl, gettext-dev and
+# libxslt, until they are packages here. Alpine's patches are for its tests.
+. "$startdir/../layout.sh"
+pkgname=glib
+pkgver=2.90.2
+_gi_version=1.86.0
+pkgrel=0
+# NOTE: Upgrade only to even-numbered versions (e.g. 1.18.x, 1.20.x)!
+pkgdesc="Low-level core library that forms the basis for projects such as GTK and GNOME"
+url="https://developer.gnome.org/glib/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+_render $pkgname.trigger || return 1
+triggers="$pkgname.trigger=/$_DATADIR/glib-2.0/schemas:/$_LIBDIR/gio/modules:/$_LIBDIR/gtk-4.0"
+depends_dev="bzip2-dev libxml2-utils python3 py3-packaging"
+makedepends_build="bash bison flex meson ninja py3-docutils py3-packaging py3-setuptools"
+makedepends_host="bzip2-dev libffi-dev libiconv-dev pcre2-dev python3-dev util-linux-dev zlib-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-bash-completion
+	"
+source="https://download.gnome.org/sources/glib/${pkgver%.*}/glib-$pkgver.tar.xz
+	https://download.gnome.org/sources/gobject-introspection/${_gi_version%.*}/gobject-introspection-$_gi_version.tar.xz
+	layout-paths.patch
+	android-timezone.patch
+	"
+
+prepare() {
+	_patch layout-paths.patch android-timezone.patch
+}
+
+# _setup PREFIX SOURCE DIR OPTION...: meson for the phone, whose compiler the
+# cross file names (MESON_CROSS, the builder's), with Alpine's -O2 for glib
+_setup() {
+	local prefix=$1 src=$2 dir=$3; shift 3
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$prefix" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype plain \
+		-Dc_args="${CFLAGS//-Oz/-O2}" \
+		"$@" "$src" "$dir"
+}
+
+build() {
+	local boot="$srcdir/boot" gi="$srcdir/gobject-introspection-$_gi_version"
+
+	msg "build bootstrap glib"
+	_setup "$boot" . output-boot \
+		--default-library shared \
+		-Dman-pages=disabled \
+		-Dlibmount=disabled \
+		-Dtests=false \
+		-Dintrospection=disabled \
+		-Dnls=disabled
+	meson compile -C output-boot
+	meson install --no-rebuild -C output-boot
+
+	msg "build bootstrap gobject-introspection"
+	_setup "$boot" "$gi" output-gi \
+		--pkg-config-path "$boot/$_libsubdir/pkgconfig" \
+		-Dbuild_introspection_data=false \
+		-Dcairo=disabled \
+		-Ddoctool=disabled
+	meson compile -C output-gi
+	meson install --no-rebuild -C output-gi
+	# the scanner's part in C, for the python that runs it (builder/room.sh)
+	ln -s "${GISCANNER_C:?}" "$boot/$_libsubdir"/gobject-introspection/giscanner/
+
+	msg "build glib with introspection"
+	export PATH="$boot/bin:$PATH" LD_LIBRARY_PATH="$boot/$_libsubdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+	_setup "$_prefix" . output \
+		--pkg-config-path "$boot/$_libsubdir/pkgconfig" \
+		--default-library both \
+		-Dman-pages=enabled \
+		-Dlibmount=enabled \
+		-Dtests=false \
+		-Dintrospection=enabled \
+		-Dnls=disabled \
+		-Dglib_debug=disabled \
+		-Druntime_dir="$_rundir"
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	default_dev
+	mkdir -p "$subpkgdir"/$_BINDIR "$subpkgdir"/$_DATADIR
+	find "$pkgdir"/$_BINDIR ! -name "glib-compile-schemas" -a \( \
+		-name "gdbus-codegen" -o \
+		-name "gobject-query" -o \
+		-name "gresource" -o \
+		-name "gtester*" -o \
+		-name "glib-*" \) \
+		-exec mv {} "$subpkgdir"/$_BINDIR \;
+
+	amove $_DATADIR/gdb $_DATADIR/glib-2.0
+}
+
+sha512sums="
+a696dff41555d67fba4dd9f9105253886394852b2f4f654e016da87d3c0986592c6994dee3ba6c788c73769814dc5a22fec507145d54612298215144f3397dbf  glib-2.90.2.tar.xz
+a9d2edbe1cea710e10ef1ea8059a45cf5689bace43b5d2a6861809e863a6de7114b4763db8df3916ad6202c9967f48f7997acd0810a86e5e88dea7e0be88b585  gobject-introspection-1.86.0.tar.xz
+454fbce236172ad721ce94d60bc57f94353b606d50ea76e74092c96916ce049d748b17715ddf5ebcd734e72b96a5985d2727e24e5c0d5f30b228dd6b4a75ba47  layout-paths.patch
+6e50d2e065b623d5e674ad1ea086728e13387966c425f0a700b30e7d23389a3db42363e0536abe2efafa55e1cf440a7f24b6d340bae65accc76a29e76bd021a4  android-timezone.patch
+"

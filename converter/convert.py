@@ -198,7 +198,8 @@ def main(recipe, out, owner=None):
     L.append('_build="$builddir"' if in_src else '_build="$srcdir/build"')
     for k, var in (("TERMUX_PKG_EXTRA_CONFIGURE_ARGS", "_configure_args"), ("TERMUX_PKG_EXTRA_MAKE_ARGS", "_make_args"),
                    ("TERMUX_PKG_EXTRA_HOSTBUILD_CONFIGURE_ARGS", "_hostbuild_args")):
-        val = " ".join(header.answers(name, names.unplace(V.get(k) or "")).split())
+        # the room's own cpp, by its name, where Termux's machine has gcc's
+        val = " ".join(header.answers(name, names.unplace(V.get(k) or "")).split()).replace("/usr/bin/cpp", "cpp")
         if val:
             L.append(f"{var}={header.q(val)}")
     text_funcs = funcs

@@ -1,0 +1,45 @@
+# file: by hand, Alpine's recipe (main/file), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=file
+pkgver=5.48
+pkgrel=0
+pkgdesc="File type identification utility"
+url="https://www.darwinsys.com/file/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-2-Clause"
+subpackages="libmagic-static $pkgname-dev $pkgname-doc libmagic"
+source="https://astron.com/pub/file/file-$pkgver.tar.gz"
+
+build() {
+	# no --build: the file just built, run in the room, compiles its magic
+	./configure \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--datadir="$_datadir" \
+		--enable-static
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+libmagic() {
+	pkgdesc="File type identification library"
+
+	amove \
+		$_LIBDIR/libmagic.so.* \
+		$_DATADIR/misc/magic.mgc
+}
+
+sha512sums="
+9672504f9473e41ed047bb019f1a003965b3f12e16b77d090e819e094805e42d66d07582402eb9df6be98932161ee6a014a549dbcca9cef10c236b0a3a71a642  file-5.48.tar.gz
+"

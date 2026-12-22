@@ -11,7 +11,7 @@ depends="
 	freetype
 	glib
 	libavif
-	libcairo
+	cairo
 	libheif
 	libjpeg-turbo
 	libjxl
@@ -26,8 +26,8 @@ makedepends_host="
 	glib-dev
 	libavif
 	libavif-dev
-	libcairo
-	libcairo-dev
+	cairo
+	cairo-dev
 	libheif
 	libheif-dev
 	libjpeg-turbo

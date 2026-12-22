@@ -1,72 +1,68 @@
-# apr-util: converted from the seed's recipe (packages/apr-util/build.sh) by converter/convert.py
+# apr-util: by hand, Alpine's recipe (main/apr-util), the layout's folders in
+# place of /usr and /etc. Off until they are packages here: the drivers for
+# PostgreSQL and MySQL, and LDAP. Its libraries keep no build folder in them,
+# so Alpine's chrpath has nothing to take out.
 . "$startdir/../layout.sh"
 pkgname=apr-util
-pkgver=1.6.6
+pkgver=1.6.5
 pkgrel=0
-pkgdesc="Apache Portable Runtime Utility Library"
+pkgdesc="The Apache Portable Runtime Utility Library"
 url="https://apr.apache.org/"
 arch="aarch64 armv7 x86_64"
-license="Apache-2.0"
-depends="apr libxcrypt libexpat libiconv libuuid"
-makedepends_host="
-	apr
-	apr-dev
-	libxcrypt
-	libexpat
-	libexpat-dev
-	libiconv
-	libiconv-dev
-	libuuid
-	util-linux-dev
-	"
-subpackages="$pkgname-static $pkgname-dev"
 options="!check"
-source="https://downloads.apache.org/apr/apr-util-$pkgver.tar.gz"
-builddir="$srcdir/apr-util-$pkgver"
-_build="$srcdir/build"
-_configure_args="ac_cv_lib_pq_PQsendQueryPrepared=no --with-apr=${_prefix} --without-sqlite3"
+license="Apache-2.0"
+subpackages="
+	$pkgname-dev
+	$pkgname-dbd_sqlite3
+	$pkgname-dbm_gdbm
+	"
+depends_dev="
+	libexpat-dev
+	gdbm-dev
+	openssl-dev
+	sqlite-dev
+	"
+makedepends_build="bash"
+makedepends_host="$depends_dev apr-dev"
+source="https://www.apache.org/dist/apr/apr-util-$pkgver.tar.bz2"
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
 		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
+		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--enable-static \
-		$_configure_args
-	make $_make_args
+		--with-apr="$_prefix" \
+		--without-ldap \
+		--without-pgsql \
+		--without-mysql \
+		--with-sqlite3 \
+		--with-crypto \
+		--with-openssl \
+		--without-sqlite2 \
+		--with-dbm=gdbm \
+		--with-gdbm
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$pkgdir$_prefix"
-	rm -rf lib/aprutil.exp
+	make DESTDIR="$pkgdir" install
+	rm "$pkgdir$_libdir"/*.exp
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
+_mv_mod() {
+	pkgdesc="The Apache Portable Runtime Utility Library - $2 driver"
+	depends=
+	amove $_LIBDIR/apr-util-1/apr_$1*.so
+}
+
+dbd_sqlite3() { _mv_mod dbd_sqlite "SQLite3"; }
+dbm_gdbm() { _mv_mod dbm_gdbm "GNU dbm"; }
+
 sha512sums="
-b4fa4114e3b8113443fa4cdf97d267b6ac59b4df8ed4605ef53720d075a8602d4ed2b42aedfd7642f68c47232a920724c4498597b9163268e866a06ba963043f  apr-util-1.6.6.tar.gz
+98ac53dd0c7d9d43a9afcc04443a237dee56b166e154435f231c461c40a23f1b67e63efd3eeb8737b7e5ebc4b620a5a9d9255b9a7bba644007506901bb4231b8  apr-util-1.6.5.tar.bz2
 "

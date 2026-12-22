@@ -10,7 +10,7 @@ license="LGPL-2.1 AND GPL-3.0"
 depends="
 	libc++
 	libgmp
-	libnettle
+	nettle
 	ca-certificates
 	libidn2
 	libtasn1
@@ -23,8 +23,8 @@ makedepends_host="
 	libc++
 	libgmp
 	libgmp-dev
-	libnettle
-	libnettle-dev
+	nettle
+	nettle-dev
 	ca-certificates
 	libidn2
 	libidn2-dev

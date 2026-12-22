@@ -1,4 +1,7 @@
-# syncthing: converted from the seed's recipe (packages/syncthing/build.sh) by converter/convert.py
+# syncthing: by hand, from the seed's recipe (packages/syncthing/build.sh) as
+# converted. Its own build script hands the phone's compiler to every program
+# it runs, those for the build machine too, so what these make, the web
+# page's files, is made first, in a run without it.
 . "$startdir/../layout.sh"
 pkgname=syncthing
 pkgver=2.1.7
@@ -49,6 +52,7 @@ _make() {
 	unset GOOS GOARCH CGO_LDFLAGS CC;
 	export EXTRA_LDFLAGS="-checklinkname=0";
 	rm -rf vendor;
+	go run build.go assets;
 	go run build.go -goos "${GO_OS}" -goarch "${GO_ARCH}" -cc "${_CC}" -version "v${pkgver}" -no-upgrade build
 }
 _make_install() {

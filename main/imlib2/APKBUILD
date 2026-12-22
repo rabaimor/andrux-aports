@@ -13,7 +13,7 @@ depends="
 	giflib
 	glib
 	libbz2
-	libcairo
+	cairo
 	libheif
 	libid3tag
 	libjpeg-turbo
@@ -40,8 +40,8 @@ makedepends_host="
 	glib-dev
 	libbz2
 	bzip2-dev
-	libcairo
-	libcairo-dev
+	cairo
+	cairo-dev
 	libheif
 	libheif-dev
 	libid3tag

@@ -1,0 +1,60 @@
+# libevent: by hand, Alpine's recipe (main/libevent), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libevent
+pkgver=2.1.13
+_pkgver=$pkgver-stable
+pkgrel=0
+pkgdesc="An event notification library"
+url="https://libevent.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause"
+depends_dev="python3"
+makedepends_host="openssl-dev"
+subpackages="$pkgname-static $pkgname-dev"
+source="https://github.com/libevent/libevent/releases/download/release-$_pkgver/libevent-$_pkgver.tar.gz"
+builddir="$srcdir/$pkgname-$_pkgver"
+
+prepare() {
+	default_prepare
+
+	sed -i '1s|^#!/usr/bin/env python$|#!/usr/bin/python3|' event_rpcgen.py
+	# help provides tracing work out correctly
+	sed -i -e "s/@VERSION@/$pkgver-r$pkgrel/" *.pc.in
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--disable-libevent-regress
+	make
+}
+
+package() {
+	make -j1 DESTDIR=$pkgdir install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	replaces="libevent"
+	default_dev
+	mv "$pkgdir/$_BINDIR" "$subpkgdir/$_PREFIX"/
+}
+
+static() {
+	depends=""
+	pkgdesc="$pkgdesc (static libraries)"
+	mkdir -p "$subpkgdir/$_LIBDIR"
+	mv "$pkgdir/$_LIBDIR"/*.a "$subpkgdir/$_LIBDIR"
+}
+
+sha512sums="5c7a1b9f48087258f49653ecb4ce24d7015a9ef4015ad6ffa910a101d5bd37c657c26fc948eaae30c4abeb54d1cda33290878161bd73bb50e4e85f7dc667c36d  libevent-2.1.13-stable.tar.gz"

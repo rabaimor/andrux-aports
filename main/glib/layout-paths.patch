@@ -1,0 +1,139 @@
+--- a/glib/gutils.c
++++ b/glib/gutils.c
+@@ -385,7 +385,7 @@
+        * what to search if PATH is unset. POSIX may, dunno.
+        */
+       
+-      path = "/bin:/usr/bin:.";
++      path = "@TERMUX_PREFIX@/bin:.";
+     }
+ #else
+   if G_LIKELY (original_path == NULL)
+@@ -1025,7 +1025,7 @@
+       if (tmp == NULL || *tmp == '\0')
+         {
+           g_free (tmp);
+-          tmp = g_strdup ("/tmp");
++          tmp = g_strdup ("@TERMUX_PREFIX@/tmp");
+         }
+ #endif /* !G_OS_WIN32 */
+ 
+@@ -1692,7 +1692,7 @@
+   else
+     return NULL;
+ #elif defined (G_OS_UNIX)
+-  const gchar * const os_release_files[] = { "/etc/os-release", "/usr/lib/os-release" };
++  const gchar * const os_release_files[] = { "@TERMUX_PREFIX@/etc/os-release", "@TERMUX_PREFIX@/lib/os-release" };
+   gsize i;
+   gchar *buffer = NULL;
+   gchar *result = NULL;
+@@ -2604,7 +2604,7 @@
+    */
+ #ifndef G_OS_WIN32
+   if (!data_dirs || !data_dirs[0])
+-    data_dirs = "/usr/local/share/:/usr/share/";
++    data_dirs = "@TERMUX_PREFIX@/local/share/:@TERMUX_PREFIX@/share/";
+ 
+   data_dir_vector = g_strsplit (data_dirs, G_SEARCHPATH_SEPARATOR_S, 0);
+ #else
+@@ -2701,7 +2701,7 @@
+     }
+ #else
+   if (!conf_dirs || !conf_dirs[0])
+-    conf_dirs = "/etc/xdg";
++    conf_dirs = "@TERMUX_PREFIX@/etc/xdg";
+ 
+   conf_dir_vector = g_strsplit (conf_dirs, G_SEARCHPATH_SEPARATOR_S, 0);
+ #endif
+--- a/glib/gkeyfile.c
++++ b/glib/gkeyfile.c
+@@ -1124,11 +1124,11 @@
+ 
+   /* Default settings */
+   if (!etc_subdir)
+-    etc_subdir = "/etc";
++    etc_subdir = "@TERMUX_PREFIX@/etc";
+   if (!run_subdir)
+-    run_subdir = "/run";
++    run_subdir = "@ANDRUX_RUN_DIR@";
+   if (!usr_subdir)
+-    usr_subdir = "/usr/share";
++    usr_subdir = "@TERMUX_PREFIX@/share";
+ 
+   gchar *config_filename = NULL;
+   if (config_suffix)
+--- a/glib/gcharset.c
++++ b/glib/gcharset.c
+@@ -505,7 +505,7 @@
+   if (g_once_init_enter_pointer (&alias_table))
+     {
+       GHashTable *table = g_hash_table_new (g_str_hash, g_str_equal);
+-      read_aliases ("/usr/share/locale/locale.alias", table);
++      read_aliases ("@TERMUX_PREFIX@/share/locale/locale.alias", table);
+       g_once_init_leave_pointer (&alias_table, table);
+     }
+ 
+--- a/glib/gspawn-posix.c
++++ b/glib/gspawn-posix.c
+@@ -1415,7 +1415,7 @@
+        * * what to search if PATH is unset. POSIX may, dunno.
+        * */
+ 
+-      chosen_search_path = "/bin:/usr/bin:.";
++      chosen_search_path = "@TERMUX_PREFIX@/bin:.";
+     }
+ 
+   if (search_path || search_path_from_envp)
+@@ -1826,7 +1826,7 @@
+   if (argc + 2 > argv_buffer_len)
+     return FALSE;
+ 
+-  argv_buffer[0] = (char *) "/bin/sh";
++  argv_buffer[0] = (char *) "@TERMUX_PREFIX@/bin/sh";
+   argv_buffer[1] = (char *) file;
+   while (argc > 0)
+     {
+--- a/gio/gdbusprivate.c
++++ b/gio/gdbusprivate.c
+@@ -2505,7 +2505,7 @@
+   /* Copy what dbus.git does: allow the /var/lib path to be configurable at
+    * build time, but hard-code the system-wide machine ID path in /etc. */
+   const gchar *var_lib_path = LOCALSTATEDIR "/lib/dbus/machine-id";
+-  const gchar *etc_path = "/etc/machine-id";
++  const gchar *etc_path = "@TERMUX_PREFIX@/etc/machine-id";
+ 
+   if (!g_file_get_contents (var_lib_path,
+                             &ret,
+--- a/gio/gkeyfilesettingsbackend.c
++++ b/gio/gkeyfilesettingsbackend.c
+@@ -664,7 +664,7 @@
+ load_system_settings (GKeyfileSettingsBackend *kfsb)
+ {
+   GError *error = NULL;
+-  const char *dir = "/etc/glib-2.0/settings";
++  const char *dir = "@TERMUX_PREFIX@/etc/glib-2.0/settings";
+   char *path;
+   char *contents;
+ 
+--- a/gio/xdgmime/xdgmime.c
++++ b/gio/xdgmime/xdgmime.c
+@@ -228,7 +228,7 @@
+   xdg_data_dirs = getenv ("XDG_DATA_DIRS");
+ 
+   if (xdg_data_dirs == NULL)
+-    xdg_data_dirs = "/usr/local/share/:/usr/share/";
++    xdg_data_dirs = "@TERMUX_PREFIX@/local/share/:@TERMUX_PREFIX@/share/";
+ 
+   /* Work out how many dirs we’re dealing with. */
+   if (xdg_data_home != NULL || home != NULL)
+--- a/girepository/girparser.c
++++ b/girepository/girparser.c
+@@ -372,7 +372,7 @@
+   g_clear_pointer (&path, g_free);
+ 
+ #ifdef G_OS_UNIX
+-  path = g_build_filename ("/usr/share", GIR_SUFFIX, girname, NULL);
++  path = g_build_filename ("@TERMUX_PREFIX@/share", GIR_SUFFIX, girname, NULL);
+   g_debug ("Trying %s", path);
+   if (g_file_test (path, G_FILE_TEST_EXISTS | G_FILE_TEST_IS_REGULAR))
+     return g_steal_pointer (&path);

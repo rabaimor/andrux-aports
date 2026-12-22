@@ -39,7 +39,7 @@ makedepends_host="
 	libmad
 	libmad-dev
 	libmagic
-	libmagic-dev
+	file-dev
 	libmp3lame
 	libmp3lame-dev
 	libogg

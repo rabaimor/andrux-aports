@@ -117,7 +117,9 @@ def translate(area, name):
             fn = m[1]
         if fn and not l.startswith("#"):
             l = folders(l, before)
-        elif re.match(r'(triggers|_\w+)=', l):
+        elif l.startswith("triggers="):
+            l = re.sub(r"(?<=[=:])/(?=[a-z])", "/", folders(re.sub(r"(?<=[=:])/(?=[a-z])", "", l), False)).replace("=$_", "=/$_").replace(":$_", ":/$_")
+        elif re.match(r'_\w+=', l):
             l = folders(l, True)
         lines.append(l)
         if l == "}":
@@ -135,6 +137,10 @@ def translate(area, name):
         ls = [m for m in re.finditer(rf"(?m)^\t+--{k}=\S+ \\\n", t)]
         for m in reversed(ls[1:]):
             t = t[:m.start()] + t[m.end():]
+    # no link-time optimisation here, and cmake3.5 is a helper of Alpine's
+    t = re.sub(r" ?-flto(=auto)?( -ffat-lto-objects)?| -Db_lto=true", "", t)
+    t = re.sub(r'(?m)^\t+(export )?(CFLAGS="\$CFLAGS"|CXXFLAGS="\$CXXFLAGS"|CPPFLAGS="\$CPPFLAGS")( \\)?\n', "", t)
+    t = re.sub(r"\bcmake3\.5\b", "cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5", t)
     # muon, a small meson, is meson here
     t = re.sub(r"(?ms)^\tabuild-muon( \\\n.*?)\n\t\t(\S+) \.$", r"\tabuild-meson\1\n\t\t. \2", t)
     t = re.sub(r"\bmuon -C (\S+) install\b", r"meson install --no-rebuild -C \1", t)

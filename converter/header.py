@@ -57,11 +57,14 @@ ALPINE = {"pkg-config": "pkgconf",
           "libsqlite": "sqlite-libs",
           # python3 by hand as Alpine's
           "python": "python3", "python-pip": "py3-pip",
+          # by hand as Alpine's: mpfr4, nettle, file with its libmagic, cairo, icu
+          "libmpfr": "mpfr4", "libnettle": "nettle", "libcairo": "cairo", "libicu": "icu-libs",
           # openssl by hand as Alpine's, whose program is the package itself
           "openssl-tool": "openssl"}
 # the -dev of such a package where it is not its own name with -dev; none
 # where Alpine's has none (xcb-proto, read by programs as they build)
 ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "sqlite-libs": "sqlite-dev", "xcb-proto": None,
+              "mpfr4": "mpfr-dev", "nettle": "nettle-dev", "libmagic": "file-dev", "cairo": "cairo-dev", "icu-libs": "icu-dev",
               # util-linux by hand as Alpine's: its five libraries' headers in one
               **{lib: "util-linux-dev" for lib in ("libblkid", "libfdisk", "libmount", "libsmartcols", "libuuid")}}
 # where a grammar's queries lie, when not in its queries folder, as Alpine's

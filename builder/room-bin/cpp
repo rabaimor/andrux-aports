@@ -1,0 +1,8 @@
+#!/bin/sh
+# cpp of a build room: a source's own tool, for the build machine, as X11's
+# manual pages take it; clang's here, since the machine may have no gcc.
+# With no file named it reads its input, as gcc's does.
+for a; do
+	case $a in -) break ;; -*) ;; *) exec clang --target=x86_64-pc-linux-gnu -E -x c "$@" ;; esac
+done
+exec clang --target=x86_64-pc-linux-gnu -E -x c "$@" -

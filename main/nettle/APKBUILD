@@ -1,0 +1,53 @@
+# nettle: by hand, Alpine's recipe (main/nettle), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=nettle
+pkgver=3.10.2
+pkgrel=0
+pkgdesc="Low-level cryptographic library"
+url="https://www.lysator.liu.se/~nisse/nettle/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GPL-2.0-or-later OR LGPL-3.0-or-later"
+depends_dev="gmp-dev"
+makedepends_build="m4"
+makedepends_host="$depends_dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-utils"
+source="https://ftp.gnu.org/gnu/nettle/nettle-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir" \
+		--enable-fat \
+		--enable-shared \
+		--disable-openssl \
+		--enable-static
+	make
+	# strip comments in fields from .pc as it confuses pkgconf
+	sed -i -e 's/ \#.*//' ./*.pc
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+utils() {
+	pkgdesc="Utils for nettle"
+	amove $_BINDIR
+}
+
+sha512sums="
+bf37ddd7dca8e78488da2a5286dcf16761d527d620572b42f2ad27bb8ee8c12999d92b0272e06f53766e7155a3f4a1ab7ad9c4b1c3caec47c031878b6b1772fb  nettle-3.10.2.tar.gz
+"
