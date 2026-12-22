@@ -13,6 +13,9 @@ subpackages="$pkgname-dev"
 source="https://gnupg.org/ftp/gcrypt/npth/npth-$pkgver.tar.bz2"
 
 build() {
+	# configure looks for the C library's threads by pthread_cancel alone,
+	# which bionic has not and npth never calls; answered as Termux does
+	ac_cv_search_pthread_cancel="none required" \
 	./configure \
 		--build=$CBUILD \
 		--host=$CHOST \

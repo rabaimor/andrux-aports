@@ -9,7 +9,6 @@ url="https://www.ladspa.org"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="LGPL-2.0-or-later"
-makedepends_build=""
 makedepends_host="libsndfile-dev"
 subpackages="$pkgname-dev"
 source="ladspa-$pkgver-2.tgz::https://ladspa.org/download/ladspa_sdk_$pkgver.tgz
@@ -17,7 +16,8 @@ source="ladspa-$pkgver-2.tgz::https://ladspa.org/download/ladspa_sdk_$pkgver.tgz
 builddir="$srcdir/ladspa_sdk_$pkgver/src"
 
 build() {
-	make targets
+	make targets CC="$CC" CPP="$CXX" INSTALL_PLUGINS_DIR="$_libdir/ladspa/" \
+		LIBRARIES="$LDFLAGS -ldl -lm -lsndfile"
 }
 
 package() {

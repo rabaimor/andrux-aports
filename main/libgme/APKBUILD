@@ -1,30 +1,27 @@
 # libgme: by hand, Alpine's recipe (main/libgme), the layout's folders in
-# place of /usr and /etc.
+# place of /usr and /etc. Newer than Alpine's 0.6.3, whose address is gone:
+# upstream's present home and release.
 . "$startdir/../layout.sh"
 pkgname=libgme
-pkgver=0.6.3
+pkgver=0.6.5
 pkgrel=0
 pkgdesc="Video game music file emulation/playback library"
-url="https://bitbucket.org/mpyne/game-music-emu/wiki/Home"
+url="https://github.com/libgme/game-music-emu"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1-only"
 makedepends_build="cmake samurai"
 makedepends_host="zlib-dev"
 subpackages="$pkgname-dev"
 options="!check"
-source="$pkgname-$pkgver.tar.xz::https://bitbucket.org/mpyne/game-music-emu/downloads/game-music-emu-$pkgver.tar.xz
-	ppc-musl.patch
-	"
-builddir="$srcdir/game-music-emu-$pkgver"
+source="https://github.com/libgme/game-music-emu/releases/download/$pkgver/libgme-$pkgver-src.tar.gz"
+builddir="$srcdir/libgme-$pkgver"
 
 build() {
-
-	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build -G Ninja \
+	cmake -B build -G Ninja \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		-DBUILD_SHARED_LIBS=True \
 		-DCMAKE_BUILD_TYPE=None \
-		-DENABLE_UBSAN=OFF \
-		
+		-DENABLE_UBSAN=OFF
 	cmake --build build
 }
 
@@ -36,6 +33,5 @@ package() {
 }
 
 sha512sums="
-4b20c69ced696bb879c34bcb7ce0f5f276642458d4cebca8ede673eed7d50664e527626e2077f85a3411a26660f1b3f01e43cccd72945e1edb2994421efeb552  libgme-0.6.3.tar.xz
-5134ab6028467f67fd83750dc5a8bcc5511ca66fdabb2adde121e8b7eaed80785d05db2ffd7be7d0d929a7e06f44c92037006899852e39f92a0f473215e7b8f0  ppc-musl.patch
+8af1177050b73c1be641370d56353d3cbb4c0be639736857f443bd1e1654d24424a74b409ed90e9025406bbfcf15b4cd9e9f9fd94593d3d5e6e979a4d36a8b4f  libgme-0.6.5-src.tar.gz
 "

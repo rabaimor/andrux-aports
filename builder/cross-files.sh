@@ -18,12 +18,15 @@ set -eu
 : "${LAYOUT:?the layout file}" "${API:?the API level}"
 arch=$1
 B=$(cd "$2" && pwd)
+# libs: the NDK's folder of Android's own libraries, in the sysroot's usr/lib
 case $arch in
-aarch64) chost=aarch64-linux-android proc=aarch64 family=aarch64 ;;
-armv7) chost=armv7a-linux-androideabi proc=armv7-a family=arm ;;
-x86_64) chost=x86_64-linux-android proc=x86_64 family=x86_64 ;;
+aarch64) chost=aarch64-linux-android proc=aarch64 family=aarch64 libs=$chost ;;
+armv7) chost=armv7a-linux-androideabi proc=armv7-a family=arm libs=arm-linux-androideabi ;;
+x86_64) chost=x86_64-linux-android proc=x86_64 family=x86_64 libs=$chost ;;
 *) echo "$arch: aarch64, armv7 or x86_64" >&2; exit 2 ;;
 esac
+# a file made whole, then put in place: a room may be reading the old one
+out() { cat > "$1.new" && mv "$1.new" "$1"; }
 S=$B/sysroot-$arch T=$B/toolchain/bin
 [ -d "$S" ] || { echo "$S: run config.sh first" >&2; exit 1; }
 # the flags every package is built with, abuild's config's, as a meson list:
@@ -40,7 +43,7 @@ done < "$LAYOUT"
 mkdir -p "$B/standalone-$arch"
 ln -sfn ../toolchain/bin "$B/standalone-$arch/bin"
 ln -sfn "../sysroot-$arch" "$B/standalone-$arch/sysroot"
-cat > "$B/cross-$arch.cmake" <<EOF
+out "$B/cross-$arch.cmake" <<EOF
 # cmake's cross setup for $arch, made by cross-files.sh; a recipe may name
 # another system itself
 if(NOT DEFINED CMAKE_SYSTEM_NAME)
@@ -63,6 +66,9 @@ set(CMAKE_PLATFORM_NO_VERSIONED_SONAME 0)
 # which the compiler searches by itself, is never named, as /usr/include
 # isn't: named, it would stand ahead of C++'s own headers
 set(CMAKE_PROJECT_INCLUDE $B/implicit-$arch.cmake)
+# Android's own libraries where the linker finds them too: find_library(m)
+# has an answer, as on Linux
+set(CMAKE_SYSTEM_LIBRARY_PATH $L_ROOT/usr/lib/$libs/$API)
 set(CMAKE_FIND_ROOT_PATH $L_ROOT)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
@@ -70,7 +76,7 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 EOF
 
-cat > "$B/implicit-$arch.cmake" <<EOF
+out "$B/implicit-$arch.cmake" <<EOF
 list(APPEND CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES $L_ROOT/$L_PREFIX/include)
 list(APPEND CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES $L_ROOT/$L_PREFIX/include)
 EOF
@@ -79,7 +85,7 @@ EOF
 # named to meson too, since as it installs it takes out any library path that
 # it knows only as the folder of a library it linked.
 rpath="'-Wl,-rpath=$L_ROOT/$L_LIBDIR'"
-cat > "$B/cross-$arch.meson" <<EOF
+out "$B/cross-$arch.meson" <<EOF
 # meson's cross file for $arch, made by cross-files.sh
 [binaries]
 c = '$T/$chost-clang'

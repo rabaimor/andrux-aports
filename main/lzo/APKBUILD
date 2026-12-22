@@ -10,7 +10,6 @@ arch="aarch64 armv7 x86_64"
 options="!check"
 license="GPL-2.0-or-later"
 makedepends_build="cmake samurai"
-makedepends_host=""
 subpackages="$pkgname-dev $pkgname-doc"
 source="https://www.oberhumer.com/opensource/lzo/download/lzo-$pkgver.tar.gz"
 
@@ -25,7 +24,7 @@ build() {
 
 package() {
 	DESTDIR="$pkgdir" cmake --install build
-	rm -r "$pkgdir$_libexecdir"/lzo
+	rm -r "$pkgdir$_prefix"/libexec  # its examples
 	_shebangs
 	_manpages
 	_reroot

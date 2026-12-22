@@ -33,6 +33,7 @@ source="https://ftp.gnu.org/gnu/gettext/gettext-$pkgver.tar.xz
 	"
 
 build() {
+	# no OpenMP, whose library is no package here yet
 	# force using system posix complaint printf
 	# the test is broken and fails with ash
 	gt_cv_func_printf_posix=yes \
@@ -45,6 +46,7 @@ build() {
 		--libexecdir="$_libexecdir" \
 		--enable-threads=posix \
 		--disable-java \
+		--disable-openmp \
 		--enable-static
 	make
 }

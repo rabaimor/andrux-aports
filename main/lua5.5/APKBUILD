@@ -34,6 +34,7 @@ prepare() {
 	# Fill in data from pkgconfig file
 	sed -e "s|@MAJOR_VER@|$_luaver|g" \
 		-e "s|@MINOR_VER@|$pkgver|g" \
+		-e "s|=/usr\$|=$_prefix|" \
 		-i "$srcdir"/lua5.5.pc
 
 	# we use libtool

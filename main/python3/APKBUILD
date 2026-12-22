@@ -131,6 +131,7 @@ package() {
 		install -dm755 "$dir"
 		ln -s ../../../../../lib/python$_basever/idlelib/Icons/idle_$size.png "$dir"/idle.png
 	done
+	sed -i "s|=/usr/bin/|=$_bindir/|" "$srcdir"/idle.desktop
 	install -Dm644 "$srcdir"/idle.desktop "$pkgdir$_datadir"/applications/idle.desktop
 	ln -s idle$_basever "$pkgdir$_bindir"/idle
 

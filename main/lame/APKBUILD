@@ -49,7 +49,7 @@ package() {
 	make DESTDIR="$pkgdir" install
 
 	mkdir -p "$pkgdir$_libdir"/pkgconfig/
-	sed "s|@PKGVER@|$pkgver|" "$srcdir"/lame.pc.in \
+	sed -e "s|@PKGVER@|$pkgver|" -e "s|=/usr\$|=$_prefix|" "$srcdir"/lame.pc.in \
 		> "$pkgdir$_libdir"/pkgconfig/lame.pc
 	_shebangs
 	_manpages
