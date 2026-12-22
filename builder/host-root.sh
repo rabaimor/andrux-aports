@@ -29,5 +29,7 @@ export PYTHONPATH=$dir/python:\$PYTHONPATH
 export pandoc_datadir=$root/usr/share/haskell-pandoc
 # DocBook's catalogs
 export XML_CATALOG_FILES=$dir/xml/catalog
+# xmlto's formats
+export FORMAT_DIR=$root/usr/share/xmlto/format
 E
 echo "$dir/env.sh"

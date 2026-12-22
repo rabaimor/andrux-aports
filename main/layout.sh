@@ -86,6 +86,19 @@ _own_paths() {
 	sed -i -e "s|$CBUILDROOT|$_ROOT|g; s|${ABUILD_USERDIR%/*}/toolchain/bin/||g; s|${ABUILD_USERDIR%/*}/toolchain|$_prefix|g" \
 		-e "s|${ABUILD_USERDIR%/*}/host/bin/||g; s|$CHOST-clang++|c++|g; s|$CHOST-clang|cc|g; s%\bllvm-\(ar\|ranlib\|nm\|strip\|objdump\|objcopy\|readelf\)\b%\1%g" "$@"
 }
+# _system_names: from here on cc, c++ and their kind are the compiler for the
+# phone, by the names they have there, for a recipe that reads them in another
+# package's own words (apr's libtool); not for one that also builds programs
+# of its own for the build machine by cc, as cargo does
+_system_names() {
+	local n
+	mkdir -p "$srcdir"/.names
+	for n in cc:clang gcc:clang c++:clang++ g++:clang++; do
+		printf '#!/bin/sh\nexec %s-%s "$@"\n' "$CHOST" "${n#*:}" > "$srcdir/.names/${n%%:*}"
+		chmod +x "$srcdir/.names/${n%%:*}"
+	done
+	export PATH="$srcdir/.names:$PATH"
+}
 # _render [KEY=VALUE...] NAME...: each install script NAME made from NAME.in
 # beside the APKBUILD, every @KEY@ the layout's value (ROOT a full path, the
 # folders under it), or a recipe's own, given as KEY=VALUE, so a value the

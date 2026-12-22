@@ -1,79 +1,46 @@
-# autoconf: converted from the seed's recipe (packages/autoconf/build.sh) by converter/convert.py
+# autoconf: by hand, Alpine's recipe (main/autoconf), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=autoconf
 pkgver=2.73
 pkgrel=0
-pkgdesc="Creator of shell scripts to configure source code packages"
-url="https://www.gnu.org/software/autoconf/autoconf.html"
+pkgdesc="GNU tool for automatically configuring source code"
 arch="noarch"
-license="GPL-3.0"
-depends="m4 make perl"
-makedepends_host="m4 make make-dev perl perl-dev"
+license="GPL-3.0-or-later WITH Autoconf-exception-3.0"
+url="https://www.gnu.org/software/autoconf"
+depends="m4 perl"
 subpackages="$pkgname-doc"
 options="!check"
-source="
-	https://mirrors.kernel.org/gnu/autoconf/autoconf-$pkgver.tar.xz
-	autom4te.in.patch
+source="https://ftp.gnu.org/gnu/autoconf/autoconf-$pkgver.tar.gz
 	fix-tmpdir.patch
 	"
-builddir="$srcdir/autoconf-$pkgver"
-_build="$srcdir/build"
 
 prepare() {
-	_post_get_source
-	_patch autom4te.in.patch
+	# a configure script it writes names the system's shell and its folder
+	# for what is temporary, as one written on a system at / does
+	sed -i "s|/bin/sh|$_bindir/sh|g" lib/*/*.m4
 	_patch fix-tmpdir.patch
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
-		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
-		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
-		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+	M4=$_bindir/m4 ./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix"
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$pkgdir$_prefix"
-	_post_massage
+	make DESTDIR="$pkgdir" install
+	rm -f "$pkgdir$_datadir"/info/dir
+	# conflict with binutils
+	rm -f "$pkgdir$_datadir"/info/standards.info
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_post_get_source() {
-	perl -p -i -e "s|/bin/sh|$_prefix/bin/sh|" lib/*/*.m4
-}
-_post_massage() {
-	perl -p -i -e "s|/usr/bin/m4|$_prefix/bin/m4|" bin/*;
-	perl -p -i -e "s|CONFIG_SHELL-/bin/sh|CONFIG_SHELL-$_prefix/bin/sh|" bin/autoconf
 }
 
 sha512sums="
-be051d542f9bd93752eccbdc9b1f3cf1fa4069a153ef34edd5303bfdf162e24d56e33e70df1b978cebb8d1139a82417bb8299cfe6c38cff8613040a829cc624f  autoconf-2.73.tar.xz
-b7affaa10a60f7c18d4ca24f9446a847571b710b7296c44cd51ceca1bfa59a7f0df37d690747e714d4be505068c0f2bb2d146904f00a3fdda251998f1665f3bb  autom4te.in.patch
+e9f68c75e2d7a1fa84b172180621f90bccc6ef77f923be6312de621692327ef8a2ebaeb953a4545fec8d33e28efc925f1908a17d3202280113b2826aee79e70e  autoconf-2.73.tar.gz
 ba8e8b0dc2112493c4c981bbd3985cb16f07b72911f44804e8e8b8938e28dd06905ff6356a615065324f5b181da303a7d686f05288a5755211072a01b8e30689  fix-tmpdir.patch
 "

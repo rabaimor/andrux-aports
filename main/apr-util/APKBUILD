@@ -27,6 +27,7 @@ makedepends_host="$depends_dev apr-dev"
 source="https://archive.apache.org/dist/apr/apr-util-$pkgver.tar.bz2"
 
 build() {
+	_system_names
 	# LAYOUT, the builder's, is also a variable of this configure
 	env -u LAYOUT ./configure \
 		--host=$CHOST \
@@ -48,6 +49,7 @@ build() {
 }
 
 package() {
+	_system_names
 	make DESTDIR="$pkgdir" install
 	rm "$pkgdir$_libdir"/*.exp
 	_shebangs

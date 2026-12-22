@@ -142,7 +142,7 @@ if [ -n "${deps% }" ]; then
 fi
 bin=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^BINDIR=//p' "$LAYOUT")
 mkdir -p "$bin"
-for t in sh env bash perl python3 awk; do
+for t in sh env bash perl python3 awk m4; do
 	m=$(command -v "$t") && ln -sfn "$m" "$bin/$t"
 done
 # where a recipe builds against the system's python, the build machine's,
