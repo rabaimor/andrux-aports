@@ -34,14 +34,15 @@ CONFIG_USE_BB_CRYPT_YES=y
 CONFIG_FEATURE_DEFAULT_PASSWD_ALGO="yescrypt"
 
 # The ids adduser and addgroup give: system accounts from 101, new people
-# 89000 to 89999, exactly 1000, and 70000 to 88999 left to Android, as
-# shadow's login.defs has them in the recommended preset. busybox has no
-# first id for people: a plain adduser counts up from LAST_SYSTEM_ID + 1, so
-# that is 88999, and LAST_ID, the top of both, 89999. adduser -S takes the
-# first free id from 101, bionic naming none of 101 to 999.
+# 2100 to 2499, which no Android and no maker was found to use, and which
+# Android 15 and later leave the network, as it does not the free numbers
+# above its apps'. busybox has no first id for people: a plain adduser counts
+# up from LAST_SYSTEM_ID + 1, so that is 2099, and LAST_ID, the top of both,
+# 2499. adduser -S takes the first free id from 101, bionic naming none of
+# 101 to 999.
 CONFIG_FIRST_SYSTEM_ID=101
-CONFIG_LAST_SYSTEM_ID=88999
-CONFIG_LAST_ID=89999
+CONFIG_LAST_SYSTEM_ID=2099
+CONFIG_LAST_ID=2499
 
 # Android's SELinux: the labels by setfiles, read and written by the two
 # tools for attributes. Android's own chcon, runcon, restorecon and the rest
