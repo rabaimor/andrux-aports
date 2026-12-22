@@ -19,9 +19,10 @@
  	if dir == "" {
  		if runtime.GOOS == "android" {
 -			dir = "/data/local/tmp"
-+			dir = "@TERMUX_PREFIX@/tmp"
++			dir = tmpDir
  		} else {
- 			dir = "/tmp"
+-			dir = "/tmp"
++			dir = tmpDir
  		}
 --- a/src/os/user/lookup.go
 +++ b/src/os/user/lookup.go
@@ -202,10 +203,10 @@
 -
  	abort();
  }
---- a/src/net/etc_android.go
-+++ b/src/net/etc_android.go
+--- a/src/net/etc_layout.go
++++ b/src/net/etc_layout.go
 @@ -0,0 +1,6 @@
-+//go:build android
++//go:build android || layout
 +
 +package net
 +
@@ -214,15 +215,15 @@
 --- a/src/net/etc_other.go
 +++ b/src/net/etc_other.go
 @@ -0,0 +1,5 @@
-+//go:build !android
++//go:build !android && !layout
 +
 +package net
 +
 +const etcDir = "/etc"
---- a/src/os/user/etc_android.go
-+++ b/src/os/user/etc_android.go
+--- a/src/os/user/etc_layout.go
++++ b/src/os/user/etc_layout.go
 @@ -0,0 +1,6 @@
-+//go:build android
++//go:build android || layout
 +
 +package user
 +
@@ -231,7 +232,7 @@
 --- a/src/os/user/etc_other.go
 +++ b/src/os/user/etc_other.go
 @@ -0,0 +1,5 @@
-+//go:build !android
++//go:build !android && !layout
 +
 +package user
 +
@@ -239,6 +240,48 @@
 --- a/src/mime/type_android.go
 +++ b/src/mime/type_android.go
 @@ -0,0 +1,9 @@
++package mime
++
++func init() {
++	mimeGlobs = []string{
++		"@TERMUX_PREFIX@/local/share/mime/globs2",
++		"@TERMUX_PREFIX@/share/mime/globs2",
++	}
++	typeFiles = []string{"@TERMUX_PREFIX@/etc/mime.types"}
++}
+--- a/src/os/tmp_layout.go
++++ b/src/os/tmp_layout.go
+@@ -0,0 +1,6 @@
++//go:build android || layout
++
++package os
++
++// tmpDir is TempDir's answer without TMPDIR.
++const tmpDir = "@TERMUX_PREFIX@/tmp"
+--- a/src/os/tmp_other.go
++++ b/src/os/tmp_other.go
+@@ -0,0 +1,5 @@
++//go:build unix && !android && !layout
++
++package os
++
++const tmpDir = "/tmp"
+--- a/src/crypto/x509/root_layout.go
++++ b/src/crypto/x509/root_layout.go
+@@ -0,0 +1,8 @@
++//go:build linux && !android && layout
++
++package x509
++
++func init() {
++	certFiles = []string{"@TERMUX_PREFIX@/etc/ssl/certs/ca-certificates.crt", "@TERMUX_PREFIX@/etc/ssl/cert.pem"}
++	certDirectories = []string{"@TERMUX_PREFIX@/etc/ssl/certs"}
++}
+--- a/src/mime/type_layout.go
++++ b/src/mime/type_layout.go
+@@ -0,0 +1,11 @@
++//go:build linux && !android && layout
++
 +package mime
 +
 +func init() {

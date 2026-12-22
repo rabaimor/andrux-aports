@@ -5,7 +5,9 @@
 # library below it to read the system's files, so that library names the
 # layout's folders where it is built for Android: go-android-paths.patch,
 # which also writes a crash to the terminal alone, as on Linux. A program go
-# builds for the build machine keeps the machine's folders.
+# builds for the build machine keeps the machine's folders. A program that
+# has to be built as one for Linux, static, for what it leaves out on
+# Android (tailscale's router), has them by the tag layout.
 # LAYOUT names the layout file. Holds no path of its own.
 set -eu
 [ $# = 2 ] || { echo "usage: LAYOUT= host-go.sh GOROOT PREFIX" >&2; exit 2; }

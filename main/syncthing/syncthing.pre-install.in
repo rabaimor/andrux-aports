@@ -1,0 +1,11 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Syncthing's account, syncthing, as Alpine's makes it: busybox's addgroup -S and
+# adduser -S, a system id, the system's nologin; an existing one is left as it
+# is. In inet, Android's group for the network, as a taken user is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^syncthing:' $e/group || $b addgroup -S syncthing || exit 1
+$b grep -q '^syncthing:' $e/passwd || {
+	$b adduser -S -D -H -h @ROOT@/@LOCALSTATEDIR@/lib/syncthing -s @ROOT@/@SBINDIR@/nologin -G syncthing -g "syncthing" syncthing || exit 1
+	! $b grep -q '^inet:' $e/group || $b addgroup syncthing inet || exit 1
+}
+exit 0

@@ -1,17 +1,22 @@
 # syncthing: by hand, from the seed's recipe (packages/syncthing/build.sh) as
 # converted. Its own build script hands the phone's compiler to every program
 # it runs, those for the build machine too, so what these make, the web
-# page's files, is made first, in a run without it.
+# page's files, is made first, in a run without it. Two services, as Alpine
+# has them: the system's, under an account of its own, and a user's own.
 . "$startdir/../layout.sh"
 pkgname=syncthing
 pkgver=2.1.7
-pkgrel=1
+pkgrel=2
 pkgdesc="Decentralized file synchronization"
 url="https://syncthing.net/"
 arch="aarch64 armv7 x86_64"
 license="MPL-2.0"
 makedepends_build="go"
 subpackages="$pkgname-doc"
+pkgusers="syncthing"
+pkggroups="syncthing"
+install="$pkgname.pre-install"
+_render $pkgname.pre-install || return 1
 options="!check"
 source="
 	syncthing-v$pkgver.tar.gz::https://github.com/syncthing/syncthing/archive/refs/tags/v$pkgver.tar.gz
@@ -38,6 +43,7 @@ package() {
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
+	install -d -m750 -o syncthing -g syncthing "$pkgdir$_localstatedir/lib/syncthing"
 	_reroot
 }
 _make() {
@@ -64,6 +70,16 @@ _make_install() {
 		cp $builddir/man/*.$section $MANDIR;
 	done;
 	mkdir -p "$pkgdir$_prefix/lib/dinit.d/user";
+	cat > "$pkgdir$_prefix/lib/dinit.d/syncthing" <<-EOS
+# syncthing: Syncthing for the system, as Alpine's service runs it; installed, not enabled.
+# Who it runs as is the line run-as; the folder after --home is that user's to write.
+type = process
+command = $_prefix/bin/syncthing serve --home=$_localstatedir/lib/syncthing --no-browser --no-restart
+run-as = syncthing
+restart = yes
+after = networking
+log-type = buffer
+EOS
 	cat > "$pkgdir$_prefix/lib/dinit.d/user/syncthing" <<-EOS
 # syncthing: Syncthing for this user, as Arch's syncthing.service runs it; installed, not enabled
 type = process

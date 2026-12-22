@@ -1,14 +1,21 @@
-# gost: converted from the seed's recipe (packages/gost/build.sh) by converter/convert.py
+# gost: by hand, from the seed's recipe (packages/gost/build.sh) as converted,
+# with a service, which Alpine's package has none of: gost reads what to do
+# from etc/gost/gost.yml, and gost@NAME from NAME.yml beside it, so one
+# package runs as many as its owner writes.
 . "$startdir/../layout.sh"
 pkgname=gost
 pkgver=3.3.3
-pkgrel=0
+pkgrel=1
 pkgdesc="GO Simple Tunnel - a simple tunnel written in golang"
 url="https://github.com/go-gost/gost"
 arch="aarch64 armv7 x86_64"
 license="MIT"
 makedepends_build="go"
 options="!check"
+pkgusers="gost"
+pkggroups="gost"
+install="$pkgname.pre-install"
+_render $pkgname.pre-install || return 1
 source="
 	gost-v$pkgver.tar.gz::https://github.com/go-gost/gost/archive/refs/tags/v$pkgver.tar.gz
 	"
@@ -31,6 +38,16 @@ package() {
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
+	install -d -m750 -g gost "$pkgdir$_sysconfdir/gost"
+	install -d "$pkgdir$_prefix/lib/dinit.d"
+	printf '%s\n' "# gost: a tunnel or proxy by etc/gost/gost.yml, gost@NAME by NAME.yml beside it; installed, not enabled" \
+		"type = process" \
+		"command = $_bindir/gost -C $_sysconfdir/gost/\${1:-gost}.yml" \
+		"run-as = gost" \
+		"restart = on-failure" \
+		"after = networking" \
+		"log-type = buffer" > "$pkgdir$_prefix/lib/dinit.d/gost"
+	chmod 644 "$pkgdir$_prefix/lib/dinit.d/gost"
 	_reroot
 }
 _make() {
@@ -39,7 +56,7 @@ _make() {
 	go build --ldflags="-s -w" -a -o bin/gost cmd/gost/*.go
 }
 _make_install() {
-	install -Dm700 "$_build/bin/gost" "$pkgdir$_prefix/bin/"
+	install -Dm755 "$_build/bin/gost" "$pkgdir$_prefix/bin/"
 }
 
 sha512sums="

@@ -1,0 +1,33 @@
+Android routes by rules of its own and leaves the table main empty: the
+three rules that send Tailscale's own packets there and stop them after it
+would cut them off. Its one rule for Ubiquiti's routers, where the same
+holds, lets them fall through to the system's. The firewall's tables are
+Android's own too, so its rules go there only when --netfilter-mode asks.
+--- a/wgengine/router/osrouter/router_linux.go
++++ b/wgengine/router/osrouter/router_linux.go
+@@ -1672,10 +1672,7 @@
+ // ipRules returns the appropriate list of ip rules to be used by Tailscale. See
+ // comments on baseIPRules and ubntIPRules for more details.
+ func ipRules() []netlink.Rule {
+-	if getDistroFunc() == distro.UBNT {
+-		return ubntIPRules
+-	}
+-	return baseIPRules
++	return ubntIPRules
+ }
+ 
+ // justAddIPRules adds policy routing rule without deleting any first.
+--- a/cmd/tailscale/cli/up.go
++++ b/cmd/tailscale/cli/up.go
+@@ -167,10 +167,7 @@
+ func (notFalseVar) String() string { return "true" }
+ 
+ func defaultNetfilterMode() string {
+-	if distro.Get() == distro.Synology {
+-		return "off"
+-	}
+-	return "on"
++	return "off"
+ }
+ 
+ // upArgsT is the type of upArgs, the argument struct for `tailscale up`.
