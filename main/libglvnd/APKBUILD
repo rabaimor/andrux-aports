@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=libglvnd
 pkgver=1.7.0
-pkgrel=1
+pkgrel=2
 pkgdesc="The GL Vendor-Neutral Dispatch library"
 url="https://gitlab.freedesktop.org/glvnd/libglvnd"
 arch="aarch64 armv7 x86_64"
@@ -69,7 +69,7 @@ _post_make_install() {
 	patch --no-backup-if-mismatch -p1 -d $pkgdir$_prefix/include < $startdir/egl-not-android.diff
 }
 _install_license() {
-	install -Dm600 -t $pkgdir$_prefix/share/doc/$pkgname $startdir/LICENSE
+	install -Dm644 -t $pkgdir$_prefix/share/doc/$pkgname $startdir/LICENSE
 }
 _post_massage() {
 	local n;

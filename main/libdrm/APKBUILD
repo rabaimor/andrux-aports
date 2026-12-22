@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=libdrm
 pkgver=2.4.134
-pkgrel=0
+pkgrel=1
 pkgdesc="Userspace interface to kernel DRM services"
 url="https://dri.freedesktop.org/wiki/"
 arch="aarch64 armv7 x86_64"
@@ -54,7 +54,7 @@ _pre_configure() {
 	CFLAGS="${CFLAGS} -DANDROID"
 }
 _install_license() {
-	install -Dm600 -t $pkgdir$_prefix/share/doc/$pkgname $startdir/LICENSE
+	install -Dm644 -t $pkgdir$_prefix/share/doc/$pkgname $startdir/LICENSE
 }
 
 sha512sums="

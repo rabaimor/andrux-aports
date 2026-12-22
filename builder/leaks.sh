@@ -9,7 +9,8 @@
 # only /home/ in an RPATH, Alpine's builders' home. The name of the build
 # machine's user (ROOM_NAME, room.sh's) fails it too. The recipe's source
 # folder, which compilers write into assert messages by __FILE__, as
-# Alpine's and Termux's packages carry it, is counted and allowed.
+# Alpine's and Termux's packages carry it, is counted and allowed. A file
+# under usr that root alone can read fails it as well.
 # Run by room.sh with env-ARCH.sh sourced, the room's srcdir and pkgbasedir
 # in the environment.
 # Its answer: 0 clean, 1 a leak, 2 it could not run.
@@ -41,6 +42,10 @@ for f in $(cd "$r" && abuild listpkg); do
 		done) ;;
 	esac
 	[ -z "$who" ] || { echo "leaks: $f: the build machine's user named in" $who >&2; rc=1; }
+	# a file under usr only root can read, from a recipe written for one user;
+	# a setuid program is narrow on purpose
+	shut=$(tar tvzf "$dir/$f" 2> /dev/null | awk '$1 ~ /^-/ && $1 !~ /s/ && substr($1, 8, 1) != "r" && $NF ~ /^usr\// { print $NF }')
+	[ -z "$shut" ] || { echo "leaks: $f: no one but root can read" $shut >&2; rc=1; }
 	n=$(cd "$t" && grep -rlaF "$src" . | wc -l)
 	[ "$n" = 0 ] || echo "leaks: $f: the source folder named in $n file(s), by __FILE__ as a rule; allowed"
 	rm -rf "$t"

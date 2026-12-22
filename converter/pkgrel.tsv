@@ -1,9 +1,11 @@
 # pkgrel.tsv: a converted recipe changed on our side since a package of it went
 # out: its name, the version that holds for, its pkgrel. A newer version of
 # the program leaves its line behind, and Termux's own revision counts again.
-asciinema	3.2.1	1
+asciinema	3.2.1	2
 c-ares	1.34.9	1
 inotify-tools	4.26.291	1
+libdrm	2.4.134	1
+libglvnd	1.7.0	2
 libx11	1.8.14	1
 ripgrep	16.0.0	1
-tealdeer	1.9.1	1
+tealdeer	1.9.1	2

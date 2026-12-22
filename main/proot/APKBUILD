@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=proot
 pkgver=5.1.107.102
-pkgrel=0
+pkgrel=1
 pkgdesc="Emulate chroot, bind mount and binfmt_misc for non-root users"
 url="https://proot-me.github.io/"
 arch="aarch64 armv7 x86_64"
@@ -52,7 +52,7 @@ _pre_configure() {
 }
 _post_make_install() {
 	mkdir -p $pkgdir$_prefix/share/man/man1;
-	install -m600 $builddir/doc/proot/man.1 $pkgdir$_prefix/share/man/man1/proot.1
+	install -m644 $builddir/doc/proot/man.1 $pkgdir$_prefix/share/man/man1/proot.1
 }
 
 sha512sums="

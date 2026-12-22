@@ -235,6 +235,9 @@ def main(recipe, out, owner=None):
     text = body + "\n" + text_funcs
     text = re.sub(r"\$\{\x02FULLVERSION\x02\}|\$\x02FULLVERSION\x02", "${pkgver}-r${pkgrel}", text)
     text = text.replace("\x02VERSION\x02", varname)
+    # Termux has one user, so it installs a file for them alone: here everyone's,
+    # as Alpine's are. A folder's mode (-d) is left as it is
+    text = re.sub(r"\b(install -[A-Za-ce-z]*m ?0?)([67])00\b", lambda m: m[1] + {"7": "755", "6": "644"}[m[2]], text)
     text, nfix = ashfix.rewrite(text)
     text, crossing = moved.across(text)
     left = names.left(text)

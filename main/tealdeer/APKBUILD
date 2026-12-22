@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=tealdeer
 pkgver=1.9.1
-pkgrel=1
+pkgrel=2
 pkgdesc="A very fast implementation of tldr in Rust"
 url="https://tealdeer-rs.github.io/tealdeer/"
 arch="aarch64 armv7 x86_64"
@@ -38,7 +38,7 @@ _make() {
 	cargo build --jobs $JOBS --target $CARGO_TARGET_NAME --release
 }
 _make_install() {
-	install -Dm700 -t $pkgdir$_prefix/bin target/${CARGO_TARGET_NAME}/release/tldr;
+	install -Dm755 -t $pkgdir$_prefix/bin target/${CARGO_TARGET_NAME}/release/tldr;
 	install -Dm644 completion/zsh_tealdeer "$pkgdir$_prefix/share/zsh/site-functions/_tldr";
 	install -Dm644 completion/bash_tealdeer "$pkgdir$_prefix/share/bash-completion/completions/tldr";
 	install -Dm644 completion/fish_tealdeer "$pkgdir$_prefix/share/fish/vendor_completions.d/tldr.fish"
