@@ -1,0 +1,21 @@
+bionic's ftruncate takes 64-bit sizes wherever andrux runs: upstream's guard,
+from Android's first 32-bit years, left a database over 2 GiB never shrinking.
+
+--- a/sqlite3.c
++++ b/sqlite3.c
+@@ -42915,15 +42915,6 @@
+ */
+ static int robust_ftruncate(int h, sqlite3_int64 sz){
+   int rc;
+-#ifdef __ANDROID__
+-  /* On Android, ftruncate() always uses 32-bit offsets, even if
+-  ** _FILE_OFFSET_BITS=64 is defined. This means it is unsafe to attempt to
+-  ** truncate a file to any size larger than 2GiB. Silently ignore any
+-  ** such attempts.  */
+-  if( sz>(sqlite3_int64)0x7FFFFFFF ){
+-    rc = SQLITE_OK;
+-  }else
+-#endif
+   do{ rc = osFtruncate(h,sz); }while( rc<0 && errno==EINTR );
+   return rc;
+ }

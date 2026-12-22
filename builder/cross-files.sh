@@ -75,6 +75,10 @@ list(APPEND CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES $L_ROOT/$L_PREFIX/include)
 list(APPEND CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES $L_ROOT/$L_PREFIX/include)
 EOF
 
+# The system's library folder, which clang's config already gives every link:
+# named to meson too, since as it installs it takes out any library path that
+# it knows only as the folder of a library it linked.
+rpath="'-Wl,-rpath=$L_ROOT/$L_LIBDIR'"
 cat > "$B/cross-$arch.meson" <<EOF
 # meson's cross file for $arch, made by cross-files.sh
 [binaries]
@@ -87,8 +91,8 @@ pkg-config = 'pkg-config'
 [built-in options]
 c_args = [$(list CFLAGS)]
 cpp_args = [$(list CXXFLAGS)]
-c_link_args = [$(list LDFLAGS)]
-cpp_link_args = [$(list LDFLAGS)]
+c_link_args = [$(list LDFLAGS), $rpath]
+cpp_link_args = [$(list LDFLAGS), $rpath]
 
 [properties]
 pkg_config_libdir = '$L_ROOT/$L_LIBDIR/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig'

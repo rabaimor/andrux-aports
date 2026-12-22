@@ -53,11 +53,15 @@ ALPINE = {"pkg-config": "pkgconf",
           "libbz2": "libbz2",
           # x264 by hand as Alpine's, the library its -libs
           "libx264": "x264-libs",
+          # sqlite by hand as Alpine's, the library its -libs
+          "libsqlite": "sqlite-libs",
+          # python3 by hand as Alpine's
+          "python": "python3", "python-pip": "py3-pip",
           # openssl by hand as Alpine's, whose program is the package itself
           "openssl-tool": "openssl"}
 # the -dev of such a package where it is not its own name with -dev; none
 # where Alpine's has none (xcb-proto, read by programs as they build)
-ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "xcb-proto": None,
+ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "sqlite-libs": "sqlite-dev", "xcb-proto": None,
               # util-linux by hand as Alpine's: its five libraries' headers in one
               **{lib: "util-linux-dev" for lib in ("libblkid", "libfdisk", "libmount", "libsmartcols", "libuuid")}}
 # Termux's patches that give one recipe's library its version, or take it

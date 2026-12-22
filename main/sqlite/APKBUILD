@@ -1,0 +1,95 @@
+# sqlite: by hand, Alpine's recipe (main/sqlite), the layout's folders in
+# place of /usr and /tmp. --soname=legacy, Alpine's, is what gives the library
+# its name of Linux, libsqlite3.so.0: upstream's configure gives none unasked.
+# The Tcl binding and sqldiff are Alpine's sqlite-tools, not in the tree yet.
+. "$startdir/../layout.sh"
+pkgname=sqlite
+pkgver=3.55.0
+pkgrel=0
+pkgdesc="C library that implements an SQL database engine"
+url="https://www.sqlite.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="blessing"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_host="readline-dev"
+subpackages="$pkgname-static $pkgname-doc $pkgname-dev $pkgname-libs"
+
+# compute _ver
+_a=${pkgver%%.*}
+_b=${pkgver#"$_a".}
+_b=${_b%%.*}
+_c=${pkgver#"$_a"."$_b".}
+_c=${_c%%.*}
+case $pkgver in
+	*.*.*.*)_d=${pkgver##*.};;
+	*.*.*)	_d=0;;
+esac
+[ $_b -lt 10 ] && _b=0$_b
+[ $_c -lt 10 ] && _c=0$_c
+[ $_d -lt 10 ] && _d=0$_d
+_ver=${_a}${_b}${_c}$_d
+
+# these variables depend on _ver being set
+source="https://www.sqlite.org/2026/sqlite-autoconf-$_ver.tar.gz
+	https://www.sqlite.org/2026/sqlite-src-$_ver.zip
+	bionic-ftruncate.patch
+	layout-paths.patch
+	"
+builddir="$srcdir/$pkgname-autoconf-$_ver"
+
+# additional CFLAGS to set, keep in sync with Alpine's
+_amalgamation="-DSQLITE_ENABLE_FTS3_PARENTHESIS \
+	-DSQLITE_ENABLE_COLUMN_METADATA \
+	-DSQLITE_SECURE_DELETE \
+	-DSQLITE_ENABLE_UNLOCK_NOTIFY \
+	-DSQLITE_ENABLE_RTREE \
+	-DSQLITE_ENABLE_GEOPOLY \
+	-DSQLITE_USE_URI \
+	-DSQLITE_ENABLE_DBSTAT_VTAB \
+	-DSQLITE_SOUNDEX \
+	-DSQLITE_MAX_VARIABLE_NUMBER=250000"
+
+prepare() {
+	patch -p1 < "$srcdir"/bionic-ftruncate.patch
+	_patch layout-paths.patch
+}
+
+build() {
+	export CFLAGS="$CFLAGS -O2 $_amalgamation"
+
+	CC_FOR_BUILD="${TOOLS:?}/cc-build" \
+	./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--mandir="$_datadir/man" \
+		--enable-threadsafe \
+		--enable-readline \
+		--with-readline-header="$_includedir"/readline/readline.h \
+		--enable-session \
+		--enable-static \
+		--enable-fts3 \
+		--enable-fts4 \
+		--enable-fts5 \
+		--soname=legacy
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -Dvm644 "$srcdir"/$pkgname-src-$_ver/LICENSE.md \
+		"$pkgdir$_datadir"/licenses/$pkgname/LICENSE.md
+	_manpages
+	_reroot
+}
+
+
+sha512sums="
+442141e24bd3b0eac045c876faaefede5033b2e8517aaf3bc66e57cf0b391c3688c891dd27756040a738892d759500a5f2effca45ed84c768ca0f768d4249867  sqlite-autoconf-3550000.tar.gz
+baa5202363cce1f38c90f9671487191c173e95e3dd0bcf2dacb5238cf1bc031d1846d9ad6a80f368dddbd06bf61ee7f409e284cd63fdc368d402a27145f50bf9  sqlite-src-3550000.zip
+c42de25a21dc4ffc8dc089fa400f06cc35fcc3a926d37bd20d110c59d0bc1aeb8e666c781a63af5198a5df83870fe9d13b95f4c954d28261e14a5e4e6033c1e9  bionic-ftruncate.patch
+0735e3cd30cb1c2d8219e10d7f7618039f3f7755cf898bfe4bbf52edc8d0d2afe565a167724fe3a641bfde6ff2712285f9ba7ef63f6a9dfb287c94486adde244  layout-paths.patch
+"
