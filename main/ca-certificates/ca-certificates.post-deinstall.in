@@ -1,0 +1,5 @@
+#!@ROOT@/@BINDIR@/sh
+
+# clean up broken symlinks store
+find -L @ROOT@/@SYSCONFDIR@/ssl/certs -maxdepth 1 -type l -delete
+rmdir @ROOT@/@SYSCONFDIR@/ssl/certs 2>/dev/null || true
