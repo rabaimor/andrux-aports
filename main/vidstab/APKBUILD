@@ -18,7 +18,8 @@ builddir="$srcdir/vid.stab-$pkgver"
 build() {
 	[ "$CARCH" = "riscv64" ] && _sse2="-DSSE2_FOUND=false"
 
-	cmake -B build -G Ninja \
+	# no OpenMP, whose library is no package here yet
+	cmake -B build -G Ninja -DUSE_OMP=OFF \
 		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		$_sse2

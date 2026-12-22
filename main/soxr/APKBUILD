@@ -16,10 +16,12 @@ source="$pkgname-$pkgver.tar.xz::https://sourceforge.net/projects/soxr/files/sox
 builddir="$srcdir/$pkgname-$pkgver-Source"
 
 build() {
+	# no OpenMP, whose library is no package here yet
 	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build-static -G Ninja \
 		-DCMAKE_INSTALL_PREFIX:PATH=$_prefix \
 		-DBUILD_SHARED_LIBS=False \
 		-DBUILD_TESTS=ON \
+		-DWITH_OPENMP=OFF \
 		-DCMAKE_BUILD_TYPE=None
 	cmake --build build-static
 
@@ -27,6 +29,7 @@ build() {
 		-DCMAKE_INSTALL_PREFIX:PATH=$_prefix \
 		-DBUILD_SHARED_LIBS=True \
 		-DBUILD_TESTS=ON \
+		-DWITH_OPENMP=OFF \
 		-DCMAKE_BUILD_TYPE=None
 	cmake --build build-shared
 }

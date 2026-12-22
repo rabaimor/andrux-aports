@@ -25,6 +25,13 @@ source="https://linuxtv.org/downloads/v4l-utils/v4l-utils-$pkgver.tar.xz
 	ioctl-types.patch
 	omit-unavailable-functions.patch"
 
+prepare() {
+	default_prepare
+	# Linux's headers for it, and its tools for Linux alone: meson is told
+	# android here, whose kernel is Linux
+	sed -i "s/host_machine.system() == 'linux'/true/" meson.build contrib/meson.build
+}
+
 build() {
 	abuild-meson -Ddefault_library=both -Dqv4l2=disabled -Dqvidcap=disabled . build
 

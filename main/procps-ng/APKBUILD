@@ -15,6 +15,7 @@ makedepends_host="ncurses-dev"
 subpackages="$pkgname-dev $pkgname-doc  libproc2"
 source="$pkgname-$pkgver.tar.xz::https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-$pkgver.tar.xz/download
 	disable-test_pids-check.patch
+	pmap-no-sysv.patch
 	"
 
 # used to be named procps
@@ -32,6 +33,9 @@ esac
 
 prepare() {
 	default_prepare
+	# a field is named FLT_MIN here, which bionic's headers bring in as float.h's
+	sed -i '/^#define makEXT/i #undef FLT_MIN' src/ps/common.h
+	sed -i '/^REG_set(FLT_MIN,/i #undef FLT_MIN' library/pids.c
 	autoreconf -vif
 }
 
@@ -80,4 +84,5 @@ libproc2() {
 sha512sums="
 782ce297428eba9310046bf1d32bf6bf7bcb8712ad4e18c4a8f0e6dbc2a367182ad6794198ede107a0eb926afdade65e80a7d4157e699e3286ba1a118b8790ea  procps-ng-4.0.8.tar.xz
 e4ea61dfe0ffc09bd28e6fe60eb33156cac1372e2c68272db8d61aab62151ba03426586f218a78c79aa9cd56a82bf4327817290197238ca799dda5079d4293b3  disable-test_pids-check.patch
+405ec2eab20c4483d08e2323821e4e2f86b918b1581937e5bbcd428a0dbb7b78787b78340ba127d7e43f7f9edd54f8ba55c47546493c74cd3fe06477a908b893  pmap-no-sysv.patch
 "
