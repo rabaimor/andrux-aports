@@ -18,6 +18,9 @@
 # The files are the project's tree (PROJECT, from the environment), all but
 # the door's own etc/enter.conf, bionicbox's: base-layout with its table,
 # the login's profile, hostname, hosts, shells and os-release (12-20).
+# etc/protocols and etc/services are Debian's netbase's, as Alpine takes
+# them, its version and checksums (12-22): names a program asks for when
+# Android's own table can't be reached.
 # etc/passwd, etc/group and etc/shadow are no files of this package: its install script writes them from the phone's own
 # ids, when missing. The root folder itself is none of this package either:
 # apk installs relative to it, so the installer makes it, as Alpine's setup
@@ -25,12 +28,13 @@
 . "$startdir/../layout.sh"
 pkgname=baselayout
 pkgver=2026.12.22
-pkgrel=4
+pkgrel=5
 pkgdesc="The base folders, links and files"
 url="https://github.com/rabaimor"
 arch="noarch"
-# andrux's own code: no license chosen yet, its owner's call
-license="LicenseRef-none-chosen-yet"
+# andrux's own code: no license chosen yet, its owner's call; netbase's two
+# files are Debian's, under theirs
+license="LicenseRef-none-chosen-yet AND GPL-2.0-only"
 # its install script runs under busybox's sh, so busybox goes in first, as
 # Alpine's /bin/sh does before alpine-baselayout
 depends="busybox"
@@ -39,6 +43,10 @@ install="$pkgname.post-install"
 # keepdirs: the folders are the package, abuild would drop them empty;
 # !fhs: usr/local is one of them, which abuild refuses in any other package
 options="!check !fhs keepdirs"
+_nbver=6.4
+source="protocols-$_nbver::https://salsa.debian.org/md/netbase/-/raw/v$_nbver/etc/protocols
+	services-$_nbver::https://salsa.debian.org/md/netbase/-/raw/v$_nbver/etc/services
+	"
 
 # _rel FROM TO: the relative link a link at FROM needs to reach TO, both
 # relative to the root: usr/sbin to usr/bin is bin, sbin to usr/bin usr/bin
@@ -93,6 +101,9 @@ package() {
 	for f in $(cd "$s" && find . -type f ! -path ./etc/enter.conf | sed 's|^\./||' | sort); do
 		install -D -m "$(stat -c %a "$s/$f")" -o "$o" -g "$o" "$s/$f" "$f" || return 1
 	done
+	for f in protocols services; do
+		install -m 644 -o "$o" -g "$o" "$srcdir/$f-$_nbver" "$_SYSCONFDIR/$f" || return 1
+	done
 	# the two that name the tree by its full path, written there for the
 	# default layout: profile's loop over profile.d, Alpine's, and shells
 	sed -i "s|^for script in .*/profile\.d/\*\.sh ; do\$|for script in $_sysconfdir/profile.d/*.sh ; do|" "$_SYSCONFDIR/profile"
@@ -143,3 +154,8 @@ package() {
 		ln -s "$(_rel "$p" "$t")" "$p" && chown -h "$o:$o" "$p" || return 1
 	done
 }
+
+sha512sums="
+3a00083bcdf5a9e884c9d07877d52311e3d99e79cbee656e236ba06e08ba0dddb7ba76494fdc9dd1a826c48e197a790a69e6bb458e9df64832d6b5e904e9fd15  protocols-6.4
+47b0f3ee73af2d259bd206a026204be0ea25531a895a0b035a904b38fe5407bc3dd2beab7f8fcb3d760587e6159702ebdb9cbc4f508942befdf7f10c10c87888  services-6.4
+"
