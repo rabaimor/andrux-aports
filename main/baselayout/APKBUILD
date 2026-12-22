@@ -12,6 +12,9 @@
 # folders here, as Arch and Alpine ship them, since a mount point must
 # exist; initrc mounts run and tmp, tmpfiles.d sets what is made in them,
 # and a user's home is made at first login.
+# The folders are Alpine's, but for what only a root with a kernel of its own
+# needs, dev, proc, sys, the modules' and the firmware's, and for the places of
+# mounts, media and mnt, which Android has its own of (12-22).
 # The files are the project's tree (PROJECT, from the environment), all but
 # the door's own etc/enter.conf, bionicbox's: base-layout with its table,
 # the login's profile, hostname, hosts, shells and os-release (12-20).
@@ -22,7 +25,7 @@
 . "$startdir/../layout.sh"
 pkgname=baselayout
 pkgver=2026.12.22
-pkgrel=3
+pkgrel=4
 pkgdesc="The base folders, links and files"
 url="https://github.com/rabaimor"
 arch="noarch"
@@ -55,17 +58,36 @@ package() {
 	mkdir -p "$pkgdir"
 	cd "$pkgdir"
 	# the layout's folders, each with its parents, the base's owner's
-	for p in "$_PREFIX" "$_BINDIR" "$_SBINDIR" "$_LIBDIR" "$_LIBEXECDIR" "$_DATADIR" "$_LOCALDIR" \
-		"$_SYSCONFDIR" "$_SYSCONFDIR/skel" "$_LOCALSTATEDIR" "$_LOCALSTATEDIR/lib" "$_LOCALSTATEDIR/log" \
-		"$_RUNSTATEDIR" home; do
+	for p in "$_PREFIX" "$_BINDIR" "$_SBINDIR" "$_LIBDIR" "$_LIBEXECDIR" "$_DATADIR" "$_DATADIR/man" "$_DATADIR/misc" \
+		"$_LOCALDIR" "$_LOCALDIR/bin" "$_LOCALDIR/lib" "$_LOCALDIR/share" \
+		"$_SYSCONFDIR" "$_SYSCONFDIR/skel" "$_SYSCONFDIR/opt" "$_SYSCONFDIR/crontabs" "$_SYSCONFDIR/periodic/15min" \
+		"$_SYSCONFDIR/periodic/hourly" "$_SYSCONFDIR/periodic/daily" "$_SYSCONFDIR/periodic/weekly" "$_SYSCONFDIR/periodic/monthly" \
+		"$_LOCALSTATEDIR" "$_LOCALSTATEDIR/cache" "$_LOCALSTATEDIR/cache/misc" "$_LOCALSTATEDIR/lib" "$_LOCALSTATEDIR/lib/misc" \
+		"$_LOCALSTATEDIR/local" "$_LOCALSTATEDIR/log" "$_LOCALSTATEDIR/mail" "$_LOCALSTATEDIR/opt" "$_LOCALSTATEDIR/spool/cron" \
+		"$_RUNSTATEDIR" "$_RUNSTATEDIR/lock" home opt srv; do
 		install -d -m 755 -o "$o" -g "$o" "$p"
 		while case $p in */*) true ;; *) false ;; esac; do
 			p=${p%/*}
 			chown "$o:$o" "$p"
 		done
 	done
-	install -d -m 1777 -o 0 -g 0 "$_TEMPDIR"
+	install -d -m 1777 -o 0 -g 0 "$_TEMPDIR" "$_LOCALSTATEDIR/tmp"
+	install -d -m 555 -o 0 -g 0 "$_LOCALSTATEDIR/empty"
 	install -d -m 700 -o 0 -g 0 root
+	# the old places of what lies elsewhere now, and crond's folder, each a
+	# link as Alpine's, unless the layout has the thing itself there
+	for n in run:"$_RUNSTATEDIR" lock:"$_RUNSTATEDIR/lock" spool/mail:"$_LOCALSTATEDIR/mail" spool/cron/crontabs:"$_SYSCONFDIR/crontabs"; do
+		p=$_LOCALSTATEDIR/${n%%:*} t=${n#*:}
+		[ -e "$p" ] || [ -L "$p" ] && continue
+		ln -s "$(_rel "$p" "$t")" "$p" && chown -h "$o:$o" "$p" || return 1
+	done
+	# root's crontab, Alpine's: the folders of etc/periodic each at its time,
+	# once crond is started, which nothing does by itself
+	printf '%s\n' "# do daily/weekly/monthly maintenance" "# min	hour	day	month	weekday	command" \
+		"*/15	*	*	*	*	run-parts $_sysconfdir/periodic/15min" "0	*	*	*	*	run-parts $_sysconfdir/periodic/hourly" \
+		"0	2	*	*	*	run-parts $_sysconfdir/periodic/daily" "0	3	*	*	6	run-parts $_sysconfdir/periodic/weekly" \
+		"0	5	1	*	*	run-parts $_sysconfdir/periodic/monthly" > "$_SYSCONFDIR/crontabs/root"
+	chmod 600 "$_SYSCONFDIR/crontabs/root" && chown 0:0 "$_SYSCONFDIR/crontabs/root"
 	# the tree's files, each with the mode it has there
 	local s=${PROJECT:?andrux\'s project}/tree f
 	for f in $(cd "$s" && find . -type f ! -path ./etc/enter.conf | sed 's|^\./||' | sort); do
@@ -84,7 +106,9 @@ package() {
 	install -d -m 755 -o "$o" -g "$o" "$_LIBDIR/tmpfiles.d"
 	printf '%s\n' "# the tree's tmp emptied once a boot, as Arch's tmp.conf empties /tmp" \
 		"D! $_tmpdir 1777 root root -" > "$_LIBDIR/tmpfiles.d/tmp.conf"
-	chmod 644 "$_LIBDIR/tmpfiles.d/tmp.conf" && chown "$o:$o" "$_LIBDIR/tmpfiles.d/tmp.conf"
+	printf '%s\n' "# run is in RAM, so its lock folder, where var/lock leads, is made at each boot" \
+		"d $_rundir/lock 0755 root root -" > "$_LIBDIR/tmpfiles.d/lock.conf"
+	chmod 644 "$_LIBDIR"/tmpfiles.d/*.conf && chown "$o:$o" "$_LIBDIR"/tmpfiles.d/*.conf
 	# the tree's SELinux labels, in the policy's folder every Linux with
 	# SELinux keeps them in, named targeted as Fedora's, whose two domains
 	# andrux's are
