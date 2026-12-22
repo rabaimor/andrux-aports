@@ -1,0 +1,51 @@
+#!/bin/sh
+# room.sh RECIPE: one recipe built in a room of its own, as Alpine's builders
+# build each in a fresh container; build.sh runs it. No root is needed: it
+# enters a user and mount namespace, where
+#   - the sysroot is an overlay, so what the recipe builds against is
+#     installed for it alone, is gone with the room, and never meets what
+#     another recipe left or a second build running now needs;
+#   - the source is unpacked and built in /mnt/<recipe>, in memory unless
+#     ROOM_DISK names a folder, so a package's assert messages, which name
+#     their source files, name no folder of the build machine;
+# and then goes back to its caller's own id, since abuild refuses root.
+# From the environment, env-ARCH.sh sourced: ABUILD_USERDIR; REPODEST, where
+# the packages go; ROOM_SIZE, the memory a room may take (3g).
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+case ${ROOM:-} in
+'')
+	ROOM=make ROOM_UID=$(id -u) ROOM_GID=$(id -g) exec unshare -rm sh "$here/room.sh" "$1" ;;
+make)
+	. "$ABUILD_USERDIR/abuild.conf"
+	if [ -n "${ROOM_DISK:-}" ]; then
+		mount --bind "$ROOM_DISK" /mnt
+	else
+		mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" room /mnt
+	fi
+	mkdir -p "/mnt/$(basename "$1")" /mnt/.sysroot
+	mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" sysroot /mnt/.sysroot
+	mkdir /mnt/.sysroot/upper /mnt/.sysroot/work
+	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/.sysroot/upper,workdir=/mnt/.sysroot/work" "$CBUILDROOT"
+	ROOM=build exec unshare --user --map-user="$ROOM_UID" --map-group="$ROOM_GID" sh "$here/room.sh" "$1" ;;
+esac
+
+# inside, as the caller
+. "$ABUILD_USERDIR/abuild.conf"
+r=$1 name=$(basename "$1")
+export srcdir=/mnt/$name/src pkgbasedir=/mnt/$name/pkg tmpdir=/mnt/$name/tmp REPODEST CARCH
+cd "$r"
+# what it builds against, read as abuild reads it, from the builder's own
+# repository; the build machine's tools, makedepends_build, are the machine's
+deps=$(startdir=$r CARCH=$CARCH CTARGET_ARCH=$CARCH sh -c '
+	. ./APKBUILD > /dev/null
+	echo ${makedepends_host-$makedepends}' | tr ' ' '\n' | grep -v '^!' | sort -u | tr '\n' ' ')
+if [ -n "${deps% }" ]; then
+	echo "$name: into the sysroot: $deps"
+	$APK --root "$CBUILDROOT" --usermode --no-interactive \
+		--repository "$REPO/$(basename "$(dirname "$r")")" \
+		add --virtual ".makedepends-$name" $deps
+fi
+abuild -d
+# the loud check: a package that names a folder of the build machine fails
+sh "$here/leaks.sh" "$r"

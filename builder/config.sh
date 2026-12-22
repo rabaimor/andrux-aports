@@ -79,7 +79,10 @@ CTARGET_ARCH=$arch
 CTARGET_LIBC=bionic
 CBUILDROOT=$S
 SRCDEST=$B/sources
-REPODEST=$B/repo
+# the builder's repository; a room's packages go to a folder of their own
+# first (build.sh)
+REPO=$B/repo
+REPODEST=\${REPODEST:-\$REPO}
 APK="$B/host/bin/apk --keys-dir $B/keys"
 # flags that fit the build machine's own tools too, since abuild hands
 # them to those as HOSTCFLAGS and BUILDLDFLAGS, as Alpine's do; the target's

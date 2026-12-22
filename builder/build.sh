@@ -1,53 +1,46 @@
 #!/bin/sh
 # build.sh RECIPE...: each recipe folder built by abuild for one
-# architecture, after env-ARCH.sh (config.sh's) is sourced: the packages it
-# builds against (makedepends_host, or makedepends when it names no host
-# ones) installed into the sysroot from the builder's own
-# repository by apk, as a virtual package; then abuild with -d, which
-# installs nothing itself, since abuild's own install wants root's apk on
-# an Alpine build machine; then the virtual package removed again. The
-# build machine's own tools (makedepends_build) come from the build
-# machine, never from apk. A package sysroot-base names, the recipe's own
-# or one of its subpackages, stays installed in the sysroot once built. Holds no path of its own.
+# architecture, after env-ARCH.sh (config.sh's) is sourced: in a room of its
+# own (room.sh), then, only when the build and its check for the build
+# machine's folders both passed, its packages put into the builder's
+# repository and the index signed again, one recipe at a time, so several
+# build.sh may run side by side (build-all.py). A package sysroot-base
+# names, the recipe's own or one of its subpackages, is then installed in
+# the sysroot itself, which every room is made from; build-all.py builds
+# those first and alone. Holds no path of its own.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 [ $# -ge 1 ] || { echo "usage: . env-ARCH.sh; build.sh RECIPE..." >&2; exit 2; }
 : "${ABUILD_USERDIR:?source env-ARCH.sh first}"
 . "$ABUILD_USERDIR/abuild.conf"
+B=${ABUILD_USERDIR%/*}
 for r in "$@"; do
-	r=$(cd "$r" && pwd)
-	# the recipe's own lists, read as abuild reads them: sourced in a
-	# subshell with startdir set
-	deps=$(cd "$r" && startdir=$r CARCH=$CARCH CTARGET_ARCH=$CARCH sh -c '
+	r=$(cd "$r" && pwd) name=$(basename "$r") repo=$(basename "$(dirname "$r")")
+	out=$B/out/$CARCH/$name disk=
+	rm -rf "$out"; mkdir -p "$out"
+	# a large source is built on disk, not in memory: what it unpacks to and
+	# compiles is some twenty times the archive
+	(cd "$r" && abuild fetch)
+	kb=$(cd "$r" && startdir=$r CARCH=$CARCH sh -c '
 		. ./APKBUILD > /dev/null
-		echo ${makedepends_host-$makedepends}' | tr ' ' '\n' | grep -v '^!' | sort -u | tr '\n' ' ')
-	name=$(basename "$r")
-	if [ -n "${deps% }" ]; then
-		echo "$name: into the sysroot: $deps"
-		$APK --root "$CBUILDROOT" --usermode --no-interactive \
-			--repository "$REPODEST/$(basename "$(dirname "$r")")" \
-			add --virtual ".makedepends-$name" $deps
+		for s in $source; do case $s in *::*) s=${s%%::*} ;; esac; [ ! -f "$0/${s##*/}" ] || du -kL "$0/${s##*/}"; done' "$SRCDEST" | awk '{n += $1} END {print n + 0}')
+	if [ "$kb" -gt "${ROOM_ARCHIVE_KB:-40000}" ]; then
+		disk=$B/room/$CARCH/$name
+		rm -rf "$disk"; mkdir -p "$disk"
+		echo "$name: its source is $((kb / 1024)) MB packed: built on disk"
 	fi
 	rc=0
-	(cd "$r" && abuild -d) || rc=$?
-	[ -z "${deps% }" ] || $APK --root "$CBUILDROOT" --no-interactive del ".makedepends-$name" > /dev/null
-	[ $rc = 0 ] || { echo "$name: abuild failed, $rc" >&2; exit $rc; }
-	# the loud check: a package naming the build machine's folders is
-	# taken out of the repository again, abuild's cleanpkg, and fails
-	lc=0
-	REPODEST=$REPODEST CARCH=$CARCH sh "$here/leaks.sh" "$r" || lc=$?
-	[ $lc != 2 ] || { echo "$name: leaks.sh could not run" >&2; exit 2; }
-	if [ $lc != 0 ]; then
-		(cd "$r" && abuild cleanpkg) > /dev/null
-		echo "$name: a package names the build machine's folders, leaks.sh above; removed from the repository" >&2
-		exit 1
-	fi
+	REPODEST=$out ROOM_DISK=$disk sh "$here/room.sh" "$r" || rc=$?
+	[ -z "$disk" ] || { chmod -R u+w "$disk" 2> /dev/null || true; rm -rf "$disk"; }
+	[ $rc = 0 ] || { echo "$name: not built, $rc" >&2; exit 1; }
+	mkdir -p "$REPO/$repo/$CARCH"
+	flock "$REPO/.lock" sh -c 'mv "$1/$2/$3"/*.apk "$4/$2/$3/" && cd "$5" && REPODEST=$4 abuild index' \
+		- "$out" "$repo" "$CARCH" "$REPO" "$r"
+	rm -rf "$out"
 	echo "$name: built"
-	# the recipe's packages sysroot-base names, its -dev too
 	keep=$(grep -x -e "$name" -e "$name-[a-z0-9-]*" "$here/sysroot-base" | tr '\n' ' ')
 	if [ -n "$keep" ]; then
-		$APK --root "$CBUILDROOT" --usermode --no-interactive \
-			--repository "$REPODEST/$(basename "$(dirname "$r")")" add --upgrade $keep > /dev/null
+		$APK --root "$CBUILDROOT" --usermode --no-interactive --repository "$REPO/$repo" add --upgrade $keep > /dev/null
 		echo "$name: kept in the sysroot, sysroot-base, its new build in place: $keep"
 	fi
 done

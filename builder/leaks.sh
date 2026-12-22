@@ -1,7 +1,7 @@
 #!/bin/sh
 # leaks.sh RECIPE: the loud check after a build, on each package the recipe
-# made: a file naming the recipe's package folder ($pkgdir) or the
-# builder's own folder (its sysroot, toolchain and host tools) fails it,
+# made: a file naming the package folder ($pkgdir), the recipe's own folder
+# or the builder's (its sysroot, toolchain and host tools) fails it,
 # since a program or a build file there would look on the phone for a
 # folder that exists only on the build machine: an RPATH a libtool relink
 # took from the package folder, a path compiled in from a DESTDIR install,
@@ -9,13 +9,14 @@
 # only /home/ in an RPATH, Alpine's builders' home. The recipe's source
 # folder, which compilers write into assert messages by __FILE__, as
 # Alpine's and Termux's packages carry it, is counted and allowed.
-# Run by build.sh with env-ARCH.sh sourced.
+# Run by room.sh with env-ARCH.sh sourced, the room's srcdir and pkgbasedir
+# in the environment.
 # Its answer: 0 clean, 1 a leak, 2 it could not run.
 set -u
 r=$(cd "$1" && pwd) || exit 2
 [ -n "${ABUILD_USERDIR:-}" ] && [ -n "${REPODEST:-}" ] && [ -n "${CARCH:-}" ] ||
 	{ echo "leaks.sh: ABUILD_USERDIR, REPODEST and CARCH from the build's environment" >&2; exit 2; }
-bad="$r/pkg/" builder="${ABUILD_USERDIR%/*}/" src="$r/src/"
+bad="${pkgbasedir:?}/" builder="${ABUILD_USERDIR%/*}/" src="${srcdir:?}/"
 dir="$REPODEST/$(basename "$(dirname "$r")")/$CARCH"
 rc=0
 for f in $(cd "$r" && abuild listpkg); do
@@ -24,11 +25,11 @@ for f in $(cd "$r" && abuild listpkg); do
 	tar xzf "$dir/$f" -C "$t" --exclude='.PKGINFO' --exclude='.SIGN.*' --exclude='.*-install' --exclude='.trigger' 2> /dev/null || true
 	# a file its mode keeps unreadable, a setuid one as bbsuid, is checked too
 	chmod -R u+r "$t"
-	hits=$(cd "$t" && grep -rlaF -e "$bad" -e "$builder" . || true)
+	hits=$(cd "$t" && grep -rlaF -e "$bad" -e "$builder" -e "$r/" . || true)
 	if [ -n "$hits" ]; then
 		echo "leaks: $f: a build machine's folder in" >&2
 		for h in $hits; do
-			echo "  ${h#./}: $(grep -aoF -e "$bad" -e "$builder" "$t/$h" | sort -u | tr '\n' ' ')" >&2
+			echo "  ${h#./}: $(grep -aoF -e "$bad" -e "$builder" -e "$r/" "$t/$h" | sort -u | tr '\n' ' ')" >&2
 		done
 		rc=1
 	fi
