@@ -27,7 +27,7 @@ pkgname=openssh
 pkgver=10.6_p2
 # upstream writes 10.6p2, which apk takes as no version: Alpine's form
 _myver=${pkgver%_*}${pkgver#*_}
-pkgrel=2
+pkgrel=3
 pkgdesc="SSH protocol implementation for remote login, command execution and file transfer"
 url="https://www.openssh.com/portable.html"
 arch="aarch64 armv7 x86_64"
@@ -67,7 +67,8 @@ prepare() {
 		openbsd-compat_explicit_bzero.c.patch
 	_paths pathnames.h defines.h session.c ssh-agent.c misc.c
 	sed -i "s|/var/log/btmp|$_localstatedir/log/btmp|" configure
-	sed -i "s|/etc/ssh/|$_sysconfdir/ssh/|" sshd_config
+	# its own install names the layout's folder in sshd_config, but for this key
+	sed -i "s|/etc/ssh/ssh_host_mldsa|$_sysconfdir/ssh/ssh_host_mldsa|" sshd_config
 }
 
 build() {
