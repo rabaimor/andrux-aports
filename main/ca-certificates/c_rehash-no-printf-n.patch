@@ -1,0 +1,26 @@
+Android's C library ends a program that prints with %n, which only stores how
+much was written so far (bionic, every level): the same in two steps.
+--- a/c_rehash.c
++++ b/c_rehash.c
+@@ -288,8 +288,8 @@
+ 					while (bit_isset(idmask, nextid))
+ 						nextid++;
+ 
+-					snprintf(buf, buflen, "%s%s%n%08x.%s%d",
+-						 dirname, pathsep, &n, bi->hash,
++					n = snprintf(buf, buflen, "%s%s", dirname, pathsep);
++					snprintf(buf + n, buflen - n, "%08x.%s%d", bi->hash,
+ 						 symlink_extensions[bi->type],
+ 						 nextid);
+ 					if (do_verbose) printf("link %s -> %s\n", ei->filename, &buf[n]);
+@@ -297,8 +297,8 @@
+ 					symlink(ei->filename, buf);
+ 				} else if (do_remove_links) {
+ 					/* Link to be deleted */
+-					snprintf(buf, buflen, "%s%s%n%08x.%s%d",
+-						 dirname, pathsep, &n, bi->hash,
++					n = snprintf(buf, buflen, "%s%s", dirname, pathsep);
++					snprintf(buf + n, buflen - n, "%08x.%s%d", bi->hash,
+ 						 symlink_extensions[bi->type],
+ 						 ei->old_id);
+ 					if (do_verbose) printf("unlink %s\n", &buf[n]);

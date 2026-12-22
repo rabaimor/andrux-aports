@@ -5,7 +5,8 @@
 # warns of it, or when it ends by a signal: a library or a symbol that isn't
 # there is found here, for all packages at once, before a phone finds it.
 # What a program answers to --version is its own affair, and one that waits
-# is ended after SECONDS (20) and counted as started.
+# is ended after SECONDS (20) and counted as started. 129 is no signal here:
+# git's programs end so when they only print their usage.
 #
 # TREE holds busybox, whose sh, xargs and timeout run it. From the
 # environment what room.sh needs, and JOBS, how many at once (3). Exit 1 when
@@ -44,7 +45,7 @@ o=/starts/out/\$(echo "\$1" | $b tr / _)
 $b timeout -k 2 ${SECONDS_EACH:-20} "\$1" --version < /dev/null > "\$o" 2>&1
 r=\$?
 l=\$($b grep -m1 -aE 'CANNOT LINK|cannot locate|WARNING: linker|text relocations|unexpected e_machine' "\$o")
-case \$r in 129 | 13[0-689] | 14[0-2] | 159) l="ended by signal \$((r - 128)) \$l" ;; esac
+case \$r in 13[0-689] | 14[0-2] | 159) l="ended by signal \$((r - 128)) \$l" ;; esac
 [ -z "\$l" ] || echo "\$1: \$l" | $b cut -c1-300
 echo "\$1" > "/starts/end/\${o##*/}"
 EOF

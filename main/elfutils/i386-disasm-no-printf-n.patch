@@ -1,0 +1,16 @@
+Android's C library ends a program that prints with %n, which only stores how
+much was written so far (bionic, every level): the same in two steps.
+--- a/libcpu/i386_data.h
++++ b/libcpu/i386_data.h
+@@ -246,8 +246,9 @@
+ 	  else if ((modrm & 0xc7) != 5)
+ 	    {
+ 	      int p;
+-	      n = snprintf (tmpbuf, sizeof (tmpbuf), "%s0x%" PRIx32 "(%%%n%s)",
+-			    disp < 0 ? "-" : "", disp < 0 ? -disp : disp, &p,
++	      p = snprintf (tmpbuf, sizeof (tmpbuf), "%s0x%" PRIx32 "(%%",
++			    disp < 0 ? "-" : "", disp < 0 ? -disp : disp);
++	      n = p + snprintf (tmpbuf + p, sizeof (tmpbuf) - p, "%s)",
+ #ifdef X86_64
+ 			    (prefixes & has_rex_b) ? hiregs[modrm & 7] :
+ #endif

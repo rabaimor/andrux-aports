@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=ca-certificates
 pkgver=20261020
-pkgrel=0
+pkgrel=1
 pkgdesc="Common CA certificates PEM files from Mozilla"
 url="https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/"
 arch="aarch64 armv7 x86_64"
@@ -21,6 +21,7 @@ _render $pkgname.post-deinstall $pkgname.trigger || return 1
 triggers="$pkgname.trigger=/$_DATADIR/ca-certificates:/$_LOCALDIR/share/ca-certificates:/$_SYSCONFDIR/ssl/certs:/$_SYSCONFDIR/ca-certificates/update.d"
 install="$pkgname.post-deinstall"
 source="https://gitlab.alpinelinux.org/alpine/ca-certificates/-/archive/$pkgver/ca-certificates-$pkgver.tar.bz2
+	c_rehash-no-printf-n.patch
 	"
 
 prepare() {
@@ -82,4 +83,5 @@ bundle() {
 
 sha512sums="
 d28eb01751b1a914ffb5d8cb99e662f0a35a95148c21dcf98de1ab3108b54db9714a99472d07715023867f4f76a21f2a79a2bc1c7e9876ce5167fdd865ad2dd7  ca-certificates-20261020.tar.bz2
+2aa4bb5a3417ba4252aa530724a272dd15c85f3e970278eae61522c197ee3d13525eb2e5f4a4034322315ef62b0f30dfbb9b7ddd75bc0cbd85ecfcb5097c3aaf  c_rehash-no-printf-n.patch
 "
