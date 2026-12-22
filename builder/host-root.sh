@@ -21,9 +21,9 @@ mkdir -p "$dir/python"
 echo "import site; site.addsitedir('$(ls -d "$root"/usr/lib/python3.*/site-packages)')" > "$dir/python/sitecustomize.py"
 cat > "$dir/env.sh" <<E
 # made by host-root.sh; sourced by the builder's env file
-# perl's programs (po4a) and their modules
+# perl's programs (po4a, help2man) and their modules
 export PATH=\$PATH:$root/usr/bin/vendor_perl
-export PERL5LIB=$root/usr/share/perl5/vendor_perl
+export PERL5LIB=$root/usr/share/perl5/vendor_perl$(ls -d "$root"/usr/lib/perl5/*/vendor_perl 2> /dev/null | sed "s/^/:/" | tr -d "\n")
 export PYTHONPATH=$dir/python:\$PYTHONPATH
 # pandoc's templates
 export pandoc_datadir=$root/usr/share/haskell-pandoc

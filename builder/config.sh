@@ -192,6 +192,12 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	echo "\$-Wl,--no-as-needed"
 	echo "\$-lbionic-compat"
 	echo "\$-Wl,--as-needed"
+	# Alpine's C library holds the mathematics too, so a recipe of its may
+	# call pow and name no libm (freetype, lua): named by what uses it alone
+	echo "\$-lm"
+	# a version script may name a symbol this build has not, as for binutils'
+	# linker (lame, popt)
+	echo "\$-Wl,--undefined-version"
 } > "$cfg"
 echo "clang's config for $arch: $cfg"
 LAYOUT=$LAYOUT API=$API sh "$here/cross-files.sh" "$arch" "$B"

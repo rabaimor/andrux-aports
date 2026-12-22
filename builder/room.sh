@@ -53,9 +53,12 @@ make)
 		eval "f=\${$v:-}"
 		[ -z "$f" ] || { cp "$f" /mnt/mnt/.cross/ && export "$v=/mnt/.cross/${f##*/}"; }
 	done
-	# what meson builds runs here as it is, so it may run it (ROOM_ANDROID)
+	# what meson and cmake build runs here as it is, so they may run it
+	# (ROOM_ANDROID); cmake asks for a program to start it by, env
 	[ -z "${ROOM_ANDROID:-}" ] || [ -z "${MESON_CROSS:-}" ] ||
 		sed -i '/^\[properties\]/a needs_exe_wrapper = false' "/mnt/mnt/.cross/${MESON_CROSS##*/}"
+	[ -z "${ROOM_ANDROID:-}" ] || [ -z "${CMAKE_TOOLCHAIN_FILE:-}" ] ||
+		echo 'set(CMAKE_CROSSCOMPILING_EMULATOR /usr/bin/env)' >> "/mnt/mnt/.cross/${CMAKE_TOOLCHAIN_FILE##*/}"
 	mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" sysroot /mnt/mnt/.sysroot
 	mkdir /mnt/mnt/.sysroot/upper /mnt/mnt/.sysroot/work
 	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/mnt/.sysroot/upper,workdir=/mnt/mnt/.sysroot/work" "/mnt$CBUILDROOT"
