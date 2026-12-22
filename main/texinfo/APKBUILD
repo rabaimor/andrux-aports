@@ -3,15 +3,17 @@
 . "$startdir/../layout.sh"
 pkgname=texinfo
 pkgver=7.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Utilities to work with and produce manuals, ASCII text, and on-line documentation from a single source file"
 url="https://www.gnu.org/software/texinfo/"
 arch="aarch64 armv7 x86_64"
 license="GPL-3.0-or-later"
 depends="perl"
-makedepends_host="ncurses-dev perl-dev"
+makedepends_host="ncurses-dev perl-dev libiconv-dev"
 install="$pkgname.pre-deinstall"
 triggers="$pkgname.trigger=/$_DATADIR/info"
+# its modules' own libraries, found beside them by their RUNPATH
+ldpath="$ldpath:/$_LIBDIR/texi2any/lib"
 subpackages="$pkgname-doc"
 source="https://ftpmirror.gnu.org/gnu/texinfo/texinfo-$pkgver.tar.xz"
 options="!check"
