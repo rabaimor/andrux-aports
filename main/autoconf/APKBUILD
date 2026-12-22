@@ -23,7 +23,7 @@ prepare() {
 }
 
 build() {
-	M4=$_bindir/m4 ./configure \
+	M4=$_bindir/m4 PERL=$_bindir/perl ./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
 		--prefix="$_prefix"

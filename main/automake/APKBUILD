@@ -18,7 +18,7 @@ source="https://ftp.gnu.org/gnu/automake/automake-$pkgver.tar.xz"
 options="!check"
 
 build() {
-	./configure \
+	PERL=$_bindir/perl ./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
 		--prefix="$_prefix" \
