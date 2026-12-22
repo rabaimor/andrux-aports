@@ -3,15 +3,14 @@
 # code names a folder outright. What Alpine's build leaves out by having no
 # library for it is named here, so no room finds one: audit, SELinux,
 # AppArmor, systemd, and the API's pages by doxygen.
-# Off for now: dbus-x11, which is dbus-launch, until libx11 is a package
-# here; the tests, which need glib.
+# Off for now: the tests, which need glib and which no recipe here runs.
 # Not taken: the services for OpenRC, in whose place stand two for dinit.
 # Its trigger names the bus's own interface as the bus has it, DBus:
 # Alpine's writes DBUS, which no bus answers.
 . "$startdir/../layout.sh"
 pkgname=dbus
 pkgver=1.16.6
-pkgrel=0
+pkgrel=1
 pkgdesc="Freedesktop.org message bus system"
 url="https://www.freedesktop.org/Software/dbus"
 arch="aarch64 armv7 x86_64"
@@ -20,7 +19,7 @@ options="!check"
 # its pre-install makes messagebus with busybox's adduser
 depends="baselayout busybox"
 makedepends_build="meson ninja xmlto"
-makedepends_host="expat-dev"
+makedepends_host="expat-dev libsm-dev libx11-dev"
 pkggroups="messagebus"
 _render $pkgname.pre-install $pkgname.post-install $pkgname.trigger || return 1
 install="$pkgname.pre-install $pkgname.post-install"
@@ -29,6 +28,7 @@ subpackages="
 	$pkgname-dev
 	$pkgname-doc
 	$pkgname-libs
+	$pkgname-x11
 	$pkgname-daemon-launch-helper:launchhelper
 	"
 source="https://dbus.freedesktop.org/releases/dbus/dbus-$pkgver.tar.xz"
@@ -74,7 +74,7 @@ build() {
 		-Dsystem_pid_file="$_rundir"/dbus/dbus.pid \
 		-Dsession_socket_dir="$_tmpdir" \
 		-Dxml_docs=enabled \
-		-Dx11_autolaunch=disabled \
+		-Dx11_autolaunch=enabled \
 		-Dmodular_tests=disabled \
 		-Dapparmor=disabled \
 		-Dlibaudit=disabled \
@@ -89,8 +89,6 @@ build() {
 
 package() {
 	DESTDIR="$pkgdir" ninja -C output install
-	# off for now, as said at the top: dbus-x11's one file
-	rm "$pkgdir$_bindir"/dbus-launch
 	# run is in memory: nothing is installed into it
 	rm -r "$pkgdir$_rundir"
 	# Alpine's service for OpenRC as two for dinit: dbus-pre is its
@@ -121,6 +119,13 @@ libs() {
 	replaces="dbus"
 
 	amove $_LIBDIR/lib*.so.*
+}
+
+x11() {
+	pkgdesc="X11 add-ons for D-BUS"
+	depends="dbus=$pkgver-r$pkgrel"
+
+	amove $_BINDIR/dbus-launch
 }
 
 launchhelper() {
