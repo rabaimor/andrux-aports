@@ -137,6 +137,9 @@ export RUST_TOOLS=$R
 export PATH=$R/rustup-home/toolchains/$tc/bin:\$PATH
 export CARGO_TARGET_NAME=$rtarget CARGO_TARGET_${RT}_LINKER=$chost-clang
 export CC_$rt=$chost-clang CXX_$rt=$chost-clang++ AR_$rt=llvm-ar
+# bindgen, which some Rust programs run as they build: the toolchain's
+# libclang, and the target's headers for it to read
+export LIBCLANG_PATH=$B/toolchain/lib BINDGEN_EXTRA_CLANG_ARGS_$rt="--target=$chost$API --sysroot=$S"
 EOF
 fi
 # the target's own flags, the seed's (termux_setup_toolchain_30): clang

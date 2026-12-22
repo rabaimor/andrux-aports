@@ -40,7 +40,8 @@ WHY = (r"^leaks: .*folder in", r": (fatal )?error: |^(ld\.lld: )?error(:|\[)|und
 
 def reason(text):
     for want in WHY:
-        for i, line in enumerate(text):
+        # a file not found is often no fault: the last one named is the stop's
+        for i, line in sorted(enumerate(text), reverse=want == WHY[3]):
             if re.search(want, line):
                 more = text[i + 1].strip() if want == WHY[0] and i + 1 < len(text) else ""
                 return (line.strip() + " " + more).strip()[:200]

@@ -26,6 +26,10 @@ x86_64) chost=x86_64-linux-android proc=x86_64 family=x86_64 ;;
 esac
 S=$B/sysroot-$arch T=$B/toolchain/bin
 [ -d "$S" ] || { echo "$S: run config.sh first" >&2; exit 1; }
+# the flags every package is built with, abuild's config's, as a meson list:
+# in a cross build meson takes them from its cross file alone, never from the
+# environment, where cmake and configure find them
+list() { (. "$B/abuild-$arch/abuild.conf" && eval "printf \"'%s', \" \$$1") | sed 's/, $//'; }
 while IFS='=' read -r k v; do
 	case $k in ROOT|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
 done < "$LAYOUT"
@@ -70,6 +74,12 @@ cpp = '$T/$chost-clang++'
 ar = '$T/llvm-ar'
 strip = '$T/llvm-strip'
 pkg-config = 'pkg-config'
+
+[built-in options]
+c_args = [$(list CFLAGS)]
+cpp_args = [$(list CXXFLAGS)]
+c_link_args = [$(list LDFLAGS)]
+cpp_link_args = [$(list LDFLAGS)]
 
 [properties]
 pkg_config_libdir = '$L_ROOT/$L_LIBDIR/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig'

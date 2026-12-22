@@ -13,6 +13,8 @@
 #   - the source is unpacked and built in /mnt/<recipe>, in memory unless
 #     ROOM_DISK names a folder, so a package's assert messages, which name
 #     their source files, name no folder of the build machine;
+#   - cmake's and meson's cross files are copies in /mnt/.cross, for the same
+#     reason: a library may keep the path of its toolchain file (libaom);
 # and then goes back to its caller's own id, since abuild refuses root.
 # From the environment, env-ARCH.sh sourced: ABUILD_USERDIR; LAYOUT;
 # REPODEST, where the packages go; ROOM_SIZE, the memory a room may take (3g).
@@ -39,7 +41,11 @@ make)
 	else
 		mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" room /mnt/mnt
 	fi
-	mkdir -p "/mnt/mnt/$(basename "$1")" /mnt/mnt/.sysroot
+	mkdir -p "/mnt/mnt/$(basename "$1")" /mnt/mnt/.sysroot /mnt/mnt/.cross
+	for v in CMAKE_TOOLCHAIN_FILE MESON_CROSS; do
+		eval "f=\${$v:-}"
+		[ -z "$f" ] || { cp "$f" /mnt/mnt/.cross/ && export "$v=/mnt/.cross/${f##*/}"; }
+	done
 	mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" sysroot /mnt/mnt/.sysroot
 	mkdir /mnt/mnt/.sysroot/upper /mnt/mnt/.sysroot/work
 	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/mnt/.sysroot/upper,workdir=/mnt/mnt/.sysroot/work" "/mnt$CBUILDROOT"
