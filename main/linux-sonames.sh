@@ -3,10 +3,10 @@
 # library as on Linux, libfoo.so.1 with libfoo.so its -dev link. libtool
 # has a case of its own for Android that drops the version, copied into each
 # release's configure, though Android's loader takes any name (openssh
-# against libcrypto.so.3 ran on the a53); here that case names them as the
+# against libcrypto.so.3 ran on a phone); here that case names them as the
 # Linux case below it does, and keeps the rest it says of Android.
-# His word of 2026-12-20 00:04: every library versioned as on Linux; meson's
-# and cmake's half is the builder's (host-meson.sh, cross-files.sh).
+# Every library is versioned as on Linux (2026-12-20); meson's and cmake's
+# half is the builder's (host-meson.sh, cross-files.sh).
 #
 # layout.sh runs it over every source it unpacks, host-autotools.sh over the
 # builder's own libtool, for the recipes that run autoreconf, and the

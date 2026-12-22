@@ -4,7 +4,7 @@ REPO, a folder of apk files, against the names Alpine ships: INDEX is one of
 Alpine's APKINDEX.tar.gz (its main and community), whose packages list the
 libraries they provide. Prints each of ours that Alpine has under another
 version, then how many agree; one Alpine ships not at all is counted alone.
-His word of 2026-12-20: every library versioned as on Linux."""
+Every library is versioned as on Linux (2026-12-20)."""
 import os, re, sys, tarfile
 
 

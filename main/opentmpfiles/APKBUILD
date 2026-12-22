@@ -1,5 +1,5 @@
 # opentmpfiles: OpenRC's tmpfiles, plain sh, the stock tool for tmpfiles.d
-# without systemd, the head's pick of 2026-12-14; initrc runs it before dinit
+# without systemd (2026-12-14); initrc runs it before dinit
 # starts. The base's PKGBUILD (base/opentmpfiles) as an APKBUILD, by hand.
 # Two lines from the layout, as Termux's builder fills its paths: the
 # shebang, busybox's sh, since Android has no /bin/sh; and tmpfiles_dirs,

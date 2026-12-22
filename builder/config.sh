@@ -43,7 +43,7 @@ S=$B/sysroot-$arch U=$B/abuild-$arch
 [ ! -e "$S" ] || { echo "$S exists: an architecture is set up once" >&2; exit 1; }
 mkdir -p "$U" "$B/repo" "$B/sources" "$B/keys"
 
-# the signing key: his, or a trial one
+# the signing key: the one given, or a trial one
 if [ -z "${PACKAGER_PRIVKEY:-}" ]; then
 	PACKAGER="andrux trial <trial@localhost>"
 	PACKAGER_PRIVKEY=$B/trial-key/trial.rsa

@@ -1,21 +1,14 @@
-# install scripts rendered from their .in template by layout.sh's _render
-main/baselayout/baselayout.post-install
-main/bionicbox/bionicbox.post-install
-main/busybox/busybox.post-install
-main/busybox/busybox.post-upgrade
-main/busybox/busybox.trigger
-main/busybox/busybox-extras.post-install
-main/busybox/busybox-extras.pre-deinstall
-main/ca-certificates/ca-certificates.post-deinstall
-main/ca-certificates/ca-certificates.trigger
-main/dbus/dbus.pre-install
-main/dbus/dbus.post-install
-main/dbus/dbus.trigger
-main/mandoc/mandoc-apropos.trigger
-main/mandoc/mandoc-apropos.post-deinstall
-main/wpa_supplicant/wpa_supplicant.pre-install
-main/wpa_supplicant/wpa_supplicant.pre-upgrade
+# install scripts, which layout.sh's _render makes from the .in beside each
+main/*/*.pre-install
+main/*/*.post-install
+main/*/*.pre-upgrade
+main/*/*.post-upgrade
+main/*/*.pre-deinstall
+main/*/*.post-deinstall
+main/*/*.trigger
 # abuild's work
 src/
 pkg/
 *.apk
+# why the converter wrote each recipe as it did, made again by each run
+converter/reports/

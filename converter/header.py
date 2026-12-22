@@ -72,14 +72,13 @@ PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"}
                # strace for another user, which Termux has none of
                "strace": {"strace.c.patch", "xlat-faccessat_flags.h.patch"}}
 # Termux's packages whose part Android forces lives in the one library,
-# libbionic-compat, which every package links (his word of 12-19 17:47, "one
-# library and one coretools"; the head's call (b), 21:4x): dropped from every
+# libbionic-compat, which every package links (2026-12-19): dropped from every
 # dependency list, abuild tracing so:libbionic-compat.so where a package uses
 # it; all.py skips their recipes as folded
 FOLDED = {lib: "libbionic-compat" for lib in ("libandroid-support", "libandroid-glob", "libandroid-spawn", "libandroid-utimes", "libandroid-execinfo", "libandroid-complex-math", "libandroid-wordexp", "libandroid-posix-semaphore")}
 # Termux's own plumbing, no upstream software: what andrux has in its place
-# (the head's yes of 12-19 23:4x); all.py leaves their recipes out, and a
-# dependency on one is dropped
+# (2026-12-19); all.py leaves their recipes out, and a dependency on one is
+# dropped
 LEFT_OUT = {
     "root-repo": "Termux's apt source: apk's repositories in its place",
     "tur-repo": "Termux's apt source: apk's repositories in its place",

@@ -1,7 +1,7 @@
 A shared library for Android is named as on Linux, libfoo.so.1.2.3 with its
 links, for every build: meson's own case for Android drops the version, by
 convention alone. Termux's meson-soversion.patch, with no variable to turn
-it on. His word of 2026-12-20 00:04: every library versioned as on Linux.
+it on: every library is versioned as on Linux (2026-12-20).
 
 --- a/mesonbuild/build.py
 +++ b/mesonbuild/build.py
