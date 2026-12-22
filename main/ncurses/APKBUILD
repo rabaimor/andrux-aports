@@ -9,11 +9,13 @@
 # COLUMNS from the environment not taken, Termux's own choice. Termux's
 # ac_cv_header_locale_h=no and am_cv_langinfo_codeset=no, from its first
 # recipe of 2015 when bionic had no locales, not taken: configure tests.
+# --enable-overwrite puts the headers straight into include, where Alpine's
+# are; ncurses does that by itself only for the prefix /usr.
 . "$startdir/../layout.sh"
 pkgname=ncurses
 pkgver=6.6_p20261212
 _pkgver=${pkgver/_p/-}
-pkgrel=0
+pkgrel=1
 pkgdesc="Console display library"
 url="https://invisible-island.net/ncurses/"
 arch="aarch64 armv7 x86_64"
@@ -101,6 +103,7 @@ build() {
 		--with-cxx-binding \
 		--with-cxx-shared \
 		--with-terminfo-dirs="$_sysconfdir/terminfo:$_datadir/terminfo:$_libdir/terminfo" \
+		--enable-overwrite \
 		--enable-pc-files \
 		--enable-symlinks \
 		--with-shared \

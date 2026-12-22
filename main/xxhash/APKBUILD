@@ -2,14 +2,13 @@
 . "$startdir/../layout.sh"
 pkgname=xxhash
 pkgver=0.8.4
-pkgrel=0
+pkgrel=1
 pkgdesc="Extremely fast non-cryptographic hash algorithm"
 url="https://cyan4973.github.io/xxHash/"
-arch="aarch64"
+arch="aarch64 armv7 x86_64"
 license="BSD-2-Clause AND GPL-2.0-or-later"
 options="!check"
-# the static archive its own package, as Alpine's xxhash-static
-subpackages="$pkgname-static"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 source="$pkgname-$pkgver.tar.gz::https://github.com/Cyan4973/xxHash/archive/refs/tags/v$pkgver.tar.gz"
 builddir="$srcdir/xxHash-$pkgver"
 
@@ -19,7 +18,8 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" PREFIX="$_ROOT/$_PREFIX" install
-	_reroot || return 1
+	_manpages
+	_reroot
 	# the seed's SOVERSION guard
 	[ -e "$pkgdir/$_LIBDIR/libxxhash.so.0" ] || { error "SOVERSION guard"; return 1; }
 }

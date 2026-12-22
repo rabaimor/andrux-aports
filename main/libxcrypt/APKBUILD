@@ -4,10 +4,10 @@
 . "$startdir/../layout.sh"
 pkgname=libxcrypt
 pkgver=4.5.2
-pkgrel=0
+pkgrel=1
 pkgdesc="Modern library for one-way hashing of passwords"
 url="https://github.com/besser82/libxcrypt"
-arch="aarch64"
+arch="aarch64 armv7 x86_64"
 license="LGPL-2.1-or-later"
 options="!check"
 provides="libcrypt=$pkgver-r$pkgrel"
@@ -17,10 +17,11 @@ source="https://github.com/besser82/libxcrypt/releases/download/v$pkgver/libxcry
 
 build() {
 	./configure \
+		--build=$CBUILD \
 		--host=$CHOST \
-		--prefix="$_ROOT/$_PREFIX" \
-		--libdir="$_ROOT/$_LIBDIR" \
-		--mandir="$_ROOT/$_DATADIR/man" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--mandir="$_datadir/man" \
 		--disable-static \
 		--enable-hashes=strong,glibc \
 		--enable-obsolete-api=no \
@@ -31,20 +32,8 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" install
-	_reroot || return 1
-	rm -f "$pkgdir/$_LIBDIR"/*.la
-}
-
-# The .so stays: on Android libtool names the library itself libcrypt.so,
-# with no versioned file for a -dev link to point at.
-dev() {
-	default_dev
-	amove "$_LIBDIR/pkgconfig"
-}
-
-doc() {
-	pkgdesc="$pkgdesc (documentation)"
-	amove "$_DATADIR/man"
+	_manpages
+	_reroot
 }
 
 sha512sums="

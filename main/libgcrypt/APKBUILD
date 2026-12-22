@@ -1,95 +1,68 @@
-# libgcrypt: converted from the seed's recipe (packages/libgcrypt/build.sh) by converter/convert.py
+# libgcrypt: by hand, Alpine's recipe (main/libgcrypt), the layout's
+# folders in place of /usr, /etc and /var. The release's own configure is
+# kept, as Alpine's: an autoreconf outside git writes 1.12.4-unknown, which
+# abuild refuses. Termux's fix-hardcoded-paths.patch taken for its etc and
+# the tree's programs, the layout forcing them, and cipher-keccak.c.patch,
+# a fault of upstream's on a 64-bit ARM built by clang. Of its flags: lld
+# refuses the version script's names no object holds, unless told; no
+# assembly where it would leave text relocations, which Android refuses
+# (armv7's NEON, x86_64's). getrandom, which it took away, is the compat
+# library's.
 . "$startdir/../layout.sh"
 pkgname=libgcrypt
 pkgver=1.12.4
 pkgrel=0
-pkgdesc="General purpose cryptographic library based on the code from GnuPG"
-url="https://www.gnu.org/software/libgcrypt/"
+pkgdesc="General purpose crypto library based on the code used in GnuPG"
+url="https://www.gnupg.org/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0 AND LGPL-2.1 AND BSD 3-Clause AND MIT AND Public Domain"
-depends="libgpg-error"
-makedepends_host="libgpg-error libgpg-error-dev"
-subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-$pkgver.tar.bz2
+license="LGPL-2.1-or-later AND GPL-2.0-or-later"
+makedepends_build="texinfo"
+makedepends_host="libgpg-error-dev"
+subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
+source="https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-$pkgver.tar.bz2
 	cipher-keccak.c.patch
 	fix-hardcoded-paths.patch
 	"
-builddir="$srcdir/libgcrypt-$pkgver"
-_build="$srcdir/build"
-_configure_args="--disable-jent-support ac_cv_func_getrandom=no ac_cv_func_getentropy=no"
-_tarch=$CARCH; [ "$CARCH" != armv7 ] || _tarch=arm  # Termux's name for the architecture
 
 prepare() {
-	_post_get_source
 	_patch cipher-keccak.c.patch
 	_patch fix-hardcoded-paths.patch
 }
+
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	cd "$builddir"
-	_pre_configure
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	local asm=
+	case $CARCH in
+	armv7) asm="gcry_cv_gcc_inline_asm_neon=no" CFLAGS="$CFLAGS -mno-unaligned-access" ;;
+	x86_64) asm="--disable-asm" ;;
+	esac
+	LDFLAGS="$LDFLAGS -Wl,--undefined-version" ./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
 		--libdir="$_libdir" \
-		--includedir="$_includedir" \
-		--sbindir="$_sbindir" \
 		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
 		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
-		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
 		--enable-static \
-		$_configure_args
-	make $_make_args
+		$asm
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	_shebangs
+	make DESTDIR="$pkgdir" install
+	rm -f "$pkgdir$_datadir"/info/dir
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
-_post_get_source() {
-	local _SOVERSION=20;
-	local a;
-	for a in LT_CURRENT LT_AGE;
-	do
-		local _${a}=$(sed -En 's/^LIBGCRYPT_'"${a}"'=([0-9]+).*/\1/p' configure.ac);
-	done;
-	local v=$(( _LT_CURRENT - _LT_AGE ));
-	if [ ! "${_LT_CURRENT}" ] || [ "${v}" != "${_SOVERSION}" ]; then
-		die "SOVERSION guard check failed.";
-	fi
+
+dev() {
+	default_dev
+
+	amove $_BINDIR/*
 }
-_pre_configure() {
-	autoreconf -fi;
-	if [ "$_tarch" = arm ]; then
-		CFLAGS="${CFLAGS} -mno-unaligned-access";
-		_configure_args="${_configure_args} gcry_cv_gcc_inline_asm_neon=no";
-	else
-		if [ "$_tarch" = i686 ] || [ "$_tarch" = x86_64 ]; then
-			_configure_args="${_configure_args} --disable-asm";
-		fi;
-	fi;
-	LDFLAGS="${LDFLAGS} -Wl,--undefined-version"
-}
+
 
 sha512sums="
 632bac4146ba6b3d5e4672e28b1a8b276fcc8bf17961021240b080c6ea4470e46016968a39ee943d3dcd496bda5c9617bf7704bdec75be55847b738809053d8d  libgcrypt-1.12.4.tar.bz2

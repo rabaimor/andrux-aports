@@ -1,72 +1,36 @@
-# xcb-proto: converted from the seed's recipe (packages/xcb-proto/build.sh) by converter/convert.py
+# xcb-proto: by hand, Alpine's recipe (main/xcb-proto), the layout's
+# folders in place of /usr. Its Python module goes where the build
+# machine's Python says, its lib/pythonX.Y, so that Python and the tree's
+# are one X.Y, as an Alpine builder's are.
 . "$startdir/../layout.sh"
 pkgname=xcb-proto
 pkgver=1.17.0
-pkgrel=3
+pkgrel=0
 pkgdesc="XML-XCB protocol descriptions"
-url="https://xcb.freedesktop.org/"
+options="!check" # no testsuite
+url="https://xcb.freedesktop.org"
 arch="noarch"
 license="MIT"
-depends="!xcbproto"
-replaces="xcbproto"
-subpackages="python-xcbgen:_split_python_xcbgen $pkgname-dev"
-options="!check"
-source="
-	https://xorg.freedesktop.org/archive/individual/proto/xcb-proto-$pkgver.tar.xz
-	"
-builddir="$srcdir/xcb-proto-$pkgver"
-_build="$srcdir/build"
-_configure_args="PYTHON=/usr/bin/python3 am_cv_python_pythondir=/site-packages"
+makedepends_build="python3"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://xorg.freedesktop.org/archive/individual/proto/xcb-proto-$pkgver.tar.xz"
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# --runstatedir only where configure knows it, as Termux passes it
-	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
-	"$builddir"/configure \
-		--build="$CBUILD" \
-		--host="$CHOST" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
 		--prefix="$_prefix" \
-		--libdir="$_libdir" \
-		--includedir="$_includedir" \
-		--sbindir="$_sbindir" \
-		--sysconfdir="$_sysconfdir" \
-		--localstatedir="$_localstatedir" \
-		$_runstatedir \
-		--disable-rpath \
-		--disable-rpath-hack \
-		--disable-dependency-tracking \
-		--libexecdir="$_libexecdir" \
-		--disable-nls \
-		--enable-shared \
-		--disable-static \
-		$_configure_args
-	make $_make_args
+		--datadir="$_datadir" \
+		PYTHON=python3
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	make -j1 DESTDIR="$pkgdir" $_make_args install
-	cd "$_build"
-	_post_make_install
-	_shebangs
-	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
+	make DESTDIR="$pkgdir" install
 	_reroot
 }
-_post_make_install() {
-	rm -r "$pkgdir$_prefix/lib/python$(python -c "from sys import version_info as v; print(f'{v.major}.{v.minor}', end='')")/site-packages/xcbgen/__pycache__/"
-}
-_split_python_xcbgen() {
-	pkgdesc="The xcbgen Python module"
-	depends="$pkgname=$pkgver-r$pkgrel"
-	cd "$pkgdir"
-	amove $_LIBDIR/python*
-}
+
 
 sha512sums="
 34c3795e5a48a66d89b72ee1777fb0bede489d5ec07018e6c9ef3c13bdd60b0358fc2c04a1f0ed0acb5b681aeeb92033db579036e4f5edd967fe56714c03acdf  xcb-proto-1.17.0.tar.xz
