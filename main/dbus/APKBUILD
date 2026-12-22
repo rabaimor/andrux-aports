@@ -1,0 +1,139 @@
+# dbus: by hand, Alpine's recipe (main/dbus), the layout's folders in place
+# of /usr, /etc, /var, /run and /tmp: in its options, and in the places its
+# code names a folder outright. What Alpine's build leaves out by having no
+# library for it is named here, so no room finds one: audit, SELinux,
+# AppArmor, systemd, and the API's pages by doxygen.
+# Off for now: dbus-x11, which is dbus-launch, until libx11 is a package
+# here; the tests, which need glib.
+# Not taken: the services for OpenRC, in whose place stand two for dinit.
+# Its trigger names the bus's own interface as the bus has it, DBus:
+# Alpine's writes DBUS, which no bus answers.
+. "$startdir/../layout.sh"
+pkgname=dbus
+pkgver=1.16.6
+pkgrel=0
+pkgdesc="Freedesktop.org message bus system"
+url="https://www.freedesktop.org/Software/dbus"
+arch="aarch64 armv7 x86_64"
+license="AFL-2.1 OR GPL-2.0-or-later"
+options="!check"
+# its pre-install makes messagebus with busybox's adduser
+depends="baselayout busybox"
+makedepends_build="meson ninja xmlto"
+makedepends_host="libexpat-dev"
+pkggroups="messagebus"
+_render $pkgname.pre-install $pkgname.post-install $pkgname.trigger || return 1
+install="$pkgname.pre-install $pkgname.post-install"
+triggers="$pkgname.trigger=/$_DATADIR/dbus-1/system.d"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-libs
+	$pkgname-daemon-launch-helper:launchhelper
+	"
+source="https://dbus.freedesktop.org/releases/dbus/dbus-$pkgver.tar.xz"
+
+prepare() {
+	default_prepare
+	# the folders its code names outright, as the tree has them: where a
+	# temporary file goes when the environment names no place, the machine's
+	# id, and where each bus looks for the services it may start. A version
+	# that words one of them otherwise stops here.
+	local s
+	for s in 'tmpdir = "/tmp";' '"/etc/machine-id"'; do
+		grep -qF "$s" dbus/dbus-sysdeps-unix.c || { error "dbus-sysdeps-unix.c: no $s"; return 1; }
+	done
+	for s in '"/usr/local/share:/usr/share:"' '    "/usr/local/share:"' '    "/usr/share:"' '    "/lib";' \
+		'    "/etc:"' '    "/run";'; do
+		grep -qF "$s" dbus/dbus-sysdeps-util-unix.c || { error "dbus-sysdeps-util-unix.c: no $s"; return 1; }
+	done
+	sed -i -e "s|tmpdir = \"/tmp\";|tmpdir = \"$_tmpdir\";|" \
+		-e "s|\"/etc/machine-id\"|\"$_sysconfdir/machine-id\"|" dbus/dbus-sysdeps-unix.c
+	sed -i -e "s|\"/usr/local/share:/usr/share:\"|\"$_ROOT/$_LOCALDIR/share:$_datadir:\"|" \
+		-e "s|^    \"/usr/local/share:\"\$|    \"$_ROOT/$_LOCALDIR/share:\"|" \
+		-e "s|^    \"/usr/share:\"\$|    \"$_datadir:\"|" \
+		-e "s|^    \"/lib\";\$|    \"$_ROOT/lib\";|" \
+		-e "s|^    \"/etc:\"\$|    \"$_sysconfdir:\"|" \
+		-e "s|^    \"/run\";\$|    \"$_rundir\";|" dbus/dbus-sysdeps-util-unix.c
+}
+
+build() {
+	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
+	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
+		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+		--prefix "$_prefix" \
+		--bindir "${_bindir#"$_prefix"/}" \
+		--libdir "$_libsubdir" \
+		--includedir "$_includesubdir" \
+		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--datadir "${_datadir#"$_prefix"/}" \
+		--sysconfdir "$_sysconfdir" \
+		--localstatedir "$_localstatedir" \
+		--buildtype release \
+		-Druntime_dir="$_rundir" \
+		-Dsystem_pid_file="$_rundir"/dbus/dbus.pid \
+		-Dsession_socket_dir="$_tmpdir" \
+		-Dxml_docs=enabled \
+		-Dx11_autolaunch=disabled \
+		-Dmodular_tests=disabled \
+		-Dapparmor=disabled \
+		-Dlibaudit=disabled \
+		-Dselinux=disabled \
+		-Dsystemd=disabled \
+		-Ddoxygen_docs=disabled \
+		-Dducktype_docs=disabled \
+		-Dqt_help=disabled \
+		. output
+	ninja -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" ninja -C output install
+	# off for now, as said at the top: dbus-x11's one file
+	rm "$pkgdir$_bindir"/dbus-launch
+	# run is in memory: nothing is installed into it
+	rm -r "$pkgdir$_rundir"
+	# Alpine's service for OpenRC as two for dinit: dbus-pre is its
+	# start_pre, the folder of the socket, which run loses at each boot;
+	# dbus is its command, started once it has printed its address, as the
+	# dinit service of Chimera Linux waits for it. Installed, not enabled:
+	# a service that needs the bus names it.
+	install -d "$pkgdir$_prefix/lib/dinit.d"
+	printf '%s\n' "# dbus-pre: the folder of the system bus's socket, made before dbus starts" \
+		"type = scripted" \
+		"command = $_bindir/install -d -m 755 -o root -g messagebus $_rundir/dbus" \
+		> "$pkgdir$_prefix/lib/dinit.d/dbus-pre"
+	printf '%s\n' "# dbus: the system message bus, as Alpine's service for OpenRC runs it; installed, not enabled" \
+		"type = process" \
+		"command = $_bindir/dbus-daemon --system --nofork --nopidfile --syslog-only --print-address=4" \
+		"ready-notification = pipefd:4" \
+		"depends-on: dbus-pre" \
+		> "$pkgdir$_prefix/lib/dinit.d/dbus"
+	chmod 644 "$pkgdir$_prefix/lib/dinit.d/dbus-pre" "$pkgdir$_prefix/lib/dinit.d/dbus"
+	_manpages
+	_reroot
+}
+
+libs() {
+	pkgdesc="D-BUS access libraries"
+	# the account's tools are the bus's need, not the library's
+	depends=""
+	replaces="dbus"
+
+	amove $_LIBDIR/lib*.so.*
+}
+
+launchhelper() {
+	pkgdesc="DBus SUID launch helper for autospawning"
+	depends=""
+	install_if="$pkgname=$pkgver-r$pkgrel"
+
+	amove $_LIBEXECDIR/dbus-daemon-launch-helper
+
+	chmod 4750 "$subpkgdir"/$_LIBEXECDIR/dbus-daemon-launch-helper
+	chown root:messagebus "$subpkgdir"/$_LIBEXECDIR/dbus-daemon-launch-helper
+}
+
+sha512sums="
+9cba4fa22f58736e2c783b1a7b67f0515ebc2d63fab10ce11a324d5843553a9e6a19022de91e4714754377abb12be7d2c101e35a1564f964fa0e23f51e18e48c  dbus-1.16.6.tar.xz
+"

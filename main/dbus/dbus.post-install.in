@@ -1,0 +1,3 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the machine's id, written only where there is none, as Alpine's dbus does
+exec @ROOT@/@BINDIR@/dbus-uuidgen --ensure=@ROOT@/@SYSCONFDIR@/machine-id

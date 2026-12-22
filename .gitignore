@@ -8,6 +8,9 @@ main/busybox/busybox-extras.post-install
 main/busybox/busybox-extras.pre-deinstall
 main/ca-certificates/ca-certificates.post-deinstall
 main/ca-certificates/ca-certificates.trigger
+main/dbus/dbus.pre-install
+main/dbus/dbus.post-install
+main/dbus/dbus.trigger
 main/mandoc/mandoc-apropos.trigger
 main/mandoc/mandoc-apropos.post-deinstall
 main/wpa_supplicant/wpa_supplicant.pre-install

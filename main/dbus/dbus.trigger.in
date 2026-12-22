@@ -1,0 +1,6 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# a package brought or took a policy file of the system bus: a running bus
+# reads its configuration again, as Alpine's trigger means it to; no bus
+# running is no error
+@ROOT@/@BINDIR@/dbus-send --system --type=method_call --dest=org.freedesktop.DBus / \
+	org.freedesktop.DBus.ReloadConfig > /dev/null 2>&1 || :

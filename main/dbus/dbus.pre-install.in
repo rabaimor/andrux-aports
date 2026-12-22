@@ -1,0 +1,8 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the bus's account, messagebus, as Alpine's dbus makes it: busybox's
+# addgroup -S and adduser -S, a system id, no home, the system's nologin;
+# an existing messagebus is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^messagebus:' $e/group || $b addgroup -S messagebus || exit 1
+$b grep -q '^messagebus:' $e/passwd || $b adduser -S -D -H -h /dev/null -s @ROOT@/@SBINDIR@/nologin -G messagebus -g messagebus messagebus || exit 1
+exit 0
