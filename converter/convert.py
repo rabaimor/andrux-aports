@@ -98,7 +98,8 @@ def main(recipe, out, owner=None):
         shutil.rmtree(out)
     os.makedirs(out)
     files = sorted(f for f in os.listdir(recipe) if os.path.isfile(os.path.join(recipe, f))
-                   and f != "build.sh" and not f.endswith(".subpackage.sh"))
+                   and f != "build.sh" and not f.endswith(".subpackage.sh")
+                   and f not in header.PATCHES_OUT.get(name, ()))
     for f in os.listdir(recipe):
         p = os.path.join(recipe, f)
         if os.path.isdir(p):

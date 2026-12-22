@@ -4,8 +4,7 @@
  "kind": "cargo",
  "rewritten": 0,
  "hand": [
-  "Debian install scripts, to be .post-install by hand",
-  "Termux's default cargo build"
+  "Debian install scripts, to be .post-install by hand"
  ],
  "check": [],
  "notes": [],

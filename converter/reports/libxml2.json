@@ -5,7 +5,7 @@
  "rewritten": 1,
  "hand": [
   "a host build",
-  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_step_configure_meson"
+  "Termux names left: termux_step_configure_meson"
  ],
  "check": [],
  "notes": [],

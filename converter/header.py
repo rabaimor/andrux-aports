@@ -48,7 +48,14 @@ def version(v):
 ALPINE = {"pkg-config": "pkgconf",
           # ncurses by hand as Alpine's (main/ncurses): Termux's two splits
           # are Alpine's libraries' meta package and the main package
-          "ncurses-ui-libs": "ncurses-libs", "ncurses-utils": "ncurses"}
+          "ncurses-ui-libs": "ncurses-libs", "ncurses-utils": "ncurses",
+          # bzip2 by hand as Alpine's, whose library package is libbz2 too
+          "libbz2": "libbz2"}
+# the -dev of such a package where it is not its own name with -dev
+ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev"}
+# Termux's patches that give one recipe's library its version, or take it
+# away, which linux-sonames.sh now gives every library (2026-12-20)
+PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"}}
 # Termux's packages whose part Android forces lives in the one library,
 # libbionic-compat, which every package links (his word of 12-19 17:47, "one
 # library and one coretools"; the head's call (b), 21:4x): dropped from every
@@ -176,7 +183,7 @@ def build_deps(names, seed, owner):
         b = bare(d)
         out.append(d)
         if owner.get(b, b) == b and has_dev(seed.get(b, [])):
-            out.append(b + "-dev")
+            out.append(ALPINE_DEV.get(b, b + "-dev"))
     return list(dict.fromkeys(out))
 
 

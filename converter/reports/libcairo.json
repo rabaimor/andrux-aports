@@ -3,13 +3,11 @@
  "class": "refused",
  "kind": "meson",
  "rewritten": 1,
- "hand": [
-  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION"
- ],
+ "hand": [],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 110: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:110: refused: an array assignment",
-  "APKBUILD:112: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 107: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:107: refused: an array assignment",
+  "APKBUILD:109: refused: an array element"
  ],
  "notes": [],
  "tools": [

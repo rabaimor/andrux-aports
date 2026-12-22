@@ -16,7 +16,7 @@ depends="
 	liblzma
 	libsqlite
 	ncurses
-	ncurses-ui-libs
+	ncurses-libs
 	openssl
 	readline
 	zlib
@@ -39,7 +39,7 @@ makedepends_host="
 	libsqlite-dev
 	ncurses
 	ncurses-dev
-	ncurses-ui-libs
+	ncurses-libs
 	openssl
 	openssl-dev
 	readline

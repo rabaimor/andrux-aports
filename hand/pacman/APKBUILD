@@ -7,16 +7,7 @@ pkgdesc="A library-based package manager with dependency support"
 url="https://archlinux.org/pacman/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="
-	bash
-	curl
-	gpgme
-	libarchive
-	libcurl
-	openssl
-	termux-licenses
-	termux-keyring
-	"
+depends="bash curl gpgme libarchive libcurl openssl termux-licenses"
 makedepends_host="
 	bash
 	bash-dev
@@ -29,7 +20,6 @@ makedepends_host="
 	openssl
 	openssl-dev
 	termux-licenses
-	termux-keyring
 	doxygen
 	asciidoc
 	nettle

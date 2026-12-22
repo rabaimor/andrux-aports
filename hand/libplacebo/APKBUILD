@@ -89,7 +89,7 @@ _post_get_source() {
 	install -D "$_FASTFLOAT_CACHE" "$_FASTFLOAT_DEST"
 }
 _pre_configure() {
-	export TERMUX_MESON_ENABLE_SOVERSION=1
+	:
 }
 _post_massage() {
 	if [ ! -e "lib/libplacebo.so.387" ]; then

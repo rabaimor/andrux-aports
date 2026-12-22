@@ -11,7 +11,6 @@ depends="
 	fontconfig
 	freetype
 	glib
-	libandroid-shmem
 	liblzo
 	libpixman
 	libpng
@@ -29,8 +28,6 @@ makedepends_host="
 	freetype-dev
 	glib
 	glib-dev
-	libandroid-shmem
-	libandroid-shmem-dev
 	liblzo
 	liblzo-dev
 	libpixman
@@ -103,8 +100,8 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-shmem -Lsrc";
-	export TERMUX_MESON_ENABLE_SOVERSION=1
+	LDFLAGS="${LDFLAGS} -Lsrc";
+
 }
 _post_massage() {
 	local _SOVERSION_GUARD_FILES=('lib/libcairo-gobject.so.2' 'lib/libcairo-script-interpreter.so.2' 'lib/libcairo.so.2');

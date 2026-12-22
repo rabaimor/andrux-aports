@@ -1,11 +1,9 @@
 {
  "name": "libbluray",
- "class": "refused",
+ "class": "clean",
  "kind": "meson",
  "rewritten": 0,
- "hand": [
-  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION"
- ],
+ "hand": [],
  "check": [],
  "notes": [],
  "tools": [

@@ -154,7 +154,7 @@ _pre_configure() {
 	cd "$_build";
 	termux_step_make_install );
 	termux_setup_gir;
-	export TERMUX_MESON_ENABLE_SOVERSION=1
+
 }
 _post_make_install() {
 	local pc_files=$(ls "$pkgdir${_prefix}/opt/glib/cross/lib/x86_64-linux-gnu/pkgconfig");

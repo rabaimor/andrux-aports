@@ -70,7 +70,6 @@ _configure() {
 	fi;
 	LDFLAGS="${LDFLAGS}";
 	mkdir -p "$_build/python/doc/xml";
-	export TERMUX_MESON_ENABLE_SOVERSION=1;
 	termux_step_configure_meson
 }
 _post_massage() {

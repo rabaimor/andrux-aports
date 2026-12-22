@@ -6,7 +6,7 @@
  "hand": [
   "termux_setup_gir: no mapping",
   "termux_setup_glib_cross_pkg_config_wrapper: no mapping",
-  "Termux names left: TERMUX_MESON_ENABLE_SOVERSION, termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper"
+  "Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper"
  ],
  "check": [
   "APKBUILD: ash -n: APKBUILD: line 100: syntax error: unexpected \"(\" (expecting \"}\")",

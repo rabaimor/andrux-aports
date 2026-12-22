@@ -8,7 +8,9 @@
   "Termux's default python build"
  ],
  "check": [],
- "notes": [],
+ "notes": [
+  "no seed package of this name: no -dev or -doc split"
+ ],
  "tools": [
   "py3-pip"
  ],

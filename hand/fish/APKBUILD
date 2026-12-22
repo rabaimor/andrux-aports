@@ -7,7 +7,7 @@ pkgdesc="The user-friendly command line shell"
 url="https://fishshell.com/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="bc libc++ mandoc ncurses ncurses-utils pcre2"
+depends="bc libc++ mandoc ncurses pcre2"
 makedepends_build="cargo cmake ninja"
 makedepends_host="
 	bc
@@ -15,7 +15,6 @@ makedepends_host="
 	mandoc
 	ncurses
 	ncurses-dev
-	ncurses-utils
 	pcre2
 	pcre2-dev
 	python
