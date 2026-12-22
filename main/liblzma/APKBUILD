@@ -16,15 +16,11 @@ subpackages="
 options="!check"
 source="
 	liblzma-xz-$pkgver.tar.xz::https://github.com/tukaani-project/xz/releases/download/v$pkgver/xz-$pkgver.tar.xz
-	configure.patch
 	"
 builddir="$srcdir/xz-$pkgver"
 _build="$srcdir/build"
 _configure_args="--enable-sandbox=no"
 
-prepare() {
-	_patch configure.patch
-}
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
@@ -87,5 +83,4 @@ _split_xz_utils() {
 
 sha512sums="
 6ade85c1bcff651cdb9543d0b9e7d932c50c9a45e362ada3ef5edf173cd6fb18786f24bc73058db37440f3d92d2178a4e24448f725f4f22146c9a63ed15be432  liblzma-xz-5.8.4.tar.xz
-369b9a2cd3edc0ed04b8e44c066426506c485c5730d58aff525ec28e4304358dd51bacf80ead6623f24d08b3506fcfc103fdd9a38f3cceea754a8cdb42c33b80  configure.patch
 "

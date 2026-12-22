@@ -7,17 +7,8 @@ pkgdesc="The Advanced Linux Sound Architecture (ALSA) - plugins"
 url="https://www.alsa-project.org"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1"
-depends="libandroid-sysv-semaphore libandroid-shmem alsa-lib pulseaudio"
-makedepends_host="
-	libandroid-sysv-semaphore
-	libandroid-sysv-semaphore-dev
-	libandroid-shmem
-	libandroid-shmem-dev
-	alsa-lib
-	alsa-lib-dev
-	pulseaudio
-	pulseaudio-dev
-	"
+depends="alsa-lib pulseaudio"
+makedepends_host="alsa-lib alsa-lib-dev pulseaudio pulseaudio-dev"
 options="!check"
 source="
 	alsa-plugins-v$pkgver.tar.gz::https://github.com/alsa-project/alsa-plugins/archive/refs/tags/v$pkgver.tar.gz
@@ -70,7 +61,7 @@ package() {
 }
 _pre_configure() {
 	sed -i 's/\bprogram_invocation_short_name\b/getprogname()/' "$builddir"/jack/pcm_jack.c;
-	LDFLAGS="${LDFLAGS} -landroid-sysv-semaphore -landroid-shmem";
+	LDFLAGS="${LDFLAGS}";
 	autoreconf -fi
 }
 _post_make_install() {

@@ -7,13 +7,6 @@ pkgdesc="The Advanced Linux Sound Architecture (ALSA) - library"
 url="https://www.alsa-project.org"
 arch="aarch64 armv7 x86_64"
 license="LGPL-2.1"
-depends="libandroid-sysv-semaphore libandroid-shmem"
-makedepends_host="
-	libandroid-sysv-semaphore
-	libandroid-sysv-semaphore-dev
-	libandroid-shmem
-	libandroid-shmem-dev
-	"
 subpackages="$pkgname-dev"
 options="!check"
 source="
@@ -69,7 +62,7 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-sysv-semaphore -landroid-shmem";
+	LDFLAGS="${LDFLAGS}";
 	autoreconf -fi
 }
 

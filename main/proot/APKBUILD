@@ -7,13 +7,8 @@ pkgdesc="Emulate chroot, bind mount and binfmt_misc for non-root users"
 url="https://proot-me.github.io/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="libandroid-shmem libtalloc"
-makedepends_host="
-	libandroid-shmem
-	libandroid-shmem-dev
-	libtalloc
-	libtalloc-dev
-	"
+depends="libtalloc"
+makedepends_host="libtalloc libtalloc-dev"
 subpackages="$pkgname-doc"
 options="!check"
 source="

@@ -91,7 +91,7 @@ package() {
 }
 _split_cmake_curses_gui() {
 	pkgdesc="Curses based user interface for CMake (ccmake)"
-	depends="$pkgname=$pkgver-r$pkgrel ncurses-ui-libs"
+	depends="$pkgname=$pkgver-r$pkgrel ncurses-libs"
 	cd "$pkgdir"
 	amove $_BINDIR/ccmake
 }

@@ -12,7 +12,6 @@ depends="
 	gdk-pixbuf
 	giflib
 	glib
-	libandroid-shmem
 	libbz2
 	libcairo
 	libheif
@@ -39,8 +38,6 @@ makedepends_host="
 	giflib-dev
 	glib
 	glib-dev
-	libandroid-shmem
-	libandroid-shmem-dev
 	libbz2
 	libbz2-dev
 	libcairo
@@ -131,7 +128,7 @@ package() {
 	install -Dm644 "$builddir/COPYING" -t "$pkgdir/$_DATADIR/licenses/$pkgname"
 }
 _pre_configure() {
-	LDFLAGS="${LDFLAGS} -landroid-shmem -lm";
+	LDFLAGS="${LDFLAGS} -lm";
 	autoreconf -fi
 }
 
