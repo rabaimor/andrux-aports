@@ -1,0 +1,155 @@
+--- a/config-top.h
++++ b/config-top.h
+@@ -58,7 +58,7 @@
+ /* The default value of the PATH variable. */
+ #ifndef DEFAULT_PATH_VALUE
+ #define DEFAULT_PATH_VALUE \
+-  "/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:."
++  "@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin:."
+ #endif
+ 
+ /* If you want to unconditionally set a value for PATH in every restricted
+@@ -69,7 +69,7 @@
+    the Posix.2 confstr () function, or CS_PATH define are not present. */
+ #ifndef STANDARD_UTILS_PATH
+ #define STANDARD_UTILS_PATH \
+-  "/bin:/usr/bin:/sbin:/usr/sbin"
++  "@TERMUX_PREFIX@/bin"
+ #endif
+ 
+ /* The default path for enable -f */
+@@ -92,7 +92,7 @@
+ #define DEFAULT_BASHRC "~/.bashrc"
+ 
+ /* System-wide .bashrc file for interactive shells. */
+-/* #define SYS_BASHRC "/etc/bash.bashrc" */
++#define SYS_BASHRC "@TERMUX_PREFIX@/etc/bash/bashrc"
+ 
+ /* System-wide .bash_logout for login shells. */
+ /* #define SYS_BASH_LOGOUT "/etc/bash.bash_logout" */
+--- a/lib/sh/tmpfile.c
++++ b/lib/sh/tmpfile.c
+@@ -80,15 +80,15 @@
+     return sys_tmpdir;
+ #endif
+ 
+-  sys_tmpdir = "/tmp";
++  sys_tmpdir = "@TERMUX_PREFIX@/tmp";
+   if (file_iswdir (sys_tmpdir))
+     return sys_tmpdir;
+ 
+-  sys_tmpdir = "/var/tmp";
++  sys_tmpdir = "@TERMUX_PREFIX@/var/tmp";
+   if (file_iswdir (sys_tmpdir))
+     return sys_tmpdir;
+ 
+-  sys_tmpdir = "/usr/tmp";
++  sys_tmpdir = "@TERMUX_PREFIX@/tmp";
+   if (file_iswdir (sys_tmpdir))
+     return sys_tmpdir;
+ 
+--- a/pathnames.h.in
++++ b/pathnames.h.in
+@@ -22,10 +22,10 @@
+ #define _PATHNAMES_H_
+ 
+ /* The default file for hostname completion. */
+-#define DEFAULT_HOSTS_FILE "/etc/hosts"
++#define DEFAULT_HOSTS_FILE "@TERMUX_PREFIX@/etc/hosts"
+ 
+ /* The default login shell startup file. */
+-#define SYS_PROFILE "/etc/profile"
++#define SYS_PROFILE "@TERMUX_PREFIX@/etc/profile"
+ 
+ /* The default location of the bash debugger initialization/startup file. */
+ #define DEBUGGER_START_FILE	"@DEBUGGER_START_FILE@"
+--- a/shell.c
++++ b/shell.c
+@@ -355,12 +355,12 @@
+ {
+   struct stat sb;
+ 
+-  if (stat ("/tmp", &sb) < 0)
+-    internal_warning (_("could not find /tmp, please create!"));
++  if (stat ("@TERMUX_PREFIX@/tmp", &sb) < 0)
++    internal_warning (_("could not find @TERMUX_PREFIX@/tmp, please create!"));
+   else
+     {
+       if (S_ISDIR (sb.st_mode) == 0)
+-	internal_warning (_("/tmp must be a valid directory name"));
++	internal_warning (_("@TERMUX_PREFIX@/tmp must be a valid directory name"));
+     }
+ }
+ #endif /* __CYGWIN__ */
+--- a/support/bashbug.sh.in
++++ b/support/bashbug.sh.in
+@@ -35,11 +35,11 @@
+ RELSTATUS="@RELSTATUS@"
+ MACHTYPE="@host@"
+ 
+-PATH=/bin:/usr/bin:/usr/local/bin:$PATH
++PATH=@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin:$PATH
+ export PATH
+ 
+ # Check if TMPDIR is set, default to /tmp
+-: ${TMPDIR:=/tmp}
++: ${TMPDIR:=@TERMUX_PREFIX@/tmp}
+ 
+ #Securely create a temporary directory for the temporary files
+ TEMPDIR=$TMPDIR/bbug.$$
+@@ -120,29 +120,29 @@
+ BUGADDR="${1-$BUGBASH}"
+ 
+ if [ -z "$DEFEDITOR" ] && [ -z "$EDITOR" ]; then
+-	if [ -x /usr/bin/editor ]; then
++	if [ -x @TERMUX_PREFIX@/bin/editor ]; then
+ 		DEFEDITOR=editor
+-	elif [ -x /usr/local/bin/ce ]; then
++	elif [ -x @TERMUX_PREFIX@/local/bin/ce ]; then
+ 		DEFEDITOR=ce
+-	elif [ -x /usr/local/bin/emacs ]; then
++	elif [ -x @TERMUX_PREFIX@/local/bin/emacs ]; then
+ 		DEFEDITOR=emacs
+ 	elif [ -x /usr/contrib/bin/emacs ]; then
+ 		DEFEDITOR=emacs
+-	elif [ -x /usr/bin/emacs ]; then
++	elif [ -x @TERMUX_PREFIX@/bin/emacs ]; then
+ 		DEFEDITOR=emacs
+-	elif [ -x /usr/bin/xemacs ]; then
++	elif [ -x @TERMUX_PREFIX@/bin/xemacs ]; then
+ 		DEFEDITOR=xemacs
+-	elif [ -x /usr/bin/vim ]; then
++	elif [ -x @TERMUX_PREFIX@/bin/vim ]; then
+ 		DEFEDITOR=vim
+-	elif [ -x /usr/bin/gvim ]; then
++	elif [ -x @TERMUX_PREFIX@/bin/gvim ]; then
+ 		DEFEDITOR=gvim
+-	elif [ -x /usr/bin/nano ]; then
++	elif [ -x @TERMUX_PREFIX@/bin/nano ]; then
+ 		DEFEDITOR=nano
+ 	elif [ -x /usr/contrib/bin/jove ]; then
+ 		DEFEDITOR=jove
+-	elif [ -x /usr/local/bin/jove ]; then
++	elif [ -x @TERMUX_PREFIX@/local/bin/jove ]; then
+ 		DEFEDITOR=jove
+-	elif [ -x /usr/bin/vi ]; then
++	elif [ -x @TERMUX_PREFIX@/bin/vi ]; then
+ 		DEFEDITOR=vi
+ 	else
+ 		echo "$0: No default editor found: attempting to use vi" >&2
+@@ -163,11 +163,11 @@
+ 	UN=`uname -a`
+ fi
+ 
+-if [ -f /usr/lib/sendmail ] ; then
+-	RMAIL="/usr/lib/sendmail"
++if [ -f @TERMUX_PREFIX@/lib/sendmail ] ; then
++	RMAIL="@TERMUX_PREFIX@/lib/sendmail"
+ 	SMARGS="-i -t"
+-elif [ -f /usr/sbin/sendmail ] ; then
+-	RMAIL="/usr/sbin/sendmail"
++elif [ -f @TERMUX_PREFIX@/bin/sendmail ] ; then
++	RMAIL="@TERMUX_PREFIX@/bin/sendmail"
+ 	SMARGS="-i -t"
+ else
+ 	RMAIL=rmail

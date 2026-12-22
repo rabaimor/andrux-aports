@@ -1,73 +1,33 @@
-# doxygen: converted from the seed's recipe (packages/doxygen/build.sh) by converter/convert.py
+# doxygen: by hand, Alpine's recipe (main/doxygen), the layout's folders in
+# place of /usr; iconv from libiconv, where musl has it in itself.
 . "$startdir/../layout.sh"
 pkgname=doxygen
 pkgver=1.18.0
 pkgrel=0
-pkgdesc="A documentation system for C++, C, Java, IDL and PHP"
-url="http://www.doxygen.org"
+pkgdesc="Documentation system for C++, C, Java, IDL and PHP"
+url="https://www.doxygen.nl/"
 arch="aarch64 armv7 x86_64"
-license="GPL-2.0"
-depends="libc++ libiconv"
-makedepends_build="cmake ninja"
-makedepends_host="libc++ libiconv libiconv-dev"
-subpackages="$pkgname-doc"
 options="!check"
-source="
-	doxygen-Release_1_18_0.tar.gz::https://github.com/doxygen/doxygen/archive/refs/tags/Release_1_18_0.tar.gz
-	0001-disable-ipo.patch
-	"
-builddir="$srcdir/doxygen-Release_1_18_0"
-_build="$srcdir/build"
-_configure_args="-DBISON_EXECUTABLE= -DCMAKE_BUILD_TYPE=Release -DFLEX_EXECUTABLE= -DPYTHON_EXECUTABLE=/usr/bin/python3 -Dbuild_parse=yes -Dbuild_xmlparser=yes"
+license="GPL-2.0-or-later"
+makedepends_build="bison cmake flex ninja perl python3"
+makedepends_host="libc++ libiconv-dev"
+subpackages="$pkgname-doc"
+source="https://doxygen.nl/files/doxygen-$pkgver.src.tar.gz"
 
-prepare() {
-	_patch 0001-disable-ipo.patch
-}
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
-	cmake \
-		-G "Ninja" \
-		-S "$builddir" \
-		-B "$_build" \
-		-DCMAKE_BUILD_TYPE=Release \
+	cmake -B build -G Ninja \
+		-DGIT_EXECUTABLE=/bin/false \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
-		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
-		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
-		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
-		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
-		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" \
-		-DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" \
-		-DCMAKE_SKIP_INSTALL_RPATH=ON \
-		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
-		-DDOXYGEN_EXECUTABLE= \
-		-DBUILD_TESTING=OFF \
-		$_configure_args
-	ninja
+		-DCMAKE_BUILD_TYPE=MinSizeRel
+	cmake --build build
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
-	cd "$_build"
-	_post_make_install
-	_shebangs
+	DESTDIR="$pkgdir" cmake --install build
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
-}
-_post_make_install() {
-	mkdir -p "$pkgdir$_prefix"/share/man/man1;
-	cp "$builddir"/doc/doxygen.1 "$pkgdir$_prefix"/share/man/man1
 }
 
 sha512sums="
-532257eba9a41cca373ff9b124206c61cf5127bfb31c616aaba5bc58316a914205c509e5b7b32a5e059443f01bcf95c481b980a6fd37f9725ca55843e67dfacf  doxygen-Release_1_18_0.tar.gz
-343bc09e41581156d715d505d306d63b24f8f5bf1c9ccaab805e064e9263b61348ec09cd0a0465f38f2a607243c9e1137bf6e5233a3c54335272d582c571bb34  0001-disable-ipo.patch
+c5f009ed91394870940aeb21d1094f7e610324f8e0f07b232fb9399040b083fc7a0be8c90dee484ccc3d38bf00f204a01484e0e2f5a63b62d2fb97337840b746  doxygen-1.18.0.src.tar.gz
 "

@@ -10,7 +10,7 @@ license="Apache-2.0"
 depends="!vulkan-loader-android"
 makedepends_build="cmake ninja"
 makedepends_host="
-	vulkan-headers=1.4.369
+	vulkan-headers~1.4.369
 	vulkan-headers-dev
 	libx11
 	libx11-dev

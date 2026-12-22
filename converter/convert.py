@@ -152,6 +152,8 @@ def main(recipe, out, owner=None):
     grammar = "abuild-tree-sitter" in funcs
     if grammar:
         sublist = [s for s in sublist if s != name + "-dev"]
+        if name in header.QUERIES:
+            funcs = re.sub(r"(abuild-tree-sitter install\b[^\n]*)", r"\1 -q " + header.QUERIES[name], funcs)
     # and what its split packages need, as Termux's build order has it: they
     # are built with it (libelf's elfutils wants argp)
     sdep = [d for sv in tsubs.values() for d in header.deps(sv.get("TERMUX_SUBPKG_DEPENDS"))]

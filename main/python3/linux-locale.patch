@@ -1,0 +1,98 @@
+--- a/Include/pyport.h
++++ b/Include/pyport.h
+@@ -483,12 +483,6 @@
+ #  define PY_LITTLE_ENDIAN 1
+ #endif
+ 
+-#ifdef __ANDROID__
+-   /* The Android langinfo.h header is not used. */
+-#  undef HAVE_LANGINFO_H
+-#  undef CODESET
+-#endif
+-
+ /* Maximum value of the Windows DWORD type */
+ #define PY_DWORD_MAX 4294967295U
+ 
+@@ -529,7 +523,7 @@
+ #  endif
+ #endif
+ 
+-#if defined(__ANDROID__) || defined(__VXWORKS__)
++#if defined(__VXWORKS__)
+    // Use UTF-8 as the locale encoding, ignore the LC_CTYPE locale.
+    // See _Py_GetLocaleEncoding(), PyUnicode_DecodeLocale()
+    // and PyUnicode_EncodeLocale().
+--- a/Modules/posixmodule.c
++++ b/Modules/posixmodule.c
+@@ -419,12 +419,6 @@
+ #  undef HAVE_SCHED_SETAFFINITY
+ #endif
+ 
+-/* On android API level 21, 'AT_EACCESS' is not declared although
+- * HAVE_FACCESSAT is defined. */
+-#ifdef __ANDROID__
+-#  undef HAVE_FACCESSAT
+-#endif
+-
+ #if defined(__sun)
+ /* Something to implement in autoconf, not present in autoconf 2.69 */
+ #  define HAVE_STRUCT_STAT_ST_FSTYPE 1
+--- a/Python/pylifecycle.c
++++ b/Python/pylifecycle.c
+@@ -341,56 +341,7 @@
+ _Py_SetLocaleFromEnv(int category)
+ {
+     char *res;
+-#ifdef __ANDROID__
+-    const char *locale;
+-    const char **pvar;
+-#ifdef PY_COERCE_C_LOCALE
+-    const char *coerce_c_locale;
+-#endif
+-    const char *utf8_locale = "C.UTF-8";
+-    const char *env_var_set[] = {
+-        "LC_ALL",
+-        "LC_CTYPE",
+-        "LANG",
+-        NULL,
+-    };
+-
+-    /* Android setlocale(category, "") doesn't check the environment variables
+-     * and incorrectly sets the "C" locale at API 24 and older APIs. We only
+-     * check the environment variables listed in env_var_set. */
+-    for (pvar=env_var_set; *pvar; pvar++) {
+-        locale = getenv(*pvar);
+-        if (locale != NULL && *locale != '\0') {
+-            if (strcmp(locale, utf8_locale) == 0 ||
+-                    strcmp(locale, "en_US.UTF-8") == 0) {
+-                return setlocale(category, utf8_locale);
+-            }
+-            return setlocale(category, "C");
+-        }
+-    }
+-
+-    /* Android uses UTF-8, so explicitly set the locale to C.UTF-8 if none of
+-     * LC_ALL, LC_CTYPE, or LANG is set to a non-empty string.
+-     * Quote from POSIX section "8.2 Internationalization Variables":
+-     * "4. If the LANG environment variable is not set or is set to the empty
+-     * string, the implementation-defined default locale shall be used." */
+-
+-#ifdef PY_COERCE_C_LOCALE
+-    coerce_c_locale = getenv("PYTHONCOERCECLOCALE");
+-    if (coerce_c_locale == NULL || strcmp(coerce_c_locale, "0") != 0) {
+-        /* Some other ported code may check the environment variables (e.g. in
+-         * extension modules), so we make sure that they match the locale
+-         * configuration */
+-        if (setenv("LC_CTYPE", utf8_locale, 1)) {
+-            fprintf(stderr, "Warning: failed setting the LC_CTYPE "
+-                            "environment variable to %s\n", utf8_locale);
+-        }
+-    }
+-#endif
+-    res = setlocale(category, utf8_locale);
+-#else /* !defined(__ANDROID__) */
+     res = setlocale(category, "");
+-#endif
+     _Py_ResetForceASCII();
+     return res;
+ }

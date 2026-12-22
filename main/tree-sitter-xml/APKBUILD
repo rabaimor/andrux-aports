@@ -42,7 +42,7 @@ _make() {
 	abuild-tree-sitter build -s "xml/src"
 }
 _make_install() {
-	DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install -s "xml/src"
+	DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install -s "xml/src" -q xml/queries
 }
 
 sha512sums="

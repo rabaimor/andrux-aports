@@ -1,0 +1,217 @@
+# python3: by hand, Alpine's recipe (main/python3), the layout's folders in
+# place of /usr, /etc and /tmp. Upstream's own port to Android is one for an
+# app's sandbox: it calls the system "android", and leaves out setuid,
+# chroot, sem_open and what else an app may not do. This is a system with
+# root and users, so configure is told Linux, by MACHDEP, its own setting,
+# and all of it is there, as on Alpine. Patches: layout-paths.patch, the
+# folders and Alpine's own search for ctypes' libraries; linux-locale.patch
+# takes out what upstream does for a bionic that knows no locale, which the
+# compat library gives as Linux has it. The cross answers were run on
+# Android 7 and 14 first. Not taken: the profile-guided build, since it runs
+# what it builds; tcl, whose module is python3-extra's.
+. "$startdir/../layout.sh"
+pkgname=python3
+# python3-extra's pkgver needs to be synchronized with this.
+pkgver=3.14.11
+_basever="${pkgver%.*}"
+pkgrel=0
+pkgdesc="High-level scripting language"
+url="https://www.python.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="PSF-2.0"
+# pyc0 comes last because the files are named without a unique substring
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-tests::noarch
+	$pkgname-idle::noarch
+	$pkgname-pyc:_default_pyc
+	$pkgname-pycache-pyc2
+	$pkgname-pycache-pyc1
+	$pkgname-pycache-pyc0
+	pyc:_pyc_meta:noarch
+	"
+depends="libssl3>=3.3.0 libexpat>=2.9.0"
+makedepends_build="python3~$_basever"
+makedepends_host="
+	bluez-headers
+	bzip2-dev
+	libexpat-dev
+	libffi-dev
+	liblzma-dev
+	mpdecimal-dev
+	ncurses-dev
+	openssl-dev
+	readline-dev
+	sqlite-dev
+	zlib-dev
+	"
+source="https://www.python.org/ftp/python/$pkgver/Python-$pkgver.tar.xz
+	idle.desktop
+	externally-managed
+	layout-paths.patch
+	linux-locale.patch
+	"
+builddir="$srcdir/Python-$pkgver"
+provides="pythonispython3=$pkgver-r$pkgrel"
+
+prepare() {
+	_patch layout-paths.patch
+	patch -p1 < "$srcdir"/linux-locale.patch
+	# force system libs
+	rm -r Modules/expat
+	# before the build compiles them: a .pyc holds its script's time and size
+	_shebangs "$builddir"/Lib
+}
+
+build() {
+	local wchar=yes
+	! echo __WCHAR_TYPE__ | $CC -E -P - | grep -q unsigned || wchar=no
+
+	# -O2 for such a large interpreter, and 2 MB of stack for a thread, as
+	# Alpine's, so it doesn't end before sys.getrecursionlimit(): bionic
+	# gives 1 MB. The archive keeps machine code beside clang's bitcode.
+	# All of it by _NODIST, so that a module built later takes none.
+	export CFLAGS_NODIST="$CFLAGS -O2 -DTHREAD_STACK_SIZE=0x200000 -ffat-lto-objects"
+	export CXXFLAGS_NODIST="$CXXFLAGS -O2"
+	export LDFLAGS_NODIST="$LDFLAGS"
+	unset LDFLAGS CFLAGS CXXFLAGS CPPFLAGS
+
+	MACHDEP=linux ac_sys_system=Linux ac_sys_release= ./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--mandir="$_datadir/man" \
+		--with-build-python=python$_basever \
+		--with-tzpath="$_datadir/zoneinfo" \
+		--enable-ipv6 \
+		--enable-loadable-sqlite-extensions \
+		--enable-shared \
+		--with-lto \
+		--with-computed-gotos \
+		--with-system-expat \
+		--with-system-libmpdec \
+		--without-ensurepip \
+		ac_cv_file__dev_ptmx=yes \
+		ac_cv_file__dev_ptc=no \
+		ac_cv_pthread_is_default=yes \
+		ac_cv_pthread_system_supported=yes \
+		ac_cv_aligned_required=no \
+		ac_cv_broken_sem_getvalue=no \
+		ac_cv_ffi_complex_double_supported=yes \
+		ac_cv_working_tzset=yes \
+		ac_cv_wchar_t_signed=$wchar
+
+	make
+
+	_names "$(cat pybuilddir.txt)"/_sysconfigdata_*.py "$(cat pybuilddir.txt)"/_sysconfig_vars_*.json
+}
+
+# what a module is built with on the system itself, by the names it has there
+_names() {
+	sed -i -e "s|$CHOST-clang++|c++|g; s|$CHOST-clang|cc|g" \
+		-e "s%[^ '\"=]*llvm-\(ar\|ranlib\|nm\|strip\|readelf\|objcopy\|objdump\)%\1%g" \
+		-e "s%[^ '\"=]*/\(llvm-[a-z]*\)%\1%g" "$@"
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install maninstall
+	install -Dm644 LICENSE "$pkgdir$_datadir"/licenses/$pkgname/LICENSE
+
+	install -Dm644 "$srcdir"/externally-managed \
+		"$pkgdir$_libdir"/python$_basever/EXTERNALLY-MANAGED
+
+	ln -s python3 "$pkgdir$_bindir"/python
+	ln -s python3-config "$pkgdir$_bindir"/python-config
+
+	local size dir
+	for size in 16 32 48 256; do
+		dir="$pkgdir$_datadir"/icons/hicolor/${size}x$size/apps
+		install -dm755 "$dir"
+		ln -s ../../../../../lib/python$_basever/idlelib/Icons/idle_$size.png "$dir"/idle.png
+	done
+	install -Dm644 "$srcdir"/idle.desktop "$pkgdir$_datadir"/applications/idle.desktop
+	ln -s idle$_basever "$pkgdir$_bindir"/idle
+
+	local config="$pkgdir$_libdir"/python$_basever/config-$_basever-$CHOST
+	_names "$config"/Makefile
+	$OBJCOPY --remove-section=.llvm.lto "$config"/libpython$_basever.a
+	$OBJCOPY --remove-section=.llvm.lto "$config"/python.o
+	_shebangs
+	_reroot
+}
+
+dev() {
+	default_dev
+
+	# pyconfig.h is needed at run time, so it goes back
+	mkdir -p "$pkgdir"/$_PREFIX/include/python$_basever
+	mv "$subpkgdir"/$_PREFIX/include/python$_basever/pyconfig.h \
+		"$pkgdir"/$_PREFIX/include/python$_basever/
+}
+
+idle() {
+	pkgdesc="IDE for Python3 using Tkinter"
+	depends="python3-tkinter~$pkgver"
+
+	amove $_BINDIR/idle* $_LIBDIR/python$_basever/idlelib $_DATADIR/icons $_DATADIR/applications
+}
+
+tests() {
+	pkgdesc="The test modules from the main python package"
+	provides="python3-tkinter-tests=$pkgver-r$pkgrel"
+
+	amove $_LIBDIR/python$_basever/test $_LIBDIR/python$_basever/idlelib/idle_test
+}
+
+_pyc_meta() {
+	pkgdesc="Meta package for pulling in all -pyc packages"
+	depends=""
+	mkdir -p "$subpkgdir"
+}
+
+# python3-pyc, to install pyc by default
+_default_pyc() {
+	pkgdesc="$pkgdesc (install .pyc cache files)"
+	install_if="$pkgname=$pkgver-r$pkgrel"
+	provides="python3-tkinter-pyc=$pkgver-r$pkgrel"
+	depends="
+		$pkgname-pycache-pyc0=$pkgver-r$pkgrel
+		pyc
+		"
+
+	mkdir -p "$subpkgdir"
+}
+
+pyc0() {
+	pkgdesc="$pkgdesc (.pyc pycache files)"
+	depends=""
+
+	cd "$pkgdir"
+	amove $(find $_LIBDIR/python3* -name "*.pyc")
+}
+
+pyc1() {
+	pkgdesc="$pkgdesc (.opt-1.pyc pycache files)"
+	depends=""
+
+	cd "$pkgdir"
+	amove $(find $_LIBDIR/python3* -name "*.opt-1.pyc")
+}
+
+pyc2() {
+	pkgdesc="$pkgdesc (.opt-2.pyc pycache files)"
+	depends=""
+
+	cd "$pkgdir"
+	amove $(find $_LIBDIR/python3* -name "*.opt-2.pyc")
+}
+
+sha512sums="
+73312fae8029ac6c1717eac8cb56260810da3ac7820ef5f47df9feb0fba802b515e92a2fb313ba2c7aa7da44a55e7b783a88c9cb922dc1c5c92310b1264456e5  Python-3.14.11.tar.xz
+f1ecb004871dc7e0c794eebe94ca1084b211924ecc97edc57f32a7c8df5d572e9ca6cdc45d6fc08009e480eb9a2c9f3d359d46989dc72c03679eb94ad97a2916  idle.desktop
+46dd8230ee2ab66e9c4157c10b2bd9c414fd7f30be0bee73e21a9eea88f63fff362d47828e0fc77ddc59df097b414b21505f8b5f98bc866381115c58ae3f4862  externally-managed
+6f038833d2e4121a14c39495e0118536e7f1a08bd3b2236b074533aa4645b50c218fef8eff9ce7e549103066dd3fa4dfdd32ef652bacb8dc580edf42e0225b12  layout-paths.patch
+089f2c02465d763efe18e6178a1de0b2618c4bd16d7125f001a46932bacbd334e2bd10ae15888dbacc68d8ab9a2f91467cf70938b474f6d0514015bf560a9d6d  linux-locale.patch
+"

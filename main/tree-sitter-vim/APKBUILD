@@ -42,7 +42,7 @@ _make() {
 	abuild-tree-sitter build
 }
 _make_install() {
-	DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install
+	DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install -q queries/vim
 }
 
 sha512sums="

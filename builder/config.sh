@@ -172,6 +172,8 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	# in debug info, as a build on the system itself writes them: the
 	# sysroot is the root, the toolchain's own headers lie in its lib
 	echo "-ffile-prefix-map=$S=$L_ROOT"
+	# the same by the way cmake reaches it, a link (cross-files.sh)
+	echo "-ffile-prefix-map=$B/standalone-$arch/sysroot=$L_ROOT"
 	echo "-ffile-prefix-map=$(cd "$B/toolchain" && pwd -P)/=$L_ROOT/$L_PREFIX/"
 	echo "\$-Wl,-L$S/$L_LIBDIR"
 	echo "\$-Wl,-rpath=$lib"

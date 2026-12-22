@@ -1,0 +1,134 @@
+--- a/Lib/_pyrepl/terminfo.py
++++ b/Lib/_pyrepl/terminfo.py
+@@ -101,14 +101,11 @@
+ 
+     dirs.extend(
+         [
+-            "/etc/terminfo",
+-            "/lib/terminfo",
+-            "/usr/lib/terminfo",
+-            "/usr/share/terminfo",
+-            "/usr/share/lib/terminfo",
+-            "/usr/share/misc/terminfo",
+-            "/usr/local/lib/terminfo",
+-            "/usr/local/share/terminfo",
++            "@TERMUX_PREFIX@/etc/terminfo",
++            "@TERMUX_PREFIX@/lib/terminfo",
++            "@TERMUX_PREFIX@/share/terminfo",
++            "@TERMUX_PREFIX@/local/lib/terminfo",
++            "@TERMUX_PREFIX@/local/share/terminfo",
+         ]
+     )
+ 
+--- a/Lib/ctypes/util.py
++++ b/Lib/ctypes/util.py
+@@ -377,6 +377,41 @@
+         def find_library(name, is64 = False):
+             return _get_soname(_findLib_crle(name, is64) or _findLib_gcc(name))
+ 
++    elif True:
++
++        # Alpine's search by hand: the system's own folders, then Android's
++        def _is_elf(filepath):
++            try:
++                with open(filepath, 'rb') as fh:
++                    return fh.read(4) == b'\x7fELF'
++            except OSError:
++                return False
++
++        def find_library(name):
++            from glob import glob
++            # absolute name?
++            if os.path.isabs(name):
++                return name
++            # in bionic's libc, with no file of their own
++            if name in ['pthread', 'rt', 'util']:
++                name = 'c'
++            elif name in ['libpthread.so', 'librt.so', 'libutil.so']:
++                name = 'libc.so'
++            paths = ['@TERMUX_PREFIX@/local/lib', '@TERMUX_PREFIX@/lib',
++                     '/system/lib64' if sys.maxsize > 2**32 else '/system/lib']
++            if 'LD_LIBRARY_PATH' in os.environ:
++                paths = os.environ['LD_LIBRARY_PATH'].split(':') + paths
++            for d in paths:
++                f = os.path.join(d, name)
++                if _is_elf(f):
++                    return os.path.basename(f)
++
++                prefix = os.path.join(d, 'lib'+name)
++                for suffix in ['.so', '.so.*']:
++                    for f in glob('{0}{1}'.format(prefix, suffix)):
++                        if _is_elf(f):
++                            return os.path.basename(f)
++
+     else:
+ 
+         def _findSoname_ldconfig(name):
+--- a/Lib/mimetypes.py
++++ b/Lib/mimetypes.py
+@@ -49,7 +49,7 @@
+     knownfiles = []
+ else:
+     knownfiles = [
+-        "/etc/mime.types",
++        "@TERMUX_PREFIX@/etc/mime.types",
+         "/etc/httpd/mime.types",                    # Mac OS X
+         "/etc/httpd/conf/mime.types",               # Apache
+         "/etc/apache/mime.types",                   # Apache 1
+--- a/Lib/multiprocessing/util.py
++++ b/Lib/multiprocessing/util.py
+@@ -221,7 +221,7 @@
+     # and will be used instead.
+     #
+     # [1]: https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03s18.html
+-    dirlist = ['/tmp', '/var/tmp', '/usr/tmp']
++    dirlist = ['@TERMUX_PREFIX@/tmp', '@TERMUX_PREFIX@/var/tmp']
+     try:
+         base_system_tempdir = tempfile._get_default_tempdir(dirlist)
+     except FileNotFoundError:
+--- a/Lib/platform.py
++++ b/Lib/platform.py
+@@ -1407,7 +1407,7 @@
+ # https://www.freedesktop.org/software/systemd/man/os-release.html
+ 
+ # /etc takes precedence over /usr/lib
+-_os_release_candidates = ("/etc/os-release", "/usr/lib/os-release")
++_os_release_candidates = ("@TERMUX_PREFIX@/etc/os-release", "@TERMUX_PREFIX@/lib/os-release")
+ _os_release_cache = None
+ 
+ 
+--- a/Lib/posixpath.py
++++ b/Lib/posixpath.py
+@@ -18,7 +18,7 @@
+ extsep = '.'
+ sep = '/'
+ pathsep = ':'
+-defpath = '/bin:/usr/bin'
++defpath = '@TERMUX_PREFIX@/local/bin:@TERMUX_PREFIX@/bin'
+ altsep = None
+ devnull = '/dev/null'
+ 
+--- a/Lib/subprocess.py
++++ b/Lib/subprocess.py
+@@ -1845,9 +1845,7 @@
+                 args = list(args)
+ 
+             if shell:
+-                # On Android the default shell is at '/system/bin/sh'.
+-                unix_shell = ('/system/bin/sh' if
+-                          hasattr(sys, 'getandroidapilevel') else '/bin/sh')
++                unix_shell = '@TERMUX_PREFIX@/bin/sh'
+                 args = [unix_shell, "-c"] + args
+                 if executable:
+                     args[0] = executable
+--- a/Lib/tempfile.py
++++ b/Lib/tempfile.py
+@@ -172,7 +172,7 @@
+                          _os.path.expandvars(r'%SYSTEMROOT%\Temp'),
+                          r'c:\temp', r'c:\tmp', r'\temp', r'\tmp' ])
+     else:
+-        dirlist.extend([ '/tmp', '/var/tmp', '/usr/tmp' ])
++        dirlist.extend([ '@TERMUX_PREFIX@/tmp', '@TERMUX_PREFIX@/var/tmp' ])
+ 
+     # As a last resort, the current directory.
+     try:

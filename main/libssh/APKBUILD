@@ -10,7 +10,7 @@ license="LGPL-2.1 AND BSD 2-Clause"
 depends="openssl zlib"
 makedepends_build="cmake ninja"
 makedepends_host="openssl openssl-dev zlib zlib-dev"
-subpackages="$pkgname-dev $pkgname-doc"
+subpackages="$pkgname-dev"
 options="!check"
 source="
 	https://www.libssh.org/files/0.12/libssh-$pkgver.tar.xz

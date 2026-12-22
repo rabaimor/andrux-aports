@@ -64,6 +64,10 @@ ALPINE = {"pkg-config": "pkgconf",
 ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "sqlite-libs": "sqlite-dev", "xcb-proto": None,
               # util-linux by hand as Alpine's: its five libraries' headers in one
               **{lib: "util-linux-dev" for lib in ("libblkid", "libfdisk", "libmount", "libsmartcols", "libuuid")}}
+# where a grammar's queries lie, when not in its queries folder, as Alpine's
+# recipe of each names it to abuild-tree-sitter (-q)
+QUERIES = {"tree-sitter-query": "queries/query", "tree-sitter-vim": "queries/vim", "tree-sitter-vimdoc": "queries/vimdoc",
+           "tree-sitter-xml": "xml/queries"}
 # Termux's patches that give one recipe's library its version, or take it
 # away, which linux-sonames.sh now gives every library (2026-12-20)
 PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"},
@@ -144,7 +148,9 @@ def deps(s):
         if folded(name) or name in LEFT_OUT:
             continue
         name = ALPINE.get(name, name)
-        op = {"<<": "<", ">>": ">", "=": "="}.get(op, op)
+        # Debian's (= 1.2) names an upstream version, which apk's = never
+        # matches, each package's own ending in its -r; ~ is that version, any -r
+        op = {"<<": "<", ">>": ">", "=": "~"}.get(op, op)
         if op and ver:
             pv, _, _ = version(ver.strip())
             out.append(name + (op + pv if pv else ""))

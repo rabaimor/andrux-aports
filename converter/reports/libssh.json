@@ -5,14 +5,15 @@
  "rewritten": 1,
  "hand": [],
  "check": [],
- "notes": [],
+ "notes": [
+  "libssh-doc: empty in our own build, left out"
+ ],
  "tools": [
   "cmake",
   "ninja"
  ],
  "subpackages": [
-  "libssh-dev",
-  "libssh-doc"
+  "libssh-dev"
  ],
  "kept": [],
  "sources": [

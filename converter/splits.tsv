@@ -12,3 +12,4 @@ jbig2dec jbig2dec-static
 leptonica leptonica-doc
 unzip unzip-doc
 zip zip-doc
+libssh libssh-doc

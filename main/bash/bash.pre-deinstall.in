@@ -1,0 +1,3 @@
+#!@ROOT@/@BINDIR@/busybox sh
+remove-shell '@ROOT@/@BINDIR@/bash'
+exit 0
