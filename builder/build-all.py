@@ -7,7 +7,9 @@ After env-ARCH.sh is sourced. The packages sysroot-base names come first and
 alone, since every room is made from the sysroot they go into. A recipe
 waits for each recipe whose package it builds against and for what those
 packages need to be installed; one that needs a package no recipe here
-makes, or one that failed, is left out and named with its reason. Prints a
+makes, or one that failed, is left out and named with its reason; one refused
+for a package that is not there yet, which a built package may need without
+the recipes telling, is tried again once something new is built. Prints a
 line as each ends, then the counts; LOGS/<name>.log holds each build's
 output and LOGS/last-run.tsv the results, LOGS from the environment
 (default: logs beside ABUILD_USERDIR), and a split abuild found empty goes
@@ -38,12 +40,15 @@ WHY = (r"^leaks: .*folder in", r": (fatal )?error: |^(ld\.lld: )?error(:|\[)|und
        r"^>>> ERROR: .*: [A-Z]", r"^>>> ERROR")
 
 
+EARLY = "unable to select packages"
+
+
 def reason(text):
     for want in WHY:
         # a file not found is often no fault: the last one named is the stop's
         for i, line in sorted(enumerate(text), reverse=want == WHY[3]):
             if re.search(want, line):
-                more = text[i + 1].strip() if want == WHY[0] and i + 1 < len(text) else ""
+                more = text[i + 1].strip() if (want == WHY[0] or EARLY in line) and i + 1 < len(text) else ""
                 return (line.strip() + " " + more).strip()[:200]
     return (text or ["no output"])[-1].strip()[:200]
 
@@ -136,6 +141,7 @@ def main(argv):
         for o in before[r]:
             weight[o] += 1
     state, lock = {r: "" for r in wanted}, threading.Condition()
+    early = {}  # refused for a package not there yet: how many were built then, and why
     for r, d in blocked.items():
         state[r] = f"waits on {d}, which no recipe here makes"
 
@@ -145,6 +151,8 @@ def main(argv):
             if first and any(state[f] in ("", "building") for f in first) and r not in first:
                 continue
             if r in first and any(s == "building" for s in state.values()):
+                continue
+            if r in early and early[r][0] == sum(s == "built" for s in state.values()):
                 continue
             bad = [o for o in before[r] if state[o] not in ("", "building", "built")]
             if bad:
@@ -164,6 +172,9 @@ def main(argv):
             with lock:
                 while (r := ready()) is None:
                     if not any(s == "building" for s in state.values()):
+                        for x, (_, why) in early.items():
+                            state[x] = state[x] or "FAILED: " + why
+                        ready()     # what waits on one of them, told so
                         lock.notify_all()
                         return
                     lock.wait()
@@ -184,8 +195,11 @@ def main(argv):
                     empty_splits(text, os.path.join(HERE, "..", "converter", "splits.tsv"), r)
                 seconds[r] = time.time() - t
                 state[r] = "built" if rc == 0 else "FAILED: " + why
+                if rc and EARLY in why:
+                    early[r] = sum(s == "built" for s in state.values()), why
+                    state[r] = ""
                 if not dry:
-                    print(f"{r}: {state[r]} ({seconds[r]:.0f} s)", flush=True)
+                    print(f"{r}: {state[r] or 'too early: ' + why} ({seconds[r]:.0f} s)", flush=True)
                 lock.notify_all()
 
     threads = [threading.Thread(target=work) for _ in range(1 if dry else n)]

@@ -11,7 +11,9 @@ else as they were. After termux-elf-cleaner 3.0.1, which does the same.
 
 It stops at a program whose own thread-local block is aligned to less than
 Android's C library asks, 64 bytes on 64-bit and 32 on 32-bit: that one would
-not start, and no mark changed after the link mends it.
+not start, and no mark changed after the link mends it. And at a program the
+loader starts that names no libc.so: the linker took the archive libc.a, whose
+copy of the C library no loader has set up; a library like that is named.
 """
 import os, struct, sys
 
@@ -19,7 +21,8 @@ NULL, RPATH, FLAGS_1 = 0, 15, 0x6FFFFFFB
 # DF_1_NOW, DF_1_GLOBAL, DF_1_NODELETE: what Android 7 knows
 KNOWN = 0x1 | 0x2 | 0x8
 LATER = {0x70000001, 0x70000003, 0x70000005}  # arm64's BTI_PLT, PAC_PLT, VARIANT_PCS
-DYNAMIC, INTERP, TLS = 2, 3, 7
+LOAD, DYNAMIC, INTERP, TLS = 1, 2, 3, 7
+NEEDED, STRTAB = 1, 5
 ARM64 = 183
 
 
@@ -38,13 +41,15 @@ def fix(path, api):
             phoff, (phsize, phnum) = struct.unpack_from("<I", head, 28)[0], struct.unpack_from("<HH", head, 42)
         f.seek(phoff)
         table = f.read(phsize * phnum)
-        parts = []
+        parts, loads = [], []
         for i in range(phnum):
             if wide:
-                kind, _, at, _, _, size, _, align = struct.unpack_from("<IIQQQQQQ", table, i * phsize)
+                kind, _, at, addr, _, size, _, align = struct.unpack_from("<IIQQQQQQ", table, i * phsize)
             else:
-                kind, at, _, _, size, _, _, align = struct.unpack_from("<IIIIIIII", table, i * phsize)
+                kind, at, addr, _, size, _, _, align = struct.unpack_from("<IIIIIIII", table, i * phsize)
             parts.append((kind, at, size, align))
+            if kind == LOAD:
+                loads.append((addr, at, size))
         kinds = {p[0] for p in parts}
         least = 64 if wide else 32
         for kind, _, _, align in parts:
@@ -58,6 +63,17 @@ def fix(path, api):
             n = struct.calcsize(entry)
             f.seek(at)
             rows = list(struct.iter_unpack(entry, f.read(size - size % n)))
+            named = [v for t, v in rows if t == NEEDED]
+            text = next((v for t, v in rows if t == STRTAB), 0)
+            text = next((a + text - v for v, a, s in loads if v <= text < v + s), 0)
+            libc = False
+            for v in named:
+                f.seek(text + v)
+                libc |= f.read(8) == b"libc.so\0"
+            if not libc:
+                if INTERP in kinds:
+                    sys.exit(f"{path}: names no libc.so: the archive libc.a went into it")
+                print(f"android-elf: {path} names no libc.so")
             kept = []
             for tag, value in rows:
                 if tag == RPATH or (machine == ARM64 and tag in LATER and api < 31):

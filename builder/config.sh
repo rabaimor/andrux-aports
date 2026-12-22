@@ -37,7 +37,7 @@ esac
 [ -x "$B/host/bin/abuild" ] || { echo "$B/host: run host-tools.sh first" >&2; exit 1; }
 [ -x "$B/toolchain/bin/$chost-clang" ] || { echo "$B/toolchain: run toolchain.sh first, and name it toolchain" >&2; exit 1; }
 while IFS='=' read -r k v; do
-	case $k in ROOT|PREFIX|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
+	case $k in ROOT|PREFIX|BINDIR|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
 done < "$LAYOUT"
 S=$B/sysroot-$arch U=$B/abuild-$arch
 [ ! -e "$S" ] || { echo "$S exists: an architecture is set up once" >&2; exit 1; }
@@ -64,6 +64,13 @@ mkdir -p "$S/${L_ROOT%/*}"
 up=$(echo "${L_ROOT%/*}" | sed -e 's|^/||' -e 's|[^/][^/]*|..|g')
 ln -s "${up:-.}" "$S$L_ROOT"
 [ "$(cd "$S$L_ROOT" && pwd -P)" = "$(cd "$S" && pwd -P)" ] || { echo "$S$L_ROOT does not lead back to the sysroot" >&2; exit 1; }
+# the links baselayout has in the root, there from the start, so that a recipe
+# whose needs bring baselayout along finds a tree of the same shape
+mkdir -p "$S/$L_BINDIR"
+ln -s "$L_LIBDIR" "$S/lib"
+ln -s "$L_BINDIR" "$S/bin"
+ln -s "$L_BINDIR" "$S/sbin"
+ln -s "${L_BINDIR##*/}" "$S/$L_PREFIX/sbin"
 "$B/host/bin/apk" --root "$S" --usermode --initdb --arch "$arch" --keys-dir "$B/keys" add > /dev/null
 echo "sysroot: $S, its $L_ROOT a link back to it"
 

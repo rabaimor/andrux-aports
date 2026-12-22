@@ -77,6 +77,19 @@ for d in usr/lib/*; do
 	# links and records nothing
 	for l in pthread rt util resolv xnet; do printf '!<arch>\n' > "$d/lib$l.a"; done
 done
+# an archive with a library of its name lies beside it, in each level's
+# folder, never in the one above: clang looks into lib/<target> before the
+# level's folder, and where lib is a link to usr/lib, as baselayout has it,
+# that is the folder above, whose libc.a then went into every program
+for t in usr/lib/*; do
+	for a in "$t"/lib*.a; do
+		l=${a##*/} moved=
+		for d in "$t"/[0-9]*; do
+			[ ! -e "$d/${l%.a}.so" ] || { ln -f "$a" "$d/$l" && moved=1; }
+		done
+		[ -z "$moved" ] || rm "$a"
+	done
+done
 grep -lrw usr/include/c++/v1 -e 'include <version>' | xargs -r -n 1 sed -i 's/include <version>/include "version"/g'
 cd - > /dev/null
 mv "$OUT" "$2"

@@ -118,9 +118,14 @@ mkdir -p "$HOME"
 cd "$r"
 # what it builds against, read as abuild reads it, from the builder's own
 # repository; the build machine's tools, makedepends_build, are the machine's
+# and never its own, which Alpine's name where a -dev needs them
 deps=$(startdir=$r CARCH=$CARCH CTARGET_ARCH=$CARCH sh -c '
 	. ./APKBUILD > /dev/null
-	echo ${makedepends_host-$makedepends}' | tr ' ' '\n' | grep -v '^!' | sort -u | tr '\n' ' ')
+	own=" $pkgname "
+	for s in $subpackages; do own="$own${s%%:*} "; done
+	for d in ${makedepends_host-$makedepends}; do
+		case $own in *" ${d%%[<>=~]*} "*) ;; *) echo "$d" ;; esac
+	done' | grep -v '^!' | sort -u | tr '\n' ' ')
 if [ -n "${deps% }" ]; then
 	echo "$name: into the sysroot: $deps"
 	# files to build against, no system: what a package's scripts would set up
