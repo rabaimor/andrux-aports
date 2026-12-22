@@ -1,0 +1,11 @@
+--- a/usr/include/linux/keyctl.h
++++ b/usr/include/linux/keyctl.h
+@@ -60,7 +60,7 @@
+ struct keyctl_dh_params {
+   union {
+ #ifndef __cplusplus
+-    __s32 __linux_private;
++    __s32 private;
+ #endif
+     __s32 priv;
+   };

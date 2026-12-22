@@ -18,6 +18,10 @@
 #   - the interpreters a script of the sysroot's may name in its first line
 #     (gpgrt-config's sh, glib-mkenums' env) are the build machine's, at the
 #     tree's path, as an Alpine that builds has its own there;
+#   - with ROOM_ANDROID, what the recipe builds also runs, as on an Alpine that
+#     builds: that folder's Android (rigs/bionic/images.sh's, one level) lies
+#     at its own paths, and the kernel starts an arm64 program through
+#     ROOM_QEMU, a static qemu-aarch64, in this room alone;
 # and then goes back to its caller's own id, since abuild refuses root.
 # From the environment, env-ARCH.sh sourced: ABUILD_USERDIR; LAYOUT;
 # REPODEST, where the packages go; ROOM_SIZE, the memory a room may take (3g).
@@ -49,6 +53,9 @@ make)
 		eval "f=\${$v:-}"
 		[ -z "$f" ] || { cp "$f" /mnt/mnt/.cross/ && export "$v=/mnt/.cross/${f##*/}"; }
 	done
+	# what meson builds runs here as it is, so it may run it (ROOM_ANDROID)
+	[ -z "${ROOM_ANDROID:-}" ] || [ -z "${MESON_CROSS:-}" ] ||
+		sed -i '/^\[properties\]/a needs_exe_wrapper = false' "/mnt/mnt/.cross/${MESON_CROSS##*/}"
 	mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" sysroot /mnt/mnt/.sysroot
 	mkdir /mnt/mnt/.sysroot/upper /mnt/mnt/.sysroot/work
 	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/mnt/.sysroot/upper,workdir=/mnt/mnt/.sysroot/work" "/mnt$CBUILDROOT"
@@ -71,6 +78,18 @@ make)
 		done
 	}
 	for f in passwd group; do mount --bind "/mnt/.accounts/$f" "/mnt/etc/$f"; done
+	if [ -n "${ROOM_ANDROID:-}" ]; then
+		mkdir -p /mnt/system /mnt/apex /mnt/linkerconfig
+		mount --rbind "$ROOM_ANDROID/system" /mnt/system
+		for a in "$ROOM_ANDROID"/apex/*; do
+			[ ! -d "$a" ] || { mkdir "/mnt/apex/${a##*/}" && mount --bind "$a" "/mnt/apex/${a##*/}"; }
+		done
+		# this namespace's own table of foreign programs, mounted where the
+		# room keeps it: it ends with its last mount
+		mount -t binfmt_misc binfmt_misc /mnt/proc/sys/fs/binfmt_misc
+		printf '%s' ':arm64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:'"${ROOM_QEMU:?}"':F' \
+			> /mnt/proc/sys/fs/binfmt_misc/register
+	fi
 	cd /mnt
 	pivot_root . .machine
 	umount -l /.machine
@@ -82,6 +101,9 @@ esac
 . "$ABUILD_USERDIR/abuild.conf"
 r=$1 name=$(basename "$1")
 export srcdir=/mnt/$name/src pkgbasedir=/mnt/$name/pkg tmpdir=/mnt/$name/tmp REPODEST CARCH
+# go's own folders: what it builds ends with the room, what it fetches, each
+# by the sum its go.sum gives, is kept with the sources
+export GOPATH=/mnt/$name/go GOCACHE=/mnt/$name/go-cache GOMODCACHE=$SRCDEST/go-mod
 # the room knows one id, the caller's, so the kernel refuses a chown to any
 # other with EINVAL, which fakeroot takes for a failure: fakeroot only
 # records them, as abuild's own rootbld has it
@@ -110,6 +132,16 @@ lib=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^LIBDIR=//p' "$LAYOUT")
 for f in "$lib"/python3.*/_sysconfigdata_*.py; do
 	[ ! -r "$f" ] || export _PYTHON_SYSCONFIGDATA_PATH="${f%/*}" _PYTHON_SYSCONFIGDATA_NAME="$(basename "$f" .py)" _PYTHON_HOST_PLATFORM="linux-${CARCH%v7}"
 done
+# the system's own g-ir-scanner, a python script, reads the headers here: its
+# one part in C is the build machine's, laid beside the phone's, which has
+# another file name; it asks ldd for the libraries of a program of the phone's
+# (room-bin/ldd). GISCANNER_C is for a recipe that builds a scanner first
+GISCANNER_C=$(command -v g-ir-scanner) &&
+	GISCANNER_C=$(ls "${GISCANNER_C%/bin/*}"/lib/gobject-introspection/giscanner/_giscanner.*.so 2> /dev/null) &&
+	export GISCANNER_C GI_SCANNER_DISABLE_CACHE=1 || :
+[ -z "$GISCANNER_C" ] || [ ! -d "$lib/gobject-introspection/giscanner" ] ||
+	ln -sfn "$GISCANNER_C" "$lib/gobject-introspection/giscanner/"
+export PATH="$here/room-bin:$PATH"
 abuild -d
 # the loud check: a package that names a folder of the build machine fails
 sh "$here/leaks.sh" "$r"

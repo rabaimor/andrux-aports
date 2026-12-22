@@ -15,11 +15,16 @@ for f in "$root"/etc/xml/*; do
 	[ ! -f "$f" ] || sed -e "s%\"/usr/share/%\"$root/usr/share/%g; s%file:///usr/share/%file://$root/usr/share/%g" \
 		-e "s%file:///etc/xml/%file://$dir/xml/%g" "$f" > "$dir/xml/${f##*/}"
 done
+# a folder on PYTHONPATH is no site folder, so python reads none of its .pth
+# files, by one of which setuptools gives the distutils g-ir-scanner loads
+mkdir -p "$dir/python"
+echo "import site; site.addsitedir('$(ls -d "$root"/usr/lib/python3.*/site-packages)')" > "$dir/python/sitecustomize.py"
 cat > "$dir/env.sh" <<E
 # made by host-root.sh; sourced by the builder's env file
-# go's own bin folder, perl's programs (po4a) and their modules
-export PATH=$root/usr/lib/go/bin:\$PATH:$root/usr/bin/vendor_perl
+# perl's programs (po4a) and their modules
+export PATH=\$PATH:$root/usr/bin/vendor_perl
 export PERL5LIB=$root/usr/share/perl5/vendor_perl
+export PYTHONPATH=$dir/python:\$PYTHONPATH
 # pandoc's templates
 export pandoc_datadir=$root/usr/share/haskell-pandoc
 # DocBook's catalogs

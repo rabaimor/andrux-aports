@@ -29,9 +29,9 @@ arch=$1
 B=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 case $arch in
-aarch64) chost=aarch64-linux-android march= rtarget=aarch64-linux-android ;;
-armv7) chost=armv7a-linux-androideabi march="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb" rtarget=armv7-linux-androideabi ;;
-x86_64) chost=x86_64-linux-android march= rtarget=x86_64-linux-android ;;
+aarch64) chost=aarch64-linux-android march= rtarget=aarch64-linux-android goarch=arm64 ;;
+armv7) chost=armv7a-linux-androideabi march="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb" rtarget=armv7-linux-androideabi goarch="arm GOARM=7" ;;
+x86_64) chost=x86_64-linux-android march= rtarget=x86_64-linux-android goarch=amd64 ;;
 *) echo "$arch: aarch64, armv7 or x86_64" >&2; exit 2 ;;
 esac
 [ -x "$B/host/bin/abuild" ] || { echo "$B/host: run host-tools.sh first" >&2; exit 1; }
@@ -121,6 +121,10 @@ export PKG_CONFIG_LIBDIR=$lib/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig PKG_CONFIG_
 export PKG_CONFIG_PATH=\$PKG_CONFIG_LIBDIR
 export PKG_CONFIG_SYSTEM_INCLUDE_PATH=$L_ROOT/$L_PREFIX/include PKG_CONFIG_SYSTEM_LIBRARY_PATH=$lib
 export lt_cv_sys_lib_dlsearch_path_spec=$lib
+# go (host-go.sh's): the target, as Termux's toolchain setup names it, and cgo
+# on, since Android's loader and its name lookups are the C library's; its
+# flags are abuild's own (default.conf)
+export GOOS=android GOARCH=$goarch CGO_ENABLED=1
 EOF
 if [ -n "${RUST:-}" ]; then
 	R=$(cd "$RUST" && pwd)

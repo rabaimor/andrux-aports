@@ -1,0 +1,14 @@
+#!/bin/sh
+# ldd of a build room: the build machine's own can't read a program built for
+# the phone, so such a one's libraries are read from what it names (NEEDED);
+# any other file goes to the machine's ldd.
+for f; do
+	case $(od -An -tu2 -j18 -N2 "$f" 2> /dev/null) in
+	*183 | *40) ;;  # EM_AARCH64, EM_ARM
+	*) exec /usr/bin/ldd "$@" ;;
+	esac
+done
+for f; do
+	[ $# = 1 ] || echo "$f:"
+	llvm-readelf -d "$f" | sed -n 's/.*(NEEDED).*\[\(.*\)\].*/	\1 => \1/p'
+done
