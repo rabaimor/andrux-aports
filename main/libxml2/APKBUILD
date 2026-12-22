@@ -1,0 +1,60 @@
+# libxml2: by hand, Alpine's recipe (main/libxml2) with its Python module, the
+# layout's folders in place of /usr and /etc; iconv from libiconv, where musl
+# has it in itself.
+. "$startdir/../layout.sh"
+pkgname=libxml2
+pkgver=2.15.4
+pkgrel=0
+pkgdesc="XML parsing library, version 2"
+url="https://gitlab.gnome.org/GNOME/libxml2"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+depends_dev="zlib-dev libiconv-dev $pkgname-utils=$pkgver-r$pkgrel"
+makedepends_build="doxygen python3"
+makedepends_host="zlib-dev libiconv-dev python3-dev"
+subpackages="$pkgname-doc $pkgname-static $pkgname-dev $pkgname-utils py3-$pkgname-pyc py3-$pkgname:_py3"
+source="https://download.gnome.org/sources/libxml2/${pkgver%.*}/libxml2-$pkgver.tar.xz"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--enable-static \
+		--with-legacy \
+		--with-zlib \
+		--with-python
+	make
+}
+
+package() {
+	make -j1 DESTDIR="$pkgdir" install
+	# avoid circular dependency via docbook-xsl -> libxslt
+	install -Dm644 doc/xml2-config.1 dist-doc/xmllint.1 dist-doc/xmlcatalog.1 \
+		-t "$pkgdir$_datadir"/man/man1/
+	_manpages
+	_reroot
+}
+
+_py3() {
+	depends="python3"
+	pkgdesc="$pkgname python3 bindings"
+
+	amove $_LIBDIR/python3*
+}
+
+utils() {
+	pkgdesc="XML utilities"
+	replaces="libxml2"
+
+	amove $_BINDIR
+}
+
+sha512sums="
+e162ed16ad6fb6c6ef1c40c6bed66a5f76db177fc24410cc261c9ddc6b19e9b003315db67f67cbcadaf08e546f0672de87bf6f297014af50fe544a781647f584  libxml2-2.15.4.tar.xz
+"

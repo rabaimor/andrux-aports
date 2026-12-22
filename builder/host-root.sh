@@ -1,0 +1,28 @@
+#!/bin/sh
+# host-root.sh ROOT DIR: for a build machine whose tools are Arch's packages
+# unpacked into the folder ROOT instead of installed: what they must be told,
+# since they look for their own files at the paths of an installed Arch. It
+# writes DIR/env.sh, for the builder's own env file to source, and beside it
+# the XML catalogs with ROOT's paths, by which xsltproc and xmlto find
+# DocBook's stylesheets with no network. A tool that needs a line of its own
+# gets it here. Holds no path of its own.
+set -eu
+[ $# = 2 ] || { echo "usage: host-root.sh ROOT DIR" >&2; exit 2; }
+root=$(cd "$1" && pwd)
+mkdir -p "$2/xml"
+dir=$(cd "$2" && pwd)
+for f in "$root"/etc/xml/*; do
+	[ ! -f "$f" ] || sed -e "s%\"/usr/share/%\"$root/usr/share/%g; s%file:///usr/share/%file://$root/usr/share/%g" \
+		-e "s%file:///etc/xml/%file://$dir/xml/%g" "$f" > "$dir/xml/${f##*/}"
+done
+cat > "$dir/env.sh" <<E
+# made by host-root.sh; sourced by the builder's env file
+# go's own bin folder, perl's programs (po4a) and their modules
+export PATH=$root/usr/lib/go/bin:\$PATH:$root/usr/bin/vendor_perl
+export PERL5LIB=$root/usr/share/perl5/vendor_perl
+# pandoc's templates
+export pandoc_datadir=$root/usr/share/haskell-pandoc
+# DocBook's catalogs
+export XML_CATALOG_FILES=$dir/xml/catalog
+E
+echo "$dir/env.sh"

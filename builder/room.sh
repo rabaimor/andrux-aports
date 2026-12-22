@@ -54,6 +54,23 @@ make)
 	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/mnt/.sysroot/upper,workdir=/mnt/mnt/.sysroot/work" "/mnt$CBUILDROOT"
 	mkdir -p "/mnt$root"
 	mount --bind "/mnt$CBUILDROOT" "/mnt$root"
+	# the accounts the recipe's files belong to (pkgusers, pkggroups) stand in
+	# the room's own passwd and group, where abuild would make them on an
+	# Alpine; a package holds their names, the numbers here end with the room
+	mkdir /mnt/.accounts
+	cp /etc/passwd /etc/group /mnt/.accounts/
+	(cd "$1" && startdir=$1 CTARGET_ARCH=$CARCH sh -c '. ./APKBUILD > /dev/null
+		printf "%s\n" ${pkggroups:-} ${pkgusers:-} | sort -u; echo "users" ${pkgusers:-}') | {
+		n=60000
+		while read -r a users; do
+			[ "$a" != users ] || { for u in $users; do
+				grep -q "^$u:" /mnt/.accounts/passwd ||
+					echo "$u:x:$((n += 1)):$(sed -n "s/^$u:[^:]*:\([0-9]*\):.*/\1/p" /mnt/.accounts/group)::/dev/null:/sbin/nologin" >> /mnt/.accounts/passwd
+			done; continue; }
+			[ -z "$a" ] || grep -q "^$a:" /mnt/.accounts/group || echo "$a:x:$((n += 1)):" >> /mnt/.accounts/group
+		done
+	}
+	for f in passwd group; do mount --bind "/mnt/.accounts/$f" "/mnt/etc/$f"; done
 	cd /mnt
 	pivot_root . .machine
 	umount -l /.machine
@@ -85,6 +102,13 @@ bin=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^BINDIR=//p' "$LAYOUT")
 mkdir -p "$bin"
 for t in sh env bash perl python3 awk; do
 	m=$(command -v "$t") && ln -sfn "$m" "$bin/$t"
+done
+# where a recipe builds against the system's python, the build machine's,
+# the one that runs, answers for it: a module's file name, its headers and
+# its compiler are the phone's, by CPython's own variables for a cross build
+lib=$(sed -n 's/^ROOT=//p' "$LAYOUT")/$(sed -n 's/^LIBDIR=//p' "$LAYOUT")
+for f in "$lib"/python3.*/_sysconfigdata_*.py; do
+	[ ! -r "$f" ] || export _PYTHON_SYSCONFIGDATA_PATH="${f%/*}" _PYTHON_SYSCONFIGDATA_NAME="$(basename "$f" .py)" _PYTHON_HOST_PLATFORM="linux-${CARCH%v7}"
 done
 abuild -d
 # the loud check: a package that names a folder of the build machine fails
