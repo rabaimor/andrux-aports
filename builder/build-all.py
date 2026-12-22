@@ -134,7 +134,8 @@ def main(argv):
     wanted = names or sorted(recipes)
     before, blocked = order(recipes, wanted)
     base = [l.strip() for l in open(os.path.join(HERE, "sysroot-base")) if l.strip() and l[0] != "#"]
-    first = [r for r in wanted if recipes[r]["made"] & set(base)]
+    # each with its place there: one of them may need those before it
+    first = {r: min(map(base.index, m)) for r in wanted if (m := recipes[r]["made"] & set(base))}
     # the ones most others wait for go first
     weight = {r: 0 for r in wanted}
     for r in wanted:
@@ -147,7 +148,7 @@ def main(argv):
 
     def ready():
         """The next recipe to build; None when none can start now."""
-        for r in sorted((x for x in wanted if not state[x]), key=lambda x: (-weight[x], x)):
+        for r in sorted((x for x in wanted if not state[x]), key=lambda x: (first.get(x, 0), -weight[x], x)):
             if first and any(state[f] in ("", "building") for f in first) and r not in first:
                 continue
             if r in first and any(s == "building" for s in state.values()):
