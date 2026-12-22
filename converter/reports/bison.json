@@ -12,6 +12,7 @@
   "bison-dev",
   "bison-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "bison-3.8.2.tar.xz",

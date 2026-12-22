@@ -13,6 +13,7 @@
  "subpackages": [
   "libpixman-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libpixman-pixman-0.46.4.tar.gz",

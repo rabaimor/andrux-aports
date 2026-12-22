@@ -12,6 +12,7 @@
   "libxi-dev",
   "libxi-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXi-1.8.4.tar.xz",

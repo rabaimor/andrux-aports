@@ -16,5 +16,6 @@
  "subpackages": [
   "ca-certificates-java"
  ],
+ "kept": [],
  "sources": []
 }

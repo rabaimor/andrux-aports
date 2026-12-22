@@ -20,6 +20,7 @@
   "fish-dev",
   "fish-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "fish-4.9.3.tar.xz",

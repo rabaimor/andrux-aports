@@ -20,6 +20,7 @@
   "gstreamer-dev",
   "gstreamer-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "gstreamer-1.28.9.tar.xz",

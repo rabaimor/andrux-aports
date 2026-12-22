@@ -12,6 +12,7 @@
   "libxfixes-dev",
   "libxfixes-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXfixes-6.0.2.tar.xz",

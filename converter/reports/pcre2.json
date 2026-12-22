@@ -13,6 +13,7 @@
   "pcre2-dev",
   "pcre2-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "pcre2-10.49.tar.bz2",

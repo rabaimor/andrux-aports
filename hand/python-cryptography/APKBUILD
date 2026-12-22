@@ -43,7 +43,7 @@ _configure() {
 	export CARGO_BUILD_TARGET="${CARGO_TARGET_NAME}";
 	export PYO3_CROSS_LIB_DIR="${_prefix}/lib";
 	export ANDROID_API_LEVEL="${API}";
-	export CFLAGS_${CARGO_TARGET_NAME//-/_}+=" -I$CBUILDROOT$_prefix/include/python$TERMUX_PYTHON_VERSION"
+	export CFLAGS_${CARGO_TARGET_NAME//-/_}+=" -I$_prefix/include/python$TERMUX_PYTHON_VERSION"
 }
 _make_install() {
 	export ANDROID_API_LEVEL="$API";

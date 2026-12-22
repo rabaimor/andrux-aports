@@ -15,6 +15,7 @@
   "libxslt-dev",
   "libxslt-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libxslt-v1.1.45.tar.gz",

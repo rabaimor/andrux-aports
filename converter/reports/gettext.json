@@ -12,6 +12,7 @@
   "gettext-dev",
   "gettext-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "gettext-1.0.tar.xz",

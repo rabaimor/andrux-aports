@@ -15,6 +15,7 @@
   "libopenblas-static",
   "libopenblas-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libopenblas-v0.3.34.tar.gz",

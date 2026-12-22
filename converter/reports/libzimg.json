@@ -12,6 +12,7 @@
   "libzimg-dev",
   "libzimg-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libzimg-release-3.0.6.tar.gz",

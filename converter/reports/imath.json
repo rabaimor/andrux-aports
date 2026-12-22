@@ -13,6 +13,7 @@
  "subpackages": [
   "imath-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "imath-v3.2.3.tar.gz",

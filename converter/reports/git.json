@@ -1,7 +1,7 @@
 {
  "name": "git",
  "class": "refused",
- "kind": "meson",
+ "kind": "autotools",
  "rewritten": 0,
  "hand": [
   "Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET"
@@ -9,9 +9,7 @@
  "check": [],
  "notes": [],
  "tools": [
-  "cargo",
-  "meson",
-  "ninja"
+  "cargo"
  ],
  "subpackages": [
   "git-gitk",
@@ -19,6 +17,7 @@
   "git-svn",
   "git-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "git-2.56.1.tar.xz",

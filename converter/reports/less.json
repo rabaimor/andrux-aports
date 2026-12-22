@@ -10,6 +10,7 @@
  "subpackages": [
   "less-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "less-710.tar.gz",

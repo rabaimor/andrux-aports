@@ -16,6 +16,10 @@
   "subversion-dev",
   "subversion-doc"
  ],
+ "kept": [
+  "CFLAGS",
+  "LDFLAGS"
+ ],
  "sources": [
   [
    "subversion-1.15.0.tar.bz2",

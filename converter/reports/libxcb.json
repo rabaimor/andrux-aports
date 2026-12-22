@@ -12,6 +12,7 @@
   "libxcb-dev",
   "libxcb-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libxcb-1.17.0.tar.xz",

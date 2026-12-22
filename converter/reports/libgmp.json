@@ -12,6 +12,7 @@
   "libgmp-dev",
   "libgmp-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libgmp-gmp-6.3.0.tar.xz",

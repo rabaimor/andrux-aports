@@ -12,6 +12,7 @@
   "leptonica-dev",
   "leptonica-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "leptonica-1.87.0.tar.gz",

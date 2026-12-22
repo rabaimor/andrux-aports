@@ -12,6 +12,7 @@
  "subpackages": [
   "utf8proc-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "utf8proc-v2.12.0.tar.gz",

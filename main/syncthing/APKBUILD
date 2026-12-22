@@ -21,8 +21,11 @@ build() {
 	mkdir -p "$_build"
 	cd "$_build"
 	_make
+	# package() runs in a process of its own: what the steps above set, kept for it
+	_keep GOPATH
 }
 package() {
+	_kept
 	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
 	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
 	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \

@@ -10,6 +10,7 @@
  "subpackages": [
   "gperf-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "gperf-3.3.tar.gz",

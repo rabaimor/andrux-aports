@@ -10,6 +10,7 @@
  "subpackages": [
   "gzip-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "gzip-1.15.tar.xz",

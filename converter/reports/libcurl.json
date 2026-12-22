@@ -13,6 +13,7 @@
   "libcurl-dev",
   "libcurl-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libcurl-curl-8.23.0.tar.xz",

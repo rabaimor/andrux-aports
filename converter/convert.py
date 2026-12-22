@@ -17,7 +17,7 @@ BUSYBOX for the check. Holds no path of its own.
 """
 import json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import read, header, names, steps, source, ashfix, check
+import read, header, names, steps, source, ashfix, check, moved
 
 _SEED = None
 
@@ -83,13 +83,11 @@ def main(recipe, out, owner=None):
             notes.append("the first source is no archive read here")
     top = source.srctop(names_)
     bsys = source.detect(names_, top)
-    # a recipe's pre_configure can move the source folder (liblz4's
-    # build/cmake): its build system is the one found there, as Termux's
-    # configure step looks only once pre_configure ran
-    pre = F.get("termux_step_pre_configure", "")
-    moved = re.search(r'TERMUX_PKG_SRCDIR\+=["\']?/?([\w./-]+)|TERMUX_PKG_SRCDIR="?\$\{?TERMUX_PKG_SRCDIR\}?/([\w./-]+)', pre)
-    if moved and names_ is not None:
-        bsys = source.detect(names_, (top + "/" if top else "") + (moved.group(1) or moved.group(2)).strip("/"))
+    # a step can move the source folder (liblz4's build/cmake): its build
+    # system is the one found there
+    at = moved.folder(F, V.get("TERMUX_PKG_BUILD_IN_SRC") == "true")
+    if at and names_ is not None:
+        bsys = source.detect(names_, (top + "/" if top else "") + at)
     if not us:
         bsys = {k: False for k in ("configure", "configure.ac", "cmake", "meson", "cargo", "cabal", "python")}
 
@@ -176,7 +174,7 @@ def main(recipe, out, owner=None):
     L.append('_build="$builddir"' if in_src else '_build="$srcdir/build"')
     for k, var in (("TERMUX_PKG_EXTRA_CONFIGURE_ARGS", "_configure_args"), ("TERMUX_PKG_EXTRA_MAKE_ARGS", "_make_args"),
                    ("TERMUX_PKG_EXTRA_HOSTBUILD_CONFIGURE_ARGS", "_hostbuild_args")):
-        val = " ".join(names.unplace(V.get(k) or "").split())
+        val = " ".join(header.answers(name, names.unplace(V.get(k) or "")).split())
         if val:
             L.append(f"{var}={header.q(val)}")
     text_funcs = funcs
@@ -209,6 +207,7 @@ def main(recipe, out, owner=None):
     text = re.sub(r"\$\{\x02FULLVERSION\x02\}|\$\x02FULLVERSION\x02", "${pkgver}-r${pkgrel}", text)
     text = text.replace("\x02VERSION\x02", varname)
     text, nfix = ashfix.rewrite(text)
+    text, crossing = moved.across(text)
     left = names.left(text)
     if left:
         hand.append("Termux names left: " + ", ".join(left))
@@ -225,7 +224,7 @@ def main(recipe, out, owner=None):
     found = [f.replace(os.path.join(out, ""), "") for f in check.check(os.path.join(out, "APKBUILD"))]
     cls = "refused" if (hand or found) else ("rewritten" if nfix + nbr else "clean")
     report = {"name": name, "class": cls, "kind": kind, "rewritten": nfix + nbr, "hand": list(dict.fromkeys(hand)),
-              "check": found, "notes": list(dict.fromkeys(notes)), "tools": tools, "subpackages": sublist,
+              "check": found, "notes": list(dict.fromkeys(notes)), "tools": tools, "subpackages": sublist, "kept": crossing,
               "sources": [[f, c] for x in sl if x for _, f, c in [x]]}
     return report
 

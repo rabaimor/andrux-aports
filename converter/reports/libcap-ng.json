@@ -14,6 +14,7 @@
   "libcap-ng-dev",
   "libcap-ng-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libcap-ng-v0.9.6.tar.gz",

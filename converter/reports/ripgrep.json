@@ -12,6 +12,7 @@
  "subpackages": [
   "ripgrep-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "ripgrep-16.0.0.tar.gz",

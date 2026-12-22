@@ -10,6 +10,7 @@
   "cargo"
  ],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "tealdeer-v1.9.1.tar.gz",

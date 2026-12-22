@@ -16,7 +16,7 @@ source="
 	"
 builddir="$srcdir/libunistring-$pkgver"
 _build="$srcdir/build"
-_configure_args="ac_cv_func_uselocale=no am_cv_langinfo_codeset=yes"
+_configure_args="am_cv_langinfo_codeset=yes"
 
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

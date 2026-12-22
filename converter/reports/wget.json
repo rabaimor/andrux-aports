@@ -10,6 +10,7 @@
  "subpackages": [
   "wget-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "wget-1.25.0.tar.lz",

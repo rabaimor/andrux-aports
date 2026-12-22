@@ -1,7 +1,7 @@
 {
  "name": "libdb",
  "class": "rewritten",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 1,
  "hand": [],
  "check": [],
@@ -12,6 +12,7 @@
   "libdb-static",
   "libdb-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libdb-db-18.1.40.tar.gz",

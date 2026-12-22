@@ -13,6 +13,7 @@
  "subpackages": [
   "opencl-headers-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "opencl-headers-v2026.05.29.tar.gz",

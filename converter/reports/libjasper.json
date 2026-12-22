@@ -15,6 +15,7 @@
   "libjasper-dev",
   "libjasper-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libjasper-version-4.2.9.tar.gz",

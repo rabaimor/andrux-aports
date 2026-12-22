@@ -12,6 +12,7 @@
   "gawk-dev",
   "gawk-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "gawk-5.4.2.tar.xz",

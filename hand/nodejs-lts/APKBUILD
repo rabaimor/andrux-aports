@@ -183,8 +183,8 @@ EOF
 	fi;
 	./configure --prefix=$_prefix --dest-cpu=$DEST_CPU --dest-os=android --without-npm --shared-cares --shared-openssl --openssl-use-def-ca-store --shared-sqlite --shared-zlib --with-intl=system-icu --cross-compiling --use-prefix-to-find-headers --ninja "${_DEBUG[@]}";
 	export LD_LIBRARY_PATH=$_hostbuild/icu-installed/lib;
-	sed -i -e "s|\-I$CBUILDROOT$_prefix/include||g" -e "s|\-L$CBUILDROOT$_prefix/lib||g" -e "s|-licui18n||g" -e "s|-licuuc||g" -e "s|-licudata||g" $builddir/out/Release/obj.host/node_js2c.ninja $builddir/out/Debug/obj.host/node_js2c.ninja;
-	sed -i -e "s|\-I$CBUILDROOT$_prefix/include|-I$_hostbuild/icu-installed/include|g" -e "s|\-L$CBUILDROOT$_prefix/lib|-L$_hostbuild/icu-installed/lib|g" -e "s|\-L$CBUILDROOT$_prefix$_prefix/lib||g" $(find $builddir/out/Release/obj.host $builddir/out/Debug/obj.host -name '*.ninja')
+	sed -i -e "s|\-I$_prefix/include||g" -e "s|\-L$_prefix/lib||g" -e "s|-licui18n||g" -e "s|-licuuc||g" -e "s|-licudata||g" $builddir/out/Release/obj.host/node_js2c.ninja $builddir/out/Debug/obj.host/node_js2c.ninja;
+	sed -i -e "s|\-I$_prefix/include|-I$_hostbuild/icu-installed/include|g" -e "s|\-L$_prefix/lib|-L$_hostbuild/icu-installed/lib|g" -e "s|\-L$_prefix$_prefix/lib||g" $(find $builddir/out/Release/obj.host $builddir/out/Debug/obj.host -name '*.ninja')
 }
 _make() {
 	if [ "${_debug}" = "true" ]; then

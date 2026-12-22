@@ -13,6 +13,7 @@
   "libtalloc-static",
   "libtalloc-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libtalloc-talloc-2.5.0.tar.gz",

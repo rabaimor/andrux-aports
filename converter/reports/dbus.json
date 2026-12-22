@@ -16,6 +16,7 @@
   "dbus-dev",
   "dbus-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "dbus-1.16.4.tar.xz",

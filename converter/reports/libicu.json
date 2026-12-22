@@ -1,7 +1,7 @@
 {
  "name": "libicu",
  "class": "refused",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 1,
  "hand": [
   "a host build"
@@ -13,6 +13,9 @@
   "icu-devtools",
   "libicu-static",
   "libicu-dev"
+ ],
+ "kept": [
+  "builddir"
  ],
  "sources": [
   [

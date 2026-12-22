@@ -9,13 +9,13 @@
   "Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE"
  ],
  "check": [
-  "APKBUILD: ash -n: APKBUILD: line 227: syntax error: unexpected \"(\" (expecting \"}\")",
-  "APKBUILD:227: refused: an array assignment",
-  "APKBUILD:227: refused: local with an option",
-  "APKBUILD:229: refused: an array element",
-  "APKBUILD:233: refused: an array assignment",
-  "APKBUILD:233: refused: local with an option",
-  "APKBUILD:234: refused: an array element"
+  "APKBUILD: ash -n: APKBUILD: line 230: syntax error: unexpected \"(\" (expecting \"}\")",
+  "APKBUILD:230: refused: an array assignment",
+  "APKBUILD:230: refused: local with an option",
+  "APKBUILD:232: refused: an array element",
+  "APKBUILD:236: refused: an array assignment",
+  "APKBUILD:236: refused: local with an option",
+  "APKBUILD:237: refused: an array element"
  ],
  "notes": [],
  "tools": [
@@ -34,6 +34,9 @@
   "libllvm-static",
   "libllvm-dev",
   "libllvm-doc"
+ ],
+ "kept": [
+  "builddir"
  ],
  "sources": [
   [

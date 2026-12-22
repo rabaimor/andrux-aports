@@ -10,6 +10,7 @@
  "subpackages": [
   "autoconf-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "autoconf-2.73.tar.xz",

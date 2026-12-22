@@ -20,7 +20,7 @@ reasons), and convert.py refuses the recipe.
 import re
 from names import rename
 from ashfix import braces
-from header import q
+from header import q, answers
 
 STEP_ORDER = ["post_get_source", "pre_configure", "configure", "post_configure", "make",
               "make_install", "post_make_install", "install_license", "pre_massage", "post_massage"]
@@ -169,7 +169,7 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
         nonlocal nbr
         text, n = braces(text)      # before renaming: the ln rule sees the real words
         nbr += n
-        return rename(text, install=install)
+        return answers(name, rename(text, install=install))
     for k in STEP_ORDER:
         if k in steps:
             t, tl, hd = setups(prep(body(steps[k]), k in INSTALL_STEPS))
@@ -236,6 +236,8 @@ def bodies(name, V, F, bsys, patches, files, deps, static=False):
     if V.get("TERMUX_PKG_METAPACKAGE") == "true":
         K = ['\tmkdir -p "$pkgdir"']
     else:
+        if not inst and not {"make_install", "post_make_install", "post_massage"} & set(steps):
+            hand.append("nothing installs it: no build system where Termux's own steps look")
         if "make_install" in steps or inst:
             K.append("\t_make_install" if "make_install" in steps else inst)
         if "post_make_install" in steps:

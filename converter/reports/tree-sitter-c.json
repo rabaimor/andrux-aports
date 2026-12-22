@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-c-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-c-v0.24.2.tar.gz",

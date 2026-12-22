@@ -10,6 +10,7 @@
   "ninja"
  ],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "ninja-v1.13.2.tar.gz",

@@ -11,6 +11,7 @@
   "libxrender-dev",
   "libxrender-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXrender-0.9.13.tar.xz",

@@ -12,6 +12,7 @@
  "subpackages": [
   "netcat-openbsd-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "netcat-openbsd-debian-1.239-1.tar.gz",

@@ -12,6 +12,7 @@
   "libmp3lame-static",
   "libmp3lame-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libmp3lame-lame-4.0.tar.gz",

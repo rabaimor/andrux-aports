@@ -20,6 +20,7 @@
   "gobject-introspection-dev",
   "gobject-introspection-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "gobject-introspection-1.86.0.tar.xz",

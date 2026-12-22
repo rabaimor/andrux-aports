@@ -21,5 +21,6 @@
  "subpackages": [
   "pacman-dev"
  ],
+ "kept": [],
  "sources": []
 }

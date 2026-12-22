@@ -1,7 +1,7 @@
 {
  "name": "texinfo",
  "class": "clean",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 0,
  "hand": [],
  "check": [],
@@ -13,6 +13,7 @@
   "update-info-dir",
   "texinfo-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "texinfo-7.3.tar.xz",

@@ -14,6 +14,7 @@
   "libsixel-dev",
   "libsixel-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libsixel-v1.10.5.tar.gz",

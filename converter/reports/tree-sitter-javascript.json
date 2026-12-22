@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-javascript-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-javascript-v0.25.0.tar.gz",

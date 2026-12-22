@@ -9,7 +9,7 @@ gives the source folder's name (builddir) and which build system it holds.
 A source not in the cache keeps an empty sum: abuild checksum makes it
 after a fetch, the sha256 checked by hand first.
 """
-import hashlib, os, subprocess, tarfile, zipfile
+import hashlib, os, re, subprocess, tarfile, zipfile
 
 
 def urls(V):
@@ -37,20 +37,17 @@ def digest(path, algo):
     return h.hexdigest()
 
 
-def listing(f, limit=5000):
-    """The first names in an archive, read lazily."""
+def listing(f):
+    """Every name in an archive: a list cut short hides a build system
+    without a word (libdb's configure is its 5671st name)."""
     if zipfile.is_zipfile(f):
-        return zipfile.ZipFile(f).namelist()[:limit]
-    out = []
+        return zipfile.ZipFile(f).namelist()
     try:
         with tarfile.open(f, "r|*") as t:
-            for m in t:
-                out.append(m.name)
-                if len(out) >= limit:
-                    break
+            out = [m.name for m in t]
     except tarfile.TarError:      # .tar.lz and kin Python cannot read: bsdtar can
         r = subprocess.run(["bsdtar", "-tf", f], capture_output=True, text=True)
-        out = r.stdout.splitlines()[:limit] if r.returncode == 0 else []
+        out = r.stdout.splitlines() if r.returncode == 0 else []
         if not out:
             raise
     return out
@@ -59,7 +56,9 @@ def listing(f, limit=5000):
 def srctop(names):
     if not names:
         return None
-    tops = {x.lstrip("./").split("/")[0] for x in names if x.strip("./")}
+    tops = {re.sub(r"^(\./)+", "", x).split("/")[0] for x in names if x.strip("./")}
+    # a Mac's archive holds a ._ twin of each file (djvulibre's)
+    tops = {t for t in tops if not t.startswith("._")}
     return tops.pop() if len(tops) == 1 else None
 
 
@@ -69,7 +68,7 @@ def detect(names, top):
     names = {x[2:] if x.startswith("./") else x for x in names}
     p = (top + "/") if top else ""
     has = lambda x: (p + x) in names
-    return {"configure": has("configure"), "configure.ac": has("configure.ac") or has("configure.in"),
+    return {"configure": has("configure"), "configure.ac": has("configure.ac") or has("configure.in") or has("configure.ac.in"),
             "cmake": has("CMakeLists.txt"), "meson": has("meson.build"), "cargo": has("Cargo.toml"),
             "cabal": any(n.startswith(p) and n.endswith(".cabal") and n.count("/") == p.count("/") for n in names),
             "python": has("setup.py") or has("pyproject.toml"),

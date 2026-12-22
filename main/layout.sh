@@ -37,6 +37,20 @@ _patch() {
 			-e "s%@ANDRUX_RUN_DIR@%$_rundir%g" "$startdir/$p" | patch -p1 || return 1
 	done
 }
+# _keep NAME...: at the end of build(), the variables its steps set that
+# package()'s read: abuild runs package() in a process of its own, under
+# fakeroot, which reads the APKBUILD again; _kept, at the start of
+# package(), gives them back.
+_keep() {
+	local n v
+	for n; do
+		eval "v=\$$n"
+		printf "%s='%s'\n" "$n" "$(printf %s "$v" | sed "s/'/'\\\\''/g")"
+	done > "$srcdir/.kept"
+}
+_kept() {
+	. "$srcdir/.kept"
+}
 # _manpages [DIR]: every man page gzipped and every link to one pointed at
 # the .gz, as Termux's builder does for every package: abuild refuses an
 # uncompressed man page in any package but -doc, whose split compresses its
@@ -86,6 +100,19 @@ _render() {
 		if cmp -s "$startdir/$n.new" "$startdir/$n"; then rm "$startdir/$n.new"; else mv "$startdir/$n.new" "$startdir/$n"; fi
 	done
 }
+# _syslibs DIR: Android's own libraries by name, m or -lm, where a cmake or a
+# pkg-config file of the package names the file its build found in the
+# NDK's folder for the API level, which no phone has; _reroot calls it.
+_syslibs() {
+	local f ndk="$_libdir/[a-z0-9_]*-linux-android[a-z]*/[0-9]*/lib\([A-Za-z0-9_+]*\)\.\(so\|a\)"
+	find "$1" -type f \( -name '*.cmake' -o -name '*.pc' -o -name '*.la' -o -name '*-config' \) -exec grep -l "$ndk" {} + |
+	while read -r f; do
+		case $f in
+		*.cmake) sed -i "s%$ndk%\1%g" "$f" ;;
+		*) sed -i "s%$ndk%-l\1%g" "$f" ;;
+		esac
+	done
+}
 # _reroot [DIR]: what a DESTDIR install put under the full root, DIR's
 # $ROOT (as $pkgdir/data/andrux/usr), moved up to DIR itself, relative to
 # the root, and the emptied folders above it removed; DIR is $pkgdir unless
@@ -93,6 +120,7 @@ _render() {
 _reroot() {
 	local p=${1:-$pkgdir} f d=$_ROOT
 	[ -d "$p$_ROOT" ] || return 0
+	_syslibs "$p$_ROOT"
 	for f in "$p$_ROOT"/* "$p$_ROOT"/.[!.]* "$p$_ROOT"/..?*; do
 		[ -e "$f" ] || [ -L "$f" ] || continue
 		[ ! -e "$p/${f##*/}" ] || { echo "_reroot: ${f##*/} is in the root and above it" >&2; return 1; }

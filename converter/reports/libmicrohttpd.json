@@ -12,6 +12,7 @@
   "libmicrohttpd-dev",
   "libmicrohttpd-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libmicrohttpd-1.0.11.tar.gz",

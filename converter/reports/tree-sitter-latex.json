@@ -13,6 +13,7 @@
  "subpackages": [
   "tree-sitter-latex-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-latex-v0.6.0.tar.gz",

@@ -12,6 +12,9 @@
   "lua52-dev",
   "lua52-doc"
  ],
+ "kept": [
+  "OLDAR"
+ ],
  "sources": [
   [
    "lua52-lua-5.2.4.tar.gz",

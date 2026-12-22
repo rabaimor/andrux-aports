@@ -14,6 +14,7 @@
   "inotify-tools-dev",
   "inotify-tools-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "inotify-tools-4.26.291.tar.gz",

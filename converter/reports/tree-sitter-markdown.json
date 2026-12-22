@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-markdown-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-markdown-v0.5.4.tar.gz",

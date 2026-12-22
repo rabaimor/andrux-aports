@@ -10,6 +10,7 @@
  "subpackages": [
   "bc-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "bc-1.08.2.tar.gz",

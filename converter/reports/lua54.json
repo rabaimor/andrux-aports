@@ -12,6 +12,9 @@
   "lua54-dev",
   "lua54-doc"
  ],
+ "kept": [
+  "OLDAR"
+ ],
  "sources": [
   [
    "lua54-lua-5.4.9.tar.gz",

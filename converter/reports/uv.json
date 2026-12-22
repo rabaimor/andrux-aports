@@ -13,6 +13,7 @@
   "cmake"
  ],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "uv-0.13.10.tar.gz",

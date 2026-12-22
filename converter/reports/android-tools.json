@@ -1,7 +1,7 @@
 {
  "name": "android-tools",
  "class": "refused",
- "kind": "make",
+ "kind": "cmake",
  "rewritten": 1,
  "hand": [
   "Debian install scripts, to be .post-install by hand",
@@ -10,12 +10,15 @@
  "check": [],
  "notes": [],
  "tools": [
+  "cmake",
   "go",
+  "ninja",
   "protobuf"
  ],
  "subpackages": [
   "android-tools-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "android-tools-37.0.0p1.tar.xz",

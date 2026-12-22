@@ -19,6 +19,7 @@
   "libnettle-dev",
   "libnettle-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libnettle-nettle-3.10.2.tar.gz",

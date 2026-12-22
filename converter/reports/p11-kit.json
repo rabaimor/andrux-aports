@@ -15,6 +15,7 @@
  "subpackages": [
   "p11-kit-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "p11-kit-0.26.6.tar.xz",

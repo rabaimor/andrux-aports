@@ -11,6 +11,7 @@
   "libopencore-amr-static",
   "libopencore-amr-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libopencore-amr-0.1.6.tar.gz",

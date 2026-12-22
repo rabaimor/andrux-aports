@@ -13,6 +13,7 @@
  "subpackages": [
   "hicolor-icon-theme-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "hicolor-icon-theme-default-icon-theme-v0.18.tar.gz",

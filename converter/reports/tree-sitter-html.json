@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-html-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-html-v0.23.2.tar.gz",

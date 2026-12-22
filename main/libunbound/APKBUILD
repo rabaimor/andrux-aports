@@ -38,7 +38,7 @@ source="
 	"
 builddir="$srcdir/unbound-$pkgver"
 _build="$builddir"
-_configure_args="ac_cv_func_chown=no ac_cv_func_chroot=no ac_cv_func_getpwnam=no --enable-event-api --enable-ipsecmod --enable-linux-ip-local-port-range --enable-tfo-server --with-libevent=${_prefix} --with-libexpat=${_prefix} --without-libhiredis --without-libmnl --with-pyunbound --without-pythonmodule --with-libnghttp2=${_prefix} --with-libngtcp2=${_prefix} --with-ssl=${_prefix} --with-pidfile=${_localstatedir}/run/unbound.pid --with-username="
+_configure_args="--enable-event-api --enable-ipsecmod --enable-linux-ip-local-port-range --enable-tfo-server --with-libevent=${_prefix} --with-libexpat=${_prefix} --without-libhiredis --without-libmnl --with-pyunbound --without-pythonmodule --with-libnghttp2=${_prefix} --with-libngtcp2=${_prefix} --with-ssl=${_prefix} --with-pidfile=${_localstatedir}/run/unbound.pid --with-username="
 
 prepare() {
 	_patch libunbound-libunbound.c.patch

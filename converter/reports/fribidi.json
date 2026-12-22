@@ -14,6 +14,7 @@
   "fribidi-dev",
   "fribidi-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "fribidi-1.0.18.tar.xz",

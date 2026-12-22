@@ -13,6 +13,7 @@
  "subpackages": [
   "taglib-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "taglib-v2.3.2.tar.gz",

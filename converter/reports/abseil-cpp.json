@@ -13,6 +13,7 @@
  "subpackages": [
   "abseil-cpp-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "abseil-cpp-20260817.0.tar.gz",

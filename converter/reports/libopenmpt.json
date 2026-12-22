@@ -13,6 +13,7 @@
   "libopenmpt-dev",
   "libopenmpt-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libopenmpt-0.8.10+release.autotools.tar.gz",

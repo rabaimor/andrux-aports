@@ -15,6 +15,7 @@
  "subpackages": [
   "neovim-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "neovim-v0.12.6.tar.gz",

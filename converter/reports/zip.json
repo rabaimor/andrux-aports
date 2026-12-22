@@ -10,6 +10,7 @@
  "subpackages": [
   "zip-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "zip30.tar.gz",

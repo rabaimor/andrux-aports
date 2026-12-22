@@ -24,6 +24,7 @@
   "pango-dev",
   "pango-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "pango-1.58.2.tar.xz",

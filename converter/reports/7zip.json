@@ -26,6 +26,7 @@
  "subpackages": [
   "7zip-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "7zip-7z2606-src.tar.xz",

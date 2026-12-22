@@ -50,9 +50,11 @@ ALPINE = {"pkg-config": "pkgconf",
           # are Alpine's libraries' meta package and the main package
           "ncurses-ui-libs": "ncurses-libs", "ncurses-utils": "ncurses",
           # bzip2 by hand as Alpine's, whose library package is libbz2 too
-          "libbz2": "libbz2"}
+          "libbz2": "libbz2",
+          # x264 by hand as Alpine's, the library its -libs
+          "libx264": "x264-libs"}
 # the -dev of such a package where it is not its own name with -dev
-ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev"}
+ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev"}
 # Termux's patches that give one recipe's library its version, or take it
 # away, which linux-sonames.sh now gives every library (2026-12-20)
 PATCHES_OUT = {"liblzma": {"configure.patch"}, "libx11": {"src-CrGlCur.c.patch"}}
@@ -78,6 +80,25 @@ LEFT_OUT = {
     "libandroid-shmem": "System V shared memory: no Android kernel has it",
     "libandroid-sysv-semaphore": "System V semaphores: no Android kernel has them",
 }
+
+
+# Termux's answers to a configure script that hold on Termux alone: no to
+# what libbionic-compat gives at every level (GIVEN), and by recipe no to
+# what a system with users of its own and root has, or to a call bionic has
+# had since before API 24
+GIVEN = (r"posix_spawn\w*", "spawn_h", "glob", "globfree", "glob_h", "getrandom", "getentropy", r"sem_\w+",
+         "shm_open", "shm_unlink", "wordexp", "wordfree", "wordexp_h", "aligned_alloc", "getsubopt", "mblen",
+         "futimes", "lutimes", "futimesat", r"backtrace\w*", "execinfo_h", "confstr")
+ANSWERS_OUT = {"libunbound": ("chown", "chroot", "getpwnam"), "libunistring": ("uselocale",), "nano": ("pwd_h",)}
+
+
+def answers(name, text):
+    """A recipe's configure arguments without those answers, and without a
+    build machine's program by its path, or by nothing where the machine
+    that read the recipe had none: cmake finds it by its name."""
+    out = "|".join((*GIVEN, *ANSWERS_OUT.get(name, ())))
+    text = re.sub(r"[ \t]*\bac_cv_(?:func|have_decl|header)_(?:" + out + r")=no\b", "", text)
+    return re.sub(r"[ \t]*-D\w+_EXECUTABLE(?::\w+)?=(?:/usr/bin/[\w.]+)?(?=[ \"']|$)", "", text)
 
 
 def folded(name):

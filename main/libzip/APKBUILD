@@ -11,7 +11,7 @@ depends="libbz2 liblzma openssl zlib zstd"
 makedepends_build="cmake ninja"
 makedepends_host="
 	libbz2
-	libbz2-dev
+	bzip2-dev
 	liblzma
 	liblzma-dev
 	openssl

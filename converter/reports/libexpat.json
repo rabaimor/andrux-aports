@@ -12,6 +12,7 @@
   "libexpat-dev",
   "libexpat-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libexpat-expat-2.11.0.tar.bz2",

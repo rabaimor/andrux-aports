@@ -31,6 +31,7 @@
   "libx265-static",
   "libx265-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libx265-x265_4.3.tar.gz",

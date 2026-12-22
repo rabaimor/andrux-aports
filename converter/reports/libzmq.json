@@ -12,6 +12,7 @@
   "libzmq-dev",
   "libzmq-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libzmq-zeromq-4.3.5.tar.gz",

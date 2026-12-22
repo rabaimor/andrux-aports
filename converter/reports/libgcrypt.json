@@ -12,6 +12,7 @@
   "libgcrypt-dev",
   "libgcrypt-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libgcrypt-1.12.4.tar.bz2",

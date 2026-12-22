@@ -1,7 +1,7 @@
 {
  "name": "krb5",
  "class": "rewritten",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 1,
  "hand": [],
  "check": [],
@@ -10,6 +10,9 @@
  "subpackages": [
   "krb5-dev",
   "krb5-doc"
+ ],
+ "kept": [
+  "builddir"
  ],
  "sources": [
   [

@@ -13,6 +13,7 @@
  "subpackages": [
   "patchelf-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "patchelf-0.19.3.tar.gz",

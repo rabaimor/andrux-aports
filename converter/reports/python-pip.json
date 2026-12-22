@@ -19,6 +19,7 @@
  "subpackages": [
   "python-pip-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "python-pip-26.3.tar.gz",

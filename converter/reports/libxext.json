@@ -12,6 +12,7 @@
   "libxext-dev",
   "libxext-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXext-1.3.7.tar.xz",

@@ -20,5 +20,6 @@
   "pulseaudio-dev",
   "pulseaudio-doc"
  ],
+ "kept": [],
  "sources": []
 }

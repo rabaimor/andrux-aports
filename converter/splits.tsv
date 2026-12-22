@@ -8,3 +8,4 @@ xvidcore xvidcore-static
 xvidcore xvidcore-dev
 ocl-icd ocl-icd-dev
 ocl-icd ocl-icd-doc
+jbig2dec jbig2dec-static

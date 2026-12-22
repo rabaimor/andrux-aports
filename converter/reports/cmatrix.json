@@ -10,6 +10,7 @@
  "subpackages": [
   "cmatrix-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "cmatrix-v2.0.tar.gz",

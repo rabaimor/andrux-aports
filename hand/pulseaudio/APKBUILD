@@ -95,7 +95,7 @@ _pre_configure() {
 		rm -rf "${_libdir}";
 		mkdir -p "${_libdir}";
 		cp "$TERMUX_STANDALONE_TOOLCHAIN/sysroot/usr/lib/$CHOST/26/libaaudio.so" "${_libdir}";
-		LDFLAGS="${LDFLAGS} -L$CBUILDROOT${_libdir}";
+		LDFLAGS="${LDFLAGS} -L${_libdir}";
 	fi;
 	mkdir $builddir/src/modules/sles;
 	cp $startdir/module-sles-sink.c $builddir/src/modules/sles;

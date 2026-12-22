@@ -15,6 +15,7 @@
  "subpackages": [
   "libplacebo-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libplacebo-v7.387.0.tar.gz",

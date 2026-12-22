@@ -12,6 +12,7 @@
   "libmd-dev",
   "libmd-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libmd-1.3.0.tar.xz",

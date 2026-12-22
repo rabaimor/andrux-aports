@@ -30,6 +30,27 @@ build() {
 	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
+	# --runstatedir only where configure knows it, as Termux passes it
+	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		$_runstatedir \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--enable-static \
+		$_configure_args
+	make $_make_args
 }
 package() {
 	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
@@ -37,6 +58,7 @@ package() {
 	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
 		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
 	cd "$_build"
+	make -j1 DESTDIR="$pkgdir" $_make_args install
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

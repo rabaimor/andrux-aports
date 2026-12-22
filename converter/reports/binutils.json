@@ -21,6 +21,7 @@
   "binutils-dev",
   "binutils-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "binutils-2.47.tar.xz",

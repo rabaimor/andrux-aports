@@ -16,6 +16,7 @@
  "subpackages": [
   "tree-sitter-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-v0.27.2.tar.gz",

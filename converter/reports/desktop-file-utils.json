@@ -17,6 +17,7 @@
  "subpackages": [
   "desktop-file-utils-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "desktop-file-utils-0.29.tar.xz",

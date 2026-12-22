@@ -15,6 +15,7 @@
   "librav1e-static",
   "librav1e-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "librav1e-v0.8.1.tar.gz",

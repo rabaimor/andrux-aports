@@ -13,6 +13,7 @@
  "subpackages": [
   "libid3tag-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libid3tag-0.16.4.tar.gz",

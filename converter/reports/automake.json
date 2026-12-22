@@ -11,6 +11,7 @@
   "automake-dev",
   "automake-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "automake-1.20.tar.xz",

@@ -11,6 +11,9 @@
   "tcl-dev",
   "tcl-doc"
  ],
+ "kept": [
+  "builddir"
+ ],
  "sources": [
   [
    "tcl8.6.16-src.tar.gz",

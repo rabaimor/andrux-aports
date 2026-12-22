@@ -12,6 +12,7 @@
   "sox-dev",
   "sox-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "sox_ng-14.9.0.tar.gz",

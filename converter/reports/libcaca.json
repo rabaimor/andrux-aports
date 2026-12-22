@@ -14,6 +14,7 @@
   "libcaca-dev",
   "libcaca-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libcaca-v0.99.beta20.tar.gz",

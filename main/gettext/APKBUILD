@@ -29,7 +29,7 @@ source="
 	"
 builddir="$srcdir/gettext-$pkgver"
 _build="$builddir"
-_configure_args="ac_cv_have_decl_posix_spawn=no ac_cv_header_spawn_h=no gl_cv_func_working_error=yes gl_cv_terminfo_tparm=yes --disable-openmp --with-included-libcroco --with-included-libglib --without-included-libxml"
+_configure_args="gl_cv_func_working_error=yes gl_cv_terminfo_tparm=yes --disable-openmp --with-included-libcroco --with-included-libglib --without-included-libxml"
 _bits=64; [ "$CARCH" != armv7 ] || _bits=32
 
 prepare() {

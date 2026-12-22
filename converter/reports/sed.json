@@ -10,6 +10,7 @@
  "subpackages": [
   "sed-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "sed-4.10.tar.xz",

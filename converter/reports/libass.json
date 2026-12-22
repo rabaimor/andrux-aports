@@ -11,6 +11,7 @@
   "libass-static",
   "libass-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libass-0.17.5.tar.xz",

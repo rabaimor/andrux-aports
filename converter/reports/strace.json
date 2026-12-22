@@ -1,7 +1,7 @@
 {
  "name": "strace",
  "class": "rewritten",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 3,
  "hand": [],
  "check": [],
@@ -10,6 +10,7 @@
  "subpackages": [
   "strace-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "strace-7.3.tar.xz",

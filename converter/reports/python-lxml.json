@@ -10,6 +10,7 @@
  "notes": [],
  "tools": [],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "python-lxml-lxml-6.1.3.tar.gz",

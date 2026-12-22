@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-vimdoc-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-vimdoc-v4.3.0.tar.gz",

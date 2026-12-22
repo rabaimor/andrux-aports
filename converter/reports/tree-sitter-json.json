@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-json-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-json-v0.24.8.tar.gz",

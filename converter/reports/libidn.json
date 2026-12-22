@@ -12,6 +12,7 @@
   "libidn-dev",
   "libidn-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libidn-1.44.tar.gz",

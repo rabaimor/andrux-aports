@@ -12,6 +12,7 @@
   "liblzo-dev",
   "liblzo-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "liblzo-lzo-2.10.tar.gz",

@@ -16,6 +16,7 @@
   "libwebp-dev",
   "libwebp-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libwebp-v1.6.0.tar.gz",

@@ -40,11 +40,11 @@ _configure() {
 	: # termux_setup_treesitter: the build machine's (makedepends_build)
 }
 _make() {
-	termux-tree-sitter generate;
-	termux-tree-sitter build -n "sql"
+	tree-sitter generate --abi=15 $([ ! -e src/grammar.json ] || echo src/grammar.json);
+	abuild-tree-sitter build -n "sql"
 }
 _make_install() {
-	termux-tree-sitter install -n "sql"
+	DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install -n "sql"
 }
 
 sha512sums="

@@ -20,6 +20,7 @@
   "libelf-dev",
   "libelf-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libelf-elfutils-0.197.tar.bz2",

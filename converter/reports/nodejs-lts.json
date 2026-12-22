@@ -23,6 +23,7 @@
   "nodejs-lts-dev",
   "nodejs-lts-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "nodejs-lts-node-v24.22.3.tar.xz",

@@ -12,6 +12,7 @@
   "libxcomposite-dev",
   "libxcomposite-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXcomposite-0.4.7.tar.xz",

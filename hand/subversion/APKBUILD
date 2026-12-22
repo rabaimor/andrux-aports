@@ -75,8 +75,11 @@ build() {
 		--enable-static \
 		$_configure_args
 	make $_make_args
+	# package() runs in a process of its own: what the steps above set, kept for it
+	_keep CFLAGS LDFLAGS
 }
 package() {
+	_kept
 	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
 	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
 	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
@@ -91,8 +94,8 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	CFLAGS="${CFLAGS} -std=c11 -I$CBUILDROOT$_prefix/include/perl";
-	LDFLAGS="${LDFLAGS} -lm -Wl,--as-needed -L$CBUILDROOT$_prefix/include/perl"
+	CFLAGS="${CFLAGS} -std=c11 -I$_prefix/include/perl";
+	LDFLAGS="${LDFLAGS} -lm -Wl,--as-needed -L$_prefix/include/perl"
 }
 _post_make_install() {
 	make -j $JOBS install-swig-pl-lib;

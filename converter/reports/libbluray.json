@@ -15,6 +15,7 @@
   "libbluray-static",
   "libbluray-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libbluray-1.5.1.tar.gz",

@@ -12,6 +12,7 @@
   "littlecms-static",
   "littlecms-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "littlecms-lcms2.20.tar.gz",

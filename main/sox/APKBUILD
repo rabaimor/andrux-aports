@@ -124,7 +124,7 @@ _post_get_source() {
 }
 _pre_configure() {
 	LDFLAGS="${LDFLAGS} -l:libomp.a";
-	CPPFLAGS="${CPPFLAGS} -D_FSTDIO -I$CBUILDROOT$_prefix/include/opus"
+	CPPFLAGS="${CPPFLAGS} -D_FSTDIO -I$_prefix/include/opus"
 }
 
 sha512sums="

@@ -11,6 +11,7 @@
   "libxau-dev",
   "libxau-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXau-1.0.12.tar.xz",

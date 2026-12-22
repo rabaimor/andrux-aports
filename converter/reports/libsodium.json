@@ -11,6 +11,7 @@
   "libsodium-static",
   "libsodium-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libsodium-1.0.22-RELEASE.tar.gz",

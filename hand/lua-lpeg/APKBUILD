@@ -71,7 +71,7 @@ _make() {
 	for lua in "${LUA[@]}";
 	do
 		cd "${_build}/lpeg-${lua//./}" || :;
-		make CC="$CC" CFLAGS="$CFLAGS -fPIC -I$CBUILDROOT$_prefix/include/lua$lua" LDFLAGS="$LDFLAGS -L$CBUILDROOT$_prefix/lib/lua/$lua -llua$lua" LUADIR="$_prefix/include/lua/$lua" LUAVER="$lua";
+		make CC="$CC" CFLAGS="$CFLAGS -fPIC -I$_prefix/include/lua$lua" LDFLAGS="$LDFLAGS -L$_prefix/lib/lua/$lua -llua$lua" LUADIR="$_prefix/include/lua/$lua" LUAVER="$lua";
 	done
 }
 _make_install() {

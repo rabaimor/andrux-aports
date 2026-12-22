@@ -12,6 +12,7 @@
   "libedit-dev",
   "libedit-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libedit-20260512-3.1.tar.gz",

@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-regex-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-regex-v0.25.0.tar.gz",

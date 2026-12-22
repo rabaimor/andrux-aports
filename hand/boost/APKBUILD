@@ -11,7 +11,7 @@ depends="libc++ libbz2 libiconv liblzma zlib"
 makedepends_host="
 	libc++
 	libbz2
-	libbz2-dev
+	bzip2-dev
 	libiconv
 	libiconv-dev
 	liblzma

@@ -12,6 +12,7 @@
   "freetype-dev",
   "freetype-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "freetype-2.15.0.tar.xz",

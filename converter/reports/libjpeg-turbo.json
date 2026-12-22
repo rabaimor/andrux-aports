@@ -16,6 +16,7 @@
   "libjpeg-turbo-dev",
   "libjpeg-turbo-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libjpeg-turbo-3.2.1.tar.gz",

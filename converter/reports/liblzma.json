@@ -13,6 +13,7 @@
   "liblzma-dev",
   "liblzma-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "liblzma-xz-5.8.4.tar.xz",

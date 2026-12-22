@@ -10,6 +10,7 @@
  "subpackages": [
   "xorg-util-macros-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "xorg-util-macros-util-macros-1.20.2.tar.xz",

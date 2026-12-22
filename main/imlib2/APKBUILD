@@ -39,7 +39,7 @@ makedepends_host="
 	glib
 	glib-dev
 	libbz2
-	libbz2-dev
+	bzip2-dev
 	libcairo
 	libcairo-dev
 	libheif

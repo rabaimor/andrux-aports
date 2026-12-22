@@ -12,6 +12,7 @@
   "fontconfig-static",
   "fontconfig-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "fontconfig-2.18.4.tar.gz",

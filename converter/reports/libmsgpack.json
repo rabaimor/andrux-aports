@@ -14,6 +14,7 @@
   "libmsgpack-static",
   "libmsgpack-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libmsgpack-msgpack-c-7.0.2.tar.gz",

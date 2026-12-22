@@ -10,6 +10,7 @@
  "subpackages": [
   "sshpass-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "sshpass-1.10.tar.gz",

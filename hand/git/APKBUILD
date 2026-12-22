@@ -8,7 +8,7 @@ url="https://git-scm.com/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
 depends="libcurl libexpat libiconv less openssl pcre2 zlib"
-makedepends_build="cargo meson ninja"
+makedepends_build="cargo"
 makedepends_host="
 	libcurl
 	libcurl-dev
@@ -68,21 +68,27 @@ build() {
 	_pre_configure
 	mkdir -p "$_build"
 	cd "$_build"
-	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
-		--prefix "$_prefix" \
-		--libdir "$_libsubdir" \
-		--includedir "$_includesubdir" \
-		--sbindir "${_sbindir#"$_prefix"/}" \
-		--libexecdir "${_libexecdir#"$_prefix"/}" \
-		--sysconfdir "$_sysconfdir" \
-		--localstatedir "$_localstatedir" \
-		--buildtype release \
-		$_configure_args \
-		"$builddir" \
-		"$_build"
-	ninja
+	# --runstatedir only where configure knows it, as Termux passes it
+	_runstatedir=; ! grep -q -- --runstatedir "$builddir"/configure || _runstatedir="--runstatedir=$_rundir"
+	"$builddir"/configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--includedir="$_includedir" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		$_runstatedir \
+		--disable-rpath \
+		--disable-rpath-hack \
+		--disable-dependency-tracking \
+		--libexecdir="$_libexecdir" \
+		--disable-nls \
+		--enable-shared \
+		--disable-static \
+		$_configure_args
+	make $_make_args
 }
 package() {
 	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"

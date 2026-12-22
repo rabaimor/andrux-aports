@@ -12,6 +12,9 @@
   "lua55-dev",
   "lua55-doc"
  ],
+ "kept": [
+  "OLDAR"
+ ],
  "sources": [
   [
    "lua55-lua-5.5.1.tar.gz",

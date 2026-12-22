@@ -16,6 +16,9 @@
   "ruby-dev",
   "ruby-doc"
  ],
+ "kept": [
+  "_RUBY_API_VERSION"
+ ],
  "sources": [
   [
    "ruby-4.0.10.tar.xz",

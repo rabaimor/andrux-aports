@@ -14,6 +14,7 @@
   "v4l-utils",
   "libv4l-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libv4l-v4l-utils-1.32.0.tar.xz",

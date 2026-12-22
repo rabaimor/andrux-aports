@@ -15,6 +15,7 @@
   "libdvdnav-dev",
   "libdvdnav-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libdvdnav-7.0.0.tar.gz",

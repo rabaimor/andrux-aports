@@ -12,6 +12,7 @@
   "zlib-dev",
   "zlib-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "zlib-1.4.tar.xz",

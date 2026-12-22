@@ -12,6 +12,7 @@
   "libgnutls-static",
   "libgnutls-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libgnutls-gnutls-3.8.14.tar.xz",

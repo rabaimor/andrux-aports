@@ -39,10 +39,10 @@ _configure() {
 	: # termux_setup_treesitter: the build machine's (makedepends_build)
 }
 _make() {
-	termux-tree-sitter build
+	abuild-tree-sitter build
 }
 _make_install() {
-	termux-tree-sitter install
+	DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install
 }
 
 sha512sums="

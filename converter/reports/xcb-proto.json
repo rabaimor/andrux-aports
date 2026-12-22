@@ -11,6 +11,7 @@
   "python-xcbgen",
   "xcb-proto-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "xcb-proto-1.17.0.tar.xz",

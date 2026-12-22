@@ -12,6 +12,7 @@
   "opusfile-dev",
   "opusfile-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "opusfile-v0.12.tar.gz",

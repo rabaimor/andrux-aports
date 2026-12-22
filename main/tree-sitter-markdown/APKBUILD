@@ -43,14 +43,14 @@ _make() {
 	local parser;
 	for parser in "markdown" "markdown-inline";
 	do
-		termux-tree-sitter build -s "tree-sitter-$parser/src";
+		abuild-tree-sitter build -s "tree-sitter-$parser/src";
 	done
 }
 _make_install() {
 	local parser;
 	for parser in "markdown" "markdown-inline";
 	do
-		termux-tree-sitter install -s "tree-sitter-$parser/src";
+		DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install -s "tree-sitter-$parser/src";
 	done
 }
 

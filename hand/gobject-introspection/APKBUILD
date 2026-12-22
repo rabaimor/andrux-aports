@@ -77,8 +77,8 @@ _pre_configure() {
 	echo "Applying meson-python.diff";
 	sed "s%@PYTHON_VERSION@%$TERMUX_PYTHON_VERSION%g" $startdir/meson-python.diff | patch --silent -p1;
 	CPPFLAGS="${CPPFLAGS}""
-		-I$CBUILDROOT$_prefix/include/python${TERMUX_PYTHON_VERSION}
-		-I$CBUILDROOT$_prefix/include/python${TERMUX_PYTHON_VERSION}/cpython
+		-I$_prefix/include/python${TERMUX_PYTHON_VERSION}
+		-I$_prefix/include/python${TERMUX_PYTHON_VERSION}/cpython
 		"
 }
 _split_g_ir_scanner() {

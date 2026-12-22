@@ -12,6 +12,7 @@
  "subpackages": [
   "coreutils-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "coreutils-9.12.tar.xz",

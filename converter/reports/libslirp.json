@@ -13,6 +13,7 @@
  "subpackages": [
   "libslirp-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libslirp-v4.9.7.tar.gz",

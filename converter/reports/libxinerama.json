@@ -12,6 +12,7 @@
   "libxinerama-dev",
   "libxinerama-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXinerama-1.1.6.tar.xz",

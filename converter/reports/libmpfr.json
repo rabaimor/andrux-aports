@@ -18,6 +18,7 @@
   "libmpfr-dev",
   "libmpfr-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libmpfr-mpfr-4.2.2.tar.xz",

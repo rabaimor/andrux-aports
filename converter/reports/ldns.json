@@ -12,6 +12,7 @@
   "ldns-dev",
   "ldns-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "ldns-1.9.2.tar.gz",

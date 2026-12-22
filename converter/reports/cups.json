@@ -15,6 +15,7 @@
   "cups-dev",
   "cups-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "cups-2.4.20-source.tar.gz",

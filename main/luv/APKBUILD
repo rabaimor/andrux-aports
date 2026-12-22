@@ -68,7 +68,7 @@ _post_get_source() {
 	fi
 }
 _pre_configure() {
-	export LDFLAGS="${LDFLAGS} -L$CBUILDROOT$_prefix/lib/lua/5.1"
+	export LDFLAGS="${LDFLAGS} -L$_prefix/lib/lua/5.1"
 }
 
 sha512sums="

@@ -11,6 +11,7 @@
   "libxv-dev",
   "libxv-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXv-1.0.13.tar.xz",

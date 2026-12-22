@@ -12,6 +12,7 @@
   "libxss-dev",
   "libxss-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libxss-libXScrnSaver-1.2.5.tar.xz",

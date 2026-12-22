@@ -13,6 +13,7 @@
  "subpackages": [
   "svt-av1-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "SVT-AV1-v4.3.0.tar.gz",

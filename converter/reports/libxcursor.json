@@ -12,6 +12,7 @@
   "libxcursor-dev",
   "libxcursor-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXcursor-1.2.3.tar.xz",

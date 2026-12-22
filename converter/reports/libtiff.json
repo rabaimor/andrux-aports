@@ -13,6 +13,7 @@
   "libtiff-dev",
   "libtiff-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libtiff-tiff-4.7.2.tar.xz",

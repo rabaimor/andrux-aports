@@ -14,6 +14,7 @@
   "game-music-emu-static",
   "game-music-emu-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "game-music-emu-libgme-0.6.5-src.tar.gz",

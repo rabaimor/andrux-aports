@@ -12,6 +12,7 @@
   "libtheora-dev",
   "libtheora-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libtheora-1.2.0.tar.gz",

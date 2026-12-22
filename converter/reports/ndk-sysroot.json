@@ -17,5 +17,6 @@
  "subpackages": [
   "ndk-sysroot-dev"
  ],
+ "kept": [],
  "sources": []
 }

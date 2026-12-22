@@ -10,6 +10,7 @@
  "subpackages": [
   "ed-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "ed-1.22.6.tar.lz",

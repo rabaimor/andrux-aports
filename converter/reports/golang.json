@@ -20,6 +20,7 @@
   "golang-doc",
   "golang-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "golang-go1.27.4.src.tar.gz",

@@ -12,6 +12,9 @@
  "subpackages": [
   "syncthing-doc"
  ],
+ "kept": [
+  "GOPATH"
+ ],
  "sources": [
   [
    "syncthing-v2.1.7.tar.gz",

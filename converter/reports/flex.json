@@ -14,6 +14,9 @@
   "flex-dev",
   "flex-doc"
  ],
+ "kept": [
+  "_make_args"
+ ],
  "sources": [
   [
    "flex-2.7.9.tar.gz",

@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-query-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-query-v0.8.0.tar.gz",

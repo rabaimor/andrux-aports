@@ -1,13 +1,14 @@
 {
  "name": "swig",
  "class": "clean",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 0,
  "hand": [],
  "check": [],
  "notes": [],
  "tools": [],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "swig-4.5.1.tar.gz",

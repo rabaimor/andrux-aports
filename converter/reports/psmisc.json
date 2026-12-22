@@ -10,6 +10,7 @@
  "subpackages": [
   "psmisc-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "psmisc-23.7.tar.xz",

@@ -11,6 +11,7 @@
  ],
  "tools": [],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "ocl-icd-v2.3.5.tar.gz",

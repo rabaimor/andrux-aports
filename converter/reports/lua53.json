@@ -12,6 +12,9 @@
   "lua53-dev",
   "lua53-doc"
  ],
+ "kept": [
+  "OLDAR"
+ ],
  "sources": [
   [
    "lua53-lua-5.3.6.tar.gz",

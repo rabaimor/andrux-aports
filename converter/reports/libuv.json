@@ -11,6 +11,7 @@
   "libuv-static",
   "libuv-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libuv-v1.53.0.tar.gz",

@@ -25,6 +25,7 @@
   "libvpx-static",
   "libvpx-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libvpx-v1.17.0.tar.gz",

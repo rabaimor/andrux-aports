@@ -17,6 +17,7 @@
  "subpackages": [
   "libcairo-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libcairo-cairo-1.18.6.tar.bz2",

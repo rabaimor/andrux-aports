@@ -13,6 +13,7 @@
   "apr-static",
   "apr-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "apr-1.7.6.tar.bz2",

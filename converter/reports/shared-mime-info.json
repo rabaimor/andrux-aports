@@ -19,6 +19,7 @@
   "shared-mime-info-dev",
   "shared-mime-info-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "shared-mime-info-2.5.1.tar.gz",

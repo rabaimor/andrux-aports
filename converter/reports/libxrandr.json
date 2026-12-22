@@ -12,6 +12,7 @@
   "libxrandr-dev",
   "libxrandr-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXrandr-1.5.5.tar.xz",

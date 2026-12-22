@@ -12,6 +12,7 @@
   "libao-dev",
   "libao-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libao-1.2.2.tar.gz",

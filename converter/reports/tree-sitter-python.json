@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-python-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-python-v0.25.0.tar.gz",

@@ -13,6 +13,7 @@
  "subpackages": [
   "libraqm-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libraqm-raqm-0.11.0.tar.xz",

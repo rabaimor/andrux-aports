@@ -17,6 +17,7 @@
   "libaom-static",
   "libaom-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libaom-3.15.3.tar.gz",

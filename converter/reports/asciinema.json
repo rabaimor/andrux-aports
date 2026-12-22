@@ -14,6 +14,7 @@
  "subpackages": [
   "asciinema-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "asciinema-v3.2.1.tar.gz",

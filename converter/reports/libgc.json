@@ -12,6 +12,7 @@
   "libgc-dev",
   "libgc-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libgc-gc-8.2.12.tar.gz",

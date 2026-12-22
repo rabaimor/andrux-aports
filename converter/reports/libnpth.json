@@ -11,6 +11,7 @@
   "libnpth-static",
   "libnpth-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libnpth-npth-1.8.tar.bz2",

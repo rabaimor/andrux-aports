@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-go-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-go-v0.25.0.tar.gz",

@@ -13,6 +13,7 @@
   "libgd-static",
   "libgd-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libgd-2.3.3.tar.gz",

@@ -19,6 +19,7 @@
   "bash-dev",
   "bash-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "bash-5.3.tar.gz",

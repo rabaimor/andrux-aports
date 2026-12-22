@@ -10,6 +10,7 @@
  "subpackages": [
   "alsa-lib-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "alsa-lib-v1.2.16.1.tar.gz",

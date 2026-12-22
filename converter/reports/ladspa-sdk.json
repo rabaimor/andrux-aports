@@ -10,6 +10,9 @@
  "subpackages": [
   "ladspa-sdk-dev"
  ],
+ "kept": [
+  "_build"
+ ],
  "sources": [
   [
    "ladspa-sdk-ladspa_sdk_1.17.tgz",

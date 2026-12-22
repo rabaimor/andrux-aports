@@ -15,6 +15,7 @@
  "subpackages": [
   "fmt-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "fmt-12.2.1.tar.gz",

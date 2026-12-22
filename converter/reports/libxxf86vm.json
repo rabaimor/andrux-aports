@@ -11,6 +11,7 @@
   "libxxf86vm-dev",
   "libxxf86vm-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXxf86vm-1.1.7.tar.xz",

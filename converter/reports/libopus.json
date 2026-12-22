@@ -13,6 +13,7 @@
   "libopus-static",
   "libopus-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libopus-opus-1.6.1.tar.gz",

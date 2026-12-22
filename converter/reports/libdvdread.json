@@ -15,6 +15,7 @@
   "libdvdread-dev",
   "libdvdread-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libdvdread-7.1.1.tar.gz",

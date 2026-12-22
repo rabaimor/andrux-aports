@@ -16,6 +16,7 @@
   "libxml2-dev",
   "libxml2-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libxml2-2.15.4.tar.xz",

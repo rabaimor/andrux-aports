@@ -12,6 +12,7 @@
   "jq-dev",
   "jq-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "jq-1.8.2.tar.gz",

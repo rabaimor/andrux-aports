@@ -13,6 +13,7 @@
  "subpackages": [
   "tree-sitter-sql-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-sql-v0.3.13.tar.gz",

@@ -4,7 +4,7 @@ aapt	refused	None	6	a git source: abuild fetches archives only; the source archi
 abseil-cpp	clean	cmake	0	
 alsa-lib	rewritten	autotools	1	
 alsa-plugins	rewritten	autotools	1	
-android-tools	refused	make	1	Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_SCRIPTDIR
+android-tools	refused	cmake	1	Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_SCRIPTDIR
 apr	refused	autotools	0	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture
 apr-util	clean	autotools	0	
 argp	clean	autotools	0	
@@ -38,7 +38,7 @@ desktop-file-utils	refused	meson	0	Debian install scripts, to be .post-install b
 dialog	clean	autotools	0	
 diffutils	clean	autotools	0	
 dinit	kept	None	0	made by hand: never overwritten
-djvulibre	rewritten	make	1	
+djvulibre	rewritten	autotools	1	
 dos2unix	clean	make	0	
 doxygen	clean	cmake	0	
 dtc	clean	meson	0	
@@ -60,8 +60,8 @@ gdk-pixbuf	refused	meson	0	Debian install scripts, to be .post-install by hand; 
 gettext	rewritten	autotools	2	
 gh	refused	make	0	Debian install scripts, to be .post-install by hand
 giflib	clean	make	0	
-git	refused	meson	0	Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET
-glib	refused	meson	2	Debian install scripts, to be .post-install by hand; a host build; termux_setup_gir: no mapping; Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure; ash -n: APKBUILD: line 168: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+git	refused	autotools	0	Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET
+glib	refused	meson	2	Debian install scripts, to be .post-install by hand; a host build; termux_setup_gir: no mapping; Termux names left: TERMUX_HOSTBUILD_MARKER, TERMUX_SCRIPTDIR, TERMUX_STANDALONE_TOOLCHAIN, termux_setup_gir, termux_step_configure, termux_step_get_dependencies_python, termux_step_get_source, termux_step_make, termux_step_make_install, termux_step_patch_package, termux_step_pre_configure; ash -n: APKBUILD: line 171: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
 glslang	refused	cmake	1	Termux names left: termux_step_configure, termux_step_make, termux_step_make_install
 gobject-introspection	refused	meson	3	termux_setup_gir: no mapping; Termux names left: TERMUX_PYTHON_VERSION, termux_setup_gir
 golang	refused	make	4	Termux names left: TERMUX_ARCH_BITS, TERMUX_GODIR, TERMUX_GOLANG_DIRNAME; refused: (( )): an arithmetic command
@@ -81,11 +81,11 @@ inotify-tools	clean	cargo	0
 intltool	refused	autotools	0	Debian install scripts, to be .post-install by hand
 jack	clean	make	0	
 jack2	rewritten	own	1	
-jbig2dec	clean	make	0	
+jbig2dec	clean	autotools	0	
 jq	clean	autotools	0	
 json-c	clean	cmake	0	
 jsoncpp	clean	cmake	0	
-krb5	rewritten	make	1	
+krb5	rewritten	autotools	1	
 ladspa-sdk	rewritten	make	1	
 ldd	clean	make	0	
 ldns	clean	autotools	0	
@@ -98,7 +98,7 @@ libandroid-posix-semaphore	replaced	None	0	folded into libbionic-compat
 libandroid-selinux	refused	None	0	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: termux_build
 libandroid-shmem	left out	None	0	System V shared memory: no Android kernel has it
 libandroid-spawn	replaced	None	0	folded into libbionic-compat
-libandroid-stub	refused	make	0	ash -n: APKBUILD: line 46: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
+libandroid-stub	refused	make	0	nothing installs it: no build system where Termux's own steps look; ash -n: APKBUILD: line 46: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element; refused: an array element
 libandroid-support	replaced	None	0	folded into libbionic-compat
 libandroid-sysv-semaphore	left out	None	0	System V semaphores: no Android kernel has them
 libandroid-utimes	replaced	None	0	folded into libbionic-compat
@@ -112,7 +112,7 @@ libavif	clean	cmake	0
 libbluray	clean	meson	0	
 libbs2b	rewritten	autotools	1	
 libbsd	rewritten	autotools	1	
-libbz2	rewritten	own	3	
+libbz2	replaced	None	0	Alpine's libbz2 in its place
 libc++	kept	None	0	made by hand: never overwritten
 libcaca	refused	autotools	0	a host build
 libcairo	refused	meson	1	ash -n: APKBUILD: line 107: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
@@ -120,7 +120,7 @@ libcap-ng	clean	autotools	0
 libclc	refused	own	0	several versions, one per source: an array; a host build; Termux names left: TERMUX_HOSTBUILD_MARKER; refused: an array element
 libcurl	rewritten	autotools	1	
 libdav1d	rewritten	meson	1	
-libdb	rewritten	make	1	
+libdb	rewritten	autotools	1	
 libde265	clean	cmake	0	
 libdrm	clean	meson	0	
 libdvdnav	clean	meson	0	
@@ -144,14 +144,14 @@ libgts	refused	autotools	0	a host build; Termux names left: TERMUX_HOSTBUILD_MAR
 libheif	rewritten	cmake	1	
 libice	clean	autotools	0	
 libiconv	kept	None	0	made by hand: never overwritten
-libicu	refused	make	1	a host build
+libicu	refused	autotools	1	a host build
 libid3tag	clean	cmake	0	
 libidn	clean	autotools	0	
 libidn2	clean	autotools	0	
 libjasper	clean	cmake	0	
 libjpeg-turbo	rewritten	cmake	1	
 libjxl	rewritten	cmake	1	
-libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 227: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
+libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 230: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
 liblqr	clean	autotools	0	
 liblz4	rewritten	cmake	1	
 liblzma	clean	autotools	0	
@@ -295,7 +295,7 @@ proot	rewritten	make	1
 proot-distro	refused	python	0	Debian install scripts, to be .post-install by hand; Termux's default python build
 psmisc	clean	autotools	0	
 pulseaudio	refused	None	4	a git source: abuild fetches archives only; Debian install scripts, to be .post-install by hand; the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_STANDALONE_TOOLCHAIN
-python	refused	make	12	several versions, one per source: an array; debpython.patch: placeholders _patch does not fill: @TERMUX_PKG_FULLVERSION@, @TERMUX_PYTHON_VERSION@; Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_API_LEVEL, TERMUX_PKG_FULLVERSION_FOR_PACMAN, TERMUX_STANDALONE_TOOLCHAIN; refused: an array element
+python	refused	autotools	12	several versions, one per source: an array; debpython.patch: placeholders _patch does not fill: @TERMUX_PKG_FULLVERSION@, @TERMUX_PYTHON_VERSION@; Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_API_LEVEL, TERMUX_PKG_FULLVERSION_FOR_PACMAN, TERMUX_STANDALONE_TOOLCHAIN; refused: an array element
 python-cryptography	refused	own	0	Termux names left: TERMUX_PYTHON_VERSION
 python-lxml	refused	python	0	Termux's default python build
 python-numpy	refused	own	2	Termux names left: TERMUX_MESON_CROSSFILE, TERMUX_MESON_WHEEL_CROSSFILE, TERMUX_PYTHON_HOME, TERMUX_PYTHON_VERSION
@@ -317,10 +317,10 @@ spirv-headers	clean	cmake	0
 spirv-llvm-translator	refused	cmake	1	Termux names left: TERMUX_PKG_SRCURL; refused: an array element
 spirv-tools	clean	cmake	0	
 sshpass	clean	autotools	0	
-strace	rewritten	make	3	
+strace	rewritten	autotools	3	
 subversion	refused	autotools	2	Termux names left: TERMUX_SCRIPTDIR
 svt-av1	rewritten	cmake	2	
-swig	clean	make	0	
+swig	clean	autotools	0	
 syncthing	clean	make	0	
 taglib	clean	cmake	0	
 tailscale	refused	None	2	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_PKG_GIT_BRANCH
@@ -329,7 +329,7 @@ tcl	rewritten	autotools	1
 tealdeer	clean	cargo	0	
 termux-auth	left out	None	0	Termux's app login: andrux's real users and stock login in its place
 termux-keyring	left out	None	0	Termux's apt keys: apk's keys package in its place
-texinfo	clean	make	0	
+texinfo	clean	autotools	0	
 tk	rewritten	autotools	1	
 tmux	rewritten	autotools	1	
 tree-sitter	refused	cmake	0	Termux names left: TERMUX_STANDALONE_TOOLCHAIN
@@ -375,7 +375,7 @@ xkeyboard-config	clean	meson	0
 xorg-util-macros	clean	autotools	0	
 xorgproto	clean	meson	0	
 xtrans	clean	autotools	0	
-xvidcore	rewritten	make	1	
+xvidcore	rewritten	autotools	1	
 xxhash	kept	None	0	made by hand: never overwritten
 zip	clean	own	0	
 zlib	rewritten	own	5	

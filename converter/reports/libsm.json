@@ -11,6 +11,7 @@
   "libsm-dev",
   "libsm-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libSM-1.2.6.tar.xz",

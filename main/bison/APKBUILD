@@ -18,7 +18,7 @@ source="
 	"
 builddir="$srcdir/bison-$pkgver"
 _build="$builddir"
-_configure_args="M4=m4 ac_cv_have_decl_posix_spawn=no ac_cv_header_spawn_h=no"
+_configure_args="M4=m4"
 
 prepare() {
 	_patch ffsl.h.patch

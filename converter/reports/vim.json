@@ -19,6 +19,7 @@
   "xxd",
   "vim-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "vim-v9.2.1400.tar.gz",

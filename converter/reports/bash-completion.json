@@ -10,6 +10,7 @@
  "subpackages": [
   "bash-completion-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "bash-completion-2.18.0.tar.xz",

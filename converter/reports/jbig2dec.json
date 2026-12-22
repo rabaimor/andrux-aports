@@ -1,17 +1,19 @@
 {
  "name": "jbig2dec",
  "class": "clean",
- "kind": "make",
+ "kind": "autotools",
  "rewritten": 0,
  "hand": [],
  "check": [],
- "notes": [],
+ "notes": [
+  "jbig2dec-static: empty in our own build, left out"
+ ],
  "tools": [],
  "subpackages": [
-  "jbig2dec-static",
   "jbig2dec-dev",
   "jbig2dec-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "jbig2dec-0.20.tar.gz",

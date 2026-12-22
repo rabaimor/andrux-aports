@@ -12,6 +12,7 @@
   "libxdmcp-dev",
   "libxdmcp-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXdmcp-1.1.5.tar.xz",

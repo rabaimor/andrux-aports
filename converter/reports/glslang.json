@@ -15,6 +15,7 @@
  "subpackages": [
   "glslang-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "glslang-16.6.0.tar.gz",

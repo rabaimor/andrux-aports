@@ -10,7 +10,7 @@ license="BSD 2-Clause"
 depends="libbz2 libiconv liblzma libxml2 openssl zlib"
 makedepends_host="
 	libbz2
-	libbz2-dev
+	bzip2-dev
 	libiconv
 	libiconv-dev
 	liblzma

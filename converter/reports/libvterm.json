@@ -12,6 +12,7 @@
  "subpackages": [
   "libvterm-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libvterm-0.3.3.tar.gz",

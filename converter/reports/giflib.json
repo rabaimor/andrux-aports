@@ -13,6 +13,7 @@
   "giflib-dev",
   "giflib-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "giflib-6.1.3.tar.gz",

@@ -8,6 +8,7 @@
  "notes": [],
  "tools": [],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "alsa-plugins-v1.2.12.tar.gz",

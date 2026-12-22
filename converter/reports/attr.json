@@ -12,6 +12,7 @@
   "attr-dev",
   "attr-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "attr-2.6.0.tar.gz",

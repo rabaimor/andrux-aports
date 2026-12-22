@@ -17,6 +17,7 @@
   "openexr-dev",
   "openexr-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "openexr-v3.5.4.tar.gz",

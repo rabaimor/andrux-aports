@@ -11,6 +11,9 @@
   "tk-dev",
   "tk-doc"
  ],
+ "kept": [
+  "builddir"
+ ],
  "sources": [
   [
    "tk8.6.14-src.tar.gz",

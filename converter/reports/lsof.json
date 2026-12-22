@@ -12,6 +12,7 @@
   "lsof-dev",
   "lsof-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "lsof-4.99.7.tar.gz",

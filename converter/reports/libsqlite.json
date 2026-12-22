@@ -13,6 +13,7 @@
   "libsqlite-static",
   "libsqlite-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libsqlite-sqlite-src-3540100.zip",

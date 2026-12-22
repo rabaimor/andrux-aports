@@ -11,6 +11,7 @@
   "argp-static",
   "argp-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "argp-1.5.0.tar.gz",

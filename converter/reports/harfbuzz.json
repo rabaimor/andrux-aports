@@ -21,6 +21,7 @@
   "harfbuzz-utils",
   "harfbuzz-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "harfbuzz-15.2.0.tar.gz",

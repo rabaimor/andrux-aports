@@ -12,6 +12,7 @@
   "libtool-dev",
   "libtool-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libtool-2.6.2.tar.gz",

@@ -12,6 +12,7 @@
   "libmpg123-static",
   "libmpg123-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libmpg123-mpg123-1.33.7.tar.bz2",

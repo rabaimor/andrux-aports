@@ -14,6 +14,7 @@
   "json-c-static",
   "json-c-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "json-c-0.19.tar.gz",

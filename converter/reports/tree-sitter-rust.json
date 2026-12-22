@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-rust-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-rust-v0.24.2.tar.gz",

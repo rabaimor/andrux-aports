@@ -19,6 +19,7 @@
  "subpackages": [
   "spirv-llvm-translator-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "spirv-llvm-translator-v21.1.13.tar.gz",

@@ -13,6 +13,7 @@
  "subpackages": [
   "vulkan-headers-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "vulkan-headers-v1.4.369.tar.gz",

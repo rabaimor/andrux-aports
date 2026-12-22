@@ -12,6 +12,7 @@
   "libraw-dev",
   "libraw-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "LibRaw-0.22.3.tar.gz",

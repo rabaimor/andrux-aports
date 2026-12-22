@@ -12,6 +12,7 @@
   "libassuan-dev",
   "libassuan-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libassuan-3.0.2.tar.bz2",

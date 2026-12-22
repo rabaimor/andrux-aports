@@ -12,6 +12,7 @@
   "chafa-dev",
   "chafa-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "chafa-1.18.3.tar.xz",

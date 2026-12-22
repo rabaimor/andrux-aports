@@ -12,6 +12,7 @@
   "libpopt-dev",
   "libpopt-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libpopt-popt-1.19.tar.gz",

@@ -21,5 +21,6 @@
  "subpackages": [
   "npm-doc"
  ],
+ "kept": [],
  "sources": []
 }

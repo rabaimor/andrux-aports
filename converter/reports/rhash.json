@@ -12,6 +12,7 @@
   "rhash-dev",
   "rhash-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "rhash-v1.4.6.tar.gz",

@@ -12,6 +12,7 @@
   "libxft-dev",
   "libxft-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXft-2.3.9.tar.xz",

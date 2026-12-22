@@ -14,6 +14,7 @@
   "libsoxr-dev",
   "libsoxr-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libsoxr-soxr-0.1.3-Source.tar.xz",

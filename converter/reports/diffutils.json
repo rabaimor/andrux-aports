@@ -10,6 +10,7 @@
  "subpackages": [
   "diffutils-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "diffutils-3.12.tar.xz",

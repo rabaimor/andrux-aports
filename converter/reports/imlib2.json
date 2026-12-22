@@ -11,6 +11,7 @@
   "imlib2-static",
   "imlib2-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "imlib2-1.13.0.tar.xz",

@@ -10,6 +10,7 @@
  "subpackages": [
   "patch-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "patch-2.8.1.tar.xz",

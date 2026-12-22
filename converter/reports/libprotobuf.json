@@ -16,6 +16,7 @@
   "protobuf",
   "libprotobuf-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "libprotobuf-v36.2.tar.gz",

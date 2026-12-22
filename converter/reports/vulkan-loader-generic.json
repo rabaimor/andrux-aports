@@ -13,6 +13,7 @@
  "subpackages": [
   "vulkan-loader-generic-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "vulkan-loader-generic-v1.4.369.tar.gz",

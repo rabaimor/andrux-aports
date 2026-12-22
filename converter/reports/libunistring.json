@@ -12,6 +12,7 @@
   "libunistring-dev",
   "libunistring-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libunistring-1.5.tar.xz",

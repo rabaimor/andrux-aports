@@ -15,6 +15,7 @@
   "py3-pip"
  ],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "proot-distro-v5.10.3.tar.gz",

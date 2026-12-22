@@ -10,6 +10,7 @@
  "subpackages": [
   "grep-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "grep-3.12.tar.xz",

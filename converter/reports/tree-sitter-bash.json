@@ -12,6 +12,7 @@
  "subpackages": [
   "tree-sitter-bash-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "tree-sitter-bash-v0.25.1.tar.gz",

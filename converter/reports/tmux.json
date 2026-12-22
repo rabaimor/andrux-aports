@@ -10,6 +10,7 @@
  "subpackages": [
   "tmux-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "tmux-3.8.tar.gz",

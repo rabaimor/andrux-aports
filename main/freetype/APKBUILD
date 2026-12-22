@@ -12,7 +12,7 @@ makedepends_host="
 	brotli
 	brotli-dev
 	libbz2
-	libbz2-dev
+	bzip2-dev
 	libpng
 	libpng-dev
 	zlib

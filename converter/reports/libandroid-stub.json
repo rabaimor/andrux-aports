@@ -3,7 +3,9 @@
  "class": "refused",
  "kind": "make",
  "rewritten": 0,
- "hand": [],
+ "hand": [
+  "nothing installs it: no build system where Termux's own steps look"
+ ],
  "check": [
   "APKBUILD: ash -n: APKBUILD: line 46: syntax error: unexpected \"(\" (expecting \"}\")",
   "APKBUILD:46: refused: an array assignment",
@@ -13,5 +15,6 @@
  "notes": [],
  "tools": [],
  "subpackages": [],
+ "kept": [],
  "sources": []
 }

@@ -12,6 +12,7 @@
   "libssh2-dev",
   "libssh2-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libssh2-1.11.1.tar.gz",

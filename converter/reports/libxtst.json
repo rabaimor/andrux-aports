@@ -12,6 +12,7 @@
   "libxtst-dev",
   "libxtst-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libXtst-1.2.6.tar.xz",

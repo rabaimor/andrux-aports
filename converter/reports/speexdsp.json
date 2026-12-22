@@ -11,6 +11,7 @@
   "speexdsp-static",
   "speexdsp-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "SpeexDSP-1.2.1.tar.gz",

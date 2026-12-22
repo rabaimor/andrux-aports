@@ -16,6 +16,7 @@
   "openal-soft-dev",
   "openal-soft-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "openal-soft-1.25.2.tar.gz",

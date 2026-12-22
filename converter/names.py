@@ -117,11 +117,13 @@ def _dest(text):
     return "\n".join(out)
 
 
-def _search(text):
-    """A compiler's search path into the layout (-I, -L, -isystem) is read at
-    build time: it points into the sysroot, whose own ROOT links back to it."""
-    full = "|".join(sorted(set(PATHS.values()), key=len, reverse=True))
-    return re.sub(r"(-I|-L|-isystem\s*)(\$\{?(?:" + full + r")\b)", r"\1$CBUILDROOT\2", text)
+def _grammars(text):
+    """Termux's helper for tree-sitter grammars, an adaptation of Alpine's
+    abuild-tree-sitter (tree-sitter-dev's), made Alpine's own again; its
+    generate, which Alpine's leaves to tree-sitter itself, that call."""
+    text = re.sub(r"\btermux-tree-sitter build\b", "abuild-tree-sitter build", text)
+    text = re.sub(r"\btermux-tree-sitter install\b", 'DESTDIR="$pkgdir" PREFIX="$_prefix" abuild-tree-sitter install', text)
+    return re.sub(r"\btermux-tree-sitter generate\b", "tree-sitter generate --abi=15 $([ ! -e src/grammar.json ] || echo src/grammar.json)", text)
 
 
 def rename(text, install=False):
@@ -136,11 +138,9 @@ def rename(text, install=False):
         text = _sub_name(text, a, b)
     for a, b in COMMANDS.items():
         text = re.sub(r"\b" + a + r"\b", b, text)
-    if install:
-        text = _dest(text)
-    else:
-        text = _search(text)
-    return text
+    # a path into the prefix a build step reads stands as it is: a room has
+    # the sysroot at the root's own path (room.sh)
+    return _grammars(_dest(text) if install else text)
 
 
 def used_defined(text):

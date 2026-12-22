@@ -13,6 +13,7 @@
  "subpackages": [
   "spirv-headers-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "spirv-headers-vulkan-sdk-1.4.363.0.tar.gz",

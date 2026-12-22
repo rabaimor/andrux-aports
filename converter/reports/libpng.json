@@ -12,6 +12,7 @@
   "libpng-dev",
   "libpng-doc"
  ],
+ "kept": [],
  "sources": [
   [
    "libpng-v1.6.59.tar.gz",

@@ -11,6 +11,7 @@
   "liblqr-static",
   "liblqr-dev"
  ],
+ "kept": [],
  "sources": [
   [
    "liblqr-v0.4.3.tar.gz",

@@ -10,6 +10,7 @@
   "go"
  ],
  "subpackages": [],
+ "kept": [],
  "sources": [
   [
    "gost-v3.3.3.tar.gz",
