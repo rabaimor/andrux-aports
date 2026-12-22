@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=wpa_supplicant
 pkgver=2.12.2
-pkgrel=0
+pkgrel=1
 pkgdesc="utility providing key negotiation for WPA wireless networks"
 url="https://w1.fi/wpa_supplicant/"
 arch="aarch64 armv7 x86_64"
@@ -74,7 +74,9 @@ package() {
 		"# $_sysconfdir/wpa_supplicant/wpa_supplicant-INTERFACE.conf; installed, not enabled" \
 		"type = process" \
 		"command = $_sbindir/wpa_supplicant -c$_sysconfdir/wpa_supplicant/wpa_supplicant-\$1.conf -i\$1" \
-		"restart = yes" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
+		"restart = yes" \
+		"before = networking" \
+		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
 	chmod 644 "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
 	_shebangs
 	_manpages
