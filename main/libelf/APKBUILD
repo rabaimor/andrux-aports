@@ -7,7 +7,7 @@ pkgdesc="ELF object file access library"
 url="https://sourceware.org/elfutils/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
-depends="zlib zstd json-c !libelf-dev"
+depends="zlib zstd json-c"
 makedepends_host="
 	zlib
 	zlib-dev

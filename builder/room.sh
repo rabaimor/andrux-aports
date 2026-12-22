@@ -29,7 +29,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 case ${ROOM:-} in
 '')
-	ROOM=make ROOM_UID=$(id -u) ROOM_GID=$(id -g) exec unshare -rm sh "$here/room.sh" "$1" ;;
+	ROOM=make ROOM_UID=$(id -u) ROOM_GID=$(id -g) ROOM_NAME=$(id -un) exec unshare -rmu sh "$here/room.sh" "$1" ;;
 make)
 	. "$ABUILD_USERDIR/abuild.conf"
 	root=$(sed -n 's/^ROOT=//p' "$LAYOUT")
@@ -64,8 +64,12 @@ make)
 	# the accounts the recipe's files belong to (pkgusers, pkggroups) stand in
 	# the room's own passwd and group, where abuild would make them on an
 	# Alpine; a package holds their names, the numbers here end with the room
+	# the one who builds is "builder", on a machine of that name, its home the
+	# system's /root: a program that keeps who built it, or where, keeps these
+	hostname builder
 	mkdir /mnt/.accounts
-	cp /etc/passwd /etc/group /mnt/.accounts/
+	cp /etc/group /mnt/.accounts/
+	sed "s%^[^:]*:\([^:]*\):$ROOM_UID:.*%builder:\1:$ROOM_UID:$ROOM_GID::$root/root:/bin/sh%" /etc/passwd > /mnt/.accounts/passwd
 	(cd "$1" && startdir=$1 CTARGET_ARCH=$CARCH sh -c '. ./APKBUILD > /dev/null
 		printf "%s\n" ${pkggroups:-} ${pkgusers:-} | sort -u; echo "users" ${pkgusers:-}') | {
 		n=60000
@@ -108,6 +112,9 @@ export GOPATH=/mnt/$name/go GOCACHE=/mnt/$name/go-cache GOMODCACHE=$SRCDEST/go-m
 # other with EINVAL, which fakeroot takes for a failure: fakeroot only
 # records them, as abuild's own rootbld has it
 export FAKEROOTDONTTRYCHOWN=1
+HOME=$(sed -n 's/^ROOT=//p' "$LAYOUT")/root
+export HOME USER=builder LOGNAME=builder
+mkdir -p "$HOME"
 cd "$r"
 # what it builds against, read as abuild reads it, from the builder's own
 # repository; the build machine's tools, makedepends_build, are the machine's
@@ -116,7 +123,9 @@ deps=$(startdir=$r CARCH=$CARCH CTARGET_ARCH=$CARCH sh -c '
 	echo ${makedepends_host-$makedepends}' | tr ' ' '\n' | grep -v '^!' | sort -u | tr '\n' ' ')
 if [ -n "${deps% }" ]; then
 	echo "$name: into the sysroot: $deps"
-	$APK --root "$CBUILDROOT" --usermode --no-interactive \
+	# files to build against, no system: what a package's scripts would set up
+	# (an account, a shell's line) has no place here, nor the tools they run
+	$APK --root "$CBUILDROOT" --usermode --no-interactive --no-scripts \
 		--repository "$REPO/$(basename "$(dirname "$r")")" \
 		add --virtual ".makedepends-$name" $deps
 fi

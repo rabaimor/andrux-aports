@@ -6,7 +6,8 @@
 # folder that exists only on the build machine: an RPATH a libtool relink
 # took from the package folder, a path compiled in from a DESTDIR install,
 # a cmake or pkg-config file naming the sysroot. abuild's own check sees
-# only /home/ in an RPATH, Alpine's builders' home. The recipe's source
+# only /home/ in an RPATH, Alpine's builders' home. The name of the build
+# machine's user (ROOM_NAME, room.sh's) fails it too. The recipe's source
 # folder, which compilers write into assert messages by __FILE__, as
 # Alpine's and Termux's packages carry it, is counted and allowed.
 # Run by room.sh with env-ARCH.sh sourced, the room's srcdir and pkgbasedir
@@ -33,6 +34,13 @@ for f in $(cd "$r" && abuild listpkg); do
 		done
 		rc=1
 	fi
+	# the build machine's own user, by name, but in an address of a repository
+	case ${ROOM_NAME:-root} in root | build | builder | user) who= ;; *)
+		who=$(cd "$t" && grep -rlaF "$ROOM_NAME" . | while read -r h; do
+			! grep -aoE ".{0,11}$ROOM_NAME" "$h" | grep -avqF "github.com/$ROOM_NAME" || echo "${h#./}"
+		done) ;;
+	esac
+	[ -z "$who" ] || { echo "leaks: $f: the build machine's user named in" $who >&2; rc=1; }
 	n=$(cd "$t" && grep -rlaF "$src" . | wc -l)
 	[ "$n" = 0 ] || echo "leaks: $f: the source folder named in $n file(s), by __FILE__ as a rule; allowed"
 	rm -rf "$t"

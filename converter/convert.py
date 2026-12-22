@@ -168,7 +168,8 @@ def main(recipe, out, owner=None):
           "url=" + header.q(V.get("TERMUX_PKG_HOMEPAGE", "")),
           'arch="noarch"' if V.get("TERMUX_PKG_PLATFORM_INDEPENDENT") == "true" else f'arch="{" ".join(arches)}"',
           "license=" + header.q(" AND ".join(x.strip() for x in V.get("TERMUX_PKG_LICENSE", "").split(",") if x.strip()))]
-    conflicts = ["!" + header.bare(c) for c in header.deps(V.get("TERMUX_PKG_CONFLICTS"))]
+    # but with its own -dev or -static of old, which are its splits here
+    conflicts = ["!" + c for c in map(header.bare, header.deps(V.get("TERMUX_PKG_CONFLICTS"))) if not c.startswith(name + "-")]
     for line in (header.wrap("depends", dep + conflicts), header.wrap("makedepends_build", tools),
                  header.wrap("makedepends_host", mkhost),
                  header.wrap("provides", header.deps(V.get("TERMUX_PKG_PROVIDES"))),
