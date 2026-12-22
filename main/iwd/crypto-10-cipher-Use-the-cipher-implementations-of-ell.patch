@@ -1,0 +1,1420 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rabaimor <rabaimor@protonmail.com>
+Date: Tue, 22 Dec 2026 12:26:43 +0100
+Subject: [PATCH] cipher: Use the cipher implementations of ell
+
+l_cipher and l_aead_cipher no longer ask the kernel through AF_ALG
+sockets.  ECB, CBC and CTR as NIST SP 800-38A defines them run over
+the AES and DES of the preceding patches, triple DES being DES three
+times, and CCM and GCM as RFC 3610 and NIST SP 800-38D define them
+over AES; GHASH is computed bit by bit with no table and no branch
+on its input.  ARC4 and RC2 are as they were.
+
+What the sockets did is kept: a cipher has one IV, all zeros at
+first, which every call in either direction moves on; ECB and CBC
+refuse a length that is no multiple of the block; all input is read
+before any output is written, so the buffers may overlap.
+
+These calls differ:
+
+- An AEAD decryption of an empty message with no associated data
+  returned true whatever the tag: its result was read with a read()
+  of no bytes, which never reaches the kernel.  The tag is checked
+  now.  After such a call the socket refused every later call, and
+  no longer does.
+- An AEAD encryption into an output shorter than the message and
+  its tag encrypted as much of the message as fit and returned
+  true.  It is refused now.
+- With more room for the output than a call fills, l_cipher_encryptv
+  and l_aead_cipher_encrypt, and their counterparts, never returned.
+  The first now encrypts all of the input, the second is refused.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ ell/cipher.c | 1099 +++++++++++++++++++++++++++-----------------------
+ 1 file changed, 604 insertions(+), 495 deletions(-)
+
+diff --git a/ell/cipher.c b/ell/cipher.c
+index a1c0e25..9ca0192 100644
+--- a/ell/cipher.c
++++ b/ell/cipher.c
+@@ -10,87 +10,44 @@
+ #endif
+ 
+ #define _GNU_SOURCE
+-#include <unistd.h>
+ #include <stdbool.h>
+ #include <stdint.h>
+ #include <errno.h>
+-#include <sys/socket.h>
+-#include <alloca.h>
++#include <string.h>
++#include <sys/types.h>
++#include <sys/uio.h>
+ 
+ #include "useful.h"
+ #include "cipher.h"
+ #include "private.h"
+ #include "random.h"
+ #include "missing.h"
++#include "cipher-private.h"
+ 
+-#ifndef HAVE_LINUX_IF_ALG_H
+-#ifndef HAVE_LINUX_TYPES_H
+-typedef uint8_t __u8;
+-typedef uint16_t __u16;
+-typedef uint32_t __u32;
+-#else
+-#include <linux/types.h>
+-#endif
++#define is_valid_type(type)  ((type) <= L_CIPHER_RC2_CBC)
+ 
+-#ifndef AF_ALG
+-#define AF_ALG	38
+-#define PF_ALG	AF_ALG
+-#endif
++#define AES_BLOCK_LEN   16
++#define DES_BLOCK_LEN   8
+ 
+-struct sockaddr_alg {
+-	__u16	salg_family;
+-	__u8	salg_type[14];
+-	__u32	salg_feat;
+-	__u32	salg_mask;
+-	__u8	salg_name[64];
+-};
++/* NIST SP 800-38D 5.2.1.1: 2^39 - 256 bits */
++#define GCM_MAX_LEN     0xfffffffe0ULL
+ 
+-struct af_alg_iv {
+-	__u32   ivlen;
+-	__u8    iv[0];
++enum cipher_op {
++	CIPHER_OP_DECRYPT,
++	CIPHER_OP_ENCRYPT,
+ };
+ 
+-/* Socket options */
+-#define ALG_SET_KEY	1
+-#define ALG_SET_IV	2
+-#define ALG_SET_OP	3
+-
+-/* Operations */
+-#define ALG_OP_DECRYPT	0
+-#define ALG_OP_ENCRYPT	1
+-#else
+-#include <linux/if_alg.h>
+-#endif
+-
+-#ifndef SOL_ALG
+-#define SOL_ALG 279
+-#endif
+-
+-#ifndef ALG_SET_AEAD_ASSOCLEN
+-#define ALG_SET_AEAD_ASSOCLEN	4
+-#endif
+-
+-#ifndef ALG_SET_AEAD_AUTHSIZE
+-#define ALG_SET_AEAD_AUTHSIZE	5
+-#endif
+-
+-#define is_valid_type(type)  ((type) <= L_CIPHER_RC2_CBC)
+-
+-static uint32_t supported_ciphers;
+-static uint32_t supported_aead_ciphers;
+-
+ struct l_cipher {
+ 	int type;
+ 	const struct local_impl *local;
+-	union {
+-		int sk;
+-		void *local_data;
+-	};
++	void *local_data;
+ };
+ 
+ struct l_aead_cipher {
+ 	int type;
+-	int sk;
++	size_t tag_len;
++	struct aes_key key;
++	uint64_t ghash_key[2];
+ };
+ 
+ struct local_impl {
+@@ -98,91 +55,31 @@ struct local_impl {
+ 				const void *key, size_t key_length);
+ 	void (*cipher_free)(void *data);
+ 	bool (*set_iv)(void *data, const uint8_t *iv, size_t iv_length);
+-	ssize_t (*operate)(void *data, __u32 operation,
++	ssize_t (*operate)(void *data, enum cipher_op operation,
+ 				const struct iovec *in, size_t in_cnt,
+ 				const struct iovec *out, size_t out_cnt);
+ };
+ 
+-static int create_alg(const char *alg_type, const char *alg_name,
+-			const void *key, size_t key_length, size_t tag_length)
+-{
+-	struct sockaddr_alg salg;
+-	int sk;
+-	int ret;
+-
+-	sk = socket(PF_ALG, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+-	if (sk < 0)
+-		return -errno;
+-
+-	memset(&salg, 0, sizeof(salg));
+-	salg.salg_family = AF_ALG;
+-	strcpy((char *) salg.salg_type, alg_type);
+-	strcpy((char *) salg.salg_name, alg_name);
+-
+-	if (bind(sk, (struct sockaddr *) &salg, sizeof(salg)) < 0) {
+-		close(sk);
+-		return -1;
+-	}
+-
+-	if (setsockopt(sk, SOL_ALG, ALG_SET_KEY, key, key_length) < 0) {
+-		close(sk);
+-		return -1;
+-	}
+-
+-	if (tag_length && setsockopt(sk, SOL_ALG, ALG_SET_AEAD_AUTHSIZE, NULL,
+-					tag_length)) {
+-		close(sk);
+-		return -1;
+-	}
+-
+-	ret = accept4(sk, NULL, 0, SOCK_CLOEXEC);
+-	close(sk);
+-
+-	return ret;
+-}
+-
+-static const char *cipher_type_to_name(enum l_cipher_type type)
+-{
+-	switch (type) {
+-	case L_CIPHER_AES:
+-		return "ecb(aes)";
+-	case L_CIPHER_AES_CBC:
+-		return "cbc(aes)";
+-	case L_CIPHER_AES_CTR:
+-		return "ctr(aes)";
+-	case L_CIPHER_ARC4:
+-		return NULL;
+-	case L_CIPHER_DES:
+-		return "ecb(des)";
+-	case L_CIPHER_DES_CBC:
+-		return "cbc(des)";
+-	case L_CIPHER_DES3_EDE_CBC:
+-		return "cbc(des3_ede)";
+-	case L_CIPHER_RC2_CBC:
+-		return NULL;
+-	}
+-
+-	return NULL;
+-}
+-
++static const struct local_impl local_block;
+ static const struct local_impl local_arc4;
+ static const struct local_impl local_rc2_cbc;
+ 
+ static const struct local_impl *local_impl_ciphers[] = {
++	[L_CIPHER_AES] = &local_block,
++	[L_CIPHER_AES_CBC] = &local_block,
++	[L_CIPHER_AES_CTR] = &local_block,
+ 	[L_CIPHER_ARC4] = &local_arc4,
++	[L_CIPHER_DES] = &local_block,
++	[L_CIPHER_DES_CBC] = &local_block,
++	[L_CIPHER_DES3_EDE_CBC] = &local_block,
+ 	[L_CIPHER_RC2_CBC] = &local_rc2_cbc,
+ };
+ 
+-#define HAVE_LOCAL_IMPLEMENTATION(type)			\
+-	((type) < L_ARRAY_SIZE(local_impl_ciphers) &&	\
+-	 local_impl_ciphers[(type)])
+-
+ LIB_EXPORT struct l_cipher *l_cipher_new(enum l_cipher_type type,
+ 						const void *key,
+ 						size_t key_length)
+ {
+ 	struct l_cipher *cipher;
+-	const char *alg_name;
+ 
+ 	if (unlikely(!key))
+ 		return NULL;
+@@ -192,21 +89,10 @@ LIB_EXPORT struct l_cipher *l_cipher_new(enum l_cipher_type type,
+ 
+ 	cipher = l_new(struct l_cipher, 1);
+ 	cipher->type = type;
+-	alg_name = cipher_type_to_name(type);
+-
+-	if (HAVE_LOCAL_IMPLEMENTATION(type)) {
+-		cipher->local = local_impl_ciphers[type];
+-		cipher->local_data = cipher->local->cipher_new(type,
+-							key, key_length);
+-
+-		if (!cipher->local_data)
+-			goto error_free;
+-
+-		return cipher;
+-	}
++	cipher->local = local_impl_ciphers[type];
++	cipher->local_data = cipher->local->cipher_new(type, key, key_length);
+ 
+-	cipher->sk = create_alg("skcipher", alg_name, key, key_length, 0);
+-	if (cipher->sk < 0)
++	if (!cipher->local_data)
+ 		goto error_free;
+ 
+ 	return cipher;
+@@ -216,16 +102,20 @@ error_free:
+ 	return NULL;
+ }
+ 
+-static const char *aead_cipher_type_to_name(enum l_aead_cipher_type type)
++/* The tag lengths that RFC 3610 and NIST SP 800-38D allow */
++static bool aead_tag_length_valid(enum l_aead_cipher_type type,
++						size_t tag_length)
+ {
+ 	switch (type) {
+ 	case L_AEAD_CIPHER_AES_CCM:
+-		return "ccm(aes)";
++		return tag_length >= 4 && tag_length <= 16 &&
++			!(tag_length & 1);
+ 	case L_AEAD_CIPHER_AES_GCM:
+-		return "gcm(aes)";
++		return tag_length == 4 || tag_length == 8 ||
++			(tag_length >= 12 && tag_length <= 16);
+ 	}
+ 
+-	return NULL;
++	return false;
+ }
+ 
+ LIB_EXPORT struct l_aead_cipher *l_aead_cipher_new(enum l_aead_cipher_type type,
+@@ -233,8 +123,9 @@ LIB_EXPORT struct l_aead_cipher *l_aead_cipher_new(enum l_aead_cipher_type type,
+ 							size_t key_length,
+ 							size_t tag_length)
+ {
++	static const uint8_t zero[AES_BLOCK_LEN];
+ 	struct l_aead_cipher *cipher;
+-	const char *alg_name;
++	uint8_t h[AES_BLOCK_LEN];
+ 
+ 	if (unlikely(!key))
+ 		return NULL;
+@@ -242,16 +133,29 @@ LIB_EXPORT struct l_aead_cipher *l_aead_cipher_new(enum l_aead_cipher_type type,
+ 	if (type != L_AEAD_CIPHER_AES_CCM && type != L_AEAD_CIPHER_AES_GCM)
+ 		return NULL;
+ 
++	/* No length asks for the longest tag */
++	if (!tag_length)
++		tag_length = AES_BLOCK_LEN;
++
++	if (!aead_tag_length_valid(type, tag_length))
++		return NULL;
++
+ 	cipher = l_new(struct l_aead_cipher, 1);
+ 	cipher->type = type;
+-	alg_name = aead_cipher_type_to_name(type);
++	cipher->tag_len = tag_length;
+ 
+-	cipher->sk = create_alg("aead", alg_name, key, key_length, tag_length);
+-	if (cipher->sk >= 0)
+-		return cipher;
++	if (!_aes_set_key(&cipher->key, key, key_length)) {
++		l_free(cipher);
++		return NULL;
++	}
+ 
+-	l_free(cipher);
+-	return NULL;
++	/* NIST SP 800-38D 6.4: the hash subkey is a zero block encrypted */
++	_aes_encrypt(&cipher->key, zero, h);
++	cipher->ghash_key[0] = l_get_be64(h);
++	cipher->ghash_key[1] = l_get_be64(h + 8);
++	explicit_bzero(h, sizeof(h));
++
++	return cipher;
+ }
+ 
+ LIB_EXPORT void l_cipher_free(struct l_cipher *cipher)
+@@ -259,10 +163,7 @@ LIB_EXPORT void l_cipher_free(struct l_cipher *cipher)
+ 	if (unlikely(!cipher))
+ 		return;
+ 
+-	if (cipher->local)
+-		cipher->local->cipher_free(cipher->local_data);
+-	else
+-		close(cipher->sk);
++	cipher->local->cipher_free(cipher->local_data);
+ 
+ 	l_free(cipher);
+ }
+@@ -272,185 +173,25 @@ LIB_EXPORT void l_aead_cipher_free(struct l_aead_cipher *cipher)
+ 	if (unlikely(!cipher))
+ 		return;
+ 
+-	close(cipher->sk);
++	explicit_bzero(cipher, sizeof(*cipher));
+ 
+ 	l_free(cipher);
+ }
+ 
+-static ssize_t operate_cipher(int sk, __u32 operation,
+-				const void *in, size_t in_len,
+-				const void *ad, size_t ad_len,
+-				const void *iv, size_t iv_len,
+-				void *out, size_t out_len)
+-{
+-	char *c_msg_buf;
+-	size_t c_msg_size;
+-	struct msghdr msg;
+-	struct cmsghdr *c_msg;
+-	struct iovec iov[2];
+-	ssize_t result;
+-
+-	c_msg_size = CMSG_SPACE(sizeof(operation));
+-	c_msg_size += ad_len ? CMSG_SPACE(sizeof(uint32_t)) : 0;
+-	c_msg_size += iv_len ?
+-		CMSG_SPACE(sizeof(struct af_alg_iv) + iv_len) : 0;
+-
+-	c_msg_buf = alloca(c_msg_size);
+-
+-	memset(c_msg_buf, 0, c_msg_size);
+-	memset(&msg, 0, sizeof(msg));
+-
+-	msg.msg_iov = iov;
+-
+-	msg.msg_control = c_msg_buf;
+-	msg.msg_controllen = c_msg_size;
+-
+-	c_msg = CMSG_FIRSTHDR(&msg);
+-	c_msg->cmsg_level = SOL_ALG;
+-	c_msg->cmsg_type = ALG_SET_OP;
+-	c_msg->cmsg_len = CMSG_LEN(sizeof(operation));
+-	memcpy(CMSG_DATA(c_msg), &operation, sizeof(operation));
+-
+-	if (ad_len) {
+-		uint32_t *ad_data;
+-
+-		c_msg = CMSG_NXTHDR(&msg, c_msg);
+-		c_msg->cmsg_level = SOL_ALG;
+-		c_msg->cmsg_type = ALG_SET_AEAD_ASSOCLEN;
+-		c_msg->cmsg_len = CMSG_LEN(sizeof(*ad_data));
+-		ad_data = (void *) CMSG_DATA(c_msg);
+-		*ad_data = ad_len;
+-
+-		iov[0].iov_base = (void *) ad;
+-		iov[0].iov_len = ad_len;
+-
+-		msg.msg_iovlen = 1;
+-
+-		if (in) {
+-			iov[1].iov_base = (void *) in;
+-			iov[1].iov_len = in_len;
+-			msg.msg_iovlen = 2;
+-		}
+-	} else {
+-		iov[0].iov_base = (void *) in;
+-		iov[0].iov_len = in_len;
+-		msg.msg_iovlen = 1;
+-	}
+-
+-	if (iv_len) {
+-		struct af_alg_iv *algiv;
+-
+-		c_msg = CMSG_NXTHDR(&msg, c_msg);
+-		c_msg->cmsg_level = SOL_ALG;
+-		c_msg->cmsg_type = ALG_SET_IV;
+-		c_msg->cmsg_len = CMSG_LEN(sizeof(*algiv) + iv_len);
+-
+-		algiv = (void *)CMSG_DATA(c_msg);
+-		algiv->ivlen = iv_len;
+-		memcpy(algiv->iv, iv, iv_len);
+-	}
+-
+-	result = sendmsg(sk, &msg, 0);
+-	if (result < 0)
+-		return -errno;
+-
+-	if (ad_len) {
+-		/*
+-		 * When AEAD additional data is passed to sendmsg() for
+-		 * use in computing the tag, those bytes also appear at
+-		 * the beginning of the encrypt or decrypt results.  Rather
+-		 * than force the caller to pad their result buffer with
+-		 * the correct number of bytes for the additional data,
+-		 * the necessary space is allocated here and then the
+-		 * duplicate AAD is discarded.
+-		 */
+-		iov[0].iov_base = l_malloc(ad_len);
+-		iov[0].iov_len = ad_len;
+-		iov[1].iov_base = (void *) out;
+-		iov[1].iov_len = out_len;
+-		msg.msg_iovlen = 2;
+-
+-		msg.msg_control = NULL;
+-		msg.msg_controllen = 0;
+-
+-		result = recvmsg(sk, &msg, 0);
+-
+-		if (result >= (ssize_t) ad_len)
+-			result -= ad_len;
+-		else if (result > 0)
+-			result = 0;
+-
+-		l_free(iov[0].iov_base);
+-	} else {
+-		result = read(sk, out, out_len);
+-	}
+-
+-	if (result < 0)
+-		return -errno;
+-
+-	return result;
+-}
+-
+-static ssize_t operate_cipherv(int sk, __u32 operation,
+-				const struct iovec *in, size_t in_cnt,
+-				const struct iovec *out, size_t out_cnt)
+-{
+-	char *c_msg_buf;
+-	size_t c_msg_size;
+-	struct msghdr msg;
+-	struct cmsghdr *c_msg;
+-	ssize_t result;
+-
+-	c_msg_size = CMSG_SPACE(sizeof(operation));
+-	c_msg_buf = alloca(c_msg_size);
+-
+-	memset(c_msg_buf, 0, c_msg_size);
+-	memset(&msg, 0, sizeof(msg));
+-
+-	msg.msg_iov = (struct iovec *) in;
+-	msg.msg_iovlen = in_cnt;
+-
+-	msg.msg_control = c_msg_buf;
+-	msg.msg_controllen = c_msg_size;
+-
+-	c_msg = CMSG_FIRSTHDR(&msg);
+-	c_msg->cmsg_level = SOL_ALG;
+-	c_msg->cmsg_type = ALG_SET_OP;
+-	c_msg->cmsg_len = CMSG_LEN(sizeof(operation));
+-	memcpy(CMSG_DATA(c_msg), &operation, sizeof(operation));
+-
+-	result = sendmsg(sk, &msg, 0);
+-	if (result < 0)
+-		return -errno;
+-
+-	result = readv(sk, out, out_cnt);
+-
+-	if (result < 0)
+-		return -errno;
+-
+-	return result;
+-}
+-
+ LIB_EXPORT bool l_cipher_encrypt(struct l_cipher *cipher,
+ 					const void *in, void *out, size_t len)
+ {
++	struct iovec in_iov = { (void *) in, len };
++	struct iovec out_iov = { out, len };
++
+ 	if (unlikely(!cipher))
+ 		return false;
+ 
+ 	if (unlikely(!in) || unlikely(!out))
+ 		return false;
+ 
+-	if (cipher->local) {
+-		struct iovec in_iov = { (void *) in, len };
+-		struct iovec out_iov = { out, len };
+-
+-		return cipher->local->operate(cipher->local_data,
+-						ALG_OP_ENCRYPT,
+-						&in_iov, 1, &out_iov, 1) >= 0;
+-	}
+-
+-	return operate_cipher(cipher->sk, ALG_OP_ENCRYPT, in, len,
+-				NULL, 0, NULL, 0, out, len) >= 0;
++	return cipher->local->operate(cipher->local_data, CIPHER_OP_ENCRYPT,
++					&in_iov, 1, &out_iov, 1) >= 0;
+ }
+ 
+ LIB_EXPORT bool l_cipher_encryptv(struct l_cipher *cipher,
+@@ -463,35 +204,24 @@ LIB_EXPORT bool l_cipher_encryptv(struct l_cipher *cipher,
+ 	if (unlikely(!in) || unlikely(!out))
+ 		return false;
+ 
+-	if (cipher->local)
+-		return cipher->local->operate(cipher->local_data,
+-						ALG_OP_ENCRYPT,
+-						in, in_cnt, out, out_cnt) >= 0;
+-
+-	return operate_cipherv(cipher->sk, ALG_OP_ENCRYPT, in, in_cnt,
+-				out, out_cnt) >= 0;
++	return cipher->local->operate(cipher->local_data, CIPHER_OP_ENCRYPT,
++					in, in_cnt, out, out_cnt) >= 0;
+ }
+ 
+ LIB_EXPORT bool l_cipher_decrypt(struct l_cipher *cipher,
+ 					const void *in, void *out, size_t len)
+ {
++	struct iovec in_iov = { (void *) in, len };
++	struct iovec out_iov = { out, len };
++
+ 	if (unlikely(!cipher))
+ 		return false;
+ 
+ 	if (unlikely(!in) || unlikely(!out))
+ 		return false;
+ 
+-	if (cipher->local) {
+-		struct iovec in_iov = { (void *) in, len };
+-		struct iovec out_iov = { out, len };
+-
+-		return cipher->local->operate(cipher->local_data,
+-						ALG_OP_DECRYPT,
+-						&in_iov, 1, &out_iov, 1) >= 0;
+-	}
+-
+-	return operate_cipher(cipher->sk, ALG_OP_DECRYPT, in, len,
+-				NULL, 0, NULL, 0, out, len) >= 0;
++	return cipher->local->operate(cipher->local_data, CIPHER_OP_DECRYPT,
++					&in_iov, 1, &out_iov, 1) >= 0;
+ }
+ 
+ LIB_EXPORT bool l_cipher_decryptv(struct l_cipher *cipher,
+@@ -504,229 +234,369 @@ LIB_EXPORT bool l_cipher_decryptv(struct l_cipher *cipher,
+ 	if (unlikely(!in) || unlikely(!out))
+ 		return false;
+ 
+-	if (cipher->local)
+-		return cipher->local->operate(cipher->local_data,
+-						ALG_OP_DECRYPT,
+-						in, in_cnt, out, out_cnt) >= 0;
+-
+-	return operate_cipherv(cipher->sk, ALG_OP_DECRYPT, in, in_cnt,
+-				out, out_cnt) >= 0;
++	return cipher->local->operate(cipher->local_data, CIPHER_OP_DECRYPT,
++					in, in_cnt, out, out_cnt) >= 0;
+ }
+ 
+ LIB_EXPORT bool l_cipher_set_iv(struct l_cipher *cipher, const uint8_t *iv,
+ 				size_t iv_length)
+ {
+-	char c_msg_buf[CMSG_SPACE(4 + iv_length)];
+-	struct msghdr msg;
+-	struct cmsghdr *c_msg;
+-	uint32_t len = iv_length;
+-
+ 	if (unlikely(!cipher))
+ 		return false;
+ 
+-	if (cipher->local) {
+-		if (!cipher->local->set_iv)
+-			return false;
++	if (unlikely(!iv && iv_length))
++		return false;
+ 
+-		return cipher->local->set_iv(cipher->local_data, iv, iv_length);
+-	}
++	if (!cipher->local->set_iv)
++		return false;
+ 
+-	memset(&c_msg_buf, 0, sizeof(c_msg_buf));
+-	memset(&msg, 0, sizeof(struct msghdr));
++	return cipher->local->set_iv(cipher->local_data, iv, iv_length);
++}
+ 
+-	msg.msg_control = c_msg_buf;
+-	msg.msg_controllen = sizeof(c_msg_buf);
++static void xor_bytes(uint8_t *dst, const uint8_t *src, size_t len)
++{
++	size_t i;
+ 
+-	c_msg = CMSG_FIRSTHDR(&msg);
+-	c_msg->cmsg_level = SOL_ALG;
+-	c_msg->cmsg_type = ALG_SET_IV;
+-	c_msg->cmsg_len = CMSG_LEN(4 + iv_length);
+-	memcpy(CMSG_DATA(c_msg) + 0, &len, 4);
+-	memcpy(CMSG_DATA(c_msg) + 4, iv, iv_length);
++	for (i = 0; i < len; i++)
++		dst[i] ^= src[i];
++}
+ 
+-	msg.msg_iov = NULL;
+-	msg.msg_iovlen = 0;
++/*
++ * Counter mode, NIST SP 800-38A 6.5.  The counter is one big-endian number
++ * as long as the block, and when this returns it stands past the last
++ * block used, one used in part included.
++ */
++static void aes_ctr_crypt(const struct aes_key *key, uint8_t *ctr,
++						uint8_t *buf, size_t len)
++{
++	uint8_t stream[AES_BLOCK_LEN];
++	unsigned int carry;
++	size_t n;
++	int i;
+ 
+-	if (sendmsg(cipher->sk, &msg, MSG_MORE) < 0)
+-		return false;
++	for (; len; buf += n, len -= n) {
++		n = minsize(len, sizeof(stream));
++		_aes_encrypt(key, ctr, stream);
++		xor_bytes(buf, stream, n);
+ 
+-	return true;
++		for (i = AES_BLOCK_LEN - 1, carry = 1; i >= 0; i--) {
++			carry += ctr[i];
++			ctr[i] = carry;
++			carry >>= 8;
++		}
++	}
++
++	explicit_bzero(stream, sizeof(stream));
+ }
+ 
+-#define CCM_IV_SIZE 16
++/*
++ * The product of y and h in GF(2^128) as NIST SP 800-38D 6.3 defines it,
++ * left in y: the first bit of a block is the term of degree 0, and x^128
++ * is x^7 + x^2 + x + 1.  One step for each bit of y, the same steps
++ * whatever the bits are.
++ */
++static void ghash_mul(uint64_t y[2], const uint64_t h[2])
++{
++	uint64_t z[2] = { 0, 0 };
++	uint64_t v[2] = { h[0], h[1] };
++	uint64_t mask;
++	unsigned int i;
++
++	for (i = 0; i < 128; i++) {
++		mask = -((y[i / 64] >> (63 - i % 64)) & 1);
++		z[0] ^= v[0] & mask;
++		z[1] ^= v[1] & mask;
+ 
+-static size_t l_aead_cipher_get_ivlen(struct l_aead_cipher *cipher)
++		mask = -(v[1] & 1);
++		v[1] = (v[1] >> 1) | (v[0] << 63);
++		v[0] = (v[0] >> 1) ^ (mask & 0xe100000000000000ULL);
++	}
++
++	y[0] = z[0];
++	y[1] = z[1];
++	explicit_bzero(z, sizeof(z));
++	explicit_bzero(v, sizeof(v));
++}
++
++/* Takes len bytes into the hash y, the last block filled up with zeros */
++static void ghash_update(uint64_t y[2], const uint64_t h[2],
++					const uint8_t *data, size_t len)
+ {
+-	switch (cipher->type) {
+-	case L_AEAD_CIPHER_AES_CCM:
+-		return CCM_IV_SIZE;
+-	case L_AEAD_CIPHER_AES_GCM:
+-		return 12;
++	uint8_t block[AES_BLOCK_LEN];
++	size_t n;
++
++	for (; len; data += n, len -= n) {
++		n = minsize(len, sizeof(block));
++		memset(block, 0, sizeof(block));
++		memcpy(block, data, n);
++		y[0] ^= l_get_be64(block);
++		y[1] ^= l_get_be64(block + 8);
++		ghash_mul(y, h);
+ 	}
++}
+ 
+-	return 0;
++/*
++ * NIST SP 800-38D 7.1: a nonce of 12 bytes is followed by the number 1 in
++ * the counter block that covers the tag, and the message begins at 2.  The
++ * tag is over ad and the ciphertext.
++ */
++static void gcm_crypt(const struct l_aead_cipher *cipher, bool encrypt,
++			const uint8_t *nonce,
++			const uint8_t *ad, size_t ad_len,
++			uint8_t *buf, size_t len, uint8_t *tag)
++{
++	uint8_t ctr[AES_BLOCK_LEN] = {};
++	uint8_t block[AES_BLOCK_LEN];
++	uint64_t y[2] = { 0, 0 };
++
++	memcpy(ctr, nonce, 12);
++	ctr[15] = 2;
++
++	if (encrypt)
++		aes_ctr_crypt(&cipher->key, ctr, buf, len);
++
++	ghash_update(y, cipher->ghash_key, ad, ad_len);
++	ghash_update(y, cipher->ghash_key, buf, len);
++	l_put_be64((uint64_t) ad_len << 3, block);
++	l_put_be64((uint64_t) len << 3, block + 8);
++	ghash_update(y, cipher->ghash_key, block, sizeof(block));
++
++	if (!encrypt)
++		aes_ctr_crypt(&cipher->key, ctr, buf, len);
++
++	memset(ctr, 0, sizeof(ctr));
++	memcpy(ctr, nonce, 12);
++	ctr[15] = 1;
++	_aes_encrypt(&cipher->key, ctr, block);
++	l_put_be64(y[0] ^ l_get_be64(block), tag);
++	l_put_be64(y[1] ^ l_get_be64(block + 8), tag + 8);
++
++	explicit_bzero(y, sizeof(y));
++	explicit_bzero(block, sizeof(block));
+ }
+ 
+-/* RFC3610 Section 2.3 */
+-static ssize_t build_ccm_iv(const void *nonce, uint8_t nonce_len,
+-				uint8_t (*iv)[CCM_IV_SIZE])
++/* Takes len bytes into the CBC-MAC x, fill bytes of whose block are in */
++static void ccm_mac_update(const struct aes_key *key, uint8_t *x,
++				size_t *fill, const uint8_t *data, size_t len)
+ {
+-	const size_t iv_overhead = 2;
+-	int lprime = 15 - nonce_len - 1;
++	size_t n;
+ 
+-	if (unlikely(nonce_len + iv_overhead > CCM_IV_SIZE || lprime > 7))
+-		return -EINVAL;
++	for (; len; data += n, len -= n) {
++		n = minsize(len, AES_BLOCK_LEN - *fill);
++		xor_bytes(x + *fill, data, n);
++		*fill += n;
+ 
+-	(*iv)[0] = lprime;
+-	memcpy(*iv + 1, nonce, nonce_len);
+-	memset(*iv + 1 + nonce_len, 0, lprime + 1);
++		if (*fill < AES_BLOCK_LEN)
++			break;
+ 
+-	return CCM_IV_SIZE;
++		_aes_encrypt(key, x, x);
++		*fill = 0;
++	}
+ }
+ 
+-LIB_EXPORT bool l_aead_cipher_encrypt(struct l_aead_cipher *cipher,
+-					const void *in, size_t in_len,
+-					const void *ad, size_t ad_len,
+-					const void *nonce, size_t nonce_len,
+-					void *out, size_t out_len)
++/* Ends a block begun, as zeros filling it up would */
++static void ccm_mac_pad(const struct aes_key *key, uint8_t *x, size_t *fill)
+ {
+-	uint8_t ccm_iv[CCM_IV_SIZE];
+-	const uint8_t *iv;
+-	ssize_t iv_len;
++	if (!*fill)
++		return;
+ 
+-	if (unlikely(!cipher))
+-		return false;
++	_aes_encrypt(key, x, x);
++	*fill = 0;
++}
+ 
+-	if (unlikely(!in && !ad) || unlikely(!out))
+-		return false;
++/*
++ * RFC 3610 2.2: the CBC-MAC over a first block of flags, nonce and the
++ * message's length, then ad behind its own length, then the message
++ */
++static void ccm_mac(const struct l_aead_cipher *cipher,
++			const uint8_t *nonce, size_t nonce_len,
++			const uint8_t *ad, size_t ad_len,
++			const uint8_t *msg, size_t msg_len, uint8_t *mac)
++{
++	size_t l = 15 - nonce_len;
++	uint64_t len = msg_len;
++	uint8_t head[6];
++	size_t fill = 0;
++	size_t i;
+ 
+-	if (unlikely(!in && in_len) || unlikely(!ad && ad_len))
+-		return false;
++	mac[0] = (ad_len ? 64 : 0) + 8 * ((cipher->tag_len - 2) / 2) + l - 1;
++	memcpy(mac + 1, nonce, nonce_len);
+ 
+-	if (cipher->type == L_AEAD_CIPHER_AES_CCM) {
+-		iv_len = build_ccm_iv(nonce, nonce_len, &ccm_iv);
+-		if (unlikely(iv_len < 0))
+-			return false;
++	for (i = 0; i < l; i++, len >>= 8)
++		mac[15 - i] = len;
+ 
+-		iv = ccm_iv;
+-	} else {
+-		if (unlikely(nonce_len != l_aead_cipher_get_ivlen(cipher)))
+-			return false;
++	_aes_encrypt(&cipher->key, mac, mac);
+ 
+-		iv = nonce;
+-		iv_len = nonce_len;
++	if (ad_len) {
++		if (ad_len < 0xff00) {
++			l_put_be16(ad_len, head);
++			ccm_mac_update(&cipher->key, mac, &fill, head, 2);
++		} else {
++			l_put_be16(0xfffe, head);
++			l_put_be32(ad_len, head + 2);
++			ccm_mac_update(&cipher->key, mac, &fill, head, 6);
++		}
++
++		ccm_mac_update(&cipher->key, mac, &fill, ad, ad_len);
++		ccm_mac_pad(&cipher->key, mac, &fill);
+ 	}
+ 
+-	return operate_cipher(cipher->sk, ALG_OP_ENCRYPT, in, in_len,
+-				ad, ad_len, iv, iv_len, out, out_len) ==
+-			(ssize_t)out_len;
++	ccm_mac_update(&cipher->key, mac, &fill, msg, msg_len);
++	ccm_mac_pad(&cipher->key, mac, &fill);
+ }
+ 
+-LIB_EXPORT bool l_aead_cipher_decrypt(struct l_aead_cipher *cipher,
+-					const void *in, size_t in_len,
+-					const void *ad, size_t ad_len,
+-					const void *nonce, size_t nonce_len,
+-					void *out, size_t out_len)
++/*
++ * RFC 3610 2.3: a counter block is a byte of flags, the nonce and the
++ * count; count 0 covers the tag, and the message begins at 1.  The tag is
++ * over ad and the plaintext.
++ */
++static void ccm_crypt(const struct l_aead_cipher *cipher, bool encrypt,
++			const uint8_t *nonce, size_t nonce_len,
++			const uint8_t *ad, size_t ad_len,
++			uint8_t *buf, size_t len, uint8_t *tag)
+ {
+-	uint8_t ccm_iv[CCM_IV_SIZE];
+-	const uint8_t *iv;
+-	ssize_t iv_len;
++	uint8_t ctr[AES_BLOCK_LEN] = {};
++	uint8_t first[AES_BLOCK_LEN];
+ 
+-	if (unlikely(!cipher))
++	ctr[0] = 14 - nonce_len;
++	memcpy(ctr + 1, nonce, nonce_len);
++	_aes_encrypt(&cipher->key, ctr, first);
++	ctr[15] = 1;
++
++	if (!encrypt)
++		aes_ctr_crypt(&cipher->key, ctr, buf, len);
++
++	ccm_mac(cipher, nonce, nonce_len, ad, ad_len, buf, len, tag);
++	xor_bytes(tag, first, sizeof(first));
++
++	if (encrypt)
++		aes_ctr_crypt(&cipher->key, ctr, buf, len);
++
++	explicit_bzero(first, sizeof(first));
++}
++
++/*
++ * Both directions of both modes.  The message is worked on in a copy,
++ * since in, ad and out may overlap, and so that out gets nothing unless
++ * the tag is right.
++ */
++static bool aead_crypt(struct l_aead_cipher *cipher, bool encrypt,
++			const uint8_t *in, size_t in_len,
++			const uint8_t *ad, size_t ad_len,
++			const uint8_t *nonce, size_t nonce_len,
++			uint8_t *out, size_t out_len)
++{
++	size_t tag_len = cipher->tag_len;
++	size_t len = encrypt ? in_len : out_len;
++	uint8_t tag[AES_BLOCK_LEN];
++	uint8_t *buf;
++	bool ok = true;
++
++	/* The ciphertext is longer than the plaintext by the tag, exactly */
++	if (encrypt && (out_len < tag_len || out_len - tag_len != in_len))
+ 		return false;
+ 
+-	if (unlikely(!in) || unlikely(!out))
++	if (!encrypt && (in_len < tag_len || in_len - tag_len != out_len))
+ 		return false;
+ 
+ 	if (cipher->type == L_AEAD_CIPHER_AES_CCM) {
+-		iv_len = build_ccm_iv(nonce, nonce_len, &ccm_iv);
+-		if (unlikely(iv_len < 0))
++		/*
++		 * RFC 3610 2.1: a nonce of 7 to 13 bytes, and the length
++		 * of the message must fit in the bytes of a block that
++		 * the nonce leaves, 15 less its own
++		 */
++		if (nonce_len < 7 || nonce_len > 13)
+ 			return false;
+ 
+-		iv = ccm_iv;
+-	} else {
+-		if (unlikely(nonce_len != l_aead_cipher_get_ivlen(cipher)))
++		if (nonce_len > 7 && (uint64_t) len >> (8 * (15 - nonce_len)))
+ 			return false;
+ 
+-		iv = nonce;
+-		iv_len = nonce_len;
++		/* The form for a longer ad is not written */
++		if ((uint64_t) ad_len >> 32)
++			return false;
++	} else {
++		if (nonce_len != 12 || len > GCM_MAX_LEN)
++			return false;
+ 	}
+ 
+-	return operate_cipher(cipher->sk, ALG_OP_DECRYPT, in, in_len,
+-				ad, ad_len, iv, iv_len, out, out_len) ==
+-			(ssize_t)out_len;
+-}
+-
+-static void init_supported()
+-{
+-	static bool initialized = false;
+-	struct sockaddr_alg salg;
+-	int sk;
+-	enum l_cipher_type c;
+-	enum l_aead_cipher_type a;
+-
+-	if (likely(initialized))
+-		return;
++	buf = l_malloc(len);
+ 
+-	initialized = true;
++	if (len)
++		memcpy(buf, in, len);
+ 
+-	for (c = 0; c < L_ARRAY_SIZE(local_impl_ciphers); c++)
+-		if (HAVE_LOCAL_IMPLEMENTATION(c))
+-			supported_ciphers |= 1 << c;
++	if (cipher->type == L_AEAD_CIPHER_AES_CCM)
++		ccm_crypt(cipher, encrypt, nonce, nonce_len, ad, ad_len,
++				buf, len, tag);
++	else
++		gcm_crypt(cipher, encrypt, nonce, ad, ad_len, buf, len, tag);
+ 
+-	sk = socket(PF_ALG, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+-	if (sk < 0)
+-		return;
++	if (encrypt)
++		memcpy(out + len, tag, tag_len);
++	else
++		ok = !l_secure_memcmp(tag, in + len, tag_len);
+ 
+-	memset(&salg, 0, sizeof(salg));
+-	salg.salg_family = AF_ALG;
+-	strcpy((char *) salg.salg_type, "skcipher");
++	if (ok && len)
++		memcpy(out, buf, len);
+ 
+-	for (c = L_CIPHER_AES; c <= L_CIPHER_DES3_EDE_CBC; c++) {
+-		const char *name = cipher_type_to_name(c);
++	explicit_bzero(tag, sizeof(tag));
+ 
+-		if (!name)
+-			continue;
+-		strcpy((char *) salg.salg_name, name);
++	if (len)
++		explicit_bzero(buf, len);
+ 
+-		if (bind(sk, (struct sockaddr *) &salg, sizeof(salg)) < 0)
+-			continue;
++	l_free(buf);
+ 
+-		supported_ciphers |= 1 << c;
+-	}
++	return ok;
++}
+ 
+-	strcpy((char *) salg.salg_type, "aead");
++LIB_EXPORT bool l_aead_cipher_encrypt(struct l_aead_cipher *cipher,
++					const void *in, size_t in_len,
++					const void *ad, size_t ad_len,
++					const void *nonce, size_t nonce_len,
++					void *out, size_t out_len)
++{
++	if (unlikely(!cipher))
++		return false;
+ 
+-	for (a = L_AEAD_CIPHER_AES_CCM; a <= L_AEAD_CIPHER_AES_GCM; a++) {
+-		strcpy((char *) salg.salg_name, aead_cipher_type_to_name(a));
++	if (unlikely(!in && !ad) || unlikely(!out))
++		return false;
+ 
+-		if (bind(sk, (struct sockaddr *) &salg, sizeof(salg)) < 0)
+-			continue;
++	if (unlikely(!in && in_len) || unlikely(!ad && ad_len))
++		return false;
+ 
+-		supported_aead_ciphers |= 1 << a;
+-	}
++	if (unlikely(!nonce))
++		return false;
+ 
+-	close(sk);
++	return aead_crypt(cipher, true, in, in_len, ad, ad_len,
++				nonce, nonce_len, out, out_len);
+ }
+ 
+-LIB_EXPORT bool l_cipher_is_supported(enum l_cipher_type type)
++LIB_EXPORT bool l_aead_cipher_decrypt(struct l_aead_cipher *cipher,
++					const void *in, size_t in_len,
++					const void *ad, size_t ad_len,
++					const void *nonce, size_t nonce_len,
++					void *out, size_t out_len)
+ {
+-	if (!is_valid_type(type))
++	if (unlikely(!cipher))
++		return false;
++
++	if (unlikely(!in) || unlikely(!out))
+ 		return false;
+ 
+-	init_supported();
++	if (unlikely(!ad && ad_len) || unlikely(!nonce))
++		return false;
+ 
+-	return supported_ciphers & (1 << type);
++	return aead_crypt(cipher, false, in, in_len, ad, ad_len,
++				nonce, nonce_len, out, out_len);
+ }
+ 
+-LIB_EXPORT bool l_aead_cipher_is_supported(enum l_aead_cipher_type type)
++LIB_EXPORT bool l_cipher_is_supported(enum l_cipher_type type)
+ {
+-	if (type != L_AEAD_CIPHER_AES_CCM && type != L_AEAD_CIPHER_AES_GCM)
+-		return false;
+-
+-	init_supported();
++	return is_valid_type(type);
++}
+ 
+-	return supported_aead_ciphers & (1 << type);
++LIB_EXPORT bool l_aead_cipher_is_supported(enum l_aead_cipher_type type)
++{
++	return type == L_AEAD_CIPHER_AES_CCM || type == L_AEAD_CIPHER_AES_GCM;
+ }
+ 
+ /* ARC4 implementation copyright (c) 2001 Niels Möller */
+@@ -773,7 +643,7 @@ static void local_arc4_free(void *data)
+ 	l_free(data);
+ }
+ 
+-static ssize_t local_arc4_operate(void *data, __u32 operation,
++static ssize_t local_arc4_operate(void *data, enum cipher_op operation,
+ 					const struct iovec *in, size_t in_cnt,
+ 					const struct iovec *out, size_t out_cnt)
+ {
+@@ -781,7 +651,7 @@ static ssize_t local_arc4_operate(void *data, __u32 operation,
+ 	struct iovec cur_in;
+ 	struct iovec cur_out;
+ 	struct arc4_state_ctx *ctx =
+-		&s->ctx[operation == ALG_OP_ENCRYPT ? 1 : 0];
++		&s->ctx[operation == CIPHER_OP_ENCRYPT ? 1 : 0];
+ 
+ 	if (!in_cnt || !out_cnt)
+ 		return 0;
+@@ -881,7 +751,7 @@ static void rc2_keyschedule(struct rc2_state *s,
+ 		s->xkey[i] = L_CPU_TO_LE16(s->xkey[i]);
+ }
+ 
+-static uint64_t rc2_operate(struct rc2_state *s, uint64_t in, __u32 operation)
++static uint64_t rc2_operate(struct rc2_state *s, uint64_t in, enum cipher_op operation)
+ {
+ 	int i;
+ 	union {
+@@ -891,7 +761,7 @@ static uint64_t rc2_operate(struct rc2_state *s, uint64_t in, __u32 operation)
+ 
+ 	x.x64 = in;
+ 
+-	if (operation == ALG_OP_ENCRYPT) {
++	if (operation == CIPHER_OP_ENCRYPT) {
+ 		const uint16_t *xkey = s->xkey;
+ 
+ 		for (i = 0; i < 16; i++) {
+@@ -983,7 +853,7 @@ static bool local_rc2_cbc_set_iv(void *data,
+ 	return true;
+ }
+ 
+-static ssize_t local_rc2_cbc_operate(void *data, __u32 operation,
++static ssize_t local_rc2_cbc_operate(void *data, enum cipher_op operation,
+ 					const struct iovec *in, size_t in_cnt,
+ 					const struct iovec *out, size_t out_cnt)
+ {
+@@ -991,7 +861,7 @@ static ssize_t local_rc2_cbc_operate(void *data, __u32 operation,
+ 	struct iovec cur_in = {};
+ 	struct iovec cur_out = {};
+ 	struct rc2_state_ctx *ctx =
+-		&s->ctx[operation == ALG_OP_ENCRYPT ? 1 : 0];
++		&s->ctx[operation == CIPHER_OP_ENCRYPT ? 1 : 0];
+ 
+ #define CONSUME_IN(bytes, eof_ok)		\
+ 	cur_in.iov_len -= (bytes);		\
+@@ -1052,7 +922,7 @@ static ssize_t local_rc2_cbc_operate(void *data, __u32 operation,
+ 			CONSUME_IN(1, true)
+ 		}
+ 
+-		if (operation == ALG_OP_ENCRYPT)
++		if (operation == CIPHER_OP_ENCRYPT)
+ 			ctx->x64 = rc2_operate(s, inblk.x64 ^ ctx->x64,
+ 						operation);
+ 		else
+@@ -1085,7 +955,7 @@ static ssize_t local_rc2_cbc_operate(void *data, __u32 operation,
+ 		}
+ 
+ 		/* Save ciphertext as IV for next CBC block */
+-		if (operation == ALG_OP_DECRYPT)
++		if (operation == CIPHER_OP_DECRYPT)
+ 			ctx->x64 = inblk.x64;
+ 
+ 		inblk.x64 = 0;
+@@ -1100,3 +970,242 @@ static const struct local_impl local_rc2_cbc = {
+ 	local_rc2_cbc_set_iv,
+ 	local_rc2_cbc_operate,
+ };
++
++enum block_alg {
++	BLOCK_ALG_AES,
++	BLOCK_ALG_DES,
++	BLOCK_ALG_DES3_EDE,
++};
++
++enum block_mode {
++	BLOCK_MODE_ECB,
++	BLOCK_MODE_CBC,
++	BLOCK_MODE_CTR,
++};
++
++/*
++ * A block cipher in a mode of NIST SP 800-38A.  It has one IV, all zeros
++ * at first, which each operation in either direction moves on: to the
++ * last block of ciphertext in CBC, past the last counter used in CTR.
++ */
++struct block_state {
++	enum block_alg alg;
++	enum block_mode mode;
++	size_t block_len;
++	uint8_t iv[AES_BLOCK_LEN];
++	union {
++		struct aes_key aes;
++		struct des_key des[3];
++	};
++};
++
++static bool block_set_key(struct block_state *s, const uint8_t *key,
++							size_t key_len)
++{
++	switch (s->alg) {
++	case BLOCK_ALG_AES:
++		return _aes_set_key(&s->aes, key, key_len);
++	case BLOCK_ALG_DES:
++		return _des_set_key(&s->des[0], key, key_len);
++	case BLOCK_ALG_DES3_EDE:
++		return key_len == 3 * DES_BLOCK_LEN &&
++			_des_set_key(&s->des[0], key, 8) &&
++			_des_set_key(&s->des[1], key + 8, 8) &&
++			_des_set_key(&s->des[2], key + 16, 8);
++	}
++
++	return false;
++}
++
++static void block_crypt(const struct block_state *s, bool encrypt,
++					const uint8_t *in, uint8_t *out)
++{
++	switch (s->alg) {
++	case BLOCK_ALG_AES:
++		if (encrypt)
++			_aes_encrypt(&s->aes, in, out);
++		else
++			_aes_decrypt(&s->aes, in, out);
++
++		break;
++	case BLOCK_ALG_DES:
++		if (encrypt)
++			_des_encrypt(&s->des[0], in, out);
++		else
++			_des_decrypt(&s->des[0], in, out);
++
++		break;
++	case BLOCK_ALG_DES3_EDE:
++		/* Encrypt, decrypt, encrypt, each under its own key */
++		if (encrypt) {
++			_des_encrypt(&s->des[0], in, out);
++			_des_decrypt(&s->des[1], out, out);
++			_des_encrypt(&s->des[2], out, out);
++		} else {
++			_des_decrypt(&s->des[2], in, out);
++			_des_encrypt(&s->des[1], out, out);
++			_des_decrypt(&s->des[0], out, out);
++		}
++
++		break;
++	}
++}
++
++static void block_cbc_crypt(struct block_state *s, bool encrypt,
++						uint8_t *buf, size_t len)
++{
++	uint8_t next[AES_BLOCK_LEN];
++
++	for (; len; buf += s->block_len, len -= s->block_len) {
++		if (encrypt) {
++			xor_bytes(buf, s->iv, s->block_len);
++			block_crypt(s, true, buf, buf);
++			memcpy(s->iv, buf, s->block_len);
++			continue;
++		}
++
++		memcpy(next, buf, s->block_len);
++		block_crypt(s, false, buf, buf);
++		xor_bytes(buf, s->iv, s->block_len);
++		memcpy(s->iv, next, s->block_len);
++	}
++}
++
++static size_t iov_total(const struct iovec *iov, size_t cnt)
++{
++	size_t total = 0;
++	size_t i;
++
++	for (i = 0; i < cnt; i++)
++		total += iov[i].iov_len;
++
++	return total;
++}
++
++static void *local_block_new(enum l_cipher_type type,
++				const void *key, size_t key_length)
++{
++	static const struct {
++		enum block_alg alg;
++		enum block_mode mode;
++	} types[] = {
++		[L_CIPHER_AES] = { BLOCK_ALG_AES, BLOCK_MODE_ECB },
++		[L_CIPHER_AES_CBC] = { BLOCK_ALG_AES, BLOCK_MODE_CBC },
++		[L_CIPHER_AES_CTR] = { BLOCK_ALG_AES, BLOCK_MODE_CTR },
++		[L_CIPHER_DES] = { BLOCK_ALG_DES, BLOCK_MODE_ECB },
++		[L_CIPHER_DES_CBC] = { BLOCK_ALG_DES, BLOCK_MODE_CBC },
++		[L_CIPHER_DES3_EDE_CBC] = { BLOCK_ALG_DES3_EDE,
++						BLOCK_MODE_CBC },
++	};
++	struct block_state *s;
++
++	s = l_new(struct block_state, 1);
++	s->alg = types[type].alg;
++	s->mode = types[type].mode;
++	s->block_len = s->alg == BLOCK_ALG_AES ? AES_BLOCK_LEN :
++							DES_BLOCK_LEN;
++
++	if (block_set_key(s, key, key_length))
++		return s;
++
++	l_free(s);
++	return NULL;
++}
++
++static void local_block_free(void *data)
++{
++	explicit_bzero(data, sizeof(struct block_state));
++	l_free(data);
++}
++
++static bool local_block_set_iv(void *data,
++				const uint8_t *iv, size_t iv_length)
++{
++	struct block_state *s = data;
++
++	/* ECB has none, and takes one of no length */
++	if (iv_length != (s->mode == BLOCK_MODE_ECB ? 0 : s->block_len))
++		return false;
++
++	if (iv_length)
++		memcpy(s->iv, iv, iv_length);
++
++	return true;
++}
++
++static ssize_t local_block_operate(void *data, enum cipher_op operation,
++					const struct iovec *in, size_t in_cnt,
++					const struct iovec *out, size_t out_cnt)
++{
++	struct block_state *s = data;
++	bool encrypt = operation == CIPHER_OP_ENCRYPT;
++	size_t len = iov_total(in, in_cnt);
++	size_t out_len = iov_total(out, out_cnt);
++	uint8_t *buf;
++	size_t done;
++	size_t n;
++
++	/* Of an input longer than the output, the whole blocks that fit */
++	if (out_len < len) {
++		/* No room at all is nothing to do, less than a block an error */
++		if (!out_len)
++			return 0;
++
++		if (out_len < s->block_len)
++			return -EINVAL;
++
++		len = out_len - out_len % s->block_len;
++	}
++
++	if (s->mode != BLOCK_MODE_CTR && len % s->block_len)
++		return -EINVAL;
++
++	if (!len)
++		return 0;
++
++	/*
++	 * All of the input is read before any of the output is written,
++	 * so the two may overlap in any way
++	 */
++	buf = l_malloc(len);
++
++	for (done = 0; done < len; done += n, in++) {
++		n = minsize(len - done, in->iov_len);
++
++		if (n)
++			memcpy(buf + done, in->iov_base, n);
++	}
++
++	switch (s->mode) {
++	case BLOCK_MODE_ECB:
++		for (done = 0; done < len; done += s->block_len)
++			block_crypt(s, encrypt, buf + done, buf + done);
++
++		break;
++	case BLOCK_MODE_CBC:
++		block_cbc_crypt(s, encrypt, buf, len);
++		break;
++	case BLOCK_MODE_CTR:
++		aes_ctr_crypt(&s->aes, s->iv, buf, len);
++		break;
++	}
++
++	for (done = 0; done < len; done += n, out++) {
++		n = minsize(len - done, out->iov_len);
++
++		if (n)
++			memcpy(out->iov_base, buf + done, n);
++	}
++
++	explicit_bzero(buf, len);
++	l_free(buf);
++
++	return len;
++}
++
++static const struct local_impl local_block = {
++	local_block_new,
++	local_block_free,
++	local_block_set_iv,
++	local_block_operate,
++};

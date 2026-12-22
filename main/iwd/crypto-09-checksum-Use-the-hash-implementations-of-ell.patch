@@ -1,0 +1,705 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rabaimor <rabaimor@protonmail.com>
+Date: Tue, 22 Dec 2026 12:26:42 +0100
+Subject: [PATCH] checksum: Use the hash implementations of ell
+
+l_checksum no longer asks the kernel through AF_ALG sockets, which
+not every kernel offers and which Linux 7.3 restricts: every hash is
+computed by the code of the preceding patches, HMAC as RFC 2104 and
+CMAC as NIST SP 800-38B define them on top of it.
+
+What the sockets did is kept, call for call: a digest is read once,
+and the next one, with no data since, is the empty message's; data
+after a digest begins a new message; a reset in the middle of a
+message keeps its digest for one read; a clone takes a message under
+way and no finished digest.
+
+One call differs.  A keyed checksum created with a key pointer of
+NULL was an object on which every call failed with ENOKEY; now none
+is created.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ ell/checksum.c | 527 +++++++++++++++++++++++++++----------------------
+ 1 file changed, 296 insertions(+), 231 deletions(-)
+
+diff --git a/ell/checksum.c b/ell/checksum.c
+index 8e50d70..d2ecf82 100644
+--- a/ell/checksum.c
++++ b/ell/checksum.c
+@@ -10,95 +10,32 @@
+ #endif
+ 
+ #define _GNU_SOURCE
+-#include <unistd.h>
+ #include <errno.h>
++#include <string.h>
+ #include <sys/types.h>
+-#include <sys/socket.h>
+-#include <stdio.h>
+ 
+ #include "useful.h"
+ #include "checksum.h"
+ #include "private.h"
+-
+-#ifndef HAVE_LINUX_IF_ALG_H
+-#ifndef HAVE_LINUX_TYPES_H
+-typedef uint8_t __u8;
+-typedef uint16_t __u16;
+-typedef uint32_t __u32;
+-#else
+-#include <linux/types.h>
+-#endif
+-
+-#ifndef AF_ALG
+-#define AF_ALG	38
+-#define PF_ALG	AF_ALG
+-#endif
+-
+-struct sockaddr_alg {
+-	__u16	salg_family;
+-	__u8	salg_type[14];
+-	__u32	salg_feat;
+-	__u32	salg_mask;
+-	__u8	salg_name[64];
++#include "missing.h"
++#include "checksum-private.h"
++#include "cipher-private.h"
++
++static const struct hash_alg *checksum_algs[] = {
++	[L_CHECKSUM_MD4] = &_hash_md4,
++	[L_CHECKSUM_MD5] = &_hash_md5,
++	[L_CHECKSUM_SHA1] = &_hash_sha1,
++	[L_CHECKSUM_SHA224] = &_hash_sha224,
++	[L_CHECKSUM_SHA256] = &_hash_sha256,
++	[L_CHECKSUM_SHA384] = &_hash_sha384,
++	[L_CHECKSUM_SHA512] = &_hash_sha512,
++	[L_CHECKSUM_SHA3_224] = &_hash_sha3_224,
++	[L_CHECKSUM_SHA3_256] = &_hash_sha3_256,
++	[L_CHECKSUM_SHA3_384] = &_hash_sha3_384,
++	[L_CHECKSUM_SHA3_512] = &_hash_sha3_512,
+ };
+ 
+-/* Socket options */
+-#define ALG_SET_KEY	1
+-
+-#else
+-#include <linux/if_alg.h>
+-#endif
+-
+-#ifndef SOL_ALG
+-#define SOL_ALG 279
+-#endif
+-
+-struct checksum_info {
+-	const char *name;
+-	uint8_t digest_len;
+-	bool supported;
+-};
+-
+-static struct checksum_info checksum_algs[] = {
+-	[L_CHECKSUM_MD4] = { .name = "md4", .digest_len = 16 },
+-	[L_CHECKSUM_MD5] = { .name = "md5", .digest_len = 16 },
+-	[L_CHECKSUM_SHA1] = { .name = "sha1", .digest_len = 20 },
+-	[L_CHECKSUM_SHA224] = { .name = "sha224", .digest_len = 28 },
+-	[L_CHECKSUM_SHA256] = { .name = "sha256", .digest_len = 32 },
+-	[L_CHECKSUM_SHA384] = { .name = "sha384", .digest_len = 48 },
+-	[L_CHECKSUM_SHA512] = { .name = "sha512", .digest_len = 64 },
+-	[L_CHECKSUM_SHA3_224] = { .name = "sha3-224", .digest_len = 28 },
+-	[L_CHECKSUM_SHA3_256] = { .name = "sha3-256", .digest_len = 32 },
+-	[L_CHECKSUM_SHA3_384] = { .name = "sha3-384", .digest_len = 48 },
+-	[L_CHECKSUM_SHA3_512] = { .name = "sha3-512", .digest_len = 64 },
+-};
+-
+-static struct checksum_info checksum_cmac_aes_alg =
+-	{ .name = "cmac(aes)", .digest_len = 16 };
+-
+-static struct checksum_info checksum_hmac_algs[] = {
+-	[L_CHECKSUM_MD4] = { .name = "hmac(md4)", .digest_len = 16 },
+-	[L_CHECKSUM_MD5] = { .name = "hmac(md5)", .digest_len = 16 },
+-	[L_CHECKSUM_SHA1] = { .name = "hmac(sha1)", .digest_len = 20 },
+-	[L_CHECKSUM_SHA224] = { .name = "hmac(sha224)", .digest_len = 28 },
+-	[L_CHECKSUM_SHA256] = { .name = "hmac(sha256)", .digest_len = 32 },
+-	[L_CHECKSUM_SHA384] = { .name = "hmac(sha384)", .digest_len = 48 },
+-	[L_CHECKSUM_SHA512] = { .name = "hmac(sha512)", .digest_len = 64 },
+-	[L_CHECKSUM_SHA3_224] = { .name = "hmac(sha3-224)", .digest_len = 28 },
+-	[L_CHECKSUM_SHA3_256] = { .name = "hmac(sha3-256)", .digest_len = 32 },
+-	[L_CHECKSUM_SHA3_384] = { .name = "hmac(sha3-384)", .digest_len = 48 },
+-	[L_CHECKSUM_SHA3_512] = { .name = "hmac(sha3-512)", .digest_len = 64 },
+-};
+-
+-static const struct {
+-	struct checksum_info *list;
+-	size_t n;
+-} checksum_info_table[] = {
+-	{ checksum_algs, L_ARRAY_SIZE(checksum_algs) },
+-	{ &checksum_cmac_aes_alg, 1 },
+-	{ checksum_hmac_algs, L_ARRAY_SIZE(checksum_hmac_algs) },
+-	{}
+-};
++#define CMAC_BLOCK_LEN  16
+ 
+ /**
+  * SECTION:checksum
+@@ -109,66 +46,59 @@ static const struct {
+ 
+ #define is_valid_index(array, i) ((i) >= 0 && (i) < L_ARRAY_SIZE(array))
+ 
++enum checksum_state {
++	CHECKSUM_IDLE,          /* No message begun, no digest held */
++	CHECKSUM_MORE,          /* A message is being absorbed */
++	CHECKSUM_DONE,          /* result holds a digest not yet read */
++};
++
++union checksum_key {
++	union hash_state pads[2];       /* HMAC: after the inner, outer pad */
++	struct {
++		struct aes_key aes;
++		uint8_t k1[CMAC_BLOCK_LEN];
++		uint8_t k2[CMAC_BLOCK_LEN];
++	} cmac;
++};
++
+ /**
+  * l_checksum:
+  *
+  * Opaque object representing the checksum.
+  */
+ struct l_checksum {
+-	int sk;
+-	const struct checksum_info *alg_info;
++	const struct hash_alg *hash;    /* NULL for CMAC */
++	enum checksum_state state;
++	uint8_t digest_len;
++	uint8_t block_len;
++	uint8_t buf_len;
++	bool keyed;
++	uint64_t total;
++	union {
++		union hash_state chain;
++		uint8_t cbc[CMAC_BLOCK_LEN];
++	};
++	uint8_t buf[HASH_MAX_BLOCK_LEN];
++	uint8_t result[HASH_MAX_DIGEST_LEN];
++	union checksum_key key[];       /* One, if keyed */
+ };
+ 
+-static int create_alg(const char *alg)
++static size_t checksum_size(bool keyed)
+ {
+-	struct sockaddr_alg salg;
+-	int sk;
+-
+-	sk = socket(PF_ALG, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+-	if (sk < 0)
+-		return -1;
+-
+-	memset(&salg, 0, sizeof(salg));
+-	salg.salg_family = AF_ALG;
+-	strcpy((char *) salg.salg_type, "hash");
+-	strcpy((char *) salg.salg_name, alg);
+-
+-	if (bind(sk, (struct sockaddr *) &salg, sizeof(salg)) < 0) {
+-		close(sk);
+-		return -1;
+-	}
+-
+-	return sk;
++	return sizeof(struct l_checksum) +
++		(keyed ? sizeof(union checksum_key) : 0);
+ }
+ 
+-static struct l_checksum *checksum_new_common(const char *alg, int sockopt,
+-						const void *data, size_t len,
+-						struct checksum_info *info)
++static struct l_checksum *checksum_new(const struct hash_alg *hash, bool keyed)
+ {
+-	struct l_checksum *checksum;
+-	int fd;
+-
+-	fd = create_alg(alg);
+-	if (fd < 0)
+-		return NULL;
++	struct l_checksum *checksum = l_malloc(checksum_size(keyed));
+ 
+-	if (data) {
+-		if (setsockopt(fd, SOL_ALG, sockopt, data, len) < 0) {
+-			close(fd);
+-			return NULL;
+-		}
+-	}
++	memset(checksum, 0, checksum_size(keyed));
++	checksum->hash = hash;
++	checksum->keyed = keyed;
++	checksum->digest_len = hash ? hash->digest_len : CMAC_BLOCK_LEN;
++	checksum->block_len = hash ? hash->block_len : CMAC_BLOCK_LEN;
+ 
+-	checksum = l_new(struct l_checksum, 1);
+-	checksum->sk = accept4(fd, NULL, 0, SOCK_CLOEXEC);
+-	close(fd);
+-
+-	if (checksum->sk < 0) {
+-		l_free(checksum);
+-		return NULL;
+-	}
+-
+-	checksum->alg_info = info;
+ 	return checksum;
+ }
+ 
+@@ -182,30 +112,101 @@ static struct l_checksum *checksum_new_common(const char *alg, int sockopt,
+  **/
+ LIB_EXPORT struct l_checksum *l_checksum_new(enum l_checksum_type type)
+ {
+-	if (!is_valid_index(checksum_algs, type) || !checksum_algs[type].name)
++	if (!is_valid_index(checksum_algs, type) || !checksum_algs[type])
+ 		return NULL;
+ 
+-	return checksum_new_common(checksum_algs[type].name, 0, NULL, 0,
+-					&checksum_algs[type]);
++	return checksum_new(checksum_algs[type], false);
++}
++
++/* The subkeys of NIST SP 800-38B 6.1: in times x in GF(2^128) */
++static void cmac_double(uint8_t *out, const uint8_t *in)
++{
++	uint8_t carry = in[0] >> 7;
++	unsigned int i;
++
++	for (i = 0; i < CMAC_BLOCK_LEN - 1; i++)
++		out[i] = (in[i] << 1) | (in[i + 1] >> 7);
++
++	out[i] = (in[i] << 1) ^ (carry * 0x87);
+ }
+ 
+ LIB_EXPORT struct l_checksum *l_checksum_new_cmac_aes(const void *key,
+ 							size_t key_len)
+ {
+-	return checksum_new_common("cmac(aes)", ALG_SET_KEY, key, key_len,
+-					&checksum_cmac_aes_alg);
++	struct l_checksum *checksum;
++	uint8_t l[CMAC_BLOCK_LEN] = {};
++
++	if (unlikely(!key))
++		return NULL;
++
++	checksum = checksum_new(NULL, true);
++
++	if (!_aes_set_key(&checksum->key->cmac.aes, key, key_len)) {
++		l_free(checksum);
++		return NULL;
++	}
++
++	_aes_encrypt(&checksum->key->cmac.aes, l, l);
++	cmac_double(checksum->key->cmac.k1, l);
++	cmac_double(checksum->key->cmac.k2, checksum->key->cmac.k1);
++	explicit_bzero(l, sizeof(l));
++
++	return checksum;
++}
++
++/*
++ * RFC 2104: the key, hashed first if longer than a block, is absorbed
++ * once with each pad, and the two states that leaves are kept, so that a
++ * message costs no more than its own blocks and one for the outer hash.
++ */
++static void hmac_set_key(struct l_checksum *checksum, const uint8_t *key,
++							size_t key_len)
++{
++	const struct hash_alg *hash = checksum->hash;
++	union hash_state *pads = checksum->key->pads;
++	uint8_t block[HASH_MAX_BLOCK_LEN] = {};
++	size_t n;
++	unsigned int i;
++
++	if (key_len > hash->block_len) {
++		n = key_len / hash->block_len;
++		hash->init(&pads[0]);
++		hash->blocks(&pads[0], key, n);
++		hash->final(&pads[0], key + n * hash->block_len,
++				key_len % hash->block_len, key_len, block);
++	} else {
++		memcpy(block, key, key_len);
++	}
++
++	for (i = 0; i < hash->block_len; i++)
++		block[i] ^= 0x36;
++
++	hash->init(&pads[0]);
++	hash->blocks(&pads[0], block, 1);
++
++	for (i = 0; i < hash->block_len; i++)
++		block[i] ^= 0x36 ^ 0x5c;
++
++	hash->init(&pads[1]);
++	hash->blocks(&pads[1], block, 1);
++	explicit_bzero(block, sizeof(block));
+ }
+ 
+ LIB_EXPORT struct l_checksum *l_checksum_new_hmac(enum l_checksum_type type,
+ 					const void *key, size_t key_len)
+ {
+-	if (!is_valid_index(checksum_hmac_algs, type) ||
+-			!checksum_hmac_algs[type].name)
++	struct l_checksum *checksum;
++
++	if (!is_valid_index(checksum_algs, type) || !checksum_algs[type])
+ 		return NULL;
+ 
+-	return checksum_new_common(checksum_hmac_algs[type].name,
+-					ALG_SET_KEY, key, key_len,
+-					&checksum_hmac_algs[type]);
++	if (unlikely(!key))
++		return NULL;
++
++	checksum = checksum_new(checksum_algs[type], true);
++	hmac_set_key(checksum, key, key_len);
++
++	return checksum;
+ }
+ 
+ /**
+@@ -223,15 +224,12 @@ LIB_EXPORT struct l_checksum *l_checksum_clone(struct l_checksum *checksum)
+ 	if (unlikely(!checksum))
+ 		return NULL;
+ 
+-	clone = l_new(struct l_checksum, 1);
+-	clone->sk = accept4(checksum->sk, NULL, 0, SOCK_CLOEXEC);
++	clone = l_memdup(checksum, checksum_size(checksum->keyed));
+ 
+-	if (clone->sk < 0) {
+-		l_free(clone);
+-		return NULL;
+-	}
++	/* A message under way is copied, a finished one is not */
++	if (clone->state != CHECKSUM_MORE)
++		clone->state = CHECKSUM_IDLE;
+ 
+-	clone->alg_info = checksum->alg_info;
+ 	return clone;
+ }
+ 
+@@ -246,10 +244,123 @@ LIB_EXPORT void l_checksum_free(struct l_checksum *checksum)
+ 	if (unlikely(!checksum))
+ 		return;
+ 
+-	close(checksum->sk);
++	explicit_bzero(checksum, checksum_size(checksum->keyed));
+ 	l_free(checksum);
+ }
+ 
++static void checksum_start(struct l_checksum *checksum)
++{
++	checksum->state = CHECKSUM_MORE;
++	checksum->buf_len = 0;
++	checksum->total = 0;
++
++	if (!checksum->hash) {
++		memset(checksum->cbc, 0, sizeof(checksum->cbc));
++		return;
++	}
++
++	if (!checksum->keyed) {
++		checksum->hash->init(&checksum->chain);
++		return;
++	}
++
++	checksum->chain = checksum->key->pads[0];
++	checksum->total = checksum->block_len;
++}
++
++static void cmac_block(struct l_checksum *checksum, const uint8_t *block)
++{
++	unsigned int i;
++
++	for (i = 0; i < CMAC_BLOCK_LEN; i++)
++		checksum->cbc[i] ^= block[i];
++
++	_aes_encrypt(&checksum->key->cmac.aes, checksum->cbc, checksum->cbc);
++}
++
++static void checksum_absorb(struct l_checksum *checksum, const uint8_t *data,
++								size_t len)
++{
++	const struct hash_alg *hash = checksum->hash;
++	size_t n;
++
++	checksum->total += len;
++
++	while (len) {
++		if (hash && !checksum->buf_len && len >= checksum->block_len) {
++			n = len / checksum->block_len;
++			hash->blocks(&checksum->chain, data, n);
++			data += n * checksum->block_len;
++			len -= n * checksum->block_len;
++			continue;
++		}
++
++		/*
++		 * CMAC ends its last block differently, so it holds a
++		 * full block back until more data shows it is not the
++		 * last.
++		 */
++		if (checksum->buf_len == checksum->block_len) {
++			cmac_block(checksum, checksum->buf);
++			checksum->buf_len = 0;
++		}
++
++		n = minsize(len, checksum->block_len - checksum->buf_len);
++		memcpy(checksum->buf + checksum->buf_len, data, n);
++		checksum->buf_len += n;
++		data += n;
++		len -= n;
++
++		if (hash && checksum->buf_len == checksum->block_len) {
++			hash->blocks(&checksum->chain, checksum->buf, 1);
++			checksum->buf_len = 0;
++		}
++	}
++}
++
++static void checksum_finish(struct l_checksum *checksum)
++{
++	const struct hash_alg *hash = checksum->hash;
++	const uint8_t *subkey;
++	unsigned int i;
++
++	/* With no message begun, the digest is that of the empty one */
++	if (checksum->state != CHECKSUM_MORE)
++		checksum_start(checksum);
++
++	checksum->state = CHECKSUM_DONE;
++
++	if (hash) {
++		hash->final(&checksum->chain, checksum->buf, checksum->buf_len,
++				checksum->total, checksum->result);
++
++		if (!checksum->keyed)
++			return;
++
++		checksum->chain = checksum->key->pads[1];
++		hash->final(&checksum->chain, checksum->result,
++				checksum->digest_len,
++				checksum->block_len + checksum->digest_len,
++				checksum->result);
++		return;
++	}
++
++	subkey = checksum->key->cmac.k1;
++
++	if (checksum->buf_len < CMAC_BLOCK_LEN) {
++		memset(checksum->buf + checksum->buf_len, 0,
++				CMAC_BLOCK_LEN - checksum->buf_len);
++		checksum->buf[checksum->buf_len] = 0x80;
++		subkey = checksum->key->cmac.k2;
++	}
++
++	for (i = 0; i < CMAC_BLOCK_LEN; i++)
++		checksum->cbc[i] ^= checksum->buf[i] ^ subkey[i];
++
++	_aes_encrypt(&checksum->key->cmac.aes, checksum->cbc,
++			checksum->result);
++}
++
+ /**
+  * l_checksum_reset:
+  * @checksum: checksum object
+@@ -261,7 +372,15 @@ LIB_EXPORT void l_checksum_reset(struct l_checksum *checksum)
+ 	if (unlikely(!checksum))
+ 		return;
+ 
+-	send(checksum->sk, NULL, 0, 0);
++	/*
++	 * A message under way is ended and its digest kept until the next
++	 * update, as the kernel's hash sockets, which this object once
++	 * was, did on an empty send.
++	 */
++	if (checksum->state == CHECKSUM_MORE)
++		checksum_finish(checksum);
++	else
++		checksum->state = CHECKSUM_IDLE;
+ }
+ 
+ /**
+@@ -277,15 +396,17 @@ LIB_EXPORT void l_checksum_reset(struct l_checksum *checksum)
+ LIB_EXPORT bool l_checksum_update(struct l_checksum *checksum,
+ 					const void *data, size_t len)
+ {
+-	ssize_t written;
+-
+ 	if (unlikely(!checksum))
+ 		return false;
+ 
+-	written = send(checksum->sk, data, len, MSG_MORE);
+-	if (written < 0)
++	if (unlikely(!data && len))
+ 		return false;
+ 
++	if (checksum->state != CHECKSUM_MORE)
++		checksum_start(checksum);
++
++	checksum_absorb(checksum, data, len);
++
+ 	return true;
+ }
+ 
+@@ -303,8 +424,7 @@ LIB_EXPORT bool l_checksum_update(struct l_checksum *checksum,
+ LIB_EXPORT bool l_checksum_updatev(struct l_checksum *checksum,
+ 					const struct iovec *iov, size_t iov_len)
+ {
+-	struct msghdr msg;
+-	ssize_t written;
++	size_t i;
+ 
+ 	if (unlikely(!checksum))
+ 		return false;
+@@ -312,13 +432,11 @@ LIB_EXPORT bool l_checksum_updatev(struct l_checksum *checksum,
+ 	if (unlikely(!iov) || unlikely(!iov_len))
+ 		return false;
+ 
+-	memset(&msg, 0, sizeof(msg));
+-	msg.msg_iov = (struct iovec *) iov;
+-	msg.msg_iovlen = iov_len;
++	if (checksum->state != CHECKSUM_MORE)
++		checksum_start(checksum);
+ 
+-	written = sendmsg(checksum->sk, &msg, MSG_MORE);
+-	if (written < 0)
+-		return false;
++	for (i = 0; i < iov_len; i++)
++		checksum_absorb(checksum, iov[i].iov_base, iov[i].iov_len);
+ 
+ 	return true;
+ }
+@@ -338,8 +456,6 @@ LIB_EXPORT bool l_checksum_updatev(struct l_checksum *checksum,
+ LIB_EXPORT ssize_t l_checksum_get_digest(struct l_checksum *checksum,
+ 						void *digest, size_t len)
+ {
+-	ssize_t result;
+-
+ 	if (unlikely(!checksum))
+ 		return -EINVAL;
+ 
+@@ -349,14 +465,19 @@ LIB_EXPORT ssize_t l_checksum_get_digest(struct l_checksum *checksum,
+ 	if (unlikely(!len))
+ 		return -EINVAL;
+ 
+-	result = recv(checksum->sk, digest, len, 0);
+-	if (result < 0)
+-		return -errno;
++	if (checksum->state != CHECKSUM_DONE)
++		checksum_finish(checksum);
+ 
+-	if ((size_t) result < len && result < checksum->alg_info->digest_len)
+-		return -EIO;
++	/*
++	 * A digest is read once, as from the kernel's hash sockets, which
++	 * this object once was: with no data since, the next one read is
++	 * the empty message's.
++	 */
++	checksum->state = CHECKSUM_IDLE;
++	len = minsize(len, checksum->digest_len);
++	memcpy(digest, checksum->result, len);
+ 
+-	return result;
++	return len;
+ }
+ 
+ /**
+@@ -369,87 +490,31 @@ LIB_EXPORT ssize_t l_checksum_get_digest(struct l_checksum *checksum,
+  **/
+ LIB_EXPORT char *l_checksum_get_string(struct l_checksum *checksum)
+ {
+-	unsigned char digest[64];
++	unsigned char digest[HASH_MAX_DIGEST_LEN];
+ 
+ 	if (unlikely(!checksum))
+ 		return NULL;
+ 
+ 	l_checksum_get_digest(checksum, digest, sizeof(digest));
+ 
+-	return l_util_hexstring(digest, checksum->alg_info->digest_len);
+-}
+-
+-static void init_supported()
+-{
+-	static bool initialized = false;
+-	struct sockaddr_alg salg;
+-	int sk;
+-	unsigned int i, j;
+-
+-	if (likely(initialized))
+-		return;
+-
+-	initialized = true;
+-
+-	sk = socket(PF_ALG, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+-	if (sk < 0)
+-		return;
+-
+-	memset(&salg, 0, sizeof(salg));
+-	salg.salg_family = AF_ALG;
+-	strcpy((char *) salg.salg_type, "hash");
+-
+-	for (i = 0; checksum_info_table[i].list; i++)
+-		for (j = 0; j < checksum_info_table[i].n; j++) {
+-			struct checksum_info *info;
+-
+-			info = &checksum_info_table[i].list[j];
+-			if (!info->name)
+-				continue;
+-
+-			strcpy((char *) salg.salg_name, info->name);
+-
+-			if (bind(sk, (struct sockaddr *) &salg,
+-						sizeof(salg)) < 0)
+-				continue;
+-
+-			info->supported = true;
+-		}
+-
+-	close(sk);
++	return l_util_hexstring(digest, checksum->digest_len);
+ }
+ 
+ LIB_EXPORT bool l_checksum_is_supported(enum l_checksum_type type,
+ 							bool check_hmac)
+ {
+-	const struct checksum_info *list;
+-
+-	init_supported();
+-
+-	if (!check_hmac) {
+-		if (!is_valid_index(checksum_algs, type))
+-			return false;
+-
+-		list = checksum_algs;
+-	} else {
+-		if (!is_valid_index(checksum_hmac_algs, type))
+-			return false;
+-
+-		list = checksum_hmac_algs;
+-	}
+-
+-	return list[type].supported;
++	return is_valid_index(checksum_algs, type) && checksum_algs[type];
+ }
+ 
+-LIB_EXPORT bool l_checksum_cmac_aes_supported()
++LIB_EXPORT bool l_checksum_cmac_aes_supported(void)
+ {
+-	init_supported();
+-
+-	return checksum_cmac_aes_alg.supported;
++	return true;
+ }
+ 
+ LIB_EXPORT ssize_t l_checksum_digest_length(enum l_checksum_type type)
+ {
+-	return is_valid_index(checksum_algs, type) ?
+-		checksum_algs[type].digest_len : 0;
++	if (!is_valid_index(checksum_algs, type) || !checksum_algs[type])
++		return 0;
++
++	return checksum_algs[type]->digest_len;
+ }

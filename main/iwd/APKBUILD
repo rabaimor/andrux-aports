@@ -1,0 +1,179 @@
+# iwd: by hand, Alpine's recipe (community/iwd), the layout's folders in
+# place of /usr, /etc, /var, /run and /tmp: in configure's options, and in
+# the places its code, its library's and its manuals name a folder outright.
+# Its crypto is its own here. As released, iwd asks the kernel for every
+# hash and cipher through AF_ALG sockets, which Android's kernels leave out,
+# so on a phone it ends at its start. The crypto patches, ours, in
+# upstream's form, a commit a patch: 01 to 10 give its library, ell, each
+# hash and cipher in ell's own code, and 11 names their files to iwd's
+# build, which autoreconf then takes up. With them no socket of that kind
+# is opened.
+# Alpine's patch: no name resolving service unless main.conf names one.
+# Not taken: the services for OpenRC and systemd, in whose place stand two
+# for dinit, iwd's own units their model; -dbg, which no recipe here has.
+. "$startdir/../layout.sh"
+pkgname=iwd
+pkgver=3.12
+pkgrel=0
+pkgdesc="Internet Wireless Daemon"
+url="https://iwd.wiki.kernel.org/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-or-later"
+depends="dbus"
+makedepends_build="autoconf automake libtool"
+makedepends_host="dbus-dev readline-dev"
+options="!check"
+provides="nm-wifi-backend"
+provider_priority=1
+subpackages="$pkgname-doc ead"
+source="https://mirrors.edge.kernel.org/pub/linux/network/wireless/iwd-$pkgver.tar.gz
+	0001-resolving-service-none.patch
+	crypto-01-checksum-Add-MD4-implementation.patch
+	crypto-02-checksum-Add-MD5-implementation.patch
+	crypto-03-checksum-Add-SHA-1-implementation.patch
+	crypto-04-checksum-Add-SHA-224-and-SHA-256-implementation.patch
+	crypto-05-checksum-Add-SHA-384-and-SHA-512-implementation.patch
+	crypto-06-checksum-Add-SHA-3-implementation.patch
+	crypto-07-cipher-Add-AES-implementation.patch
+	crypto-08-cipher-Add-DES-implementation.patch
+	crypto-09-checksum-Use-the-hash-implementations-of-ell.patch
+	crypto-10-cipher-Use-the-cipher-implementations-of-ell.patch
+	crypto-11-build-Add-hash-and-cipher-implementations-from-ell.patch
+
+	main.conf
+	"
+
+# _there FILE STRING...: each STRING is in FILE, or the build stops: a
+# version that words a folder otherwise is seen before a sed passes it by;
+# _gone, after the seds: none of them is left
+_there() {
+	local f=$1 s
+	shift
+	for s; do
+		grep -qF -e "$s" "$f" || { error "$f: no $s"; return 1; }
+	done
+}
+_gone() {
+	local f=$1 s
+	shift
+	for s; do
+		! grep -qF -e "$s" "$f" || { error "$f: still $s"; return 1; }
+	done
+}
+
+prepare() {
+	default_prepare
+	# the folders the code names outright, as the tree has them: iwd's own
+	# configuration, which configure holds as a fixed string; the system
+	# bus's socket; where resolvconf is looked for; the shell of iwmon's
+	# pager; the file a TLS debug run writes; udev's and systemd's files
+	# that ell would read
+	_there configure.ac 'AC_DEFINE_UNQUOTED(DAEMON_CONFIGDIR, "/etc/iwd",' || return 1
+	_there ell/dbus.c '"unix:path=/var/run/dbus/system_bus_socket"' || return 1
+	_there src/resolve.c '"/sbin:/usr/sbin"' || return 1
+	_there monitor/display.c 'execl("/bin/sh", ' || return 1
+	_there src/eap-tls-common.c '"/tmp/iwd-tls-debug-server-cert.pem"' || return 1
+	_there ell/hwdb.c '"/etc/systemd/hwdb/hwdb.bin"' '"/etc/udev/hwdb.bin"' '"/usr/lib/systemd/hwdb/hwdb.bin"' \
+		'"/usr/lib/udev/hwdb.bin"' '"/lib/udev/hwdb.bin"' || return 1
+	_there ell/log.c '"/run/systemd/journal/socket"' || return 1
+	sed -i "s|DAEMON_CONFIGDIR, \"/etc/iwd\"|DAEMON_CONFIGDIR, \"$_sysconfdir/iwd\"|" configure.ac
+	sed -i "s|\"unix:path=/var/run/dbus/|\"unix:path=$_rundir/dbus/|" ell/dbus.c
+	sed -i "s|\"/sbin:/usr/sbin\"|\"$_sbindir\"|" src/resolve.c
+	sed -i "s|execl(\"/bin/sh\", |execl(\"$_bindir/sh\", |" monitor/display.c
+	sed -i "s|\"/tmp/iwd-tls-debug|\"$_tmpdir/iwd-tls-debug|" src/eap-tls-common.c
+	sed -i -e "s|\"/etc/systemd/hwdb/|\"$_sysconfdir/systemd/hwdb/|" -e "s|\"/etc/udev/|\"$_sysconfdir/udev/|" \
+		-e "s|\"/usr/lib/systemd/hwdb/|\"$_libdir/systemd/hwdb/|" -e "s|\"/usr/lib/udev/|\"$_libdir/udev/|" \
+		-e "s|\"/lib/udev/|\"$_ROOT/lib/udev/|" ell/hwdb.c
+	sed -i "s|\"/run/systemd/|\"$_rundir/systemd/|" ell/log.c
+	_gone configure.ac 'DAEMON_CONFIGDIR, "/etc/iwd"' || return 1
+	_gone ell/dbus.c '"unix:path=/var/run/dbus/system_bus_socket"' || return 1
+	_gone src/resolve.c '"/sbin:/usr/sbin"' || return 1
+	_gone monitor/display.c 'execl("/bin/sh", ' || return 1
+	_gone src/eap-tls-common.c '"/tmp/iwd-tls-debug-server-cert.pem"' || return 1
+	_gone ell/hwdb.c '"/etc/systemd/hwdb/hwdb.bin"' '"/etc/udev/hwdb.bin"' '"/usr/lib/systemd/hwdb/hwdb.bin"' \
+		'"/usr/lib/udev/hwdb.bin"' '"/lib/udev/hwdb.bin"' || return 1
+	_gone ell/log.c '"/run/systemd/journal/socket"' || return 1
+	# and the two folders its manuals name
+	sed -i -e "s|/etc/iwd|$_sysconfdir/iwd|g" -e "s|/var/lib/iwd|$_localstatedir/lib/iwd|g" src/*.rst
+	# the eight new files of ell reach the build by Makefile.am alone
+	autoreconf -fi
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--bindir="$_bindir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--enable-wired \
+		--enable-tools \
+		--disable-systemd-service
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -m644 -D "$srcdir"/main.conf "$pkgdir$_sysconfdir"/iwd/main.conf
+	# ead's folder is its own package's: there
+	rmdir "$pkgdir$_localstatedir"/lib/ead
+	# iwd.service and ead.service, iwd's own, as dinit services: after the
+	# system bus, before the connections come up, started again when they
+	# fail, their messages kept by dinit, where systemd's journal takes
+	# them. Installed, not enabled; enabled, they run while Android is
+	# stopped, in solo, as every network of the tree's own.
+	install -d "$pkgdir$_prefix/lib/dinit.d"
+	local s d
+	for s in iwd ead; do
+		case $s in
+		iwd) d="the Wi-Fi client" ;;
+		ead) d="the login of a cabled network" ;;
+		esac
+		printf '%s\n' "# $s: $d, as its own $s.service runs it; installed, not enabled" \
+			"type = process" \
+			"command = $_libexecdir/$s" \
+			"depends-on: dbus" \
+			"before: networking" \
+			"restart = on-failure" \
+			"log-type = buffer" \
+			"@meta enable-via solo" \
+			> "$pkgdir$_prefix/lib/dinit.d/$s"
+		chmod 644 "$pkgdir$_prefix/lib/dinit.d/$s"
+	done
+	_manpages
+	_reroot
+}
+
+ead() {
+	pkgdesc="Ethernet authentication daemon"
+
+	amove $_LIBEXECDIR/ead
+	amove $_DATADIR/dbus-1/system.d/ead-dbus.conf
+	amove $_PREFIX/lib/dinit.d/ead
+
+	install -m750 -d "$subpkgdir"/$_SYSCONFDIR/ead
+	# ead expects configs in var/lib/ead, but these are really configs,
+	# not dynamically generated, so they should be in etc: Alpine's link
+	mkdir -p "$subpkgdir"/$_LOCALSTATEDIR/lib
+	ln -s "$_sysconfdir"/ead "$subpkgdir"/$_LOCALSTATEDIR/lib/ead
+}
+
+sha512sums="
+42e9fba4115808faae102d343f78657f41cd3f5bea8d5abc60172454e220333d3c0996b3f8dd7a44c34933c52a21effd4e98c80f03fb22d355685136eaa76a0d  iwd-3.12.tar.gz
+dc7e8ab038b5402573ee41d00b016a3faa172fe260dd7c59d567ae0d933e5a5688aac9f0b8d4089a6b13b1a320540423182d13b3dca1cd3de17f59ae3e5f4df1  0001-resolving-service-none.patch
+2b3c6d9274f743108bd18a3fd6dcf9f0793f4a17bf2bc7a4a800445801b269f44b5bc319733e62cc06b469ff39dc9d40fbd5851ff62e45232055fa2439d85631  crypto-01-checksum-Add-MD4-implementation.patch
+335ccb2446830ee65316e590bb6703a6378b9bdfa7ba3e162ff1d03b56dd484beb33391e40b1ed52966eac1e70f3a74cab61ef85f56f3c53492bf995b2ae0e3d  crypto-02-checksum-Add-MD5-implementation.patch
+8332370df120bf048aded45368bfd99cf534fd394ee276cfac3d4be698d54780cbd5f03ea25ff50ac5c9bf20e0924425f751842f892ca43ab1850c7e5c713162  crypto-03-checksum-Add-SHA-1-implementation.patch
+e923b03b7fff7ada9ba2a71bdf7e316778ed6bf13a5e49905131a0e37fa28328079b3bfa99e76d4d2106d80622021b127b31d97f1ba36b961e2f877609513152  crypto-04-checksum-Add-SHA-224-and-SHA-256-implementation.patch
+8d5701b53ccdefe8aea68cae2349b029c42d75acb022f570524fd94002221185941b05aab8032b843878cc8a72f59781892a63025a1ec45c24676a551a980367  crypto-05-checksum-Add-SHA-384-and-SHA-512-implementation.patch
+bbb8c95a9f26a1d54208f1c20baa1779600cd9f6ad434e3891c3cba5bb31cfa5d61b10b6a73773a416293b8901393f9ca3c0f18ac8fa1eedf1800f10c95b1e77  crypto-06-checksum-Add-SHA-3-implementation.patch
+fac2bb59e4dd9c0430da077da7b5709d76f97bafbee94e0a147620f3ce9c0627d52b3d18ed52dd94dc9f1b7edc596644001538a670ca2af8bef827d86784e71b  crypto-07-cipher-Add-AES-implementation.patch
+dd5f4d0074e1f56cd1aab65ac862ff787039bbf8cf33d41413ecbb492cdbc3dbf5a1a221b151912135cfb23fdc5bcd0c1ea043b799da08ab6bab2e88e032e3eb  crypto-08-cipher-Add-DES-implementation.patch
+9cebbb568d5e98fcb9f5c87c45825006967da02169935cbc3b8524ffb57ad5b10ad898fdb06689052120e4f3fe7a7a720bec78f4c89d9052971699a5a77ebbe8  crypto-09-checksum-Use-the-hash-implementations-of-ell.patch
+f1964fa183cfe1ffd53e627bd09e7b9822fda31c3cc0842483b8f180fece9e3543b3022c3a255ca26669e7095dcfd31df7777f9918764b31a9974366e0556b5e  crypto-10-cipher-Use-the-cipher-implementations-of-ell.patch
+ac9ab6440c85c46929aa9aa8938da346e058c64df5b09a639074d61fa8db5723454f9a45bc4fdf583d207183386e04496762d0d37a418bfc27e1c5471b3cbebb  crypto-11-build-Add-hash-and-cipher-implementations-from-ell.patch
+fd9d19bd29ad9c78653c5c38da3ee739ccdc0e8fdcbb041b6ee1674e5f2bd6461122a12ff46895252b409a70e62a117f4e1950cbb3c578a25b0ae6c6874823b7  main.conf
+"

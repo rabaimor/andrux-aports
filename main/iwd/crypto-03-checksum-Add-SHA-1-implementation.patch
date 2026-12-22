@@ -1,0 +1,129 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rabaimor <rabaimor@protonmail.com>
+Date: Tue, 22 Dec 2026 12:26:32 +0100
+Subject: [PATCH] checksum: Add SHA-1 implementation
+
+SHA-1 as FIPS 180-4 defines it.  Nothing calls it yet.
+
+Co-Authored-By: Claude Mythos 5.2 <noreply@anthropic.com>
+---
+ ell/checksum-private.h |  1 +
+ ell/sha1.c             | 97 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 98 insertions(+)
+ create mode 100644 ell/sha1.c
+
+diff --git a/ell/checksum-private.h b/ell/checksum-private.h
+index 6658fb1..3d3a1b5 100644
+--- a/ell/checksum-private.h
++++ b/ell/checksum-private.h
+@@ -33,6 +33,7 @@ struct hash_alg {
+ 
+ extern const struct hash_alg _hash_md4;
+ extern const struct hash_alg _hash_md5;
++extern const struct hash_alg _hash_sha1;
+ 
+ static inline uint32_t hash_rol32(uint32_t x, unsigned int n)
+ {
+diff --git a/ell/sha1.c b/ell/sha1.c
+new file mode 100644
+index 0000000..845f383
+--- /dev/null
++++ b/ell/sha1.c
+@@ -0,0 +1,97 @@
++/*
++ * Embedded Linux library
++ *
++ * SPDX-License-Identifier: LGPL-2.1-or-later
++ */
++
++#ifdef HAVE_CONFIG_H
++#include <config.h>
++#endif
++
++#include <stdint.h>
++#include <string.h>
++
++#include "private.h"
++#include "missing.h"
++#include "checksum-private.h"
++
++/* SHA-1, FIPS 180-4 */
++
++static void sha1_init(union hash_state *s)
++{
++	s->s32[0] = 0x67452301;
++	s->s32[1] = 0xefcdab89;
++	s->s32[2] = 0x98badcfe;
++	s->s32[3] = 0x10325476;
++	s->s32[4] = 0xc3d2e1f0;
++}
++
++static void sha1_blocks(union hash_state *s, const uint8_t *data, size_t n)
++{
++	uint32_t w[80];
++	uint32_t a, b, c, d, e, f;
++	unsigned int i;
++
++	for (; n; n--, data += 64) {
++		for (i = 0; i < 16; i++)
++			w[i] = l_get_be32(data + i * 4);
++
++		for (; i < 80; i++)
++			w[i] = hash_rol32(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^
++						w[i - 16], 1);
++
++		a = s->s32[0];
++		b = s->s32[1];
++		c = s->s32[2];
++		d = s->s32[3];
++		e = s->s32[4];
++
++		for (i = 0; i < 80; i++) {
++			if (i < 20)
++				f = ((b & c) | (~b & d)) + 0x5a827999;
++			else if (i < 40)
++				f = (b ^ c ^ d) + 0x6ed9eba1;
++			else if (i < 60)
++				f = ((b & c) | (b & d) | (c & d)) + 0x8f1bbcdc;
++			else
++				f = (b ^ c ^ d) + 0xca62c1d6;
++
++			f += hash_rol32(a, 5) + e + w[i];
++			e = d;
++			d = c;
++			c = hash_rol32(b, 30);
++			b = a;
++			a = f;
++		}
++
++		s->s32[0] += a;
++		s->s32[1] += b;
++		s->s32[2] += c;
++		s->s32[3] += d;
++		s->s32[4] += e;
++	}
++
++	explicit_bzero(w, sizeof(w));
++}
++
++static void sha1_final(union hash_state *s, const uint8_t *buf, size_t buf_len,
++					uint64_t total, uint8_t *digest)
++{
++	uint8_t pad[128];
++	unsigned int i;
++
++	sha1_blocks(s, pad, hash_md_pad(pad, 64, buf, buf_len, total, true));
++
++	for (i = 0; i < 5; i++)
++		l_put_be32(s->s32[i], digest + i * 4);
++
++	explicit_bzero(pad, sizeof(pad));
++}
++
++const struct hash_alg _hash_sha1 = {
++	.digest_len = 20,
++	.block_len = 64,
++	.init = sha1_init,
++	.blocks = sha1_blocks,
++	.final = sha1_final,
++};
