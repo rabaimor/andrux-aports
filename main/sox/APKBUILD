@@ -1,6 +1,6 @@
 # sox: by hand, Alpine's recipe (community/sox), the layout's folders in
 # place of /usr and /etc;
-# its own copy of gsm, and no distribution's name in its version.
+# no distribution's name in its version.
 . "$startdir/../layout.sh"
 pkgname=sox
 pkgver=14.4.2
@@ -11,7 +11,7 @@ arch="aarch64 armv7 x86_64"
 options="!check"
 license="GPL-2.0-or-later AND LGPL-2.1-or-later"
 makedepends_build="bash autoconf automake libtool"
-makedepends_host="libtool libao-dev libvorbis-dev libogg-dev lame-dev libmad-dev alsa-lib-dev libsndfile-dev libsamplerate-dev file-dev libid3tag-dev flac-dev opusfile-dev libpng-dev"
+makedepends_host="libtool libao-dev libvorbis-dev libogg-dev lame-dev libmad-dev alsa-lib-dev libsndfile-dev libsamplerate-dev file-dev libid3tag-dev flac-dev gsm-dev opusfile-dev libpng-dev"
 subpackages="$pkgname-static $pkgname-doc $pkgname-dev"
 source="https://downloads.sourceforge.net/sourceforge/sox/sox-$pkgver.tar.gz
 	CVE-2017-15371.patch::https://github.com/mansr/sox/commit/818bdd0.patch

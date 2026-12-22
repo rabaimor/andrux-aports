@@ -51,7 +51,7 @@ build() {
 		--with-run-dir="" \
 		--with-pidfile="" \
 		--with-rootkey-file=$_datadir/dnssec-root/trusted-key.key \
-		--with-libevent \
+		--with-libevent="$_prefix" \
 		--with-pthreads \
 		--disable-static \
 		--disable-rpath \
@@ -60,11 +60,13 @@ build() {
 		--enable-dnstap \
 		--enable-subnet \
 		--enable-cachedb \
-		--with-ssl \
+		--with-ssl="$_prefix" \
+		--with-libexpat="$_prefix" \
+		--with-protobuf-c="$_prefix" \
 		--without-pythonmodule \
 		--with-pyunbound \
-		--with-libhiredis \
-		--with-libnghttp2
+		--with-libhiredis="$_prefix" \
+		--with-libnghttp2="$_prefix"
 
 	# do not link to libpython
 	sed -i -e '/^LIBS=/s/-lpython.*[[:space:]]/ /' Makefile

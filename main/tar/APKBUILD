@@ -22,6 +22,8 @@ prepare() {
 }
 
 build() {
+	# its own makefiles link iconv into some programs alone
+	LIBS="-liconv" \
 	gl_cv_func_gettimeofday_clobber=no \
 	gl_cv_func_tzset_clobber=no \
 	./configure \

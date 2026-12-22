@@ -71,7 +71,7 @@ prepare() {
 	_paths disk-utils/fsck.c include/pathnames.h lib/logindefs.c libblkid/src/topology/dm.c \
 		libblkid/src/topology/lvm.c libblkid/src/blkidP.h libmount/src/mountP.h \
 		login-utils/su-common.c lsfd-cmd/sock-xinfo.c misc-utils/whereis.c sys-utils/fstrim.c \
-		sys-utils/switch_root.c term-utils/agetty.c
+		term-utils/agetty.c
 }
 
 build() {
