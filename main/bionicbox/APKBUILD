@@ -4,7 +4,7 @@
 # which it tells apart by the name it was started as; the door's config,
 # etc/enter.conf; sud's service, enabled at first install, and dinit-user's,
 # installed, not enabled. The rest of the project's tree is baselayout's
-# (his yes of 12-20 00:04, via H-android-43).
+# (12-20).
 # From the environment: PROJECT, andrux's project; NDK and RUST_TOOLS, as
 # the project's bionicbox/build.sh reads them, its defaults without them.
 . "$startdir/../layout.sh"
@@ -18,7 +18,7 @@ arch="aarch64 armv7 x86_64"
 license="LicenseRef-none-chosen-yet"
 # the tree's scripts run under busybox's sh, and sud's su, passwd and login
 # are its applets; initrc runs tmpfiles' rules, then starts dinit, which runs
-# sud and dinit-user (H-android-42, 12-16 09:5x)
+# sud and dinit-user (12-16)
 depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"

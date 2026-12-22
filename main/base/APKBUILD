@@ -1,7 +1,7 @@
 # base: the meta package of the minimal base, as Alpine's alpine-base: it
 # holds nothing and depends on what every system has, so a change of the
-# base reaches every phone by apk upgrade (his yes of 12-20 00:04, via
-# H-android-43, its name his). What Alpine's names and this leaves out:
+# base reaches every phone by apk upgrade (12-20). What Alpine's names and
+# this leaves out:
 # openrc, dinit in its place; musl-utils, bionic being Android's own;
 # alpine-conf, the installer in its place; and alpine-release, whose
 # os-release baselayout ships. busybox-binsh is named here since no script

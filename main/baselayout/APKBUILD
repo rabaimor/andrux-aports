@@ -13,9 +13,8 @@
 # and a user's home is made at first login.
 # The files are the project's tree (PROJECT, from the environment), all but
 # the door's own etc/enter.conf, bionicbox's: base-layout with its table,
-# the login's profile, hostname, hosts, shells and os-release (his yes of
-# 12-20 00:04, via H-android-43). etc/passwd, etc/group and etc/shadow are no
-# files of this package: its install script writes them from the phone's own
+# the login's profile, hostname, hosts, shells and os-release (12-20).
+# etc/passwd, etc/group and etc/shadow are no files of this package: its install script writes them from the phone's own
 # ids, when missing. The root folder itself is none of this package either:
 # apk installs relative to it, so the installer makes it, as Alpine's setup
 # makes its root.
