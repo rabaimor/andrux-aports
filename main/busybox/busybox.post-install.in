@@ -1,11 +1,9 @@
 #!@ROOT@/@BINDIR@/busybox sh
-# Alpine's busybox.post-install: every applet linked where no file stands.
-# busybox's own folders are /bin and /sbin, Android's, so the tree's bin is
-# named, the one folder of a merged layout (BINDIR and SBINDIR alike).
-@ROOT@/@BINDIR@/busybox --install -s @ROOT@/@BINDIR@ || exit 1
+# Alpine's busybox.post-install: every applet linked where no file stands
+b=@ROOT@/@BINDIR@/busybox
+$b --install -s || exit 1
 # The applets sud starts, through busybox-suid's lib/sud: their names in the
 # bin are bionicbox's stand-ins, so a link to busybox there goes
-b=@ROOT@/@BINDIR@/busybox
 for n in @SUD_APPLETS@; do
 	n=@ROOT@/@BINDIR@/$n
 	[ -L "$n" ] && [ "$($b readlink "$n")" = "$b" ] && $b rm -f "$n"

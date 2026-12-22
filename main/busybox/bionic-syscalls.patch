@@ -29,3 +29,25 @@
  
  int pivot_root(const char *new_root, const char *put_old)
  {
+--- a/miscutils/adjtimex.c
++++ b/miscutils/adjtimex.c
+@@ -33,7 +33,7 @@
+ //usage:     "\n	-p TCONST"
+ 
+ #include "libbb.h"
+-#ifdef __BIONIC__
++#if defined(__BIONIC__) && __ANDROID_API__ < 24
+ # include <linux/timex.h>
+ #else
+ # include <sys/timex.h>
+--- a/util-linux/swaponoff.c
++++ b/util-linux/swaponoff.c
+@@ -75,7 +75,7 @@
+ #include "libbb.h"
+ #include "common_bufsiz.h"
+ #include <mntent.h>
+-#ifndef __BIONIC__
++#if !defined(__BIONIC__) || __ANDROID_API__ >= 19
+ # include <sys/swap.h>
+ #endif
+ 

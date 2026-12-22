@@ -1,0 +1,9 @@
+# What Android or the layout changes in Alpine's busyboxconfig-extras, as
+# busyboxconfig.android does for the main one, each for the reason given there.
+CONFIG_STATIC=y
+# CONFIG_PIE is not set
+CONFIG_PID_FILE_PATH="@rundir@"
+CONFIG_DHCPD_LEASES_FILE="@localstatedir@/lib/udhcpd/udhcpd.leases"
+CONFIG_USE_BB_CRYPT=y
+CONFIG_USE_BB_CRYPT_SHA=y
+CONFIG_USE_BB_CRYPT_YES=y

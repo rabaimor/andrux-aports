@@ -1,0 +1,4 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's busybox-extras.post-install: every applet linked where no file
+# stands
+exec @ROOT@/@BINDIR@/busybox-extras --install -s

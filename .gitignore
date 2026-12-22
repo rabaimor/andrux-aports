@@ -4,6 +4,10 @@ main/bionicbox/bionicbox.post-install
 main/busybox/busybox.post-install
 main/busybox/busybox.post-upgrade
 main/busybox/busybox.trigger
+main/busybox/busybox-extras.post-install
+main/busybox/busybox-extras.pre-deinstall
+main/ca-certificates/ca-certificates.post-deinstall
+main/ca-certificates/ca-certificates.trigger
 main/mandoc/mandoc-apropos.trigger
 main/mandoc/mandoc-apropos.post-deinstall
 main/wpa_supplicant/wpa_supplicant.pre-install

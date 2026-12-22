@@ -1,0 +1,98 @@
+# What Android or the layout changes in Alpine's busyboxconfig, merged over it
+# by the recipe, as the kernel merges a config fragment; every other setting
+# is Alpine's. A dependent setting is named too: the build stops at one that
+# busybox's own config step would drop without a word.
+
+# Static, as the base stands with no library; Alpine's busybox-static turns
+# the same two.
+CONFIG_STATIC=y
+# CONFIG_PIE is not set
+
+# The layout's folders.
+CONFIG_PID_FILE_PATH="@rundir@"
+CONFIG_IFUPDOWN_IFSTATE_PATH="@rundir@/ifstate"
+CONFIG_FEATURE_CROND_DIR="@localstatedir@/spool/cron"
+CONFIG_FEATURE_IP_ROUTE_DIR="@sysconfdir@/iproute2"
+CONFIG_DEFAULT_MODULES_DIR="@libdir@/modules"
+CONFIG_DEFAULT_SETFONT_DIR="@datadir@"
+CONFIG_UDHCPC_DEFAULT_SCRIPT="@datadir@/udhcpc/default.script"
+CONFIG_UDHCPC6_DEFAULT_SCRIPT="@datadir@/udhcpc/default.script"
+
+# busybox's own default: a busybox run before the tree is in place, by the
+# installer or from recovery, finds itself.
+CONFIG_BUSYBOX_EXEC_PATH="/proc/self/exe"
+
+# What uname -o says of a system on Android's C library, as coreutils' own
+# does there: an installer asks it before it fetches a program.
+CONFIG_UNAME_OSNAME="Android"
+
+# bionic has no crypt: busybox's own, with every hash it can read, and
+# yescrypt for the ones it writes.
+CONFIG_USE_BB_CRYPT=y
+CONFIG_USE_BB_CRYPT_SHA=y
+CONFIG_USE_BB_CRYPT_YES=y
+CONFIG_FEATURE_DEFAULT_PASSWD_ALGO="yescrypt"
+
+# The ids adduser and addgroup give: system accounts from 101, new people
+# 89000 to 89999, exactly 1000, and 70000 to 88999 left to Android, as
+# shadow's login.defs has them in the recommended preset. busybox has no
+# first id for people: a plain adduser counts up from LAST_SYSTEM_ID + 1, so
+# that is 88999, and LAST_ID, the top of both, 89999. adduser -S takes the
+# first free id from 101, bionic naming none of 101 to 999.
+CONFIG_FIRST_SYSTEM_ID=101
+CONFIG_LAST_SYSTEM_ID=88999
+CONFIG_LAST_ID=89999
+
+# Android's SELinux: the labels by setfiles, read and written by the two
+# tools for attributes. Android's own chcon, runcon, restorecon and the rest
+# stay the ones in the PATH.
+CONFIG_SELINUX=y
+CONFIG_SETFILES=y
+CONFIG_GETFATTR=y
+CONFIG_SETFATTR=y
+# CONFIG_FEATURE_SETFILES_CHECK_OPTION is not set
+# CONFIG_FEATURE_TAR_SELINUX is not set
+# CONFIG_CHCON is not set
+# CONFIG_GETENFORCE is not set
+# CONFIG_GETSEBOOL is not set
+# CONFIG_LOAD_POLICY is not set
+# CONFIG_MATCHPATHCON is not set
+# CONFIG_RESTORECON is not set
+# CONFIG_RUNCON is not set
+# CONFIG_SELINUXENABLED is not set
+# CONFIG_SESTATUS is not set
+# CONFIG_SETENFORCE is not set
+# CONFIG_SETSEBOOL is not set
+
+# Process 1 is Android's init, which these four would signal and which does
+# not heed them: Android's own reboot is in the PATH.
+# CONFIG_INIT is not set
+# CONFIG_HALT is not set
+# CONFIG_POWEROFF is not set
+# CONFIG_REBOOT is not set
+# CONFIG_FEATURE_WAIT_FOR_INIT is not set
+# CONFIG_FEATURE_USE_INITTAB is not set
+# CONFIG_FEATURE_KILL_REMOVED is not set
+# CONFIG_FEATURE_INIT_SCTTY is not set
+# CONFIG_FEATURE_INIT_SYSLOG is not set
+# CONFIG_FEATURE_INIT_QUIET is not set
+CONFIG_INIT_TERMINAL_TYPE=""
+
+# Android keeps no login records: bionic only stubs the calls.
+# CONFIG_FEATURE_UTMP is not set
+# CONFIG_FEATURE_WTMP is not set
+# CONFIG_FEATURE_UPTIME_UTMP_SUPPORT is not set
+# CONFIG_LAST is not set
+# CONFIG_WHO is not set
+
+# System V IPC, which no Android kernel has.
+# CONFIG_IPCRM is not set
+# CONFIG_IPCS is not set
+# CONFIG_LOGREAD is not set
+# CONFIG_FEATURE_LOGREAD_REDUCED_LOCKING is not set
+# CONFIG_FEATURE_IPC_SYSLOG is not set
+CONFIG_FEATURE_IPC_SYSLOG_BUFFER_SIZE=0
+
+# gethostid and ether_hostton are the compat library's from its next build on.
+# CONFIG_HOSTID is not set
+# CONFIG_ETHER_WAKE is not set

@@ -1,0 +1,8 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's busybox-extras.pre-deinstall: every link to it removed
+b=@ROOT@/@BINDIR@/busybox
+for l in $($b-extras --list-full); do
+	l=/$l
+	[ -L "$l" ] && [ "$($b readlink "$l")" = "$b-extras" ] && $b rm -f "$l"
+done
+exit 0
