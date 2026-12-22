@@ -4,13 +4,15 @@
 # compat library's by its --wrap flags, as dinit and busybox. Linked at
 # API 29: at 28 its own reallocarray collides with libc.a's (measured
 # 12-16 on 3.0.12); a static program's API picks declarations only.
-# One patch, the layout's (switch plan part 5): apk keeps every path
-# relative to its root but its two config files, the owner's /etc/apk/config
-# and the distribution's /lib/apk/config, Android's own folders; the patch
-# makes them values the build gives, the tree's. The distribution's file
-# ships here, holding the tree as apk's root and no chroot for scripts,
-# which apk cannot do outside Linux's own root; the owner's stays the
-# owner's, as on Alpine.
+# One patch, the layout's, system-root.patch: the system's root, its etc,
+# lib and var, and the scripts' PATH are values the build gives, the
+# layout's, so this apk is to the tree what Alpine's is to /: no option and
+# no config file names the root, scripts run with no chroot under the tree's
+# own PATH, apk upgrades itself first and syncs the disks, and the owner's
+# etc/apk/config holds only what its owner writes. Until r2 a shipped config
+# file named the root, which the owner's own file replaced whole, and the
+# database was reached through baselayout's lib link, so apk del of the
+# base lost it half way (A-android-off-3, 12-20 00:0x).
 # Not taken from Alpine: its repo-hash-sha1.patch, which keeps an older
 # cache name for Alpine's existing systems; the dynamic apk, libapk, lua
 # and python bindings, and the manual pages (no scdoc here yet), all
@@ -18,7 +20,7 @@
 . "$startdir/../layout.sh"
 pkgname=apk-tools
 pkgver=3.0.13
-pkgrel=2
+pkgrel=3
 pkgdesc="Alpine Package Keeper - package manager for alpine"
 url="https://gitlab.alpinelinux.org/alpine/apk-tools"
 arch="aarch64 armv7 x86_64"
@@ -29,17 +31,17 @@ makedepends="openssl-dev openssl-libs-static zlib-dev zlib-static libbionic-comp
 makedepends_build="meson ninja"
 options="!check"
 source="https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v$pkgver/apk-tools-v$pkgver.tar.gz
-	config-path.patch
+	system-root.patch
 	"
 builddir="$srcdir/apk-tools-v$pkgver"
 
 prepare() {
 	cd "$builddir"
-	_patch config-path.patch
+	default_prepare
 }
 
 build() {
-	local cl=${CBUILDROOT:?the sysroot of the builder} t ld
+	local cl=${CBUILDROOT:?the sysroot of the builder} t ld path=$_sbindir
 	case $CARCH in
 	aarch64) t=aarch64-linux-android29 ;;
 	armv7) t=armv7a-linux-androideabi29 ;;
@@ -48,6 +50,8 @@ build() {
 	# the compiler at API 29, a cross file read after the builder's; meson
 	# splits c_args as a shell does, so each define's quotes sit in single ones
 	printf "[binaries]\nc = ['%s', '--target=%s']\n" "${NDK:?}/bin/clang" "$t" > "$srcdir/api29.meson"
+	# Alpine's PATH for scripts, /usr/sbin:/usr/bin:/sbin:/bin, in the layout
+	[ "$_bindir" = "$_sbindir" ] || path=$path:$_bindir
 	ld="$LDFLAGS -static $(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") $cl/$_LIBDIR/libbionic-compat.a" || return 1
 	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= VERSION=$pkgver-r$pkgrel meson setup \
 		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
@@ -59,7 +63,7 @@ build() {
 		--buildtype release \
 		--auto-features=disabled \
 		-Darch="$CARCH" \
-		-Dc_args="$CFLAGS $CPPFLAGS '-DAPK_CONFIG_FILE=\"$_sysconfdir/apk/config\"' '-DAPK_DIST_CONFIG_FILE=\"$_ROOT/lib/apk/config\"'" \
+		-Dc_args="$CFLAGS $CPPFLAGS '-DAPK_SYSTEM_ROOT=\"$_ROOT\"' '-DAPK_SYSCONF_DIR=\"$_SYSCONFDIR\"' '-DAPK_LIB_DIR=\"$_LIBDIR\"' '-DAPK_LOCALSTATE_DIR=\"$_LOCALSTATEDIR\"' '-DAPK_SCRIPT_PATH=\"$path\"'" \
 		-Dc_link_args="$ld" \
 		-Ddefault_library=static \
 		-Dprefer_static=true \
@@ -67,24 +71,15 @@ build() {
 	ninja -C output-static src/apk
 }
 
-# the package's paths are relative to the root, as apk installs it there;
-# apk's own folders are lib/apk and etc/apk under its root, lib the
-# baselayout's link to the layout's lib
+# the package's paths are relative to the root, as apk installs it there
 package() {
 	install -D -m 755 "$builddir/output-static/src/apk" "$pkgdir/$_SBINDIR/apk"
 	install -d "$pkgdir/$_LIBDIR/apk/db" "$pkgdir/$_LIBDIR/apk/exec" \
 		"$pkgdir/$_SYSCONFDIR/apk/keys" "$pkgdir/$_SYSCONFDIR/apk/protected_paths.d" \
 		"$pkgdir/$_LOCALSTATEDIR/cache/apk"
-	# the distribution's config, which the owner's etc/apk/config replaces
-	cat > "$pkgdir/$_LIBDIR/apk/config" <<-EOF
-		# apk's defaults on this system, read when etc/apk/config is absent:
-		# the tree is apk's root, and scripts run with no chroot
-		root $_ROOT
-		force-no-chroot
-	EOF
 }
 
 sha512sums="
 f8eaf545ab3a336273fc10cc69707f2957acbc6c2ee9d5f76e962dce7ec5c526c9c5e0990683b1261d564590a5279b3e251fb77ff2b5f7a8d0f996d1a12db754  apk-tools-v3.0.13.tar.gz
-05d2d519dc229ba1e04910d7cd14461bb75bd9555c878b0207e8e16d8f2a4a13ac152ec68f1ed37ebfa5e8e8e150655ec592c1396378a7a5a0e56f304307a7f0  config-path.patch
+936545df2daf70e8785fc257a9ff221d8718e2cbe18b06d40497539760c0a4b9636b04ebd9cdeb56e2757f69ccda5d0ebee934fcd6a15028b7e8429c1f0910b0  system-root.patch
 "

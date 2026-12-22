@@ -1,0 +1,381 @@
+apk for a system whose root is not / and whose folders are its own: one
+value each, at Alpine's when the build gives none (rigs/apk-root/run.sh
+proves that apk's own tests then end the same).
+
+apk keeps most paths relative to its root, but takes the root itself to be
+/ unless an option or a config file names another, and then believes it is
+putting packages into some other system: it chroots for scripts, syncs no
+disk, never upgrades itself first, and its config, the file interactive and
+the scripts' PATH stay the build machine's / . Here the build gives:
+
+  APK_SYSTEM_ROOT       the system's root, empty for /
+  APK_SYSCONF_DIR, APK_LIB_DIR, APK_LOCALSTATE_DIR
+                        the folders under it: etc, lib and var
+  APK_SCRIPT_PATH       the PATH scripts start with
+
+and three places follow a root other than /, however it was named: a full
+path into it names the file under it (info -W, audit), and a trigger run
+with no chroot is given the folders' full paths, which exist for it.
+diff --git a/src/apk.c b/src/apk.c
+index 577bd51..7487326 100644
+--- a/src/apk.c
++++ b/src/apk.c
+@@ -540,8 +540,8 @@ static int load_config(struct apk_ctx *ac)
+ 	apk_blob_t space = APK_BLOB_STRLIT(" "), line, value;
+ 	int r;
+ 
+-	is = apk_istream_from_file(AT_FDCWD, getenv("APK_CONFIG") ?: "/etc/apk/config");
+-	if (is == ERR_PTR(-ENOENT)) is = apk_istream_from_file(AT_FDCWD, "/lib/apk/config");
++	is = apk_istream_from_file(AT_FDCWD, getenv("APK_CONFIG") ?: APK_SYSTEM_ROOT "/" APK_SYSCONF_DIR "/apk/config");
++	if (is == ERR_PTR(-ENOENT)) is = apk_istream_from_file(AT_FDCWD, APK_SYSTEM_ROOT "/" APK_LIB_DIR "/apk/config");
+ 	if (IS_ERR(is)) return PTR_ERR(is);
+ 
+ 	while (apk_istream_get_delim(is, newline, &line) == 0) {
+@@ -657,7 +657,7 @@ int main(int argc, char **argv)
+ 	apk_crypto_init();
+ 	apk_ctx_init(&ctx);
+ 	ctx.on_tty = isatty(STDOUT_FILENO);
+-	ctx.interactive = (access("/etc/apk/interactive", F_OK) == 0) ? APK_AUTO : APK_NO;
++	ctx.interactive = (access(APK_SYSTEM_ROOT "/" APK_SYSCONF_DIR "/apk/interactive", F_OK) == 0) ? APK_AUTO : APK_NO;
+ 	ctx.pretty_print = APK_AUTO;
+ 	ctx.out.progress = APK_AUTO;
+ 
+diff --git a/src/apk_context.h b/src/apk_context.h
+index 58426a0..ad7efb9 100644
+--- a/src/apk_context.h
++++ b/src/apk_context.h
+@@ -108,6 +108,7 @@ int apk_ctx_prepare(struct apk_ctx *ac);
+ 
+ struct apk_trust *apk_ctx_get_trust(struct apk_ctx *ac);
+ struct apk_id_cache *apk_ctx_get_id_cache(struct apk_ctx *ac);
++apk_blob_t apk_ctx_path_in_root(struct apk_ctx *ac, apk_blob_t path);
+ 
+ static inline int apk_ctx_fd_root(struct apk_ctx *ac) { return ac->root_fd; }
+ static inline int apk_ctx_fd_dest(struct apk_ctx *ac) { return ac->dest_fd; }
+diff --git a/src/apk_defines.h b/src/apk_defines.h
+index a777e96..ce3db83 100644
+--- a/src/apk_defines.h
++++ b/src/apk_defines.h
+@@ -32,6 +32,25 @@
+ #define APK_YES		1
+ #define APK_AUTO	2
+ 
++/* The system apk manages: its root, a full path with no slash at its end,
++ * empty for /, and the folders under it for configuration, libraries and
++ * state. A system whose root or folders are others compiles its own in. */
++#ifndef APK_SYSTEM_ROOT
++#define APK_SYSTEM_ROOT ""
++#endif
++#ifndef APK_SYSCONF_DIR
++#define APK_SYSCONF_DIR "etc"
++#endif
++#ifndef APK_LIB_DIR
++#define APK_LIB_DIR "lib"
++#endif
++#ifndef APK_LOCALSTATE_DIR
++#define APK_LOCALSTATE_DIR "var"
++#endif
++#ifndef APK_SCRIPT_PATH
++#define APK_SCRIPT_PATH "/usr/sbin:/usr/bin:/sbin:/bin"
++#endif
++
+ enum {
+ 	APKE_FIRST_VALUE = 1024,
+ 
+diff --git a/src/app_audit.c b/src/app_audit.c
+index 74ed380..16c5a8e 100644
+--- a/src/app_audit.c
++++ b/src/app_audit.c
+@@ -80,18 +80,18 @@ static int audit_option_parse(void *applet_ctx, struct apk_ctx *ac, int opt, con
+ 		protected_paths_istream(ac,
+ 			apk_istream_from_blob(&actx->blob_istream,
+ 				APK_BLOB_STRLIT(
+-					"+etc\n"
+-					"@etc/init.d\n"
++					"+" APK_SYSCONF_DIR "\n"
++					"@" APK_SYSCONF_DIR "/init.d\n"
+ 					"-dev\n"
+ 					"-home\n"
+-					"-lib/apk\n"
+-					"-lib/rc/cache\n"
++					"-" APK_LIB_DIR "/apk\n"
++					"-" APK_LIB_DIR "/rc/cache\n"
+ 					"-proc\n"
+ 					"-root\n"
+ 					"-run\n"
+ 					"-sys\n"
+ 					"-tmp\n"
+-					"-var\n"
++					"-" APK_LOCALSTATE_DIR "\n"
+ 				)));
+ 		break;
+ 	case OPT_AUDIT_ignore_busybox_symlinks:
+@@ -446,6 +446,7 @@ static int audit_main(void *ctx, struct apk_ctx *ac, struct apk_string_array *ar
+ 				apk_warn(out, "%s: relative path skipped.", arg);
+ 				continue;
+ 			}
++			arg = apk_ctx_path_in_root(ac, APK_BLOB_STR(arg)).ptr;
+ 			while (*arg == '/') arg++;
+ 			atctx.pathlen = strlen(arg);
+ 			if (atctx.pathlen + 2 > sizeof atctx.path) {
+diff --git a/src/app_convdb.c b/src/app_convdb.c
+index 0c53ee5..331c87c 100644
+--- a/src/app_convdb.c
++++ b/src/app_convdb.c
+@@ -209,12 +209,12 @@ static int conv_main(void *pctx, struct apk_ctx *ac, struct apk_string_array *ar
+ 	adb_wo_alloca(&ctx->pkgs, &schema_package_adb_array, &ctx->dbi);
+ 
+ 	apk_tar_parse(
+-		apk_istream_from_file(root_fd, "lib/apk/db/scripts.tar"),
++		apk_istream_from_file(root_fd, APK_LIB_DIR "/apk/db/scripts.tar"),
+ 		read_script, ctx, apk_ctx_get_id_cache(ac));
+ 
+-	read_triggers(ctx, apk_istream_from_file(root_fd, "lib/apk/db/triggers"));
++	read_triggers(ctx, apk_istream_from_file(root_fd, APK_LIB_DIR "/apk/db/triggers"));
+ 
+-	convert_idb(ctx, apk_istream_from_file(root_fd, "lib/apk/db/installed"));
++	convert_idb(ctx, apk_istream_from_file(root_fd, APK_LIB_DIR "/apk/db/installed"));
+ 
+ 	adb_wo_arr(&idb, ADBI_IDB_PACKAGES, &ctx->pkgs);
+ 	adb_w_rootobj(&idb);
+diff --git a/src/commit.c b/src/commit.c
+index 26c05c1..9c24047 100644
+--- a/src/commit.c
++++ b/src/commit.c
+@@ -308,8 +308,8 @@ static int run_commit_hooks(struct apk_database *db, int type)
+ 	struct apk_commit_hook hook = { .db = db, .type = type };
+ 	return apk_dir_foreach_config_file(db->root_fd,
+ 		run_commit_hook, &hook, apk_filename_is_hidden,
+-		"etc/apk/commit_hooks.d",
+-		"lib/apk/commit_hooks.d",
++		APK_SYSCONF_DIR "/apk/commit_hooks.d",
++		APK_LIB_DIR "/apk/commit_hooks.d",
+ 		NULL);
+ }
+ 
+diff --git a/src/context.c b/src/context.c
+index cd37697..ea3f181 100644
+--- a/src/context.c
++++ b/src/context.c
+@@ -59,6 +59,8 @@ void apk_ctx_free(struct apk_ctx *ac)
+ 
+ int apk_ctx_prepare(struct apk_ctx *ac)
+ {
++	const char *system_root = APK_SYSTEM_ROOT[0] ? APK_SYSTEM_ROOT : "/";
++
+ 	apk_out_configure_progress(&ac->out, ac->on_tty);
+ 	if (ac->interactive == APK_AUTO) ac->interactive = ac->on_tty;
+ 	if (ac->pretty_print == APK_AUTO) ac->pretty_print = ac->on_tty;
+@@ -69,12 +71,12 @@ int apk_ctx_prepare(struct apk_ctx *ac)
+ 	}
+ 	apk_query_prepare(ac);
+ 	if (ac->flags & APK_ALLOW_UNTRUSTED) ac->trust.allow_untrusted = 1;
+-	if (!ac->cache_dir) ac->cache_dir = "etc/apk/cache";
++	if (!ac->cache_dir) ac->cache_dir = APK_SYSCONF_DIR "/apk/cache";
+ 	else ac->cache_dir_set = 1;
+-	if (!ac->root) ac->root = "/";
++	if (!ac->root) ac->root = system_root;
+ 	if (ac->cache_predownload) ac->cache_packages = 1;
+ 
+-	if (!strcmp(ac->root, "/")) {
++	if (!strcmp(ac->root, system_root)) {
+ 		// No chroot needed if using system root
+ 		ac->flags |= APK_NO_CHROOT;
+ 
+@@ -114,11 +116,11 @@ int apk_ctx_prepare(struct apk_ctx *ac)
+ 	}
+ 
+ 	if ((ac->open_flags & APK_OPENF_WRITE) && !(ac->flags & APK_NO_LOGFILE)) {
+-		const char *log_path = "var/log/apk.log";
++		const char *log_path = APK_LOCALSTATE_DIR "/log/apk.log";
+ 		const int lflags = O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC;
+ 		int fd = openat(ac->root_fd, log_path, lflags, 0644);
+ 		if (fd < 0) {
+-			apk_make_dirs(ac->root_fd, "var/log", 0755, 0755);
++			apk_make_dirs(ac->root_fd, APK_LOCALSTATE_DIR "/log", 0755, 0755);
+ 			fd = openat(ac->root_fd, log_path, lflags, 0644);
+ 		}
+ 		if (fd < 0) {
+@@ -133,7 +135,7 @@ int apk_ctx_prepare(struct apk_ctx *ac)
+ 			if (strncmp(environ[i], "APK_", 4) != 0)
+ 				apk_string_array_add(&ac->script_environment, environ[i]);
+ 	} else {
+-		apk_string_array_add(&ac->script_environment, "PATH=/usr/sbin:/usr/bin:/sbin:/bin");
++		apk_string_array_add(&ac->script_environment, "PATH=" APK_SCRIPT_PATH);
+ 	}
+ 
+ 	return 0;
+@@ -157,8 +159,8 @@ struct apk_trust *apk_ctx_get_trust(struct apk_ctx *ac)
+ 			apk_dir_foreach_config_file(ac->root_fd,
+ 				__apk_ctx_load_pubkey, &ac->trust,
+ 				apk_filename_is_hidden,
+-				"etc/apk/keys",
+-				"lib/apk/keys",
++				APK_SYSCONF_DIR "/apk/keys",
++				APK_LIB_DIR "/apk/keys",
+ 				NULL);
+ 		} else {
+ 			apk_dir_foreach_file(ac->root_fd, ac->keys_dir,
+@@ -176,3 +178,13 @@ struct apk_id_cache *apk_ctx_get_id_cache(struct apk_ctx *ac)
+ 		apk_id_cache_reset_rootfd(&ac->id_cache, apk_ctx_fd_root(ac));
+ 	return &ac->id_cache;
+ }
++
++/* A full path that leads into a root other than / names the file under it. */
++apk_blob_t apk_ctx_path_in_root(struct apk_ctx *ac, apk_blob_t path)
++{
++	apk_blob_t root = APK_BLOB_STR(ac->root), rest = path;
++
++	if (root.len <= 1 || !apk_blob_pull_blob_match(&rest, root)) return path;
++	if (rest.len == 0) return APK_BLOB_STRLIT("/");
++	return rest.ptr[0] == '/' ? rest : path;
++}
+diff --git a/src/database.c b/src/database.c
+index 8c6ddbe..63f4b3d 100644
+--- a/src/database.c
++++ b/src/database.c
+@@ -42,10 +42,10 @@
+ #include "apk_adb.h"
+ #include "apk_fs.h"
+ 
+-static const char * const apk_static_cache_dir = "var/cache/apk";
+-static const char * const apk_world_file = "etc/apk/world";
+-static const char * const apk_arch_file = "etc/apk/arch";
+-static const char * const apk_lock_file = "lib/apk/db/lock";
++static const char * const apk_static_cache_dir = APK_LOCALSTATE_DIR "/cache/apk";
++static const char * const apk_world_file = APK_SYSCONF_DIR "/apk/world";
++static const char * const apk_arch_file = APK_SYSCONF_DIR "/apk/arch";
++static const char * const apk_lock_file = APK_LIB_DIR "/apk/db/lock";
+ 
+ static struct apk_db_acl *apk_default_acl_dir, *apk_default_acl_file;
+ 
+@@ -2025,8 +2025,8 @@ static int setup_cache(struct apk_database *db)
+ const char *apk_db_layer_name(int layer)
+ {
+ 	switch (layer) {
+-	case APK_DB_LAYER_ROOT: return "lib/apk/db";
+-	case APK_DB_LAYER_UVOL: return "lib/apk/db-uvol";
++	case APK_DB_LAYER_ROOT: return APK_LIB_DIR "/apk/db";
++	case APK_DB_LAYER_UVOL: return APK_LIB_DIR "/apk/db-uvol";
+ 	default:
+ 		assert(!"invalid layer");
+ 		return 0;
+@@ -2181,11 +2181,11 @@ int apk_db_open(struct apk_database *db)
+ 		apk_db_parse_istream(db, ac->protected_paths, apk_db_add_protected_path);
+ 		ac->protected_paths = NULL;
+ 	} else {
+-		apk_db_add_protected_path(db, APK_BLOB_STR("+etc"));
+-		apk_db_add_protected_path(db, APK_BLOB_STR("@etc/init.d"));
+-		apk_db_add_protected_path(db, APK_BLOB_STR("!etc/apk"));
++		apk_db_add_protected_path(db, APK_BLOB_STR("+" APK_SYSCONF_DIR));
++		apk_db_add_protected_path(db, APK_BLOB_STR("@" APK_SYSCONF_DIR "/init.d"));
++		apk_db_add_protected_path(db, APK_BLOB_STR("!" APK_SYSCONF_DIR "/apk"));
+ 		apk_dir_foreach_file(
+-			db->root_fd, "etc/apk/protected_paths.d",
++			db->root_fd, APK_SYSCONF_DIR "/apk/protected_paths.d",
+ 			add_protected_paths_from_file, db,
+ 			file_not_dot_list);
+ 	}
+@@ -2239,12 +2239,12 @@ int apk_db_open(struct apk_database *db)
+ 
+ 	if (!(ac->open_flags & APK_OPENF_NO_SYS_REPOS)) {
+ 		if (ac->repositories_file == NULL) {
+-			add_repos_from_file(db, db->root_fd, NULL, "etc/apk/repositories");
++			add_repos_from_file(db, db->root_fd, NULL, APK_SYSCONF_DIR "/apk/repositories");
+ 			apk_dir_foreach_config_file(db->root_fd,
+ 				add_repos_from_file, db,
+ 				file_not_dot_list,
+-				"etc/apk/repositories.d",
+-				"lib/apk/repositories.d",
++				APK_SYSCONF_DIR "/apk/repositories.d",
++				APK_LIB_DIR "/apk/repositories.d",
+ 				NULL);
+ 		} else {
+ 			add_repos_from_file(db, AT_FDCWD, NULL, ac->repositories_file);
+@@ -2398,8 +2398,8 @@ int apk_db_write_config(struct apk_database *db)
+ 		return 0;
+ 
+ 	if (db->ctx->open_flags & APK_OPENF_CREATE) {
+-		apk_make_dirs(db->root_fd, "lib/apk/db", 0755, 0755);
+-		apk_make_dirs(db->root_fd, "etc/apk", 0755, 0755);
++		apk_make_dirs(db->root_fd, APK_LIB_DIR "/apk/db", 0755, 0755);
++		apk_make_dirs(db->root_fd, APK_SYSCONF_DIR "/apk", 0755, 0755);
+ 	} else if (db->lock_fd < 0) {
+ 		apk_err(out, "Refusing to write db without write lock!");
+ 		return -1;
+@@ -2502,6 +2502,19 @@ int apk_db_get_tag_id(struct apk_database *db, apk_blob_t tag)
+ 	return i;
+ }
+ 
++/* The directory as the trigger's script finds it: run with no chroot into
++ * a root other than /, the root's own path is in front. */
++static char *trigger_dir(struct apk_database *db, struct apk_db_dir *dbd)
++{
++	struct apk_ctx *ac = db->ctx;
++	char buf[PATH_MAX];
++	apk_blob_t path;
++
++	if (!(ac->flags & APK_NO_CHROOT) || ac->root[0] != '/' || !ac->root[1]) return dbd->rooted_name;
++	path = apk_blob_fmt(buf, sizeof buf, "%s%s", ac->root, dbd->rooted_name);
++	return path.ptr ? apk_balloc_cstr(&ac->ba, path) : dbd->rooted_name;
++}
++
+ static int fire_triggers(apk_hash_item item, void *ctx)
+ {
+ 	struct apk_database *db = (struct apk_database *) ctx;
+@@ -2523,7 +2536,7 @@ static int fire_triggers(apk_hash_item item, void *ctx)
+ 				db->pending_triggers++;
+ 			}
+ 			if (!only_changed || dbd->modified)
+-				apk_string_array_add(&ipkg->pending_triggers, dbd->rooted_name);
++				apk_string_array_add(&ipkg->pending_triggers, trigger_dir(db, dbd));
+ 			break;
+ 		}
+ 	}
+diff --git a/src/io.c b/src/io.c
+index fcdb901..ed9c458 100644
+--- a/src/io.c
++++ b/src/io.c
+@@ -1412,7 +1412,7 @@ static void idcache_load_users(int root_fd, struct apk_id_hash *idh)
+ 	if (!idh->empty) return;
+ 	idh->empty = 0;
+ 
+-	in = fopenat(root_fd, "etc/passwd");
++	in = fopenat(root_fd, APK_SYSCONF_DIR "/passwd");
+ 	if (!in) return;
+ 
+ 	do {
+@@ -1445,7 +1445,7 @@ static void idcache_load_groups(int root_fd, struct apk_id_hash *idh)
+ 	if (!idh->empty) return;
+ 	idh->empty = 0;
+ 
+-	in = fopenat(root_fd, "etc/group");
++	in = fopenat(root_fd, APK_SYSCONF_DIR "/group");
+ 	if (!in) return;
+ 
+ 	do {
+diff --git a/src/package.c b/src/package.c
+index d5f23af..7dd02ec 100644
+--- a/src/package.c
++++ b/src/package.c
+@@ -751,7 +751,7 @@ int apk_ipkg_run_script(struct apk_installed_package *ipkg,
+ {
+ 	// When memfd_create is not available store the script in /lib/apk/exec
+ 	// and hope it allows executing.
+-	static const char script_exec_dir[] = "lib/apk/exec";
++	static const char script_exec_dir[] = APK_LIB_DIR "/apk/exec";
+ 	struct apk_out *out = &db->ctx->out;
+ 	struct apk_package *pkg = ipkg->pkg;
+ 	const char *reason = "failed to execute: ";
+diff --git a/src/query.c b/src/query.c
+index e530d41..91a3601 100644
+--- a/src/query.c
++++ b/src/query.c
+@@ -523,6 +523,7 @@ static struct apk_package *get_owner(struct apk_database *db, apk_blob_t fn)
+ {
+ 	struct apk_db_dir *dir;
+ 
++	fn = apk_ctx_path_in_root(db->ctx, fn);
+ 	apk_blob_pull_blob_match(&fn, APK_BLOB_STRLIT("/"));
+ 	fn = apk_blob_trim_end(fn, '/');
+ 
