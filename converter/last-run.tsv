@@ -5,9 +5,9 @@ abseil-cpp	clean	cmake	0
 alsa-lib	rewritten	autotools	1	
 alsa-plugins	rewritten	autotools	1	
 android-tools	refused	cmake	1	Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_SCRIPTDIR
-apr	refused	autotools	0	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture
-apr-util	clean	autotools	0	
-argp	clean	autotools	0	
+apr	kept	None	0	made by hand: never overwritten
+apr-util	kept	None	0	made by hand: never overwritten
+argp	replaced	None	0	Alpine's argp-standalone in its place
 asciinema	clean	cargo	0	
 attr	clean	autotools	0	
 autoconf	clean	autotools	0	
@@ -34,7 +34,7 @@ cups	refused	autotools	0	a runit service: a dinit service by hand; Debian instal
 dash	rewritten	autotools	2	
 dbus	kept	None	0	made by hand: never overwritten
 debianutils	kept	None	0	made by hand: never overwritten
-desktop-file-utils	refused	meson	0	Debian install scripts, to be .post-install by hand
+desktop-file-utils	kept	None	0	made by hand: never overwritten
 dialog	kept	None	0	made by hand: never overwritten
 diffutils	clean	autotools	0	
 dinit	kept	None	0	made by hand: never overwritten
@@ -52,46 +52,46 @@ flex	kept	None	0	made by hand: never overwritten
 fmt	clean	cmake	0	
 fontconfig	clean	autotools	0	
 freetype	kept	None	0	made by hand: never overwritten
-fribidi	refused	autotools	0	refused: ${x^^} or ${x,,}: case conversion
-game-music-emu	clean	cmake	0	
+fribidi	kept	None	0	made by hand: never overwritten
+game-music-emu	replaced	None	0	Alpine's libgme in its place
 gawk	rewritten	autotools	1	
 gdbm	clean	autotools	0	
-gdk-pixbuf	refused	meson	0	Debian install scripts, to be .post-install by hand; termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper
-gettext	rewritten	autotools	2	
+gdk-pixbuf	kept	None	0	made by hand: never overwritten
+gettext	replaced	None	0	Alpine's gettext in its place
 gh	refused	make	0	Debian install scripts, to be .post-install by hand
 giflib	clean	make	0	
 git	refused	autotools	0	Termux names left: TERMUX_PKG_MAKE_INSTALL_TARGET
 glib	kept	None	0	made by hand: never overwritten
 glslang	refused	cmake	1	Termux names left: termux_step_configure, termux_step_make, termux_step_make_install
-gobject-introspection	refused	meson	3	termux_setup_gir: no mapping; Termux names left: TERMUX_PYTHON_VERSION, termux_setup_gir
+gobject-introspection	kept	None	0	made by hand: never overwritten
 golang	refused	make	4	Termux names left: TERMUX_ARCH_BITS, TERMUX_GODIR, TERMUX_GOLANG_DIRNAME; refused: (( )): an arithmetic command
-googletest	clean	cmake	0	
+googletest	replaced	None	0	Alpine's gtest in its place
 gost	clean	make	0	
 gperf	clean	autotools	0	
-graphene	refused	meson	0	termux_setup_gir: no mapping; Termux names left: termux_setup_gir
+graphene	kept	None	0	made by hand: never overwritten
 grep	clean	autotools	0	
 gstreamer	refused	meson	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper
 gzip	clean	autotools	0	
-harfbuzz	refused	cmake	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper
+harfbuzz	kept	None	0	made by hand: never overwritten
 hicolor-icon-theme	clean	meson	0	
 highway	clean	cmake	0	
 imath	clean	cmake	0	
 imlib2	rewritten	autotools	1	
 inotify-tools	clean	cargo	0	
 intltool	refused	autotools	0	Debian install scripts, to be .post-install by hand
-jack	clean	make	0	
-jack2	rewritten	own	1	
+jack	replaced	None	0	Alpine's jack in its place
+jack2	replaced	None	0	Alpine's jack in its place
 jbig2dec	clean	autotools	0	
 jq	clean	autotools	0	
 json-c	clean	cmake	0	
 jsoncpp	clean	cmake	0	
 krb5	rewritten	autotools	1	
-ladspa-sdk	rewritten	make	1	
+ladspa-sdk	replaced	None	0	Alpine's ladspa in its place
 ldd	clean	make	0	
 ldns	clean	autotools	0	
 leptonica	clean	autotools	0	
 less	clean	autotools	0	
-libacl	clean	autotools	0	
+libacl	replaced	None	0	Alpine's acl-libs in its place
 libandroid-execinfo	replaced	None	0	folded into libbionic-compat
 libandroid-glob	replaced	None	0	folded into libbionic-compat
 libandroid-posix-semaphore	replaced	None	0	folded into libbionic-compat
@@ -104,7 +104,7 @@ libandroid-sysv-semaphore	left out	None	0	System V semaphores: no Android kernel
 libandroid-utimes	replaced	None	0	folded into libbionic-compat
 libandroid-wordexp	replaced	None	0	folded into libbionic-compat
 libao	clean	autotools	0	
-libaom	clean	cmake	0	
+libaom	replaced	None	0	Alpine's aom-libs in its place
 libarchive	clean	autotools	0	
 libass	clean	autotools	0	
 libassuan	clean	autotools	0	
@@ -115,74 +115,74 @@ libbsd	rewritten	autotools	1
 libbz2	replaced	None	0	Alpine's libbz2 in its place
 libc++	kept	None	0	made by hand: never overwritten
 libcaca	refused	autotools	0	a host build
-libcairo	refused	meson	1	ash -n: APKBUILD: line 107: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+libcairo	replaced	None	0	Alpine's cairo in its place
 libcap-ng	clean	autotools	0	
 libclc	refused	own	0	several versions, one per source: an array; a host build; Termux names left: TERMUX_HOSTBUILD_MARKER; refused: an array element
-libcurl	rewritten	autotools	1	
-libdav1d	rewritten	meson	1	
-libdb	rewritten	autotools	1	
+libcurl	replaced	None	0	Alpine's libcurl in its place
+libdav1d	replaced	None	0	Alpine's libdav1d in its place
+libdb	replaced	None	0	Alpine's db in its place
 libde265	clean	cmake	0	
 libdrm	clean	meson	0	
 libdvdnav	clean	meson	0	
 libdvdread	clean	meson	0	
 libedit	rewritten	autotools	1	
-libelf	rewritten	autotools	5	
+libelf	replaced	None	0	Alpine's libelf in its place
 libepoxy	clean	meson	0	
-libevent	refused	cmake	0	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture
-libexpat	clean	autotools	0	
+libevent	kept	None	0	made by hand: never overwritten
+libexpat	replaced	None	0	Alpine's libexpat in its place
 libffi	clean	autotools	0	
-libflac	clean	autotools	0	
-libgc	clean	autotools	0	
+libflac	replaced	None	0	Alpine's libflac in its place
+libgc	replaced	None	0	Alpine's gc in its place
 libgcrypt	kept	None	0	made by hand: never overwritten
-libgd	clean	autotools	0	
+libgd	replaced	None	0	Alpine's libgd in its place
 libglvnd	clean	meson	0	
-libgmp	rewritten	autotools	1	
-libgnutls	rewritten	autotools	1	
+libgmp	replaced	None	0	Alpine's gmp in its place
+libgnutls	replaced	None	0	Alpine's gnutls in its place
 libgpg-error	kept	None	0	made by hand: never overwritten
-libgraphite	clean	cmake	0	
+libgraphite	replaced	None	0	Alpine's graphite2 in its place
 libgts	refused	autotools	0	a host build; Termux names left: TERMUX_HOSTBUILD_MARKER
 libheif	rewritten	cmake	1	
 libice	clean	autotools	0	
 libiconv	kept	None	0	made by hand: never overwritten
-libicu	refused	autotools	1	a host build
+libicu	replaced	None	0	Alpine's icu-libs in its place
 libid3tag	clean	cmake	0	
 libidn	clean	autotools	0	
 libidn2	clean	autotools	0	
-libjasper	clean	cmake	0	
+libjasper	replaced	None	0	Alpine's jasper in its place
 libjpeg-turbo	rewritten	cmake	1	
 libjxl	rewritten	cmake	1	
-libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 236: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
+libllvm	refused	cmake	8	TERMUX_PKG_EXTRA_CONFIGURE_ARGS differs per architecture; a host build; Termux names left: TERMUX_PACKAGE_FORMAT, TERMUX_PKG_CMAKE_BUILD, TERMUX_SCRIPTDIR, TERMUX_SRCDIR_SAVE; ash -n: APKBUILD: line 237: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
 liblqr	clean	autotools	0	
-liblz4	rewritten	cmake	1	
-liblzma	clean	autotools	0	
-liblzo	clean	autotools	0	
+liblz4	replaced	None	0	Alpine's lz4-libs in its place
+liblzma	replaced	None	0	Alpine's xz-libs in its place
+liblzo	replaced	None	0	Alpine's lzo in its place
 libmad	clean	cmake	0	
-libmagic	refused	autotools	0	a host build
+libmagic	replaced	None	0	Alpine's libmagic in its place
 libmd	clean	autotools	0	
 libmicrohttpd	clean	autotools	0	
-libmp3lame	rewritten	autotools	1	
-libmpfr	refused	autotools	0	Termux names left: termux_download; silent: [[ == glob ]]: ash expands the glob against the folder; refused: declare; refused: an array element
-libmpg123	clean	autotools	0	
-libmsgpack	clean	cmake	0	
+libmp3lame	replaced	None	0	Alpine's lame-libs in its place
+libmpfr	replaced	None	0	Alpine's mpfr4 in its place
+libmpg123	replaced	None	0	Alpine's mpg123-libs in its place
+libmsgpack	replaced	None	0	Alpine's msgpack-c in its place
 libmysofa	clean	cmake	0	
-libnettle	refused	autotools	0	ash -n: APKBUILD: line 65: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+libnettle	replaced	None	0	Alpine's nettle in its place
 libnfs	clean	cmake	0	
-libnghttp2	clean	autotools	0	
-libnghttp3	clean	autotools	0	
-libngtcp2	clean	cmake	0	
-libnpth	clean	autotools	0	
+libnghttp2	replaced	None	0	Alpine's nghttp2-libs in its place
+libnghttp3	replaced	None	0	Alpine's nghttp3 in its place
+libngtcp2	replaced	None	0	Alpine's ngtcp2 in its place
+libnpth	replaced	None	0	Alpine's npth in its place
 libogg	clean	autotools	0	
-libopenblas	rewritten	cmake	1	
-libopencore-amr	clean	autotools	0	
+libopenblas	replaced	None	0	Alpine's openblas in its place
+libopencore-amr	replaced	None	0	Alpine's opencore-amr in its place
 libopenmpt	rewritten	autotools	2	
-libopus	clean	autotools	0	
-libpixman	clean	meson	0	
+libopus	replaced	None	0	Alpine's opus in its place
+libpixman	replaced	None	0	Alpine's pixman in its place
 libplacebo	refused	meson	0	Termux names left: termux_download
 libpng	clean	autotools	0	
-libpopt	rewritten	autotools	1	
-libprotobuf	clean	cmake	0	
+libpopt	replaced	None	0	Alpine's popt in its place
+libprotobuf	replaced	None	0	Alpine's libprotobuf in its place
 libraqm	clean	meson	0	
-librav1e	clean	cargo	0	
+librav1e	replaced	None	0	Alpine's rav1e-libs in its place
 libraw	rewritten	autotools	1	
 libresolv-wrapper	rewritten	cmake	1	
 librsvg	refused	meson	2	termux_setup_gir: no mapping; Termux names left: termux_setup_gir, termux_setup_meson
@@ -190,37 +190,37 @@ libsamplerate	kept	None	0	made by hand: never overwritten
 libsixel	clean	meson	0	
 libslirp	clean	meson	0	
 libsm	clean	autotools	0	
-libsndfile	refused	autotools	0	refused: ${x^^} or ${x,,}: case conversion
+libsndfile	kept	None	0	made by hand: never overwritten
 libsodium	clean	autotools	0	
-libsoxr	rewritten	cmake	1	
+libsoxr	replaced	None	0	Alpine's soxr in its place
 libsqlite	replaced	None	0	Alpine's sqlite-libs in its place
 libsrt	clean	cmake	0	
 libssh	rewritten	cmake	1	
 libssh2	clean	autotools	0	
-libtalloc	clean	own	0	
+libtalloc	replaced	None	0	Alpine's talloc in its place
 libtasn1	kept	None	0	made by hand: never overwritten
 libtheora	rewritten	autotools	1	
-libtiff	clean	autotools	0	
+libtiff	replaced	None	0	Alpine's tiff in its place
 libtirpc	rewritten	autotools	1	
 libtool	rewritten	autotools	1	
-libuchardet	clean	cmake	0	
+libuchardet	replaced	None	0	Alpine's uchardet-libs in its place
 libudfread	clean	meson	0	
-libunbound	clean	autotools	0	
-libunibilium	rewritten	make	1	
+libunbound	replaced	None	0	Alpine's unbound-libs in its place
+libunibilium	replaced	None	0	Alpine's unibilium in its place
 libunistring	clean	autotools	0	
 libuv	rewritten	autotools	1	
-libv4l	clean	meson	0	
-libvidstab	rewritten	cmake	1	
+libv4l	replaced	None	0	Alpine's v4l-utils-libs in its place
+libvidstab	replaced	None	0	Alpine's vidstab in its place
 libvmaf	clean	meson	0	
-libvo-amrwbenc	clean	autotools	0	
+libvo-amrwbenc	replaced	None	0	Alpine's vo-amrwbenc in its place
 libvorbis	clean	autotools	0	
-libvpx	refused	own	0	ash -n: APKBUILD: line 69: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: local with an option; refused: an array element
+libvpx	kept	None	0	made by hand: never overwritten
 libvterm	clean	make	0	
 libwebp	clean	cmake	0	
-libwebrtc-audio-processing	rewritten	meson	1	
+libwebrtc-audio-processing	replaced	None	0	Alpine's webrtc-audio-processing-2 in its place
 libx11	clean	autotools	0	
 libx264	replaced	None	0	Alpine's x264-libs in its place
-libx265	refused	own	2	source-CMakeLists.txt.patch: placeholders _patch does not fill: @TERMUX_CLANG_TARGET_AARCH64@, @TERMUX_CLANG_TARGET_ARM@; Termux names left: TERMUX_CLANG_TARGET_, termux_step_configure_cmake; ash -n: APKBUILD: line 79: syntax error: unexpected "(" (expecting "}"); refused: ${x^^} or ${x,,}: case conversion; refused: an array assignment; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array assignment; refused: an array element; refused: an array element; refused: an array element; refused: an array element
+libx265	replaced	None	0	Alpine's x265-libs in its place
 libxau	clean	autotools	0	
 libxcb	clean	autotools	0	
 libxcomposite	clean	autotools	0	
@@ -237,26 +237,26 @@ libxrandr	clean	autotools	0
 libxrender	clean	autotools	0	
 libxshmfence	clean	autotools	0	
 libxslt	rewritten	cmake	1	
-libxss	clean	autotools	0	
+libxss	replaced	None	0	Alpine's libxscrnsaver in its place
 libxt	clean	autotools	0	
 libxtst	clean	autotools	0	
 libxv	clean	autotools	0	
 libxxf86vm	clean	autotools	0	
-libyaml	clean	cmake	0	
-libzimg	rewritten	autotools	1	
+libyaml	replaced	None	0	Alpine's yaml in its place
+libzimg	replaced	None	0	Alpine's zimg in its place
 libzip	clean	cmake	0	
-libzmq	rewritten	autotools	1	
-libzopfli	clean	cmake	0	
-littlecms	clean	autotools	0	
+libzmq	replaced	None	0	Alpine's libzmq in its place
+libzopfli	replaced	None	0	Alpine's zopfli in its place
+littlecms	replaced	None	0	Alpine's lcms2 in its place
 lsof	clean	autotools	0	
 lua-lpeg	refused	make	0	several versions, one per source: an array; Termux functions overridden: termux_extract_src_archive; ash -n: APKBUILD: line 64: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: declare; refused: an array element; refused: an array element; refused: an array element
-lua51	rewritten	own	1	
-lua52	rewritten	own	1	
-lua53	rewritten	own	1	
-lua54	rewritten	own	1	
-lua55	rewritten	own	1	
+lua51	replaced	None	0	Alpine's lua5.1-libs in its place
+lua52	replaced	None	0	Alpine's lua5.2-libs in its place
+lua53	replaced	None	0	Alpine's lua5.3-libs in its place
+lua54	replaced	None	0	Alpine's lua5.4-libs in its place
+lua55	replaced	None	0	Alpine's lua5.5-libs in its place
 luajit	refused	None	1	version '1:2.1.1795119671+g96f7b29' has no apk form; a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_ARCH_BITS, TERMUX_LUAJIT_DIR; refused: (( )): an arithmetic command
-luv	rewritten	cmake	1	
+luv	replaced	None	0	Alpine's libluv in its place
 m4	rewritten	autotools	1	
 make	rewritten	autotools	1	
 mandoc	kept	None	0	made by hand: never overwritten
@@ -269,10 +269,10 @@ netcat-openbsd	refused	make	1	silent: $(<file): empty in ash
 ninja	rewritten	own	2	
 nodejs-lts	refused	own	6	Debian install scripts, to be .post-install by hand; a host build; Termux names left: TERMUX_HOST_LLVM_BASE_DIR; ash -n: APKBUILD: line 189: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array assignment; refused: x+=y: append-assignment; refused: an array element
 npm	refused	own	1	a git source: abuild fetches archives only; Debian install scripts, to be .post-install by hand; refused: mapfile or readarray; refused: an array element
-ocl-icd	clean	make	0	
+ocl-icd	replaced	None	0	Alpine's opencl in its place
 oniguruma	clean	autotools	0	
 openal-soft	refused	cmake	2	Termux names left: TERMUX_STANDALONE_TOOLCHAIN
-opencl-headers	clean	cmake	0	
+opencl-headers	replaced	None	0	Alpine's opencl-headers in its place
 openexr	refused	cmake	1	refused: shopt; refused: shopt
 opengl	clean	make	0	
 openjdk-21	refused	own	0	Debian install scripts, to be .post-install by hand; Termux names left: TERMUX_HOST_LLVM_BASE_DIR, TERMUX_PREFIX, TERMUX_TMPDIR_PATH_LENGTH
@@ -283,14 +283,14 @@ opentmpfiles	kept	None	0	made by hand: never overwritten
 opusfile	clean	autotools	0	
 p11-kit	kept	None	0	made by hand: never overwritten
 pacman	refused	None	2	makepkg.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; makepkg.sh.in.patch: placeholders _patch does not fill: @TERMUX_BASE_DIR@, @TERMUX_HOME@; pacman.conf.in.patch: placeholders _patch does not fill: @TERMUX_ARCH@; Debian install scripts, to be .post-install by hand; the source archive is not in the seed's cache: its build system unknown
-pango	refused	meson	0	termux_setup_gir: no mapping; termux_setup_glib_cross_pkg_config_wrapper: no mapping; Termux names left: termux_setup_gir, termux_setup_glib_cross_pkg_config_wrapper; ash -n: APKBUILD: line 100: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: an array element
+pango	kept	None	0	made by hand: never overwritten
 patch	rewritten	autotools	1	
 patchelf	clean	cmake	0	
 pcre2	rewritten	autotools	1	
 perl	kept	None	0	made by hand: never overwritten
 pi-coding-agent	refused	own	0	its own get_source
 pkg-config	replaced	None	0	Alpine's pkgconf in its place
-procps	rewritten	autotools	6	
+procps	replaced	None	0	Alpine's procps-ng in its place
 proot	rewritten	make	1	
 proot-distro	refused	python	0	Debian install scripts, to be .post-install by hand; Termux's default python build
 psmisc	clean	autotools	0	
@@ -310,7 +310,7 @@ rsync	clean	autotools	0
 ruby	refused	autotools	3	a host build
 sed	rewritten	autotools	1	
 serf	clean	make	0	
-shared-mime-info	refused	meson	0	Debian script postinst: to be .postinst for apk by hand; Debian script postrm: to be .postrm for apk by hand; Debian script triggers: to be .triggers for apk by hand; Debian install scripts, to be .post-install by hand
+shared-mime-info	kept	None	0	made by hand: never overwritten
 sox	rewritten	autotools	2	
 speexdsp	clean	autotools	0	
 spirv-headers	clean	cmake	0	
@@ -321,7 +321,7 @@ strace	rewritten	autotools	3
 subversion	refused	autotools	2	Termux names left: TERMUX_SCRIPTDIR
 svt-av1	rewritten	cmake	2	
 swig	clean	autotools	0	
-syncthing	clean	make	0	
+syncthing	kept	None	0	made by hand: never overwritten
 taglib	clean	cmake	0	
 tailscale	refused	None	2	a git source: abuild fetches archives only; the source archive is not in the seed's cache: its build system unknown; Termux names left: TERMUX_PKG_GIT_BRANCH
 tar	rewritten	autotools	3	
@@ -355,24 +355,24 @@ tree-sitter-vim	clean	own	0
 tree-sitter-vimdoc	clean	own	0	
 tree-sitter-xml	clean	own	0	
 tree-sitter-yaml	clean	own	0	
-ttf-dejavu	clean	make	0	
+ttf-dejavu	replaced	None	0	Alpine's font-dejavu in its place
 tur-repo	left out	None	0	Termux's apt source: apk's repositories in its place
 unrar	clean	make	0	
 unzip	rewritten	own	13	
-utf8cpp	clean	cmake	0	
+utf8cpp	replaced	None	0	Alpine's utfcpp in its place
 utf8proc	clean	make	0	
 util-linux	kept	None	0	made by hand: never overwritten
 uv	refused	cargo	0	Debian install scripts, to be .post-install by hand
-vim	refused	autotools	3	Termux names left: TERMUX_PKG_RM_AFTER_INSTALL, TERMUX_PREFIX, TERMUX_SCRIPTDIR; ash -n: APKBUILD: line 108: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array element
+vim	refused	autotools	3	Termux names left: TERMUX_PKG_RM_AFTER_INSTALL, TERMUX_PREFIX, TERMUX_SCRIPTDIR; ash -n: APKBUILD: line 109: syntax error: unexpected "(" (expecting "}"); refused: an array assignment; refused: local with an option; refused: an array element; refused: an array element
 vulkan-headers	clean	cmake	0	
 vulkan-icd	clean	make	0	
 vulkan-loader	clean	make	0	
 vulkan-loader-generic	rewritten	cmake	1	
 wget	clean	autotools	0	
 x11-repo	left out	None	0	Termux's apt source: apk's repositories in its place
-xcb-proto	kept	None	0	made by hand: never overwritten
+xcb-proto	replaced	None	0	Alpine's xcb-proto in its place
 xkeyboard-config	clean	meson	0	
-xorg-util-macros	clean	autotools	0	
+xorg-util-macros	replaced	None	0	Alpine's util-macros in its place
 xorgproto	clean	meson	0	
 xtrans	clean	autotools	0	
 xvidcore	rewritten	autotools	1	

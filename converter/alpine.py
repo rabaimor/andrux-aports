@@ -13,7 +13,8 @@ into what runs on the build machine and what is built against.
 
 Prints what is left to a reader: names of makedepends no package or recipe
 here gives, files of OpenRC's, lines that still name a folder of Alpine's.
-From the environment: REPO, the folder of built packages, for the first.
+From the environment: REPO, the folder of built packages, for the first; OUT,
+a folder for the drafts in place of main/, as one beside a running build.
 """
 import os, re, sys, urllib.error, urllib.request
 
@@ -21,16 +22,19 @@ URL = "https://gitlab.alpinelinux.org/alpine/aports/-/raw/master"
 CACHE = os.environ.get("CACHE", "/tmp/alp")
 REPO = os.environ.get("REPO", "")
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-tree = os.path.join(here, "main")
+tree = os.environ.get("OUT") or os.path.join(here, "main")
 
 # what a recipe names to run it as it builds
 TOOLS = set("""abuild asciidoc asciidoctor autoconf autoconf-archive automake bash bc bison byacc cargo cargo-auditable
 cbindgen cargo-c cmake coreutils diffutils docbook-xml docbook-xsl docbook-xsl-nons docbook2x doxygen file findutils flex
-gawk gettext gettext-tiny gi-docgen git go gperf graphviz grep gtk-doc help2man intltool itstool libtool lua5.4 m4 meson mandoc
-nasm ninja ninja-build pandoc patch patchelf perl pkgconf po4a python3 rust samurai scdoc sed sphinx tar texinfo unzip
+gawk gettext gettext-tiny gi-docgen git go gperf graphviz grep groff gtk-doc help2man intltool itstool libtool libxslt lua5.4 m4
+meson mandoc nasm ninja ninja-build pandoc patch patchelf perl pkgconf po4a python3 rust samurai scdoc sed sphinx swig tar texinfo unzip
 vala wayland-protocols xmlto xz yasm zip""".split())
-# headers and libraries bionic and the NDK have in themselves
-OURS = set("linux-headers musl-dev libc-dev musl-fts-dev argp-standalone musl-obstack-dev libexecinfo-dev".split())
+# headers and libraries bionic, the NDK and the compat library have in themselves
+OURS = set("linux-headers musl-dev libc-dev musl-fts-dev musl-obstack-dev libexecinfo-dev bsd-compat-headers".split())
+# and what no package here has: translations, off in every one; login records,
+# which Android keeps none of; NUMA, which no phone has
+ABSENT = set("gettext-dev libintl musl-libintl utmps-dev numactl-dev".split())
 SPLITS_OUT = re.compile(r"(\$pkgname|[a-z0-9_.+-]+)-(dbg|openrc|lang)(:[^\s\"]*)?(?=[\s\"]|$)")
 
 # Alpine's folder -> the layout's key; longest first
@@ -68,10 +72,24 @@ def folders(line, full):
         if full:
             # an option's or a word's own path
             line = re.sub(r"(?<![\w}\"/.-])" + re.escape(alp) + r"(?![\w.-])", lambda m: new, line)
+            line = re.sub(r'(?<=[=\s(]")' + re.escape(alp) + r"(?![\w.-])", lambda m: new, line)
         else:
             # amove usr/bin: no leading slash
             line = re.sub(r"(?<![\w}\"/$.-])" + re.escape(alp[1:]) + r"(?=[/\s\"]|$)", lambda m: new, line)
     return line
+
+
+def given():
+    """The names the recipes of main/ give, built or not."""
+    out = set()
+    for n in os.listdir(os.path.join(here, "main")):
+        p = os.path.join(here, "main", n, "APKBUILD")
+        if os.path.exists(p):
+            t = open(p, errors="replace").read()
+            name = (re.search(r'(?m)^pkgname="?([^"\s]+)', t) or ["", n])[1]
+            subs = [w.split(":")[0] for m in re.findall(r'(?ms)^\s*subpackages="([^"]*)"', t) for w in m.split()]
+            out |= {name} | {re.sub(r"\$\{?pkgname\}?", name, s) for s in subs}
+    return out
 
 
 def values(text, var):
@@ -102,15 +120,16 @@ def translate(area, name):
     split = re.search(r'(?m)^makedepends_(build|host)=', t)
     if deps and not split:
         run = [d for d in deps if d in TOOLS or (d.startswith("py3-") and not d.endswith("-dev"))]
-        host = [d for d in deps if d not in run and d not in OURS]
-        t = re.sub(r'(?m)^makedepends="[^"]*"', lambda m: f'makedepends_build="{" ".join(run)}"\nmakedepends_host="{" ".join(host)}"', t)
-        have = {re.sub(r"-[0-9][^-]*-r\d+\.apk$", "", f) for f in os.listdir(REPO)} if REPO else set()
+        host = [d for d in deps if d not in run and d not in OURS | ABSENT]
+        t = re.sub(r'(?m)^makedepends="[^"]*"', lambda m: f'makedepends_build="{" ".join(run)}"\nmakedepends_host="{" ".join(host)}"', t, count=1)
+        t = t.replace('makedepends="$makedepends ', 'makedepends_host="$makedepends_host ')
+        have = given() | {re.sub(r"-[0-9][^-]*-r\d+\.apk$", "", f) for f in os.listdir(REPO)} if REPO else given()
         for d in host:
             d = re.split("[=<>~]", d)[0]
             if d[0] not in "$!" and d not in have:
                 note.append(f"makedepends: {d} is no package here yet")
     # the code: full paths up to the end of package(), under the root after it
-    lines, fn, before = [], None, True
+    lines, fn, before, var = [], None, True, False
     for l in t.split("\n"):
         m = re.match(r"([A-Za-z_]\w*)\(\) *\{", l)
         if m:
@@ -119,7 +138,11 @@ def translate(area, name):
             l = folders(l, before)
         elif l.startswith("triggers="):
             l = re.sub(r"(?<=[=:])/(?=[a-z])", "/", folders(re.sub(r"(?<=[=:])/(?=[a-z])", "", l), False)).replace("=$_", "=/$_").replace(":$_", ":/$_")
-        elif re.match(r'_\w+=', l):
+        elif l.startswith("ldpath="):
+            l = l.replace('"/usr/lib', '"/$_LIBDIR')
+        elif var or re.match(r'_\w+=', l):
+            # a value may run over several lines
+            var = '"' not in l if var else l.count('"') == 1
             l = folders(l, True)
         lines.append(l)
         if l == "}":
@@ -138,13 +161,20 @@ def translate(area, name):
         for m in reversed(ls[1:]):
             t = t[:m.start()] + t[m.end():]
     # no link-time optimisation here, and cmake3.5 is a helper of Alpine's
-    t = re.sub(r" ?-flto(=auto)?( -ffat-lto-objects)?| -Db_lto=true", "", t)
+    t = re.sub(r"(?m)^\t+-Db_lto=true \\\n", "", t)
+    t = re.sub(r" ?-flto(=auto)?( -ffat-lto-objects)?| -ffat-lto-objects| -Db_lto=\S+", "", t)
+    # cargo builds for the phone, into a folder by the target's name
+    t = re.sub(r"\bcargo auditable ", "cargo ", t)
+    t = re.sub(r'--target="?\$CTARGET"?', '--target "$CARGO_TARGET_NAME"', t)
+    t = re.sub(r"(?m)^(\t.*\bcargo (?:build|cbuild|cinstall|install|rustc))\b(?!.*--target)", r'\1 --target "$CARGO_TARGET_NAME"', t)
+    t = re.sub(r"\btarget/release\b", "target/$CARGO_TARGET_NAME/release", t)
     t = re.sub(r'(?m)^\t+(export )?(CFLAGS="\$CFLAGS"|CXXFLAGS="\$CXXFLAGS"|CPPFLAGS="\$CPPFLAGS")( \\)?\n', "", t)
     t = re.sub(r"\bcmake3\.5\b", "cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5", t)
+    t = t.replace('python3 -m installer -d "$pkgdir" ', 'python3 -m installer -d "$pkgdir" --prefix "$_prefix" ')
     # muon, a small meson, is meson here
     t = re.sub(r"(?ms)^\tabuild-muon( \\\n.*?)\n\t\t(\S+) \.$", r"\tabuild-meson\1\n\t\t. \2", t)
     t = re.sub(r"\bmuon -C (\S+) install\b", r"meson install --no-rebuild -C \1", t)
-    t = re.sub(r'"\$\(want_check && echo (\w+) \|\| echo (\w+)\)"', r"\2", t)
+    t = re.sub(r'"?\$\(want_check && echo ([\w-]+) \|\| echo ([\w-]+)\)"?', r"\2", t)
     t = re.sub(r"\n\n\n+", "\n\n", t)
     head = (f"# {name}: by hand, Alpine's recipe ({area}/{name}), the layout's folders in\n"
             '# place of /usr and /etc.\n. "$startdir/../layout.sh"\n')
@@ -169,7 +199,11 @@ def translate(area, name):
     for i, l in enumerate(t.split("\n"), 1):
         if re.search(r"(?<![\w$}\"/.])/(usr|etc|var|run|bin|sbin|lib|tmp)\b", l) and not l.startswith("#") and "://" not in l:
             note.append(f"line {i} still names a folder: {l.strip()[:110]}")
-        if re.search(r"(\.initd|\.confd|-flto|subpackages_has|want_check|--build-type|LDFLAGS=)", l) and not l.startswith("#"):
+        if re.search(r'\brm\b.*(_libexecdir"?/?|_LIBEXECDIR/?|_sbindir"?/?|_SBINDIR/?)$', l):
+            note.append(f"line {i}: the layout may have that folder and another one in one: {l.strip()[:110]}")
+        if re.search(r"'[^']*\$_[^']*'", l):
+            note.append(f"line {i}: a folder in single quotes: {l.strip()[:110]}")
+        if re.search(r"(\.initd|\.confd|-flto|\blto\b|subpackages_has|want_check|--build-type)", l) and not l.startswith("#"):
             note.append(f"line {i} to look at: {l.strip()[:110]}")
     open(os.path.join(out, "APKBUILD"), "w").write(t)
     print(f"== {name} {ver}: {out}")

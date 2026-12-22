@@ -43,30 +43,21 @@ def version(v):
 
 
 # Termux's package name -> Alpine's, where andrux ships Alpine's package in
-# its place (his decision of 12-16 07:34, Alpine's names); all.py skips the
-# Termux recipe of each, its Alpine-made recipe living in main/ by hand
-ALPINE = {"pkg-config": "pkgconf",
-          # ncurses by hand as Alpine's (main/ncurses): Termux's two splits
-          # are Alpine's libraries' meta package and the main package
-          "ncurses-ui-libs": "ncurses-libs", "ncurses-utils": "ncurses",
-          # bzip2 by hand as Alpine's, whose library package is libbz2 too
-          "libbz2": "libbz2",
-          # x264 by hand as Alpine's, the library its -libs
-          "libx264": "x264-libs",
-          # sqlite by hand as Alpine's, the library its -libs
-          "libsqlite": "sqlite-libs",
-          # python3 by hand as Alpine's
-          "python": "python3", "python-pip": "py3-pip",
-          # by hand as Alpine's: mpfr4, nettle, file with its libmagic, cairo, icu
-          "libmpfr": "mpfr4", "libnettle": "nettle", "libcairo": "cairo", "libicu": "icu-libs",
-          # openssl by hand as Alpine's, whose program is the package itself
-          "openssl-tool": "openssl"}
-# the -dev of such a package where it is not its own name with -dev; none
-# where Alpine's has none (xcb-proto, read by programs as they build)
-ALPINE_DEV = {"libbz2": "bzip2-dev", "ncurses-libs": "ncurses-dev", "x264-libs": "x264-dev", "sqlite-libs": "sqlite-dev", "xcb-proto": None,
-              "mpfr4": "mpfr-dev", "nettle": "nettle-dev", "libmagic": "file-dev", "cairo": "cairo-dev", "icu-libs": "icu-dev",
-              # util-linux by hand as Alpine's: its five libraries' headers in one
-              **{lib: "util-linux-dev" for lib in ("libblkid", "libfdisk", "libmount", "libsmartcols", "libuuid")}}
+# its place (2026-12-16); all.py skips the Termux recipe of each, its recipe
+# by Alpine's living in main/ by hand
+def alpine_names():
+    """alpine-names.tsv: Termux's package -> Alpine's, and Alpine's -> its -dev, or None."""
+    names, devs = {}, {}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "alpine-names.tsv")) as f:
+        for line in f:
+            if line.strip() and line[0] != "#":
+                termux, name, dev = line.rstrip("\n").split("\t")
+                names[termux] = name
+                devs[name] = None if dev == "-" else dev
+    return names, devs
+
+
+ALPINE, ALPINE_DEV = alpine_names()
 # where a grammar's queries lie, when not in its queries folder, as Alpine's
 # recipe of each names it to abuild-tree-sitter (-q)
 QUERIES = {"tree-sitter-query": "queries/query", "tree-sitter-vim": "queries/vim", "tree-sitter-vimdoc": "queries/vimdoc",

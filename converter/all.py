@@ -47,6 +47,9 @@ def one(args):
     name = os.path.basename(r)
     main_dir, hand_dir = os.path.join(aports, "main", name), os.path.join(aports, "hand", name)
     if name in header.ALPINE:
+        for d in (main_dir, hand_dir):   # a folder this converter wrote goes
+            if os.path.isdir(d) and ours(d):
+                shutil.rmtree(d)
         return {"name": name, "class": "replaced", "hand": [f"Alpine's {header.ALPINE[name]} in its place"], "check": []}
     if name in header.FOLDED or name in header.LEFT_OUT:
         for d in (main_dir, hand_dir):   # a folder this converter wrote goes

@@ -8,7 +8,7 @@
   "Termux names left: TERMUX_HOSTBUILD_MARKER"
  ],
  "check": [
-  "APKBUILD:101: refused: local with an option"
+  "APKBUILD:102: refused: local with an option"
  ],
  "notes": [],
  "tools": [
