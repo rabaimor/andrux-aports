@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=12
+pkgrel=13
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
@@ -42,12 +42,14 @@ _libm="upstream-freebsd/lib/msun/src/s_clog.c upstream-freebsd/lib/msun/src/s_cl
 _libmh="freebsd-compat.h fpmath.h upstream-freebsd/lib/msun/src/math_private.h
 	upstream-freebsd/lib/msun/ld128/invtrig.h upstream-freebsd/android/include/machine/endian.h
 	upstream-netbsd/lib/libm/complex/cephes_subrl.h"
-# musl's wordexp, named semaphores and shared memory objects at one release,
-# andrux's own musl's (wordexp.c and shm.c in COMPAT_SRC): bionic has none
+# musl's wordexp, confstr, named semaphores and shared memory objects at one
+# release, andrux's own musl's (wordexp.c, confstr.c and shm.c in
+# COMPAT_SRC): bionic has none
 _musl=v1.2.6
 _muslgit="https://git.musl-libc.org/cgit/musl/plain"
 source="$source musl-$_musl-wordexp.c::$_muslgit/src/misc/wordexp.c?h=$_musl
 	musl-$_musl-wordexp.h::$_muslgit/include/wordexp.h?h=$_musl
+	musl-$_musl-confstr.c::$_muslgit/src/conf/confstr.c?h=$_musl
 	musl-$_musl-sem_open.c::$_muslgit/src/thread/sem_open.c?h=$_musl
 	musl-$_musl-sem_unlink.c::$_muslgit/src/thread/sem_unlink.c?h=$_musl
 	musl-$_musl-shm_open.c::$_muslgit/src/mman/shm_open.c?h=$_musl"
@@ -101,6 +103,10 @@ prepare() {
 	[ "$(grep -c "execl(\"$_ROOT/$_BINDIR/sh\", " "$builddir/musl/wordexp.c")" = 1 ] &&
 		! grep -q '"/bin/sh"' "$builddir/musl/wordexp.c" || die "wordexp.c: the tree's sh not written"
 	: > "$builddir/musl/pthread_impl.h"
+	# musl's confstr: the tree's bin where musl names its standard programs'
+	# folders
+	sed 's|"/bin:/usr/bin"|"'"$_ROOT/$_BINDIR"'"|' "$srcdir/musl-$_musl-confstr.c" > "$builddir/musl/confstr.c"
+	grep -q "s = \"$_ROOT/$_BINDIR\";" "$builddir/musl/confstr.c" || die "confstr.c: the tree's bin not written"
 	# musl's semaphores and shared memory, unchanged; their lock.h and
 	# fork_impl.h are shm.c's own
 	for f in sem_open.c sem_unlink.c shm_open.c; do
@@ -168,8 +174,11 @@ build() {
 			-fno-builtin -fno-math-errno -fPIC -fvisibility=hidden -c "$m/$c" -o "libm-${c##*/}.o"
 		pics="$pics libm-${c##*/}.o"
 	done
-	$CC $CPPFLAGS $CFLAGS "$@" -shared -fPIC -fvisibility=hidden \
+	# global: the loader searches it ahead of everything a program names, so
+	# one that names bionic's libc.so first still finds what is here
+	$CC $CPPFLAGS $CFLAGS "$@" -shared -fPIC -fvisibility=hidden -Wl,-z,global \
 		-Wl,-soname,libbionic-compat.so "$COMPAT_SRC"/*.c $pics -o libbionic-compat.so -L. $LDFLAGS -lm
+	$READELF -d libbionic-compat.so | grep -q 'FLAGS_1.*GLOBAL' || die "the library is not marked global"
 	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*bionic-compat' || die "the library needs itself"
 	! $READELF -d libbionic-compat.so | grep -q 'NEEDED.*c++' || die "the library needs a C++ runtime"
 }
@@ -202,6 +211,7 @@ c443000a3f6b1eef089b6fab7c5593ccfba08b34e104fdcd07640757c7db335c749bec8bf51f19ce
 cca6aea26f73a3f6b9d0565bdc155a3bf2d4b16786226d0a686215b13d6c65679dd50c3c5eba06bc92f627a2e8e044c6c84f3e8e07d2a20f0c981fa7ff70eaa3  bionic-731631f300090436d7f5df80d50b6275c8c60a93-ErrnoRestorer.h.b64
 da60f50edeaf5a7693a1eb2a7068085613a99cb0a75fcc37a713a2eaec3447a867b2ecb02bf1039d671c83d8cf6a7b859f7c55b500534f76f87a1e481e336efa  musl-v1.2.6-wordexp.c
 ba6bbdeb3525cf0dbf26a5a211473b1c7e73a2b90567e5ccc80350eca39bce6b8234a8e412f91cb2869ee1b9ca4c1b6cc81181e074790672a09d2794b80e3cf1  musl-v1.2.6-wordexp.h
+dad7c38f880882bf8b6d36b2e805c39d22a59ba1bd4994fbfe7076725fbc6cb42aa178138ee8be328b1aa901b33b22f5a3d78433f464bb5b2246a0307bd0c786  musl-v1.2.6-confstr.c
 cbecaef385812db9ef467103877086555c52474b76a117a28603428d22de43ac59ffd84e9e55547656842abafb5d5d2347c126ef4a620190f9c759ba4d904556  musl-v1.2.6-sem_open.c
 fad1935924586ef42e0b1f0f323e7739e72ae161bf4ebfe593b39f9a6b30657ba82440202bfad8478e5356314860779bd2d8c395d28adfa49d1faf826dd4a23c  musl-v1.2.6-sem_unlink.c
 3e84d0aa84060a973ed5919e8563b03502d3fdb7f1462a187da89a4923354c8aa37647f5c539f3bf2e34e2be74479f53d67b96c230864afeff28e01d688a68c7  musl-v1.2.6-shm_open.c

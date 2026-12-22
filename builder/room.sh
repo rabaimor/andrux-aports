@@ -1,16 +1,21 @@
 #!/bin/sh
 # room.sh RECIPE: one recipe built in a room of its own, as Alpine's builders
 # build each in a fresh container; build.sh runs it. No root is needed: it
-# enters a user and mount namespace, where
+# enters a user and mount namespace, with a root folder of its own that
+# holds every folder of the build machine's, where
 #   - the sysroot is an overlay, so what the recipe builds against is
 #     installed for it alone, is gone with the room, and never meets what
 #     another recipe left or a second build running now needs;
+#   - the sysroot also lies at the system's own path, the layout's ROOT, as
+#     a builder that is an Alpine itself has its /usr: a configure script
+#     that looks into the prefix finds it, and a path a package records is
+#     the phone's, never the build machine's;
 #   - the source is unpacked and built in /mnt/<recipe>, in memory unless
 #     ROOM_DISK names a folder, so a package's assert messages, which name
 #     their source files, name no folder of the build machine;
 # and then goes back to its caller's own id, since abuild refuses root.
-# From the environment, env-ARCH.sh sourced: ABUILD_USERDIR; REPODEST, where
-# the packages go; ROOM_SIZE, the memory a room may take (3g).
+# From the environment, env-ARCH.sh sourced: ABUILD_USERDIR; LAYOUT;
+# REPODEST, where the packages go; ROOM_SIZE, the memory a room may take (3g).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 case ${ROOM:-} in
@@ -18,15 +23,32 @@ case ${ROOM:-} in
 	ROOM=make ROOM_UID=$(id -u) ROOM_GID=$(id -g) exec unshare -rm sh "$here/room.sh" "$1" ;;
 make)
 	. "$ABUILD_USERDIR/abuild.conf"
+	root=$(sed -n 's/^ROOT=//p' "$LAYOUT")
+	# the room's root, filled on /mnt, which is the room's own later
+	mount -t tmpfs -o size=4m,mode=755 root /mnt
+	for d in /*; do
+		if [ -L "$d" ]; then
+			cp -P "$d" "/mnt$d"
+		elif [ -d "$d" ] && [ "$d" != /mnt ]; then
+			mkdir "/mnt$d" && mount --rbind "$d" "/mnt$d"
+		fi
+	done
+	mkdir /mnt/mnt /mnt/.machine
 	if [ -n "${ROOM_DISK:-}" ]; then
-		mount --bind "$ROOM_DISK" /mnt
+		mount --bind "$ROOM_DISK" /mnt/mnt
 	else
-		mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" room /mnt
+		mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" room /mnt/mnt
 	fi
-	mkdir -p "/mnt/$(basename "$1")" /mnt/.sysroot
-	mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" sysroot /mnt/.sysroot
-	mkdir /mnt/.sysroot/upper /mnt/.sysroot/work
-	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/.sysroot/upper,workdir=/mnt/.sysroot/work" "$CBUILDROOT"
+	mkdir -p "/mnt/mnt/$(basename "$1")" /mnt/mnt/.sysroot
+	mount -t tmpfs -o "size=${ROOM_SIZE:-3g},mode=755" sysroot /mnt/mnt/.sysroot
+	mkdir /mnt/mnt/.sysroot/upper /mnt/mnt/.sysroot/work
+	mount -t overlay sysroot -o "lowerdir=$CBUILDROOT,upperdir=/mnt/mnt/.sysroot/upper,workdir=/mnt/mnt/.sysroot/work" "/mnt$CBUILDROOT"
+	mkdir -p "/mnt$root"
+	mount --bind "/mnt$CBUILDROOT" "/mnt$root"
+	cd /mnt
+	pivot_root . .machine
+	umount -l /.machine
+	cd "$here"
 	ROOM=build exec unshare --user --map-user="$ROOM_UID" --map-group="$ROOM_GID" sh "$here/room.sh" "$1" ;;
 esac
 

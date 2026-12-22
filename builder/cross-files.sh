@@ -6,7 +6,10 @@
 # cmake or meson line is the plain one Alpine writes. As Termux's builder
 # sets them: Android at the API level, the target's compilers, finding
 # headers, libraries and packages only in the sysroot, programs only on
-# the build machine. Run again at any time; config.sh calls it.
+# the build machine. The sysroot by the system's own path, the layout's
+# ROOT, where a room has it (room.sh), so what a package records of it is
+# the phone's path; the compilers know the sysroot from clang's config
+# (config.sh). Run again at any time; config.sh calls it.
 #
 # From the environment: LAYOUT, the layout file; API, the API level.
 # Holds no path of its own.
@@ -23,6 +26,9 @@ x86_64) chost=x86_64-linux-android proc=x86_64 family=x86_64 ;;
 esac
 S=$B/sysroot-$arch T=$B/toolchain/bin
 [ -d "$S" ] || { echo "$S: run config.sh first" >&2; exit 1; }
+while IFS='=' read -r k v; do
+	case $k in ROOT|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
+done < "$LAYOUT"
 
 # cmake's Android module takes its sysroot only from a standalone
 # toolchain's own sysroot/: one of two links, the toolchain's bin beside
@@ -49,7 +55,7 @@ set(CMAKE_ASM_COMPILER_TARGET $chost$API)
 # shared libraries named as on Linux, libfoo.so.1: cmake's own switch, off
 # for Android by convention alone
 set(CMAKE_PLATFORM_NO_VERSIONED_SONAME 0)
-set(CMAKE_FIND_ROOT_PATH $S)
+set(CMAKE_FIND_ROOT_PATH $L_ROOT)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
@@ -66,14 +72,7 @@ strip = '$T/llvm-strip'
 pkg-config = 'pkg-config'
 
 [properties]
-sys_root = '$S'
-pkg_config_libdir = '$S/usr/lib/pkgconfig:$S/usr/share/pkgconfig'
-
-[built-in options]
-c_args = ['--sysroot=$S']
-cpp_args = ['--sysroot=$S']
-c_link_args = ['--sysroot=$S']
-cpp_link_args = ['--sysroot=$S']
+pkg_config_libdir = '$L_ROOT/$L_LIBDIR/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig'
 
 [host_machine]
 system = 'android'

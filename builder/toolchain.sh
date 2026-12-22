@@ -97,6 +97,10 @@ for u in char16ptr platform ptypes putil stringoptions ubidi ubrk uchar uconfig 
 done
 rm -rf usr/include/vulkan usr/include/EGL usr/include/GLES usr/include/GLES2 usr/include/GLES3
 
+# Android's own zlib with its headers: a recipe names the tree's, and one
+# that forgets to finds none, never Android's without a word
+rm usr/lib/*/*/libz.so usr/lib/*/libz.a
+
 "$ELF_CLEANER" --api-level="$api" usr/lib/*/*/*.so > /dev/null
 for d in usr/lib/*; do
 	echo 'INPUT(-lunwind)' > "$d/libgcc.a"

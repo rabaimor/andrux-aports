@@ -37,7 +37,7 @@ esac
 [ -x "$B/host/bin/abuild" ] || { echo "$B/host: run host-tools.sh first" >&2; exit 1; }
 [ -x "$B/toolchain/bin/$chost-clang" ] || { echo "$B/toolchain: run toolchain.sh first, and name it toolchain" >&2; exit 1; }
 while IFS='=' read -r k v; do
-	case $k in ROOT|PREFIX|LIBDIR) eval "L_$k=\$v" ;; esac
+	case $k in ROOT|PREFIX|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
 done < "$LAYOUT"
 S=$B/sysroot-$arch U=$B/abuild-$arch
 [ ! -e "$S" ] || { echo "$S exists: an architecture is set up once" >&2; exit 1; }
@@ -93,7 +93,7 @@ APK="$B/host/bin/apk --keys-dir $B/keys"
 CFLAGS="-fstack-protector-strong -Oz"
 CXXFLAGS="\$CFLAGS"
 CPPFLAGS=""
-LDFLAGS="-Wl,-z,relro,-z,now"
+LDFLAGS="-Wl,--as-needed,-z,relro,-z,now"
 EOF
 cat > "$B/env-$arch.sh" <<EOF
 # sourced before builder/build.sh for $arch; made by config.sh
@@ -108,6 +108,13 @@ export CMAKE_TOOLCHAIN_FILE=$B/cross-$arch.cmake MESON_CROSS=$B/cross-$arch.meso
 # the build machine's m4, host-autotools.sh's, for flex and bison, which
 # otherwise run the path compiled into them
 export M4=$B/host/bin/m4
+# pkg-config and libtool as on the system itself, a room having the sysroot
+# at the root's own path (room.sh): a .pc file's paths stand as they are,
+# and the system's two folders, which the compiler and the loader search
+# anyway, are never named, as pkgconf leaves out /usr/include and /usr/lib
+export PKG_CONFIG_PATH=$lib/pkgconfig:$L_ROOT/$L_DATADIR/pkgconfig PKG_CONFIG_SYSROOT_DIR=/
+export PKG_CONFIG_SYSTEM_INCLUDE_PATH=$L_ROOT/$L_PREFIX/include PKG_CONFIG_SYSTEM_LIBRARY_PATH=$lib
+export lt_cv_sys_lib_dlsearch_path_spec=$lib
 EOF
 if [ -n "${RUST:-}" ]; then
 	R=$(cd "$RUST" && pwd)
@@ -136,8 +143,11 @@ fi
 # reads them from a file named by the target it builds for, beside it,
 # whenever it compiles for ARCH at the API, never for the build machine; a
 # line starting with $ only when it links. Android 7's loader reads RUNPATH;
-# the compat library ahead of bionic in every package, kept by --as-needed
-# only where a program looks a user up. The sysroot's lib by -Wl,-L, the
+# the compat library ahead of bionic in every program and library, named by
+# each whether it calls it itself or not, as each on Linux names its libc:
+# Android's loader takes a library's call from what its program names first
+# (openssl, naming libc.so alone, gave libcrypto bionic's getaddrinfo:
+# measured 2026-12-22). The sysroot's lib by -Wl,-L, the
 # linker's own: clang 21 drops a $-L line (measured 12-19, the -rpath and
 # -l lines kept), so a link with no --sysroot, as dinit's configure tests
 # its compiler, found no compat library
@@ -151,14 +161,15 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	echo "--sysroot=$S"
 	# what a compile writes of its headers' paths, in assert messages and
 	# in debug info, as a build on the system itself writes them: the
-	# sysroot is /, the toolchain's own headers lie in /usr/lib
-	echo "-ffile-prefix-map=$S="
-	echo "-ffile-prefix-map=$(cd "$B/toolchain" && pwd -P)/=/usr/"
+	# sysroot is the root, the toolchain's own headers lie in its lib
+	echo "-ffile-prefix-map=$S=$L_ROOT"
+	echo "-ffile-prefix-map=$(cd "$B/toolchain" && pwd -P)/=$L_ROOT/$L_PREFIX/"
 	echo "\$-Wl,-L$S/$L_LIBDIR"
 	echo "\$-Wl,-rpath=$lib"
 	echo "\$-Wl,--enable-new-dtags"
-	echo "\$-Wl,--as-needed"
+	echo "\$-Wl,--no-as-needed"
 	echo "\$-lbionic-compat"
+	echo "\$-Wl,--as-needed"
 } > "$cfg"
 echo "clang's config for $arch: $cfg"
 LAYOUT=$LAYOUT API=$API sh "$here/cross-files.sh" "$arch" "$B"
