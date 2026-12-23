@@ -1,0 +1,74 @@
+# lld23: by hand, Alpine's recipe (main/lld23), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgver=23.1.8
+_pkgver=${pkgver/_/-}
+pkgrel=0
+# NOTE: Upgrade together with the whole LLVM suite.
+_llvmver=${pkgver%%.*}
+_prevllvmver=$((_llvmver - 1))
+pkgname=lld$_llvmver
+pkgdesc="The LLVM Linker"
+url="https://llvm.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="Apache-2.0"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+# LLVM's cmake files name every file of its -gtest, -static and -test-utils
+# and stop when one is missing
+makedepends_build="cmake samurai"
+makedepends_host="llvm$_llvmver-dev llvm$_llvmver-gtest llvm$_llvmver-static llvm$_llvmver-test-utils libxml2-dev zlib-dev"
+subpackages=" $pkgname-libs $pkgname-dev $pkgname-doc"
+source="https://github.com/llvm/llvm-project/releases/download/llvmorg-$_pkgver/llvm-project-$_pkgver.src.tar.xz"
+_basedir="$srcdir/llvm-project-$_pkgver.src"
+builddir="$_basedir/lld"
+
+# whether this is the default lld version (keep in sync with llvm)
+_default_lld="yes"
+
+if [ "$_default_lld" = yes ]; then
+	provides="lld=$pkgver-r$pkgrel"
+	replaces="lld"
+
+	dev() {
+		default_dev
+		provides="lld-dev=$pkgver-r$pkgrel"
+		replaces="lld-dev"
+	}
+fi
+
+replaces="lld$_prevllvmver"
+
+build() {
+	CFLAGS="$CFLAGS -O2 -DNDEBUG -g1" \
+	CXXFLAGS="$CXXFLAGS -O2 -DNDEBUG -g1" \
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_SHARED_LIBS=ON \
+		-DLLVM_INCLUDE_TESTS=OFF \
+		-DLLD_BUILT_STANDALONE=ON \
+		-DLLVM_TABLEGEN_EXE="$_libdir/llvm$_llvmver/bin/llvm-tblgen" \
+		-DLLVM_PARALLEL_LINK_JOBS=1 \
+		-DCMAKE_EXE_LINKER_FLAGS="$LDFLAGS -Wl,-z,stack-size=2097152"
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 docs/ld.lld.1 -t "$pkgdir$_datadir"/man/man1/
+
+	_shebangs
+	_manpages
+	_reroot
+}
+
+doc() {
+	default_doc
+	replaces="lld-doc lld$_prevllvmver-doc"
+}
+
+sha512sums="
+373ab6cede3e9a41aed94eb49fb67ab9baf7d800ef911a78a71e81bad8baffa17f1606f3f7acacf9f2bf3d0a977d04b999530e8124527757e22356953be9ecbe  llvm-project-23.1.8.src.tar.xz
+"

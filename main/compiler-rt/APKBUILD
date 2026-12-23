@@ -1,0 +1,77 @@
+# compiler-rt: by hand, of Alpine's recipe (main/llvm-runtimes) the part that
+# is compiler-rt: libc++ and the unwinder are Android's here (main/libc++).
+# Built by the builder's own clang.
+. "$startdir/../layout.sh"
+pkgname=compiler-rt
+pkgver=23.1.8
+pkgrel=1
+_pkgver=${pkgver/_/-}
+_llvmver=${pkgver%%.*}
+# NOTE: Upgrade together with the whole LLVM suite.
+pkgdesc="LLVM compiler-rt runtime libraries"
+url="https://llvm.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+makedepends_build="cmake python3 samurai"
+# prefix with 0.0 for easy migration to clang-rtlib when this ver no longer tracks default Clang
+provides="clang$_llvmver-rtlib=0.0.$pkgver-r$pkgrel"
+source="https://github.com/llvm/llvm-project/releases/download/llvmorg-$_pkgver/llvm-project-$_pkgver.src.tar.xz
+	compiler-rt-link-libunwind.patch.termux
+	"
+builddir="$srcdir/llvm-project-$_pkgver.src"
+options="!check"
+
+case "$CARCH" in
+# Sanitizers are broken on other arches.
+aarch64 | x86_64) _build_sanitizers=ON ;;
+*) _build_sanitizers=OFF ;;
+esac
+
+prepare() {
+	default_prepare
+	# Termux's: the unwinder linked into the sanitizers' libraries, bionic
+	# having none to offer
+	_patch compiler-rt-link-libunwind.patch.termux
+}
+
+build() {
+	# bionic has its own start files, so none of these; the fuzzer without a
+	# libc++ of its own, whose sources the builder's clang is too old for
+	CFLAGS="$CFLAGS -DNDEBUG -DSANITIZER_CAN_USE_PREINIT_ARRAY=0" \
+	CXXFLAGS="$CXXFLAGS -DNDEBUG -DSANITIZER_CAN_USE_PREINIT_ARRAY=0" \
+	cmake -B build -G Ninja -Wno-dev -S runtimes \
+		-DLLVM_ENABLE_RUNTIMES=compiler-rt \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCOMPILER_RT_BUILD_CRT=OFF \
+		-DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
+		-DCOMPILER_RT_BUILD_SANITIZERS="$_build_sanitizers" \
+		-DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
+		-DCOMPILER_RT_INCLUDE_TESTS=OFF \
+		-DCOMPILER_RT_INSTALL_PATH="$_libdir/llvm$_llvmver/lib/clang/$_llvmver" \
+		-DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON \
+		-DCOMPILER_RT_USE_LIBCXX=OFF \
+		-DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF \
+		-DSANITIZER_CXX_ABI=libcxxabi
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_reroot
+
+	# the builtins under the name clang looks for on Android
+	local arch
+	case "$CARCH" in
+	aarch64) arch=aarch64 ;;
+	armv7) arch=arm ;;
+	x86_64) arch=x86_64 ;;
+	esac
+	[ -f "$pkgdir/$_LIBDIR/llvm$_llvmver/lib/clang/$_llvmver/lib/linux/libclang_rt.builtins-$arch-android.a" ]
+}
+
+sha512sums="
+373ab6cede3e9a41aed94eb49fb67ab9baf7d800ef911a78a71e81bad8baffa17f1606f3f7acacf9f2bf3d0a977d04b999530e8124527757e22356953be9ecbe  llvm-project-23.1.8.src.tar.xz
+938cd16928678971fcc1027586856fe621441b10ecdf2fe4694e94b8a3549bd4a8e386885b1d5da958b0dcb408d88cbcbdd46e51d10dc73018a776ad88da6693  compiler-rt-link-libunwind.patch.termux
+"
