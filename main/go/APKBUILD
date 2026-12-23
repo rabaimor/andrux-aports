@@ -1,0 +1,137 @@
+# go: by hand, Alpine's recipe (main/go), the layout's folders in
+# place of /usr and /etc. A go for Android, which hands its linking to clang,
+# with the patch the builder's own go has (builder/go-android-paths.patch): a
+# program names this system's folders.
+. "$startdir/../layout.sh"
+pkgname=go
+# go binaries are statically linked, security updates require rebuilds
+pkgver=1.27.5
+pkgrel=1
+pkgdesc="Go programming language compiler"
+url="https://go.dev/"
+arch="aarch64"
+license="BSD-3-Clause"
+# the go on the phone is linked by clang there
+depends="clang"
+makedepends_build="bash"
+makedepends_host=""
+subpackages="$pkgname-doc"
+source="https://go.dev/dl/go$pkgver.src.tar.gz
+	0002-go.env-Don-t-switch-Go-toolchain-version-as-directed.patch
+	tests-fchmodat-not-supported.patch
+	go-android-paths.patch.termux
+	"
+
+# GOOS, GOARCH and CGO_ENABLED stay set for package()
+export GOOS="android"
+export GOARCH="arm64"
+export CGO_ENABLED=1
+
+# go remembers the compiler it was built with, by its name: the phone's, which
+# build() gives to the builder's
+_cc="$CC" _cxx="$CXX"
+export CC_FOR_TARGET=clang
+export CXX_FOR_TARGET=clang++
+# Go's own default host compiler is gcc; the build machine's is cc
+export CC="${HOSTLD:-cc}"
+export CXX="${HOSTLD:-c++}"
+export LD="${HOSTLD:-ld}"
+
+# Android starts no other
+export GO_LDFLAGS=-buildmode=pie
+
+options="!check"
+
+prepare() {
+	default_prepare
+
+	# The GitLab CI builds aports in a container. On ppc64le, ASLR
+	# needs to be disabled in order to have the following test case
+	# pass. However, the container doesn't have permissions to
+	# disable ASLR, hence we just disable this test for now.
+	#
+	# See https://github.com/golang/go/issues/49066#issuecomment-1252948861
+	if [ "$CARCH" = "ppc64le" ]; then
+		rm test/fixedbugs/bug513.go
+	fi
+
+	# Requires `setarch` which requires priviledged access to
+	# containers, just skip it.
+	rm src/cmd/cgo/internal/testsanitizers/tsan_test.go
+
+	_patch go-android-paths.patch.termux
+}
+
+builddir="$srcdir"/go
+build() {
+	cd "$builddir/src"
+
+	export GOPATH="$srcdir"
+	export GOROOT="$builddir"
+	export GOBIN="$GOROOT"/bin
+
+	# the build machine's go, on PATH, is the bootstrap
+	export GOROOT_BOOTSTRAP="$(go env GOROOT)"
+
+	mkdir -p "$srcdir"/phone
+	printf '#!/bin/sh\nexec %s "$@"\n' "$_cc" > "$srcdir"/phone/clang
+	printf '#!/bin/sh\nexec %s "$@"\n' "$_cxx" > "$srcdir"/phone/clang++
+	chmod 755 "$srcdir"/phone/*
+	export PATH="$srcdir/phone:$PATH"
+
+	./make.bash -v
+
+	# A cross build leaves the target's go and gofmt in bin/android_arm64
+	# and the build machine's in bin; move the target's up and drop the
+	# machine's tools, so the tree lies as a native go's
+	local gohostos="$(../bin/go env GOHOSTOS)"
+	local gohostarch="$(../bin/go env GOHOSTARCH)"
+	mv ../bin/${GOOS}_$GOARCH/* ../bin
+	rmdir ../bin/${GOOS}_$GOARCH
+	# what starts a test on a phone from the build machine
+	rm -f ../bin/go_${GOOS}_${GOARCH}_exec
+	rm -rf "../pkg/${gohostos}_$gohostarch"* "../pkg/tool/${gohostos}_$gohostarch"*
+	rm -rf ../pkg/bootstrap ../pkg/obj
+}
+
+package() {
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir"/go/bin "$pkgdir$_datadir"/doc/go
+
+	for binary in go gofmt; do
+		install -Dm755 bin/"$binary" "$pkgdir$_libdir"/go/bin/"$binary"
+		ln -s $_libdir/go/bin/"$binary" "$pkgdir$_bindir"/
+	done
+
+	cp -a misc pkg src lib "$pkgdir$_libdir"/go
+	cp -r doc "$pkgdir$_datadir"/doc/go
+	rm -rf "$pkgdir$_libdir"/go/pkg/obj
+	rm -rf "$pkgdir$_libdir"/go/pkg/bootstrap
+	rm -f  "$pkgdir$_libdir"/go/pkg/tool/*/api
+
+	# Install go.env, see https://go.dev/doc/toolchain#GOTOOLCHAIN.
+	install -Dm644 "$builddir"/go.env "$pkgdir$_libdir"/go/go.env
+	install -Dm644 VERSION "$pkgdir$_libdir/go/VERSION"
+
+	# Remove tests from $_libdir/go/src to reduce package size,
+	# these should not be needed at run-time by any program.
+	find "$pkgdir$_libdir"/go/src \( -type f -a -name "*_test.go" \) \
+		-exec rm -rf \{\} \+
+	find "$pkgdir$_libdir"/go/src \( -type d -a -name "testdata" \) \
+		-exec rm -rf \{\} \+
+
+	# Remove rc (plan 9) and bat scripts (windows) to reduce package
+	# size further. The bash scripts are actually needed at run-time.
+	#
+	# See: https://gitlab.alpinelinux.org/alpine/aports/issues/11091
+	find "$pkgdir$_libdir"/go/src -type f -a \( -name "*.rc" -o -name "*.bat" \) \
+		-exec rm -rf \{\} \+
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+01f9ab35cf9860028a5f8528823658c7e4905404719e7714ea7e6978748c9817401c1361d3e025e12cc3f07b3cabdedc1910a5cc4a8adc75b3d578eb92dabace  go1.27.5.src.tar.gz
+8061e4ef9d7dd31804bd8d98c95afa5dd82567940b3436f45f874e0419e324b49713d8a814df04617e575ec3c6155199c4661352ea8aef63ead81ca3020f3dc4  0002-go.env-Don-t-switch-Go-toolchain-version-as-directed.patch
+33ecefca77fa0af52a3b2b66a76977af27a88c8dddb89f03e0a5ae6794b9aac53a62d7be33020b49022e9a89d4cdfa383038ee10e160eb94548b2430bf3cfb5e  tests-fchmodat-not-supported.patch
+db55be3452539b334c3f2d929be1920bd22f18d0cdded6736479971ec413e2ad8c818180244c9054d57f9950c565def0922c1bd95d964a2a8a38c8cc6943317e  go-android-paths.patch.termux
+"

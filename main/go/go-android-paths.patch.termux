@@ -1,0 +1,293 @@
+--- a/src/crypto/x509/root_linux.go
++++ b/src/crypto/x509/root_linux.go
+@@ -24,9 +24,7 @@
+ 
+ func init() {
+ 	if goos.IsAndroid == 1 {
+-		certDirectories = append(certDirectories,
+-			"/system/etc/security/cacerts",    // Android system roots
+-			"/data/misc/keychain/certs-added", // User trusted CA folder
+-		)
++		certFiles = []string{"@TERMUX_PREFIX@/etc/ssl/certs/ca-certificates.crt", "@TERMUX_PREFIX@/etc/ssl/cert.pem"}
++		certDirectories = []string{"@TERMUX_PREFIX@/etc/ssl/certs"}
+ 	}
+ }
+--- a/src/os/file_unix.go
++++ b/src/os/file_unix.go
+@@ -391,7 +391,7 @@
+ 	dir := Getenv("TMPDIR")
+ 	if dir == "" {
+ 		if runtime.GOOS == "android" {
+-			dir = "/data/local/tmp"
++			dir = tmpDir
+ 		} else {
+-			dir = "/tmp"
++			dir = tmpDir
+ 		}
+--- a/src/os/user/lookup.go
++++ b/src/os/user/lookup.go
+@@ -7,8 +7,8 @@
+ import "sync"
+ 
+ const (
+-	userFile  = "/etc/passwd"
+-	groupFile = "/etc/group"
++	userFile  = etcDir + "/passwd"
++	groupFile = etcDir + "/group"
+ )
+ 
+ var colon = []byte{':'}
+--- a/src/net/hook_unix.go
++++ b/src/net/hook_unix.go
+@@ -11,7 +11,7 @@
+ var (
+ 	testHookCanceledDial = func() {} // for golang.org/issue/16523
+ 
+-	hostsFilePath = "/etc/hosts"
++	hostsFilePath = etcDir + "/hosts"
+ 
+ 	// Placeholders for socket system calls.
+ 	socketFunc        func(int, int, int) (int, error)  = syscall.Socket
+--- a/src/net/nss.go
++++ b/src/net/nss.go
+@@ -13,7 +13,7 @@
+ )
+ 
+ const (
+-	nssConfigPath = "/etc/nsswitch.conf"
++	nssConfigPath = etcDir + "/nsswitch.conf"
+ )
+ 
+ var nssConfig nsswitchConfig
+@@ -40,7 +40,7 @@
+ 
+ // init initializes conf and is only called via conf.initOnce.
+ func (conf *nsswitchConfig) init() {
+-	conf.nssConf = parseNSSConfFile("/etc/nsswitch.conf")
++	conf.nssConf = parseNSSConfFile(nssConfigPath)
+ 	conf.lastChecked = time.Now()
+ 	conf.ch = make(chan struct{}, 1)
+ }
+--- a/src/net/port_unix.go
++++ b/src/net/port_unix.go
+@@ -16,7 +16,7 @@
+ var onceReadServices sync.Once
+ 
+ func readServices() {
+-	file, err := open("/etc/services")
++	file, err := open(etcDir + "/services")
+ 	if err != nil {
+ 		return
+ 	}
+--- a/src/net/lookup_unix.go
++++ b/src/net/lookup_unix.go
+@@ -15,7 +15,7 @@
+ // readProtocolsOnce loads contents of /etc/protocols into protocols map
+ // for quick access.
+ var readProtocolsOnce = sync.OnceFunc(func() {
+-	file, err := open("/etc/protocols")
++	file, err := open(etcDir + "/protocols")
+ 	if err != nil {
+ 		return
+ 	}
+--- a/src/net/conf.go
++++ b/src/net/conf.go
+@@ -420,7 +420,7 @@
+ 				var haveMDNSAllow bool
+ 				switch c.mdnsTest {
+ 				case mdnsFromSystem:
+-					_, err := os.Stat("/etc/mdns.allow")
++					_, err := os.Stat(etcDir + "/mdns.allow")
+ 					if err != nil && !errors.Is(err, fs.ErrNotExist) {
+ 						// Let libc figure out what is going on.
+ 						return hostLookupCgo, dnsConf
+--- a/src/net/dnsclient_unix.go
++++ b/src/net/dnsclient_unix.go
+@@ -366,7 +366,7 @@
+ var resolvConf resolverConfig
+ 
+ func getSystemDNSConfig() *dnsConfig {
+-	return getSystemDNSConfigNamed("/etc/resolv.conf")
++	return getSystemDNSConfigNamed(etcDir + "/resolv.conf")
+ }
+ 
+ func getSystemDNSConfigNamed(path string) *dnsConfig {
+@@ -378,7 +378,7 @@
+ func (conf *resolverConfig) init() {
+ 	// Set dnsConfig and lastChecked so we don't parse
+ 	// resolv.conf twice the first time.
+-	conf.dnsConfig.Store(dnsReadConfig("/etc/resolv.conf"))
++	conf.dnsConfig.Store(dnsReadConfig(etcDir + "/resolv.conf"))
+ 	conf.lastChecked = time.Now()
+ 
+ 	// Prepare ch so that only one update of resolverConfig may
+--- a/src/time/zoneinfo_android.go
++++ b/src/time/zoneinfo_android.go
+@@ -14,13 +14,40 @@
+ )
+ 
+ var platformZoneSources = []string{
++	"@TERMUX_PREFIX@/share/zoneinfo/",
++	"/apex/com.android.tzdata/etc/tz/tzdata",
+ 	"/system/usr/share/zoneinfo/tzdata",
+ 	"/data/misc/zoneinfo/current/tzdata",
+ }
+ 
+ func initLocal() {
+-	// TODO(elias.naur): getprop persist.sys.timezone
+-	localLoc = *UTC
++	// As zoneinfo_unix.go's: $TZ, then the system's localtime, then UTC.
++	tz, ok := syscall.Getenv("TZ")
++	switch {
++	case !ok:
++		if z, err := loadLocation("localtime", []string{"@TERMUX_PREFIX@/etc"}); err == nil {
++			localLoc = *z
++			localLoc.name = "Local"
++			return
++		}
++	case tz != "":
++		if tz[0] == ':' {
++			tz = tz[1:]
++		}
++		if tz != "" && tz[0] == '/' {
++			if z, err := loadLocation(tz, []string{""}); err == nil {
++				localLoc = *z
++				localLoc.name = tz
++				return
++			}
++		} else if tz != "" && tz != "UTC" {
++			if z, err := loadLocation(tz, platformZoneSources); err == nil {
++				localLoc = *z
++				return
++			}
++		}
++	}
++	localLoc.name = "UTC"
+ }
+ 
+ func init() {
+--- a/src/runtime/cgo/cgo.go
++++ b/src/runtime/cgo/cgo.go
+@@ -14,7 +14,6 @@
+ #cgo darwin,!arm64 LDFLAGS: -lpthread
+ #cgo dragonfly LDFLAGS: -lpthread
+ #cgo freebsd LDFLAGS: -lpthread
+-#cgo android LDFLAGS: -llog
+ #cgo !android,linux LDFLAGS: -lpthread
+ #cgo netbsd LDFLAGS: -lpthread
+ #cgo openbsd LDFLAGS: -lpthread
+--- a/src/runtime/cgo/gcc_fatalf.c
++++ b/src/runtime/cgo/gcc_fatalf.c
+@@ -5,9 +5,6 @@
+ //go:build unix
+ 
+ #include <stdarg.h>
+-#ifdef __ANDROID__
+-#include <android/log.h>
+-#endif
+ #include "libcgo.h"
+ 
+ void
+@@ -21,14 +18,5 @@
+ 	va_end(ap);
+ 	fprintf(stderr, "\n");
+ 
+-#ifdef __ANDROID__
+-	// When running from an Android .apk, /dev/stderr and /dev/stdout
+-	// redirect to /dev/null. And when running a test binary
+-	// via adb shell, it's easy to miss logcat. So write to both.
+-	va_start(ap, format);
+-	__android_log_vprint(ANDROID_LOG_FATAL, "runtime/cgo", format, ap);
+-	va_end(ap);
+-#endif
+-
+ 	abort();
+ }
+--- a/src/net/etc_layout.go
++++ b/src/net/etc_layout.go
+@@ -0,0 +1,6 @@
++//go:build android || layout
++
++package net
++
++// etcDir holds the files the resolver reads.
++const etcDir = "@TERMUX_PREFIX@/etc"
+--- a/src/net/etc_other.go
++++ b/src/net/etc_other.go
+@@ -0,0 +1,5 @@
++//go:build !android && !layout
++
++package net
++
++const etcDir = "/etc"
+--- a/src/os/user/etc_layout.go
++++ b/src/os/user/etc_layout.go
+@@ -0,0 +1,6 @@
++//go:build android || layout
++
++package user
++
++// etcDir holds passwd and group.
++const etcDir = "@TERMUX_PREFIX@/etc"
+--- a/src/os/user/etc_other.go
++++ b/src/os/user/etc_other.go
+@@ -0,0 +1,5 @@
++//go:build !android && !layout
++
++package user
++
++const etcDir = "/etc"
+--- a/src/mime/type_android.go
++++ b/src/mime/type_android.go
+@@ -0,0 +1,9 @@
++package mime
++
++func init() {
++	mimeGlobs = []string{
++		"@TERMUX_PREFIX@/local/share/mime/globs2",
++		"@TERMUX_PREFIX@/share/mime/globs2",
++	}
++	typeFiles = []string{"@TERMUX_PREFIX@/etc/mime.types"}
++}
+--- a/src/os/tmp_layout.go
++++ b/src/os/tmp_layout.go
+@@ -0,0 +1,6 @@
++//go:build android || layout
++
++package os
++
++// tmpDir is TempDir's answer without TMPDIR.
++const tmpDir = "@TERMUX_PREFIX@/tmp"
+--- a/src/os/tmp_other.go
++++ b/src/os/tmp_other.go
+@@ -0,0 +1,5 @@
++//go:build unix && !android && !layout
++
++package os
++
++const tmpDir = "/tmp"
+--- a/src/crypto/x509/root_layout.go
++++ b/src/crypto/x509/root_layout.go
+@@ -0,0 +1,8 @@
++//go:build linux && !android && layout
++
++package x509
++
++func init() {
++	certFiles = []string{"@TERMUX_PREFIX@/etc/ssl/certs/ca-certificates.crt", "@TERMUX_PREFIX@/etc/ssl/cert.pem"}
++	certDirectories = []string{"@TERMUX_PREFIX@/etc/ssl/certs"}
++}
+--- a/src/mime/type_layout.go
++++ b/src/mime/type_layout.go
+@@ -0,0 +1,11 @@
++//go:build linux && !android && layout
++
++package mime
++
++func init() {
++	mimeGlobs = []string{
++		"@TERMUX_PREFIX@/local/share/mime/globs2",
++		"@TERMUX_PREFIX@/share/mime/globs2",
++	}
++	typeFiles = []string{"@TERMUX_PREFIX@/etc/mime.types"}
++}

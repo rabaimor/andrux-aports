@@ -72,9 +72,13 @@ def fix(path, api):
                 f.seek(text + v)
                 libc |= f.read(8) == b"libc.so\0"
             if not libc:
-                if INTERP in kinds:
+                f.seek(0)
+                if b"\xff Go buildinf:" in f.read():
+                    pass  # Go's own, no C in it: it asks the kernel itself
+                elif INTERP in kinds:
                     sys.exit(f"{path}: names no libc.so: the archive libc.a went into it")
-                print(f"android-elf: {path} names no libc.so")
+                else:
+                    print(f"android-elf: {path} names no libc.so")
             kept = []
             for tag, value in rows:
                 if tag == RPATH or (machine == ARM64 and tag in LATER and api < 31):
