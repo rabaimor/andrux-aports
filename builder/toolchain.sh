@@ -61,10 +61,11 @@ rm usr/include/sys/capability.h usr/include/sys/shm.h usr/include/sys/sem.h \
 	usr/include/zconf.h usr/include/KHR/khrplatform.h
 for u in char16ptr platform ptypes putil stringoptions ubidi ubrk uchar uconfig ucpmap \
 	udisplaycontext uenum uldnames ulocdata uloc umachine unorm2 urename uscript ustring \
-	utext utf16 utf8 utf utf_old utypes uvernum uversion; do
+	utext utf16 utf8 utf utf_old utypes uvernum uversion parseerr ucol urep utrans; do
 	rm usr/include/unicode/$u.h
 done
-rm -rf usr/include/vulkan usr/include/EGL usr/include/GLES usr/include/GLES2 usr/include/GLES3
+rmdir usr/include/unicode usr/include/KHR
+rm -rf usr/include/vulkan usr/include/vk_video usr/include/EGL usr/include/GLES usr/include/GLES2 usr/include/GLES3
 
 # Android's own zlib with its headers: a recipe names the tree's, and one
 # that forgets to finds none, never Android's without a word

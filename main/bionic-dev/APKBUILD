@@ -1,0 +1,62 @@
+# bionic-dev: by hand, what Alpine's musl-dev is: the C library's headers,
+# start files and link libraries, for a compiler on the phone. Taken from the
+# builder's toolchain (builder/toolchain.sh), the NDK's changed for the
+# library that fills bionic's gaps, so a program built on the phone sees what
+# every package here saw. The phone's own C library is Android's: none here.
+. "$startdir/../layout.sh"
+pkgname=bionic-dev
+pkgver=30
+pkgrel=0
+pkgdesc="Android's C library, bionic (development files), of the NDK"
+url="https://android.googlesource.com/platform/bionic"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT AND GPL-2.0-only WITH Linux-syscall-note"
+# every link takes the library that fills bionic's gaps
+depends="libbionic-compat-dev"
+# the kernel's headers are among bionic's
+provides="libc-dev=$pkgver-r$pkgrel linux-headers=$pkgver-r$pkgrel"
+# its libraries are for the linker alone and hold no code: unread for
+# dependencies, or apk would offer them as the phone's own
+options="!check !strip !tracedeps"
+source=""
+
+package() {
+	local t o f from to
+	case $CARCH in
+	aarch64) t=aarch64-linux-android ;;
+	armv7) t=arm-linux-androideabi ;;
+	x86_64) t=x86_64-linux-android ;;
+	esac
+	from="${NDK:?the toolchain of the builder}/sysroot/usr"
+
+	# the headers: other processors' left out, C++'s and the unwinder's in
+	# packages of their own (libc++)
+	to="$pkgdir/$_PREFIX/include"
+	mkdir -p "$to"
+	for f in "$from"/include/*; do
+		case ${f##*/} in
+		$t) ;;
+		*-linux-android | *-linux-androideabi | c++ | libunwind.h | __libunwind_config.h) continue ;;
+		esac
+		cp -R "$f" "$to/"
+	done
+
+	# the libraries in the folders clang looks in, the one API level every
+	# package is built at; each archive beside its library, or every program
+	# would take the C library in (builder/toolchain.sh)
+	to="$pkgdir/$_LIBDIR/$t"
+	mkdir -p "$to/$API"
+	for f in "$from/lib/$t/$API"/* "$from/lib/$t"/*.[ao]; do
+		case ${f##*/} in
+		libc++* | libm_for_native_bridge.a) continue ;;
+		esac
+		case $f in
+		*/$API/*) o="$to/$API" ;;
+		*) o="$to" ;;
+		esac
+		cp "$f" "$o/"
+	done
+	$STRIP -g "$to/$API/libc.a" "$to/$API/libm.a"
+	find "$pkgdir" -type d -exec chmod 755 {} +
+	find "$pkgdir" -type f -exec chmod 644 {} +
+}

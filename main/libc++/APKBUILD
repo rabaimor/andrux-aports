@@ -4,15 +4,19 @@
 # package is built with, so its version is the NDK's. Termux's recipe
 # fetches the NDK only when building on the phone; here it is the
 # toolchain's. Mode 755, as Alpine's libraries, not Termux's 700.
+# -dev and -static are the same toolchain's headers and archives, for a
+# compiler on the phone, and the unwinder every program built by clang takes
+# in, by the names Alpine gives LLVM's.
 . "$startdir/../layout.sh"
 pkgname=libc++
 pkgver=30
-pkgrel=0
+pkgrel=1
 pkgdesc="C++ Standard Library"
 url="https://libcxx.llvm.org/"
 arch="aarch64 armv7 x86_64"
 license="NCSA"
 options="!check !strip"
+subpackages="$pkgname-dev $pkgname-static llvm-libunwind-dev:unwind_dev llvm-libunwind-static:unwind_static"
 source=""
 
 package() {
@@ -22,5 +26,42 @@ package() {
 	armv7) t=arm-linux-androideabi ;;
 	x86_64) t=x86_64-linux-android ;;
 	esac
-	install -D -m 755 "${NDK:?the toolchain of the builder}/sysroot/usr/lib/$t/libc++_shared.so" "$pkgdir/$_LIBDIR/libc++_shared.so"
+	local from="${NDK:?the toolchain of the builder}/sysroot/usr" to="$pkgdir/$_LIBDIR/$t" f
+	install -D -m 755 "$from/lib/$t/libc++_shared.so" "$pkgdir/$_LIBDIR/libc++_shared.so"
+
+	mkdir -p "$pkgdir/$_PREFIX/include" "$to/$API"
+	cp -R "$from/include/c++" "$from/include/libunwind.h" "$from/include/__libunwind_config.h" \
+		"$pkgdir/$_PREFIX/include/"
+	# in the folders bionic-dev has: libc++.so and libc++.a are the linker's
+	# scripts that name the libraries
+	cp "$from/lib/$t/$API/libc++.so" "$from/lib/$t/$API/libc++.a" "$to/$API/"
+	cp "$from/lib/$t"/libc++*.a "$to/"
+	cp "$NDK"/lib/clang/*/lib/linux/${t%%-*}/libunwind.a "$to/"
+	$STRIP -g "$to"/lib*.a
+	find "$pkgdir/$_PREFIX/include" "$to" -type d -exec chmod 755 {} +
+	find "$pkgdir/$_PREFIX/include" "$to" -type f -exec chmod 644 {} +
+}
+
+dev() {
+	pkgdesc="$pkgdesc (development files)"
+	depends="$pkgname=$pkgver-r$pkgrel bionic-dev"
+	amove $_PREFIX/include/c++ $_LIBDIR/*/*/libc++.so
+}
+
+static() {
+	pkgdesc="$pkgdesc (static library)"
+	depends="$pkgname-dev=$pkgver-r$pkgrel llvm-libunwind-static=$pkgver-r$pkgrel"
+	amove $_LIBDIR/*/*/libc++.a $_LIBDIR/*/libc++*.a
+}
+
+unwind_dev() {
+	pkgdesc="LLVM's libunwind (development files)"
+	depends=""
+	amove $_PREFIX/include/*unwind*
+}
+
+unwind_static() {
+	pkgdesc="LLVM's libunwind (static library)"
+	depends=""
+	amove $_LIBDIR/*/libunwind.a
 }
