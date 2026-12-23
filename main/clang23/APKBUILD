@@ -1,0 +1,475 @@
+# clang23: by hand, Alpine's recipe (main/clang23), the layout's folders in
+# place of /usr and /etc. Its programs that write its own sources are built for
+# the build machine first. Of Alpine's patches those for musl and its fortify
+# are left out; the stack protector is in the config file of the default
+# target, made here, which also names what every program of this system links.
+. "$startdir/../layout.sh"
+pkgver=23.1.8
+# NOTE: Upgrade together with the whole LLVM suite.
+_pkgver=${pkgver/_/-}
+pkgrel=1
+_sover=${pkgver%.*}
+_llvmver=${pkgver%%.*}
+_prevllvmver=$((_llvmver - 1))
+pkgname=clang$_llvmver
+pkgdesc="C language family front-end for LLVM"
+arch="aarch64 armv7 x86_64"
+url="https://llvm.org/"
+license="Apache-2.0 WITH LLVM-exception"
+options="!check"
+makedepends_build="cmake help2man python3 samurai"
+# LLVM's cmake files name every file of its -gtest and -test-utils and stop
+# when one is missing
+makedepends_host="libxml2-dev llvm$_llvmver-dev llvm$_llvmver-gtest llvm$_llvmver-static llvm$_llvmver-test-utils"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+subpackages="
+	$pkgname-static
+	$pkgname-headers
+	$pkgname-libclang
+	$pkgname-libs
+	$pkgname-dev
+	$pkgname-ccache
+	$pkgname-extra-tools:extra
+	"
+source="https://github.com/llvm/llvm-project/releases/download/llvmorg-$_pkgver/llvm-project-$_pkgver.src.tar.xz
+	clang-003-as-needed.patch
+	py3-clang-add-version-to-so-name.patch
+	"
+_basedir="$srcdir/llvm-project-$_pkgver.src"
+builddir="$_basedir/clang"
+# its libraries lie in a folder of its own, the links to them in the system's
+ldpath="$ldpath:/$_LIBDIR/llvm$_llvmver/lib"
+
+# the default target: Android at the API level of every package, by which clang
+# finds the folder of its start files and its config file
+case "$CARCH" in
+aarch64) _triple=aarch64-unknown-linux-android$API ;;
+armv7) _triple=armv7a-unknown-linux-androideabi$API ;;
+x86_64) _triple=x86_64-unknown-linux-android$API ;;
+esac
+
+prepare() {
+	default_prepare
+
+	mv "$_basedir"/clang-tools-extra "$builddir"/tools/extra
+
+	sed -e "s/@@SOVER@@/$_sover/" -i bindings/python/clang/cindex.py
+}
+
+# Whether is this package the default (latest) clang version.
+_default_clang="yes"
+
+if [ "$_default_clang" = yes ]; then
+	subpackages="
+		$subpackages
+		$pkgname-doc
+		$pkgname-analyzer::noarch
+		$pkgname-bash-completion:bash:noarch
+		$pkgname-emacs::noarch
+		py3-$pkgname:python:noarch
+		"
+	provides="clang=$pkgver-r$pkgrel"
+	replaces="clang"
+	depends_dev="$depends_dev $pkgname-extra-tools=$pkgver-r$pkgrel"
+fi
+
+build() {
+	local python_version=$(python3 -V | sed 's/.*\([0-9]\{1,\}\.[0-9]\{1,\}\)\..*/\1/')
+
+	if [ "$_default_clang" = yes ]; then
+		local extras=ON
+	else
+		local extras=OFF
+	fi
+
+	# the build machine's own tools, with the build machine's own compiler and
+	# none of the phone's words for it; the extra tools are named here and not
+	# in LLVM_ENABLE_PROJECTS, prepare having moved their folder
+	env -u CMAKE_TOOLCHAIN_FILE -u CONFIG_SITE -u CPPFLAGS -u LDFLAGS \
+		CC=cc CXX=c++ CFLAGS= CXXFLAGS= \
+		cmake -B native -G Ninja -Wno-dev -S "$_basedir/llvm" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DLLVM_ENABLE_PROJECTS=clang \
+		-DLLVM_EXTERNAL_PROJECTS=clang-tools-extra \
+		-DLLVM_TARGETS_TO_BUILD=X86 \
+		-DLLVM_ENABLE_CURL=OFF \
+		-DLLVM_ENABLE_FFI=OFF \
+		-DLLVM_ENABLE_LIBEDIT=OFF \
+		-DLLVM_ENABLE_LIBXML2=OFF \
+		-DLLVM_ENABLE_ZLIB=OFF \
+		-DLLVM_ENABLE_ZSTD=OFF \
+		-DLLVM_INCLUDE_BENCHMARKS=OFF \
+		-DLLVM_INCLUDE_EXAMPLES=OFF \
+		-DLLVM_INCLUDE_TESTS=OFF
+	cmake --build native --target clang-tblgen llvm-tblgen clang-tidy-confusable-chars-gen
+
+	# cmake writes no run path for Android, so the linker is told Alpine's
+	local ldflags="$LDFLAGS -Wl,-rpath,$_libdir/llvm$_llvmver/lib"
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_EXE_LINKER_FLAGS="$ldflags" \
+		-DCMAKE_MODULE_LINKER_FLAGS="$ldflags" \
+		-DCMAKE_SHARED_LINKER_FLAGS="$ldflags" \
+		-DCLANG_BUILT_STANDALONE=ON \
+		-DCLANG_CONFIG_FILE_SYSTEM_DIR=$_sysconfdir/clang$_llvmver \
+		-DCLANG_DEFAULT_PIE_ON_LINUX=ON \
+		-DCLANG_ENABLE_ARCMT=$extras \
+		-DCLANG_ENABLE_STATIC_ANALYZER=$extras \
+		-DCLANG_INCLUDE_TESTS=OFF \
+		-DCLANG_LINK_CLANG_DYLIB=ON \
+		-DCLANG_PLUGIN_SUPPORT=ON \
+		-DCLANG_PYTHON_BINDINGS_VERSIONS="$python_version" \
+		-DCLANG_SYSTEMZ_DEFAULT_ARCH=z196 \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=$_libdir/llvm$_llvmver \
+		-DCMAKE_MODULE_PATH="$_basedir/cmake/Modules" \
+		-DENABLE_LINKER_BUILD_ID=ON \
+		-DLIBCLANG_BUILD_STATIC=ON \
+		-DLLVM_ENABLE_RTTI=ON \
+		-DLLVM_INCLUDE_TESTS=OFF \
+		-DLLVM_LINK_LLVM_DYLIB=ON \
+		-DLLVM_MAIN_SRC_DIR="$_basedir/llvm" \
+		-DLLVM_NATIVE_TOOL_DIR="$PWD/native/bin" \
+		-DLLVM_PARALLEL_LINK_JOBS=1 \
+		-DLLVM_TABLEGEN_EXE="$PWD/native/bin/llvm-tblgen"
+	cmake --build build
+
+	if [ "$_default_clang" = yes ]; then
+		# clang runs here to tell its options, its library still in the build
+		LD_LIBRARY_PATH="$PWD/build/lib" help2man --no-info \
+			--name "Clang $pkgver-r$pkgrel" \
+			--version-string "$pkgver-r$pkgrel" \
+			--help-option "--help-hidden" \
+			./build/bin/clang > clang.1
+	fi
+}
+
+package() {
+	# the libraries should always exactly match, not just by soname
+	depends="
+		$pkgname-headers=$pkgver-r$pkgrel
+		$pkgname-libs=$pkgver-r$pkgrel
+		bionic-dev
+		libc++-dev
+		llvm-libunwind-static
+		compiler-rt
+		lld
+		llvm$_llvmver-linker-tools
+		"
+
+	# clang reads the config file named after its default target, which it
+	# takes from libLLVM; a line starting with $ is used when linking alone.
+	# The sanitizers are linked in, clang's way on Linux: on Android it would
+	# leave them to a library no phone's loader finds
+	mkdir -p "$pkgdir$_sysconfdir"/clang$_llvmver
+	case "$CARCH" in
+	aarch64) _builtins=libclang_rt.builtins-aarch64-android.a ;;
+	armv7) _builtins=libclang_rt.builtins-arm-android.a ;;
+	x86_64) _builtins=libclang_rt.builtins-x86_64-android.a ;;
+	esac
+	cat > "$pkgdir$_sysconfdir"/clang$_llvmver/"$_triple".cfg <<-EOF
+	--sysroot=$_ROOT
+	-fstack-protector-strong
+	-fstack-clash-protection
+	-static-libsan
+	\$-Wl,-L$_libdir
+	\$-Wl,-rpath=$_libdir
+	\$-Wl,--enable-new-dtags
+	\$-Wl,--no-as-needed
+	\$-lbionic-compat
+	\$-Wl,--as-needed
+	\$-lm
+	\$-Wl,$_libdir/llvm$_llvmver/lib/clang/$_llvmver/lib/linux/$_builtins
+	\$-Wl,--undefined-version
+	EOF
+
+	DESTDIR="$pkgdir" cmake --install build
+	mkdir -p "$pkgdir$_bindir"
+
+	install -Dm644 build/lib/libclang.a -t "$pkgdir$_libdir"/llvm$_llvmver/lib/
+
+	if [ "$_default_clang" = yes ]; then
+		rm "$pkgdir$_libdir"/llvm$_llvmver/share/clang/clang-format-bbedit.applescript
+
+		mkdir -p "$pkgdir$_datadir"/bash-completion/completions
+		mv "$pkgdir$_libdir"/llvm$_llvmver/share/clang/bash-autocomplete.sh \
+			"$pkgdir$_datadir"/bash-completion/completions/clang
+
+		mkdir -p "$pkgdir$_datadir"/emacs/site-lisp
+		mv "$pkgdir$_libdir"/llvm$_llvmver/share/clang/clang-*.el \
+			"$pkgdir$_datadir"/emacs/site-lisp
+		rmdir -p usr/lib/llvm$_llvmver/share/emacs || true
+
+		mv "$pkgdir$_libdir"/llvm$_llvmver/share/man "$pkgdir$_datadir"/
+		# XXX: scan-build specifically needs to stay in llvm path, but scan-view has to not be
+		# everything uses different path lookup logic..
+		mv "$pkgdir$_libdir"/llvm$_llvmver/share/scan-view "$pkgdir$_datadir"/
+
+		mv "$pkgdir$_libdir"/llvm$_llvmver/lib/python3* "$pkgdir$_libdir"
+		mv "$pkgdir$_libdir"/llvm$_llvmver/lib/libscanbuild \
+			"$pkgdir$_libdir"/python3.*/site-packages/
+
+		# symlink everything in the bin dir,
+		# into $_prefix/bin.
+		local clangexes="
+			analyze-build
+			amdgpu-arch
+			c-index-test
+			clang
+			clang-cl
+			clang-cpp
+			clang-include-cleaner
+			clang-linker-wrapper
+			clang++
+			clang-$_llvmver
+			clang-apply-replacements
+			clang-change-namespace
+			clang-check
+			clang-doc
+			clang-extdef-mapping
+			clang-format
+			clang-include-fixer
+			clang-move
+			clang-offload-bundler
+			clang-offload-packager
+			clang-query
+			clang-refactor
+			clang-reorder-fields
+			clang-repl
+			clang-scan-deps
+			clang-tidy
+			clangd
+			diagtool
+			find-all-symbols
+			git-clang-format
+			hmaptool
+			intercept-build
+			modularize
+			nvptx-arch
+			pp-trace
+			run-clang-tidy
+			scan-build
+			scan-build-py
+			scan-view
+			"
+		for clangexe in $clangexes; do
+			ln -sfv ../lib/llvm$_llvmver/bin/$clangexe "$pkgdir$_bindir"/$clangexe
+		done
+		ln -sfv ../lib/llvm$_llvmver/bin/clang-$_llvmver "$pkgdir$_bindir"/clang++-$_llvmver
+
+		# cc and c++, for the programs that ask for them by those names; never
+		# gcc or g++, clang handing a language it does not know to gcc and
+		# starting itself without end
+		ln -sfv ../lib/llvm$_llvmver/bin/clang-$_llvmver "$pkgdir$_bindir"/cc
+		ln -sfv ../lib/llvm$_llvmver/bin/clang-$_llvmver "$pkgdir$_bindir"/c++
+
+		install -Dm644 "$builddir"/clang.1 -t "$pkgdir$_datadir"/man/man1/
+	else
+		ln -sfv ../lib/llvm$_llvmver/bin/clang-$_llvmver "$pkgdir$_bindir"/clang-$_llvmver
+		ln -sfv ../lib/llvm$_llvmver/bin/clang-$_llvmver "$pkgdir$_bindir"/clang++-$_llvmver
+
+		# delete things we don't want non-latest of
+		rm -r "$pkgdir$_libdir"/llvm$_llvmver/share
+		rm -r "$pkgdir$_libdir"/llvm$_llvmver/lib/python3*
+	fi
+
+	local libs="
+		libclang-cpp.so
+		libclang-cpp.so.$_sover
+		libclang.so
+		libclang.so.$_sover
+		libclang.so.$pkgver
+		"
+	for lib in $libs; do
+		ln -sfv ../lib/llvm$_llvmver/lib/$lib "$pkgdir$_libdir"/$lib
+	done
+
+	# compat symlink back to fix clang with -no-canonical-prefixes
+	mkdir -p "$pkgdir$_libdir"/clang/
+	ln -sfv ../llvm$_llvmver/lib/clang/$_llvmver "$pkgdir$_libdir"/clang/$_llvmver
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	default_dev
+	_default_replace
+
+	# move cmake to -dev
+	amove $_LIBDIR/llvm$_llvmver/lib/cmake/clang
+
+	# create cmakedir symlinks, so find_package works
+	# llvm does the same thing- versioned, plus unversioned default.
+	mkdir -p "$subpkgdir/$_LIBDIR"/cmake
+	ln -sfv ../llvm$_llvmver/lib/cmake/clang "$subpkgdir/$_LIBDIR"/cmake/clang$_llvmver
+	if [ "$_default_clang" = yes ]; then
+		ln -sfv clang$_llvmver "$subpkgdir/$_LIBDIR"/cmake/clang
+	fi
+}
+
+static() {
+	default_static
+	_default_replace
+}
+
+bash() {
+	default_bashcomp
+	_default_replace
+}
+
+libs() {
+	default_libs
+	# this can fail depending on the symlinks and is already moved
+	amove $_LIBDIR/libclang-cpp.so.* || true
+	amove $_LIBDIR/llvm$_llvmver/lib/libclang-cpp.so*
+	_default_replace
+}
+
+libclang() {
+	_default_replace
+	replaces="$replaces clang-libs"
+	depends="$pkgname-headers=$pkgver-r$pkgrel"
+
+	# we add an extra subpackage for this so things that link to libclang don't
+	# have to pull libclang-cpp too (separate)
+	amove $_LIBDIR/libclang.so.*
+	amove $_LIBDIR/llvm$_llvmver/lib/libclang.so*
+}
+
+analyzer() {
+	pkgdesc="Clang source code analysis framework"
+	depends="$pkgname=$pkgver-r$pkgrel py3-$pkgname=$pkgver-r$pkgrel perl python3"
+	_default_replace
+
+	amove \
+		$_BINDIR/scan* \
+		$_BINDIR/analyze-build* \
+		$_BINDIR/intercept-build* \
+		$_LIBDIR/llvm$_llvmver/bin/scan* \
+		$_LIBDIR/llvm$_llvmver/bin/analyze-build* \
+		$_LIBDIR/llvm$_llvmver/bin/intercept-build* \
+		$_LIBDIR/llvm$_llvmver/libexec/*-analyzer* \
+		$_LIBDIR/llvm$_llvmver/libexec/analyze-* \
+		$_LIBDIR/llvm$_llvmver/libexec/intercept-* \
+		$_LIBDIR/llvm$_llvmver/lib/libear* \
+		$_LIBDIR/llvm$_llvmver/share/scan-build \
+		$_DATADIR/scan-view
+}
+
+headers() {
+	_default_replace
+	amove $_LIBDIR/llvm$_llvmver/lib/clang/$_llvmver/include
+}
+
+extra() {
+	pkgdesc="Extra tools built using Clang's tooling APIs"
+	_default_replace
+
+	if [ "$_default_clang" = yes ]; then
+		amove \
+			$_BINDIR/amdgpu-arch \
+			$_BINDIR/clang-apply-replacements* \
+			$_BINDIR/clang-change-namespace* \
+			$_BINDIR/clang-check* \
+			$_BINDIR/clang-doc* \
+			$_BINDIR/clang-extdef-mapping* \
+			$_BINDIR/clang-format* \
+			$_BINDIR/clang-include-cleaner* \
+			$_BINDIR/clang-include-fixer* \
+			$_BINDIR/clang-move* \
+			$_BINDIR/clang-offload-bundler* \
+			$_BINDIR/clang-query* \
+			$_BINDIR/clang-refactor* \
+			$_BINDIR/clang-reorder-fields* \
+			$_BINDIR/clang-repl* \
+			$_BINDIR/clang-scan-deps* \
+			$_BINDIR/clang-tidy* \
+			$_BINDIR/clangd* \
+			$_BINDIR/c-index-test* \
+			$_BINDIR/diagtool* \
+			$_BINDIR/find-all-symbols* \
+			$_BINDIR/git-clang-format* \
+			$_BINDIR/hmaptool* \
+			$_BINDIR/modularize* \
+			$_BINDIR/nvptx-arch \
+			$_BINDIR/pp-trace* \
+			$_BINDIR/run-clang-tidy* \
+			$_LIBDIR/llvm$_llvmver/bin/clang-check* \
+			$_LIBDIR/llvm$_llvmver/bin/clang-extdef-mapping* \
+			$_LIBDIR/llvm$_llvmver/share/clang/clang* \
+			$_LIBDIR/llvm$_llvmver/share/clang/run-find-all-symbols.py
+	fi
+
+	amove \
+		$_LIBDIR/llvm$_llvmver/bin/clang-apply-replacements* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-change-namespace* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-doc* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-format* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-include-cleaner* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-include-fixer* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-move* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-offload-bundler* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-query* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-refactor* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-reorder-fields* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-repl* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-scan-deps* \
+		$_LIBDIR/llvm$_llvmver/bin/clang-tidy* \
+		$_LIBDIR/llvm$_llvmver/bin/clangd* \
+		$_LIBDIR/llvm$_llvmver/bin/diagtool* \
+		$_LIBDIR/llvm$_llvmver/bin/find-all-symbols* \
+		$_LIBDIR/llvm$_llvmver/bin/git-clang-format* \
+		$_LIBDIR/llvm$_llvmver/bin/hmaptool* \
+		$_LIBDIR/llvm$_llvmver/bin/modularize* \
+		$_LIBDIR/llvm$_llvmver/bin/pp-trace* \
+		$_LIBDIR/llvm$_llvmver/bin/run-clang-tidy*
+
+	if want_check; then
+		amove $_LIBDIR/llvm$_llvmver/bin/c-index-test*
+	fi
+}
+
+emacs() {
+	_default_replace
+	pkgdesc="clang plugin for emacs"
+	install_if="$pkgname-extra-tools=$pkgver-r$pkgrel emacs"
+
+	amove	$_DATADIR/emacs
+}
+
+python() {
+	pkgdesc="Clang Python Bindings"
+	depends="$pkgname-libclang=$pkgver-r$pkgrel python3"
+	provides="py3-clang=$pkgver-r$pkgrel"
+	replaces="py3-clang"
+
+	amove $_LIBDIR/python*
+}
+
+ccache() {
+	_default_replace
+	pkgdesc="$pkgdesc (ccache symlinks)"
+	install_if="$pkgname=$pkgver-r$pkgrel ccache"
+	replaces="$replaces ccache"
+
+	mkdir -p "$subpkgdir/$_LIBDIR"/ccache/bin
+	ln -sfv ../../../bin/ccache "$subpkgdir/$_LIBDIR"/ccache/bin/clang-$_llvmver
+	ln -sfv ../../../bin/ccache "$subpkgdir/$_LIBDIR"/ccache/bin/clang++-$_llvmver
+	if [ "$_default_clang" = yes ]; then
+		ln -sfv ../../../bin/ccache "$subpkgdir/$_LIBDIR"/ccache/bin/clang++
+		ln -sfv ../../../bin/ccache "$subpkgdir/$_LIBDIR"/ccache/bin/clang
+	fi
+}
+
+_default_replace() {
+	if [ "$_default_clang" = yes ]; then
+		replaces="clang${subpkgname#"$pkgname"} clang$_prevllvmver${subpkgname#"$pkgname"}"
+		provides="clang${subpkgname#"$pkgname"}=$pkgver-r$pkgrel"
+	fi
+}
+
+sha512sums="
+373ab6cede3e9a41aed94eb49fb67ab9baf7d800ef911a78a71e81bad8baffa17f1606f3f7acacf9f2bf3d0a977d04b999530e8124527757e22356953be9ecbe  llvm-project-23.1.8.src.tar.xz
+538ab9eca207c17cb71492f055ccc381ea6281a3784be6b1ada20a2766d42acde8cee01b28020f1c93b39587a4a9e4ff2b1204a9ccf4c482027fc53285174ac8  clang-003-as-needed.patch
+6aaa267fc45ff16870c4654c1590438df347b0b6482ca6d20282ba4842052907b8cbb11f418a587bd52154308ce70779045ff320e14e97cf80a08acd56910dbb  py3-clang-add-version-to-so-name.patch
+"

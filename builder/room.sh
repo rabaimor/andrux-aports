@@ -179,6 +179,8 @@ GISCANNER_C=$(command -v g-ir-scanner) &&
 [ -z "$GISCANNER_C" ] || [ ! -d "$lib/gobject-introspection/giscanner" ] ||
 	ln -sfn "$GISCANNER_C" "$lib/gobject-introspection/giscanner/"
 export PATH="${phone:+$phone:}$here/room-bin:$PATH"
-abuild -d
+# ROOM_KEEP leaves a failed build on disk (build.sh); ROOM_STEPS, abuild's own
+# steps as "build rootpkg", goes on in it after the recipe is mended
+abuild ${ROOM_KEEP:+-K} -d ${ROOM_STEPS:-}
 # the loud check: a package that names a folder of the build machine fails
 sh "$here/leaks.sh" "$r"
