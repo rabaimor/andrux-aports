@@ -1,0 +1,18 @@
+# build-base: by hand, Alpine's recipe (main/build-base), with clang in gcc's
+# place, the compiler Android's C library is built with, and its linker, lld.
+# Without fortify-headers: bionic has its own.
+. "$startdir/../layout.sh"
+pkgname=build-base
+pkgver=0.5
+pkgrel=0
+url="https://gitlab.alpinelinux.org/alpine/aports/-/blob/master/main/build-base/APKBUILD"
+pkgdesc="Meta package for build base"
+depends="binutils clang file libc++-dev libc-dev lld make patch"
+arch="noarch"
+license="MIT"
+options="!check"
+builddir="$srcdir"
+
+package() {
+	mkdir -p "$pkgdir"
+}

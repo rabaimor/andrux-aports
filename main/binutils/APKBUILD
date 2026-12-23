@@ -1,0 +1,105 @@
+# binutils: by hand, Alpine's recipe (main/binutils), the layout's folders in
+# place of /usr and /etc. For the phone itself alone, without gold, gprofng and
+# debuginfod. Of Termux's patches the one that names Android's loader.
+. "$startdir/../layout.sh"
+pkgname=binutils
+pkgver=2.45.1
+pkgrel=1
+pkgdesc="Tools necessary to build programs"
+url="https://www.gnu.org/software/binutils/"
+makedepends_build="bison flex texinfo"
+makedepends_host="zlib-dev"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://ftp.gnu.org/gnu/binutils/binutils-$pkgver.tar.xz
+	0001-Revert-PR25882-.gnu.attributes-are-not-checked-for-s.patch
+	binutils-ld-fix-static-linking.patch
+	s390x-pie.patch
+	bfd-dynamic_interpreter.patch.termux
+	"
+options="!check"
+builddir="$srcdir/$pkgname-$pkgver"
+
+if [ -z "$BOOTSTRAP" ]; then
+	# jansson is no package here, so its option is left out
+	makedepends_host="$makedepends_host zstd-dev"
+	_noboot_configure="--with-zstd"
+fi
+
+prepare() {
+	default_prepare
+	_patch bfd-dynamic_interpreter.patch.termux
+}
+
+build() {
+	_configure
+	make
+}
+
+_configure() {
+	local _sysroot=/
+	# without libiberty's archive, Alpine's -dev has it: installed, libtool
+	# links libctf and libopcodes again against it, and lld does not take its
+	# code, built for a fixed address, into a shared library
+	local _cross_configure="--enable-shared --disable-install-libiberty"
+
+	mkdir -p "$srcdir/build-$CTARGET_ARCH"
+	cd "$srcdir/build-$CTARGET_ARCH"
+
+	CFLAGS="$CFLAGS -O2" \
+	CXXFLAGS="$CXXFLAGS -O2" \
+	CC_FOR_BUILD=cc \
+	"$builddir"/configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--target="$CTARGET" \
+		--with-build-sysroot="$CBUILDROOT" \
+		--with-sysroot=$_sysroot \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--sysconfdir="$_sysconfdir" \
+		--with-lib-path="$_libdir" \
+		$_cross_configure \
+		--disable-gold \
+		$_noboot_configure \
+		--disable-gdb \
+		--disable-gprofng \
+		--with-debuginfod=no \
+		--disable-multilib \
+		--disable-nls \
+		--disable-werror \
+		--enable-64-bit-bfd \
+		--enable-colored-disassembly \
+		--enable-default-execstack=no \
+		--enable-default-hash-style=gnu \
+		--enable-deterministic-archives \
+		--enable-ld=default \
+		--enable-new-dtags \
+		--enable-plugins \
+		--enable-relro \
+		--enable-threads \
+		--with-mmap \
+		--with-pic \
+		--with-system-zlib
+	make configure-host configure-target
+}
+
+package() {
+	make -C "$srcdir/build-$CTARGET_ARCH" install DESTDIR="$pkgdir"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+ea030419eba387579ab717be7e3223fc99e93b586860b06003c12489f93441640d4082736f76aa5e98233db4f46e232f536a45e471486de1f5b64e1b827c167e  binutils-2.45.1.tar.xz
+70ec22bd72ef6dddecfd970613387dd4a8cdc8730dd3cbf03d5a0c3a7c4d839383167bb06dad21bf7c235329fd44b5dc4aefe762f68544f17155cf002bf1be4a  0001-Revert-PR25882-.gnu.attributes-are-not-checked-for-s.patch
+ecee33b0e435aa704af1c334e560f201638ff79e199aa11ed78a72f7c9b46f85fbb227af5748e735fd681d1965fcc42ac81b0c8824e540430ce0c706c81e8b49  binutils-ld-fix-static-linking.patch
+762ee44a847d56467294adad113562ba0bafbb90828530f93e7e2ee383bf7d52be58c5def6a2ff0e1ae7d24ab6682f220f7c6fe2fecab2b55fd4d31ef55e0e58  s390x-pie.patch
+30d9543dc858ce0ed366c11a0479377441ab16a2e49e7b789b3b9cfdcddec762888ae4448f22e51765f1e6c999b70c39f1e472f4cefe8d2b0d5d34083dfb81e4  bfd-dynamic_interpreter.patch.termux
+"
