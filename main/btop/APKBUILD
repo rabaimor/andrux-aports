@@ -1,10 +1,10 @@
 # btop: by hand, Alpine's recipe (community/btop), the layout's folders in
-# place of /usr and /etc. Without its manual: lowdown, which makes it, is no
-# package here yet.
+# place of /usr and /etc. lowdown, which makes its manual, is the build
+# machine's.
 . "$startdir/../layout.sh"
 pkgname=btop
 pkgver=1.4.8
-pkgrel=0
+pkgrel=1
 pkgdesc="Resource monitor"
 url="https://github.com/aristocratos/btop"
 license="Apache-2.0"

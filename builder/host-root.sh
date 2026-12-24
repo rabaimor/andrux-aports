@@ -46,5 +46,7 @@ export XML_CATALOG_FILES=$dir/xml/catalog
 export FORMAT_DIR=$root/usr/share/xmlto/format
 # swig's library
 export SWIG_LIB=$(ls -d "$root"/usr/share/swig/* 2> /dev/null | head -n 1)
+# bmake's own rules
+export MAKESYSPATH=$root/usr/share/mk
 E
 echo "$dir/env.sh"
