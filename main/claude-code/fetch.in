@@ -5,13 +5,29 @@
 # Its use is under Anthropic's terms: https://code.claude.com/docs/en/legal-and-compliance
 export PATH=@BIN@
 f=@DIR@/claude.program
+p=$f.@VERSION@.part
 good() { [ -e "$1" ] && [ "$(sha256sum < "$1")" = "@SUM@  -" ]; }
+size() { [ -e $p ] && wc -c < $p || echo 0; }
 ! good $f || exit 0
-echo "claude-code: fetching version @VERSION@ from Anthropic, $((@SIZE@ / 1000000)) MB"
-if curl -fsS --retry 3 -o $f.new https://downloads.claude.ai/claude-code-releases/@VERSION@/linux-arm64-musl/claude &&
-	good $f.new && chmod 755 $f.new && sync $f.new && mv $f.new $f; then
+for o in $f.*; do [ "$o" = $p ] || rm -f "$o"; done
+[ $(size) -lt @SIZE@ ] || good $p || rm -f $p
+echo "claude-code: fetching version @VERSION@ from Anthropic, $(((@SIZE@ - $(size)) / 1000000)) MB to go; on a slow network this takes minutes"
+# a part left by a cut connection or an ended install is gone on with; a connection still for a minute counts as cut;
+# three tries in a row that bring nothing end it
+n=0
+while s=$(size) && [ $s -lt @SIZE@ ] && [ $n -lt 3 ]; do
+	[ $n = 0 ] || sleep 5
+	curl -fsS -C - --connect-timeout 30 --speed-limit 1 --speed-time 60 -o $p \
+		https://downloads.claude.ai/claude-code-releases/@VERSION@/linux-arm64-musl/claude
+	[ $(size) -gt $s ] && n=0 || n=$((n + 1))
+done
+if good $p && chmod 755 $p && sync $p && mv $p $f; then
 	exit 0
 fi
-rm -f $f.new
-echo "claude-code: the program could not be fetched, or is not the one its sum names; once online, as root: @DIR@/fetch" >&2
+if [ $(size) -lt @SIZE@ ]; then
+	echo "claude-code: the program is not whole yet, $(($(size) / 1000000)) MB are kept; once online, as root, this goes on from there: @DIR@/fetch" >&2
+else
+	rm -f $p
+	echo "claude-code: what came is not the program its sum names, and is taken away; to try again, as root: @DIR@/fetch" >&2
+fi
 exit 1

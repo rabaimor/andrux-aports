@@ -1,3 +1,3 @@
 #!@ROOT@/@BINDIR@/sh
 # the program fetched at install, which apk knows nothing of
-rm -f @ROOT@/@LIBDIR@/claude-code/claude.program
+rm -f @ROOT@/@LIBDIR@/claude-code/claude.program @ROOT@/@LIBDIR@/claude-code/claude.program.*
