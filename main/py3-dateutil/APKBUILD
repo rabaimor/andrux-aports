@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=py3-dateutil
 pkgver=4.0.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Python3 extensions for datetime module"
 options="!check"
 url="https://dateutil.readthedocs.io"
@@ -18,6 +18,13 @@ builddir="$srcdir/dateutil-$pkgver"
 
 replaces="py-dateutil" # Backwards compatibility
 provides="py-dateutil=$pkgver-r$pkgrel" # Backwards compatibility
+
+prepare() {
+	default_prepare
+	# the local time zone is the tree's
+	sed -i "s|^TZFILES = \[\"/etc/localtime\"|TZFILES = [\"$_sysconfdir/localtime\"|" src/dateutil/tz/tz.py
+	grep -q "^TZFILES = ..$_sysconfdir/" src/dateutil/tz/tz.py
+}
 
 build() {
 	export SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver
