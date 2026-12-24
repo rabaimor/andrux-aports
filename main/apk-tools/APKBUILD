@@ -18,7 +18,7 @@
 . "$startdir/../layout.sh"
 pkgname=apk-tools
 pkgver=3.0.14
-pkgrel=1
+pkgrel=2
 pkgdesc="Alpine Package Keeper - package manager for alpine"
 url="https://gitlab.alpinelinux.org/alpine/apk-tools"
 arch="aarch64 armv7 x86_64"
@@ -32,6 +32,7 @@ makedepends_build="meson ninja"
 options="!check"
 source="https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v$pkgver/apk-tools-v$pkgver.tar.gz
 	system-root.patch
+	sync-before-rename.patch
 	"
 builddir="$srcdir/apk-tools-v$pkgver"
 
@@ -84,4 +85,5 @@ package() {
 sha512sums="
 a2d43c36597bdb923f6ef0b911b839c8ba093c6d7553aab7b519582f7430ca4ae84e1c84b93415fb266e128b582aa14521cd6beaa118ad53c6daaa36f5d66435  apk-tools-v3.0.14.tar.gz
 936545df2daf70e8785fc257a9ff221d8718e2cbe18b06d40497539760c0a4b9636b04ebd9cdeb56e2757f69ccda5d0ebee934fcd6a15028b7e8429c1f0910b0  system-root.patch
+fc69ea53ba7b1d12340a997a3d785fa2d8cd07c8188f3e7af4aa12de8f8310c3fd43ddce152d9c0f151251b8b9ac7fc87312ca7ba259c4b3de5158303460e8e0  sync-before-rename.patch
 "

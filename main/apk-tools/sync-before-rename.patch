@@ -1,0 +1,87 @@
+apk renames a package's files into place, and its own database, before their
+data is on the disk, and syncs only once all is done. ext4 writes a renamed
+file's data first; f2fs, every phone's /data, does not: power lost in between
+left busybox, apk and bionicbox full of zeros, in a tree with no way in
+(measured, Android 14's f2fs, 2026-12-24). Here the data is written first:
+one syncfs for each package before its renames, under the same conditions as
+apk's own sync at the end, --sync=no still turning it off, and one fdatasync
+for each file of the database.
+diff --git a/src/apk_database.h b/src/apk_database.h
+index 001c27b..c193ac5 100644
+--- a/src/apk_database.h
++++ b/src/apk_database.h
+@@ -201,6 +201,7 @@ struct apk_database {
+ 
+ 	unsigned int memfd_failed : 1;
+ 	unsigned int performing_preupgrade : 1;
++	unsigned int sync_files : 1;
+ 	unsigned int usermode : 1;
+ 	unsigned int root_tmpfs : 1;
+ 	unsigned int cache_writable : 1;
+diff --git a/src/commit.c b/src/commit.c
+index 9c24047..27fc615 100644
+--- a/src/commit.c
++++ b/src/commit.c
+@@ -313,13 +313,19 @@ static int run_commit_hooks(struct apk_database *db, int type)
+ 		NULL);
+ }
+ 
+-static void sync_if_needed(struct apk_database *db)
++static bool sync_needed(struct apk_database *db)
+ {
+ 	struct apk_ctx *ac = db->ctx;
+-	if (ac->flags & APK_SIMULATE) return;
+-	if (ac->sync == APK_NO) return;
+-	if (ac->sync == APK_AUTO && (ac->root_set || db->usermode || !running_on_host())) return;
+-	apk_out_progress_note(&ac->out, "syncing disks...");
++	if (ac->flags & APK_SIMULATE) return false;
++	if (ac->sync == APK_NO) return false;
++	if (ac->sync == APK_AUTO && (ac->root_set || db->usermode || !running_on_host())) return false;
++	return true;
++}
++
++static void sync_if_needed(struct apk_database *db)
++{
++	if (!sync_needed(db)) return;
++	apk_out_progress_note(&db->ctx->out, "syncing disks...");
+ 	sync();
+ }
+ 
+@@ -397,6 +403,7 @@ int apk_solver_commit_changeset(struct apk_database *db,
+ 	int r, errors = 0, pkg_diff = 0;
+ 
+ 	assert(world);
++	db->sync_files = sync_needed(db);
+ 	if (apk_db_check_world(db, world) != 0) {
+ 		apk_err(out, "Not committing changes due to missing repository tags.");
+ 		return -1;
+diff --git a/src/database.c b/src/database.c
+index 5f3c01e..c401647 100644
+--- a/src/database.c
++++ b/src/database.c
+@@ -3367,6 +3367,10 @@ int apk_db_install_pkg(struct apk_database *db, struct apk_package *oldpkg,
+ 			apk_pkg_uninstall(db, newpkg);
+ 			goto ret_r;
+ 		}
++		// A rename may reach the disk before the file's data does: without
++		// this, power lost right after leaves zeros under the final name.
++		if (db->sync_files && syncfs(db->root_fd) < 0)
++			apk_warn(&db->ctx->out, "syncfs: %s", apk_error_str(errno));
+ 		apk_db_migrate_files(db, ipkg, oldpkg ? &fileids : NULL);
+ 	}
+ 
+diff --git a/src/io.c b/src/io.c
+index ed9c458..dcda328 100644
+--- a/src/io.c
++++ b/src/io.c
+@@ -1083,6 +1083,10 @@ static int fdo_close(struct apk_ostream *os)
+ 
+ 	fdo_flush(fos);
+ 
++	// The data before the name: the rename below may reach the disk first.
++	if (fos->file && fos->os.rc == 0 && fdatasync(fos->fd) < 0 && errno != EINVAL)
++		apk_ostream_cancel(os, -errno);
++
+ #ifdef HAVE_O_TMPFILE
+ 	if (fos->tmpfile && fos->os.rc == 0) {
+ 		char fdname[NAME_MAX];
