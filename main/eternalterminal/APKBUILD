@@ -1,0 +1,63 @@
+# eternalterminal: by hand, since Alpine has none, after its own build. Its
+# reports to its author's server are left out, the libraries it brings itself
+# kept: its release is made with them.
+. "$startdir/../layout.sh"
+pkgname=eternalterminal
+pkgver=7.1.1
+pkgrel=0
+pkgdesc="Remote shell that reconnects by itself without interrupting the session"
+url="https://eternalterminal.dev/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+options="!check"
+depends="openssh"
+makedepends_build="cmake samurai"
+makedepends_host="abseil-cpp-dev libsodium-dev openssl-dev protobuf-dev zlib-dev"
+subpackages="$pkgname-bash-completion $pkgname-zsh-completion"
+source="$pkgname-$pkgver.tar.gz::https://github.com/MisterTea/EternalTerminal/archive/refs/tags/et-v$pkgver.tar.gz
+	start-at-root.patch
+	"
+builddir="$srcdir/EternalTerminal-et-v$pkgver"
+
+prepare() {
+	default_prepare
+	sed -i "s|@ROOT@|$_ROOT|g" src/base/SecureFileUnix.cpp
+	_paths src
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DBUILD_TESTING=OFF \
+		-DDISABLE_VCPKG=ON \
+		-DDISABLE_TELEMETRY=ON \
+		-DBASH_COMPLETION_COMPLETIONSDIR="$_datadir/bash-completion/completions" \
+		-DZSH_COMPLETIONS_DIR="$_datadir/zsh/site-functions" \
+		-DProtobuf_PROTOC_EXECUTABLE="$_bindir/protoc" \
+		-DCMAKE_CXX_FLAGS="$CXXFLAGS -Wno-error=#warnings -Wno-error=deprecated-declarations"
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 etc/et.cfg "$pkgdir$_sysconfdir"/et.cfg
+	install -Dm644 LICENSE -t "$pkgdir$_datadir/licenses/$pkgname"
+	# its systemd service as a dinit one; installed, not enabled
+	install -d "$pkgdir$_libdir"/dinit.d
+	printf '%s\n' "# etserver: Eternal Terminal's server, port 2022, as its own systemd service runs it; installed, not enabled" \
+		"type = process" \
+		"command = $_bindir/etserver --cfgfile=$_sysconfdir/et.cfg --logtostdout" \
+		"restart = on-failure" \
+		"log-type = buffer" > "$pkgdir$_libdir"/dinit.d/etserver
+	chmod 644 "$pkgdir$_libdir"/dinit.d/etserver
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+5f15ee7892835ec54cd9d72788c7a17f71b027c2e75d268182487db11bfcfbf1c4a6e9d595af9cc88c95e7aae8ab343917a3207c803da97f4291f865be14ed4b  eternalterminal-7.1.1.tar.gz
+49098d6373f0b6e5e05d2e5e2fa1d5c58af292d3a8ec95f110c12c009d589879e8d82bda80fef2dd4288ea6d0ae592ed5c996e5fff95a9026737d67bc2ef9b00  start-at-root.patch
+"

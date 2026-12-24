@@ -1,0 +1,79 @@
+# openexr: by hand, Alpine's recipe (main/openexr), the layout's folders in
+# place of /usr and /etc. Without the images, which its tests alone read.
+. "$startdir/../layout.sh"
+pkgname=openexr
+pkgver=3.4.19
+pkgrel=0
+pkgdesc="High dynamic-range image file format library"
+url="https://www.openexr.com/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause"
+# cmake files fail when libdeflate-static is missing
+depends_dev="libdeflate-static"
+makedepends_build="cmake samurai"
+makedepends_host="$depends_dev imath-dev libdeflate-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-tools
+	$pkgname-dev
+	$pkgname-libiex
+	$pkgname-libilmthread
+	$pkgname-libopenexr
+	$pkgname-libopenexrcore
+	$pkgname-libopenexrutil
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/AcademySoftwareFoundation/openexr/archive/v$pkgver.tar.gz
+	CVE-2026-88384.patch
+	dwa-big-endian.patch
+	"
+
+build() {
+	CFLAGS="$CFLAGS -O2" \
+	CXXFLAGS="$CXXFLAGS -O2" \
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DBUILD_SHARED_LIBS=True \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DBUILD_TESTING=OFF
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+tools() {
+	amove $_BINDIR
+}
+
+libiex() {
+	amove $_LIBDIR/libIex-*.so.*
+}
+
+libilmthread() {
+	amove $_LIBDIR/libIlmThread-*.so.*
+}
+
+libopenexr() {
+	amove $_LIBDIR/libOpenEXR-*.so.*
+}
+
+libopenexrcore() {
+	amove $_LIBDIR/libOpenEXRCore-*.so.*
+}
+
+libopenexrutil() {
+	amove $_LIBDIR/libOpenEXRUtil-*.so.*
+}
+
+sha512sums="
+4ae607e61b00a24d21387e91b9d437c4540f0a69292b7fad417f4977c8876f9e0ce96f1212ee09b2c1bf9dd0bba7c980edd147f44e3cc2fccf788cf40fa2fb68  openexr-3.4.19.tar.gz
+d7e05ab67789af322859f8d7a7a7d1418c675fc271e61f85f2da464eb4f6c9601dbabd9ffca8bcb764e54b22bd1c7a29ddd306f232c928c17708aabb715760e2  CVE-2026-88384.patch
+2f50ea254f4da298a922638d88afa3f791591942a0355381343b3ba263785d1ed2a64ad6ea004d7cf319c692dae8a886ab4a0aa64c257feb2c71f028876d96b2  dwa-big-endian.patch
+"

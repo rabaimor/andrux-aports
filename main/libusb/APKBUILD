@@ -1,0 +1,40 @@
+# libusb: by hand, Alpine's recipe (main/libusb), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libusb
+pkgver=1.0.30
+pkgrel=0
+pkgdesc="Library that enables userspace access to USB devices"
+url="https://libusb.info/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+subpackages="$pkgname-dev"
+replaces="libusbx"
+makedepends_build=""
+makedepends_host=""
+source="https://github.com/libusb/libusb/releases/download/v$pkgver/libusb-$pkgver.tar.bz2"
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--disable-udev \
+		--enable-static
+	make -j1
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+b14241bc499cdf353bb7fe02cea9a754b011f40ef0d0376ff8921f129f888b514d481e54c6aa380be04f655e027aaf4d6d9eba142b15758dea2e32f64af7b0c2  libusb-1.0.30.tar.bz2
+"

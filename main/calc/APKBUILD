@@ -1,0 +1,46 @@
+# calc: by hand, since Alpine has none; the names of its folders in place of
+# Linux's. It builds small programs that measure the machine it is for: they
+# are the phone's, which run in the build room.
+. "$startdir/../layout.sh"
+pkgname=calc
+pkgver=2.17.0.2
+pkgrel=0
+pkgdesc="Arbitrary precision console calculator"
+url="http://www.isthe.com/chongo/tech/comp/calc/"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-only"
+options="!check"
+makedepends_host="ncurses-dev readline-dev"
+subpackages="$pkgname-doc $pkgname-dev $pkgname-libs"
+source="$pkgname-$pkgver.tar.gz::https://github.com/lcn2/calc/archive/refs/tags/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	sed -i "s| -I/usr/include | |" help/Makefile  # the build machine's
+	_paths config.h hist.c file.c func.c lib_util.c
+}
+
+_make() {
+	make -j1 target=Linux CC="$CC" LCC="$CC" AR="$AR" RANLIB="$RANLIB" STRIP=true \
+		COMMON_ADD="$CFLAGS" COMMON_LDADD="$LDFLAGS" LDCONFIG=: \
+		PREFIX="$_prefix" BINDIR="$_bindir" LIBDIR="$_libdir" INCDIR="$_includedir" \
+		CALC_SHAREDIR="$_datadir/calc" SCRIPTDIR="$_datadir/calc/cscript" MANDIR="$_datadir/man/man1" \
+		DEFAULT_LIB_INSTALL_PATH="$_libdir" \
+		USE_READLINE=-DUSE_READLINE READLINE_LIB=-lreadline READLINE_EXTRAS= "$@"
+}
+
+build() {
+	_make calc-dynamic-only
+}
+
+package() {
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir/man/man1"
+	_make T="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+825d69588c60f36226798ea7001985b4615a6be020a62a0987982436902be4c7d88a94840c02e1f0cceda65b2ad3949dba669797b7f31123844f11bc3327fe4a  calc-2.17.0.2.tar.gz
+"
