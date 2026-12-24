@@ -1,0 +1,50 @@
+# claude-code: by hand. Anthropic's program is not in this package: its terms
+# give nobody else the right to pass it on, so it is fetched from Anthropic as
+# the package is installed, as Alpine's msttcorefonts-installer does for
+# Microsoft's fonts, and checked by the sum below, Anthropic's own.
+# It is run as published, not one byte changed: lib/claude-code/claude is
+# musl's loader under the program's name, which starts claude.program beside
+# it (main/musl, program-name.patch). That copy of musl is taken in as this is
+# built, so a new musl wants a new pkgrel here.
+# Its own updater is off, since apk brings its versions; pkgver is the release
+# of its stable channel, https://downloads.claude.ai/claude-code-releases/stable,
+# the sum and the size from manifest.json there, linux-arm64-musl's.
+. "$startdir/../layout.sh"
+pkgname=claude-code
+pkgver=2.1.352
+pkgrel=1
+_sum=25faf184d030daada8f53e358b7d54f6b1f57a2e0937d8d7f1423c9213caede4
+_size=334525464
+pkgdesc="Agentic coding tool of Anthropic's; the program is fetched from Anthropic at install"
+url="https://code.claude.com/docs/"
+arch="aarch64"
+license="LicenseRef-claude-code"
+# bash for its shell tool; resolv-conf for musl's resolver
+depends="bash busybox curl ca-certificates-bundle resolv-conf"
+makedepends_host="musl"
+options="!check !tracedeps"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+_render $pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall || return 1
+source="claude.in
+	fetch.in
+	"
+builddir="$srcdir"
+
+build() {
+	local n
+	for n in claude fetch; do
+		sed -e "s|@BIN@|$_bindir|g; s|@DIR@|$_libdir/$pkgname|g" \
+			-e "s|@VERSION@|$pkgver|g; s|@SUM@|$_sum|g; s|@SIZE@|$_size|g" $n.in > $n
+	done
+}
+
+package() {
+	install -Dm755 "$CBUILDROOT$_libdir/ld-musl-$CARCH.so.1" "$pkgdir/$_LIBDIR/$pkgname/claude"
+	install -Dm755 fetch "$pkgdir/$_LIBDIR/$pkgname/fetch"
+	install -Dm755 claude "$pkgdir/$_BINDIR/claude"
+}
+
+sha512sums="
+c12eec9c458609c3c9afe243a46488262b3946daea878e11863e4bd371d60c0b42ba5379bb9099796256a780697d7bcbdfc40ae69207d599f15da3d8307d7b53  claude.in
+2d890f7cbdeac6e6443ece935408aa8da58ea1cefeb8684ceca1dcc601ef5814c305941a32bc527268bc106a47e631d77e439b906ddb2481af86a80489be0804  fetch.in
+"

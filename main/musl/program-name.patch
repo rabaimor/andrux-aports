@@ -1,0 +1,75 @@
+Ours: the loader under a program's name.
+
+A program built for musl names its loader under /lib, which Android's root
+can not hold, and not every program may be changed to name another. Started
+by hand, "ld-musl-aarch64.so.1 PROGRAM", the loader is what /proc/self/exe
+names, so a program that starts itself again starts the loader instead, its
+first argument taken for a program: Claude Code, as its own ugrep and bfs.
+
+Here a copy of the loader named DIR/NAME, by anything but a loader's own
+name, loads DIR/NAME.program and hands it every argument as it came. The
+program itself is not touched, and starts itself by DIR/NAME.
+
+--- a/ldso/dynlink.c
++++ b/ldso/dynlink.c
+@@ -1789,6 +1789,20 @@
+ 	else ((stage3_func)laddr(&ldso, dls3_def.sym->st_value))(sp, auxv);
+ }
+ 
++/* The program this loader stands for: a copy of it named DIR/NAME, not by a
++ * loader's own name, loads DIR/NAME.program, with every argument as it came.
++ * Null when it was started as the loader. */
++static const char *own_program(char prog[static PATH_MAX+8])
++{
++	ssize_t l = readlink("/proc/self/exe", prog, PATH_MAX);
++	if (l <= 0 || l == PATH_MAX) return 0;
++	prog[l] = 0;
++	const char *name = strrchr(prog, '/');
++	if (!name || !strncmp(name, "/ld-musl-", 9) || !strncmp(name, "/libc.", 6))
++		return 0;
++	return strcpy(prog+l, ".program")-l;
++}
++
+ /* Stage 3 of the dynamic linker is called with the dynamic linker/libc
+  * fully functional. Its job is to load (if not already loaded) and
+  * process dependencies and relocations for the main application and
+@@ -1861,9 +1875,11 @@
+ 		int fd;
+ 		char *ldname = argv[0];
+ 		size_t l = strlen(ldname);
+-		if (l >= 3 && !strcmp(ldname+l-3, "ldd")) ldd_mode = 1;
+-		argv++;
+-		while (argv[0] && argv[0][0]=='-' && argv[0][1]=='-') {
++		static char prog[PATH_MAX+8];
++		const char *self = own_program(prog);
++		if (!self && l >= 3 && !strcmp(ldname+l-3, "ldd")) ldd_mode = 1;
++		if (!self) argv++;
++		while (!self && argv[0] && argv[0][0]=='-' && argv[0][1]=='-') {
+ 			char *opt = argv[0]+2;
+ 			*argv++ = (void *)-1;
+ 			if (!*opt) {
+@@ -1896,19 +1912,20 @@
+ 				ldd_mode ? "" : " [args]");
+ 			_exit(1);
+ 		}
+-		fd = open(argv[0], O_RDONLY);
++		if (!self) self = argv[0];
++		fd = open(self, O_RDONLY);
+ 		if (fd < 0) {
+-			dprintf(2, "%s: cannot load %s: %s\n", ldname, argv[0], strerror(errno));
++			dprintf(2, "%s: cannot load %s: %s\n", ldname, self, strerror(errno));
+ 			_exit(1);
+ 		}
+ 		Ehdr *ehdr = map_library(fd, &app);
+ 		if (!ehdr) {
+-			dprintf(2, "%s: %s: Not a valid dynamic program\n", ldname, argv[0]);
++			dprintf(2, "%s: %s: Not a valid dynamic program\n", ldname, self);
+ 			_exit(1);
+ 		}
+ 		close(fd);
+ 		ldso.name = ldname;
+-		app.name = argv[0];
++		app.name = (char *)self;
+ 		aux[AT_ENTRY] = (size_t)laddr(&app, ehdr->e_entry);
+ 		/* Find the name that would have been used for the dynamic
+ 		 * linker had ldd not taken its place. */

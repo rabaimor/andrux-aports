@@ -1,0 +1,40 @@
+# lggr: by hand, a program of our own, from its project at one commit, with no
+# library but Android's. Its repository is private, so abuild can't fetch the
+# archive: it is made from the project and laid into SRCDEST,
+#   git archive --prefix=log-$_commit/ $_commit | gzip -n > $SRCDEST/lggr-$pkgver.tar.gz
+# Not for armv7: it hands the C library 64-bit times and file positions, as
+# musl takes them on every machine and Android's only on a 64-bit one.
+. "$startdir/../layout.sh"
+pkgname=lggr
+pkgver=0.1.0_git20261224
+pkgrel=1
+_commit=42c5d08eb0d165c2977e0af5a13349bb1110c0ac
+pkgdesc="Live views of what Android is doing, and a tap as a line to type; live, it needs root"
+url="https://github.com/rabaimor/log"
+arch="aarch64 x86_64"
+# our own code: no license chosen yet, its owner's call
+license="LicenseRef-none-chosen-yet"
+# its checks run in the rig, on Android 7 and 14
+options="!check"
+makedepends_build="cargo"
+source="$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz"
+builddir="$srcdir/log-$_commit"
+
+prepare() {
+	default_prepare
+	# where it keeps the values to put back, with no TMPDIR set
+	_paths src/switch.rs
+	sed -i "s|else /tmp,|else $_tmpdir,|" src/services/opts.rs
+}
+
+build() {
+	cargo build --release --locked --jobs "${JOBS:-1}" --target "$CARGO_TARGET_NAME"
+}
+
+package() {
+	install -Dm755 "target/$CARGO_TARGET_NAME/release/lggr" "$pkgdir/$_BINDIR/lggr"
+}
+
+sha512sums="
+26e700996a14ea6c7d634dbf3dc61438993b3a1b15ec0ef406f6a84a0fcc0ccd6a71efa57d0dfe828b185d03d7d79ba25239fea6ea5e349b96e29c5f08f195f6  lggr-0.1.0_git20261224.tar.gz
+"

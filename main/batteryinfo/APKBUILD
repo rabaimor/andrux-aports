@@ -1,0 +1,33 @@
+# batteryinfo: by hand, a script of our own, from repo-config at one commit;
+# its first line and the first of its scratch folders made this system's,
+# nothing else of it changed. That repository is private, so abuild can't
+# fetch the file: it is laid into SRCDEST by hand as batteryinfo-$pkgver.
+# It asks Android itself, by dumpsys, service and getprop.
+. "$startdir/../layout.sh"
+pkgname=batteryinfo
+pkgver=1.9.5
+pkgrel=0
+_commit=cabaf06961e461bb57915e778efea8821636d59e
+pkgdesc="Battery data from the shell, straight from Android"
+url="https://github.com/rabaimor/repo-config"
+arch="noarch"
+# our own code: no license chosen yet, its owner's call
+license="LicenseRef-none-chosen-yet"
+options="!check"
+depends="busybox"
+source="batteryinfo-$pkgver::https://raw.githubusercontent.com/rabaimor/repo-config/$_commit/common/termux/xbin/batteryinfo"
+builddir="$srcdir"
+
+build() {
+	sed -e "1s|^#!/system/bin/sh\$|#!$_bindir/sh|" \
+		-e "s|^for d in /data/local/tmp |for d in $_tmpdir |" batteryinfo-$pkgver > batteryinfo
+	[ "$(diff batteryinfo-$pkgver batteryinfo | grep -c '^>')" = 2 ]
+}
+
+package() {
+	install -Dm755 "$srcdir/batteryinfo" "$pkgdir/$_BINDIR/batteryinfo"
+}
+
+sha512sums="
+fdd5abe69032833a3d37efebaf8a72ea5194fb60593c6382eee105cdf3f9d870436ccf5c3aae897ab51617ac67569ce8da6ca935f51180b350a86bbfa14d2a96  batteryinfo-1.9.5
+"

@@ -1,0 +1,73 @@
+# musl: after Alpine's recipe (main/musl 1.2.6-r7) and with its patches, but for
+# those of its headers and of loongarch: the loader alone, for a program that
+# exists for musl and nothing else, Claude Code the first. No headers and no
+# static library: what is built here is built for Android's C library.
+# It is one file, loader and C library; the layout's folders are compiled in.
+# Built by the toolchain's clang for musl, as Alpine's own cross builds are.
+. "$startdir/../layout.sh"
+pkgname=musl
+pkgver=1.2.6
+pkgrel=1
+pkgdesc="the musl c library (libc) implementation, for programs built for it alone"
+url="https://musl.libc.org/"
+arch="aarch64"
+license="MIT"
+# system() and popen() start the tree's sh; Android has no resolv.conf
+depends="busybox resolv-conf"
+options="!check"
+source="https://musl.libc.org/releases/musl-$pkgver.tar.gz
+	handle-aux-at_base.patch
+	0001-add-stub-for-pthread_mutexattr_setprioceiling.patch
+	0001-fix-toctou-race-in-popen-children-s-closing-of-other.patch
+	CVE-2026-6042.patch
+	CVE-2026-40200.patch
+	fstatat-null.patch
+	CVE-2026-107891.patch
+	program-name.patch
+	"
+builddir="$srcdir/musl-$pkgver"
+
+prepare() {
+	default_prepare
+	echo "$pkgver" > VERSION
+	# the zones' folder first, three in one string; then the folder a
+	# library is looked for in: musl's own, since those in usr/lib are for
+	# Android's C library; the loader's path file, which it wants beside its
+	# own folder's parent, in etc
+	sed -i "s#\"/usr/share/zoneinfo/\\\\0/share/zoneinfo/\\\\0/etc/zoneinfo/\\\\0\"#\"$_datadir/zoneinfo/\\\\0$_sysconfdir/zoneinfo/\\\\0\"#" src/time/__tz.c
+	sed -i -e "s#\"/lib:/usr/local/lib:/usr/lib\"#\"$_libdir/musl\"#" \
+		-e "s#if (!prefix) {#prefix = 0; if (!prefix) {#; s#\"%.\*s/etc/ld-musl-\"#\"%.*s$_sysconfdir/ld-musl-\"#; s#sizeof \"/etc/ld-musl-\"#sizeof \"$_sysconfdir/ld-musl-\"#" ldso/dynlink.c
+	_paths src/passwd src/network src/legacy src/time src/stdio src/process src/misc src/conf include/stdio.h
+	# the bin folders, one here, named once; no csh
+	sed -i "s#:$_bindir:$_bindir\"#:$_bindir\"#; s#\"$_bindir:$_bindir\"#\"$_bindir\"#; s#\\\\n/bin/csh##" src/process/execvp.c src/conf/confstr.c src/legacy/getusershell.c
+	! grep -rnE '"/(etc|bin|usr|lib|tmp|share|var)/|[:n]/(usr/)?bin["/:\\]' src ldso
+}
+
+build() {
+	local t="${NDK:?}/bin" rt
+	rt=$(ls "$NDK"/lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a)
+	CC="$t/clang --target=aarch64-linux-musl" CFLAGS="-mno-outline-atomics" CPPFLAGS= \
+		LDFLAGS="-fuse-ld=lld -Wl,-soname,libc.musl-$CARCH.so.1" \
+		AR="$t/llvm-ar" RANLIB="$t/llvm-ranlib" LIBCC="$rt" \
+		./configure --target=aarch64-linux-musl --prefix=/usr --syslibdir=/lib --disable-static
+	make lib/libc.so
+}
+
+package() {
+	# as Alpine: the loader the real file, the library's name a link to it
+	install -Dm755 lib/libc.so "$pkgdir/$_LIBDIR/ld-musl-$CARCH.so.1"
+	ln -s "ld-musl-$CARCH.so.1" "$pkgdir/$_LIBDIR/libc.musl-$CARCH.so.1"
+	install -Dm644 COPYRIGHT "$pkgdir/$_DATADIR/licenses/$pkgname/COPYRIGHT"
+}
+
+sha512sums="
+1adad96eddb3a2eb0cacb3e363b0046568925fcdd75cf8b0503f2139df1f693d64730779ca0ce8131b7624ab2d37f4247bb1d3393c523de6e30d2b1d7732555c  musl-1.2.6.tar.gz
+a76f79b801497ad994746cf82bb6eaf86f9e1ae646e6819fbae8532a7f4eee53a96ac1d4e789ec8f66aea2a68027b0597f7a579b3369e01258da8accfce41370  handle-aux-at_base.patch
+83ec0f774dbb5d4f4d4b917d149ea0ef609d028d18ae7624e90fedda6e3174c91ade93751bfd376adfa2848155110fc4dd02b6790363b98e5395c4787e8731e8  0001-add-stub-for-pthread_mutexattr_setprioceiling.patch
+9ef51d5ac37fb24cdd0a86952d88c9f0dcbb318a71762ac0cee44db8c35b5197fd14d5b61059a476d46da79389f002ba29ab5ab2773c4fe256efb1ea6616b448  0001-fix-toctou-race-in-popen-children-s-closing-of-other.patch
+f7849abeab0e4eab992a80464afa07b9c8aae5cee76040523b9dbc0931435f28ea8f5792b8a4a0cd6d608ac2f37e3225e89afcb3171a0a6df44450ed57cee83b  CVE-2026-6042.patch
+a64ab7688d1a85e560b5687783df482d2467a79a74400da5a1601382847d6b4e6a79b7529a8dc80c46ddda8dc2a812f2261557fc8ee98dc3bdf7322761bd6d9c  CVE-2026-40200.patch
+f30b0c54150d71ef3250d9683c33447777a1853d61e32f2bff8bb506a11f74c2afab46f17f977de216197f5268dd931c722447e086d6c8967113fab6be18fe75  fstatat-null.patch
+df73a35b9da531021ad5b1a6aad12b9d8d69de2bed7fc91b1156d9727476ab25c0d3c2341d60488152ee8ccbddb83786e91fff950cdb177b9b04673da98fdc4e  CVE-2026-107891.patch
+59c5aa3c4a2f8009bc801c81e23588a96886e23f7dbfab159e6e07a6060fa0315d1669d308ad9c5049ef7f70dc6b5561e072b79d706a285a064dfd26123a2045  program-name.patch
+"

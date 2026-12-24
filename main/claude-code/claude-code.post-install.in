@@ -1,0 +1,3 @@
+#!@ROOT@/@BINDIR@/sh
+# Anthropic's program, which the package does not hold
+exec @ROOT@/@LIBDIR@/claude-code/fetch

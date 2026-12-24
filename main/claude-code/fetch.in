@@ -1,0 +1,17 @@
+#!@BIN@/sh
+# fetch: Claude Code @VERSION@ from Anthropic, as published, checked by the
+# size and the sha256 of Anthropic's manifest, then put in place whole.
+# The package's install and upgrade run it; by hand again if that failed.
+# Its use is under Anthropic's terms: https://code.claude.com/docs/en/legal-and-compliance
+export PATH=@BIN@
+f=@DIR@/claude.program
+good() { [ -e "$1" ] && [ "$(sha256sum < "$1")" = "@SUM@  -" ]; }
+! good $f || exit 0
+echo "claude-code: fetching version @VERSION@ from Anthropic, $((@SIZE@ / 1000000)) MB"
+if curl -fsS --retry 3 -o $f.new https://downloads.claude.ai/claude-code-releases/@VERSION@/linux-arm64-musl/claude &&
+	good $f.new && chmod 755 $f.new && sync $f.new && mv $f.new $f; then
+	exit 0
+fi
+rm -f $f.new
+echo "claude-code: the program could not be fetched, or is not the one its sum names; once online, as root: @DIR@/fetch" >&2
+exit 1

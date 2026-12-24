@@ -1,0 +1,49 @@
+# scanmem: by hand, since Alpine has none; upstream's source at the commit he
+# uses, eight years of fixes past its last release, 0.17. Stock: on Android its
+# configure takes ptrace to read memory, never /proc/PID/mem. Without
+# GameConqueror, its window, which wants gtk.
+. "$startdir/../layout.sh"
+pkgname=scanmem
+pkgver=0.17_git20260825
+pkgrel=1
+_commit=6c373a6a86be4a190e7053620d38da08c9c04e64
+pkgdesc="Find and change values in the memory of a running process"
+url="https://github.com/scanmem/scanmem"
+arch="aarch64 armv7 x86_64"
+license="GPL-3.0-or-later AND LGPL-3.0-or-later"
+# its tests trace a process, which qemu can't
+options="!check"
+makedepends_build="autoconf automake libtool"
+makedepends_host="readline-dev"
+subpackages="$pkgname-doc libscanmem:libs $pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz"
+builddir="$srcdir/$pkgname-$_commit"
+
+prepare() {
+	default_prepare
+	# intltool translates the window alone
+	sed -i -e '/^IT_PROG_INTLTOOL/d' -e '/po\/Makefile\.in/d' configure.ac
+	autoreconf -fi
+	sed -i "s|using /bin/sh|using $_bindir/sh|" handlers.h
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--mandir="$_datadir/man" \
+		--disable-static
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_manpages
+	_reroot
+}
+
+sha512sums="
+05728527ab97d9ffef1a58a9877a00a0d6d7d241ced3ad57edddfaa385e1ad861ebae970a1a518c8dbcee13c5a7a256d1f6f16edc21b017ac8ed8c87d0cfbbe2  scanmem-0.17_git20260825.tar.gz
+"

@@ -1,0 +1,9 @@
+#!@BIN@/sh
+# claude: Claude Code, Anthropic's program as published, its own updater and
+# install checks off, since apk brings its versions
+[ -e @DIR@/claude.program ] || {
+	echo "claude: Anthropic's program is not here yet; as root: @DIR@/fetch" >&2
+	exit 127
+}
+export DISABLE_UPDATES=1 DISABLE_INSTALLATION_CHECKS=1
+exec @DIR@/claude "$@"
