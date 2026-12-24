@@ -5,7 +5,7 @@
 
 pkgname=git
 pkgver=2.56.1
-pkgrel=0
+pkgrel=1
 pkgdesc="Distributed version control system"
 url="https://www.git-scm.com/"
 arch="aarch64 armv7 x86_64"
@@ -128,7 +128,7 @@ package() {
 		"type = process" \
 		"command = $_bindir/git daemon --reuseaddr --base-path=$_localstatedir/git $_localstatedir/git" \
 		"restart = yes" \
-		"after = networking" \
+		"# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends" \
 		"@meta enable-via solo" > "$pkgdir$_libdir"/dinit.d/git-daemon
 
 	# until what they need is a package here: the bridges to subversion and cvs,

@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=syncthing
 pkgver=2.1.7
-pkgrel=3
+pkgrel=4
 pkgdesc="Decentralized file synchronization"
 url="https://syncthing.net/"
 arch="aarch64 armv7 x86_64"
@@ -44,6 +44,11 @@ package() {
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	install -d -m750 -o syncthing -g syncthing "$pkgdir$_localstatedir/lib/syncthing"
+	# as tailscale's: copytruncate, since dinit keeps the file open
+	install -d "$pkgdir$_sysconfdir/logrotate.d"
+	printf '%s\n' "$_localstatedir/log/syncthing.log {" "	missingok" "	notifempty" "	copytruncate" "}" \
+		> "$pkgdir$_sysconfdir/logrotate.d/$pkgname"
+	chmod 644 "$pkgdir$_sysconfdir/logrotate.d/$pkgname"
 	_reroot
 }
 _make() {
@@ -77,7 +82,7 @@ type = process
 command = $_prefix/bin/syncthing serve --home=$_localstatedir/lib/syncthing --no-browser --no-restart
 run-as = syncthing
 restart = yes
-after = networking
+# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends
 log-type = file
 logfile = $_localstatedir/log/syncthing.log
 logfile-permissions = 0640

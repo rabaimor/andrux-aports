@@ -1,0 +1,73 @@
+# logrotate: by hand, Alpine's recipe (main/logrotate), the layout's folders in
+# place of /usr, /etc, /var and /bin. Without Alpine's autogen.sh and its patch,
+# which only its tests need, and its post-upgrade, for versions never here.
+# It runs once a day from etc/periodic/daily, once crond is started.
+. "$startdir/../layout.sh"
+pkgname=logrotate
+pkgver=3.22.0
+pkgrel=1
+pkgdesc="Tool to rotate logfiles"
+url="https://github.com/logrotate/logrotate"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later"
+options="!check"
+makedepends="popt-dev acl-dev"
+subpackages="$pkgname-doc $pkgname-syslog"
+source="https://github.com/logrotate/logrotate/releases/download/$pkgver/logrotate-$pkgver.tar.xz
+	logrotate.cron
+	logrotate.conf
+	logrotate.confd
+	syslog
+	"
+
+prepare() {
+	default_prepare
+	_paths logrotate.c
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--localstatedir="$_localstatedir" \
+		--with-state-file-path="$_localstatedir/lib/logrotate.status" \
+		--with-compress-command="$_bindir/gzip" \
+		--with-uncompress-command="$_bindir/gunzip" \
+		--with-default-mail-command="$_bindir/mail" \
+		--with-acl
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	install -dm755 "$pkgdir$_sysconfdir"/logrotate.d
+	install -Dm644 "$srcdir"/logrotate.conf "$pkgdir$_sysconfdir"/logrotate.conf
+	install -Dm755 "$srcdir"/logrotate.cron "$pkgdir$_sysconfdir"/periodic/daily/logrotate
+	install -Dm644 "$srcdir"/logrotate.confd "$pkgdir$_sysconfdir"/conf.d/logrotate
+	sed -i -e "s|/usr/sbin/|@sbin@/|g; s|/usr/bin/|@bin@/|g; s|/etc/|$_sysconfdir/|g" \
+		-e "s|@sbin@|$_sbindir|g; s|@bin@|$_bindir|g" \
+		"$pkgdir$_sysconfdir"/logrotate.conf "$pkgdir$_sysconfdir"/periodic/daily/logrotate
+	_shebangs
+	_manpages
+	_reroot
+}
+
+syslog() {
+	pkgdesc="Rotation for the main syslog file"
+	depends=$pkgname
+	install -d "$subpkgdir/$_SYSCONFDIR"/logrotate.d
+	sed "s|^/var/|$_localstatedir/|" "$srcdir"/syslog > "$subpkgdir/$_SYSCONFDIR"/logrotate.d/syslog
+	chmod 644 "$subpkgdir/$_SYSCONFDIR"/logrotate.d/syslog
+}
+
+sha512sums="
+16fd95b4daef779212008c4a968c7a7130be8d550f58531d24fc04599cb9adff6323a745725b3b14d7312ad36cb6646fe33a3defdb5b70cda2cec9646aab066a  logrotate-3.22.0.tar.xz
+f4d708594fb2b240cfc2928f38a180d27c2cecb9867e048dc29a32c0147244db4d2f6d92e7bff27e1f2623537587db87b2f8fc9bb988f98eff0c98f79f5a5bf2  logrotate.cron
+e91c1648a088410d1f5ad16d05b67e316977be5cc0cbbb21a4e1fda2267415fb7945553aa4b4a4701d658fd6bfe35e3d9a304e0cf2a9c7f1be5a5753c3dbc7cb  logrotate.conf
+be9f0043b594d26b4f64e07a2188d19c3c43af75ef726305e4d98f744fc16cee9f280227116858e2f5b781c0a7b58e0209d7e9ab1285dfa7ba55a9dfda700229  logrotate.confd
+db8792e407635ea272a1caab2d25d59b3180443057ec2b624fdd7f115cb904afb192690eb1c88b1fb25712189fc4e44cebd77bc5236abdc323c5c526841dccf7  syslog"

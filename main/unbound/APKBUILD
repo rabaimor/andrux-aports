@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=unbound
 pkgver=1.26.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Unbound is a validating, recursive, and caching DNS resolver"
 url="https://nlnetlabs.nl/projects/unbound/about/"
 arch="aarch64 armv7 x86_64"
@@ -95,7 +95,7 @@ package() {
 		"type = process" \
 		"command = $_sbindir/unbound -d" \
 		"restart = yes" \
-		"after = networking" \
+		"# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends" \
 		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/unbound"
 	chmod 644 "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/unbound"
 	install -d -m755 "$pkgdir$_sysconfdir"/unbound/unbound.conf.d

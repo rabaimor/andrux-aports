@@ -5,7 +5,7 @@
 . "$startdir/../layout.sh"
 pkgname=gost
 pkgver=3.3.3
-pkgrel=2
+pkgrel=3
 pkgdesc="GO Simple Tunnel - a simple tunnel written in golang"
 url="https://github.com/go-gost/gost"
 arch="aarch64 armv7 x86_64"
@@ -45,9 +45,14 @@ package() {
 		"command = $_bindir/gost -C $_sysconfdir/gost/\${1:-gost}.yml" \
 		"run-as = gost" \
 		"restart = on-failure" \
-		"after = networking" \
+		"# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends" \
 		"log-type = file" "logfile = $_localstatedir/log/gost/\${1:-gost}.log" "logfile-permissions = 0640" > "$pkgdir$_prefix/lib/dinit.d/gost"
 	chmod 644 "$pkgdir$_prefix/lib/dinit.d/gost"
+	# as tailscale's: copytruncate, since dinit keeps the file open
+	install -d "$pkgdir$_sysconfdir/logrotate.d"
+	printf '%s\n' "$_localstatedir/log/gost/*.log {" "	missingok" "	notifempty" "	copytruncate" "}" \
+		> "$pkgdir$_sysconfdir/logrotate.d/$pkgname"
+	chmod 644 "$pkgdir$_sysconfdir/logrotate.d/$pkgname"
 	_reroot
 }
 _make() {
