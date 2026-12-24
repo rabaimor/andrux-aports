@@ -9,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=15
+pkgrel=16
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="aarch64 armv7 x86_64"
@@ -105,6 +105,8 @@ source="
 	interfaces
 	networking.dinit
 	crond.dinit
+	syslog.dinit
+	klogd.dinit
 	ssl_client.c
 	default.script
 	udhcpc.conf
@@ -320,7 +322,7 @@ package() {
 	install -m755 "$srcdir"/dad.if-up "$pkgdir/$_SYSCONFDIR"/network/if-up.d/dad
 	install -m644 "$srcdir"/interfaces "$pkgdir/$_SYSCONFDIR"/network/interfaces
 	install -d "$pkgdir/$_LIBDIR"/dinit.d
-	local s; for s in networking crond; do
+	local s; for s in networking crond syslog klogd; do
 		sed "s|@bindir@|$_bindir|g; s|@rundir@|$_rundir|g" "$srcdir"/$s.dinit > "$pkgdir/$_LIBDIR"/dinit.d/$s
 		chmod 644 "$pkgdir/$_LIBDIR"/dinit.d/$s
 	done
@@ -441,6 +443,8 @@ afc27da5f95bec3e3ccb5b1fcb5bd80a8317d8753e6c70cc0750d0875313e44bf2e487472c8499d7
 5597e4583d282b2c936adfdbd76e4cb42412f02e917d7c25229a3885b09ad419487137789436d584cad18f83f0ea4084a03151a7c4f1df1586807a8dfa583287  interfaces
 47734885ef49ca77808f5b7fdbc31d2c2ac5588c430b2a22eeb0e0e5259a166432da58bf692e37a3bc311f8dc950d7e1d36d2f914c50abfa0bbb5eeb60f1bd1b  networking.dinit
 a84fd9c22cf0084ad13542eeccbd4ebe57c1910ad4589e5c7dea035d5631591bd8170ffd858c494d4fa04e2cab94417f5552f5b3de2b516d728e1b5ef3120da5  crond.dinit
+3be727cebb147027f83d11b2e7d01e738938b86d6449a3e9dddde49f965de21c7e70a3ae8235c0934b1089aff255ad614a42e1c960f198132cf0da4f4b64d845  syslog.dinit
+56bbc403fcf3df6fb035bfb092353d62521ee361c88e82d2113bb6fc437d57c78bf08eac19440f98efe3f25b46d158032fb96e9bd5fa9f73be57b7a3f85edba4  klogd.dinit
 1c7c78afb274d1316725b22585452efd7de9a80ad326f099f25e34d0877c5d81ced579e2dc795314221e316f58071374f61ee22c6ffd34072266525f65d3614c  ssl_client.c
 6a34185447d48537317379181abc703f47f93f6a5399d8dcb33fcb0d9247c8659ef739b011ec9e16052505d9a5e4950d557d7f5a8236f5744be0b206390e9a10  default.script
 5f9ff70f99a970e88460c0de81a6637d8a82252fba6715e259833f16ed8cbfc3440972b1fa454eb77dbbcd1e244774c96b4eef96f71a2b67a9039a0dd5e6fc1e  udhcpc.conf

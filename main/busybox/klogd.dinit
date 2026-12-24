@@ -1,0 +1,8 @@
+# klogd: Alpine's, the kernel's messages handed to syslog. The kernel gives each to one reader alone, and that is
+# Android's logd while Android runs, so this runs while Android is stopped, in solo; installed, not enabled
+type = process
+command = @bindir@/klogd -n
+depends-on = syslog
+restart = yes
+log-type = buffer
+@meta enable-via solo
