@@ -22,6 +22,10 @@ license="LicenseRef-none-chosen-yet"
 depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"
+# No post-upgrade restarts sud: apk leaves services alone, as on Alpine, whose
+# one exception is a new sshd that would lock its owner out. Ours would be a
+# new sud::KIND, the form a stand-in asks in, which a running sud refuses:
+# that release brings a post-upgrade that restarts sud, for older ones alone.
 _render $pkgname.post-install || return 1
 install="$pkgname.post-install"
 

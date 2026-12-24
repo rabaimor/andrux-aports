@@ -2,9 +2,13 @@
 # Alpine's busybox.post-upgrade: a link to busybox whose applet the new
 # busybox no longer has is removed, then every applet linked again.
 b=@ROOT@/@BINDIR@/busybox
+# The names are held to the list in this shell and only one that is no applet's
+# is read, as Alpine's one pipe does: a program started for each link took
+# seconds, and power lost meanwhile leaves the upgrade half done.
+a=" $($b --list | $b tr '\n' ' ')"
 for l in @ROOT@/@BINDIR@/* @ROOT@/@SBINDIR@/*; do
-	[ -L "$l" ] && [ "$($b readlink "$l")" = "$b" ] || continue
-	$b --list | $b grep -qxF "${l##*/}" || $b rm -f "$l"
+	case $a in *" ${l##*/} "*) continue ;; esac
+	[ -L "$l" ] && [ "$($b readlink "$l")" = "$b" ] && $b rm -f "$l"
 done
 $b --install -s || exit 1
 # The applets sud starts, through busybox-suid's lib/sud: their names in the

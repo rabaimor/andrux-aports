@@ -9,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=16
+pkgrel=17
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="aarch64 armv7 x86_64"
