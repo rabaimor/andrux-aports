@@ -1,0 +1,13 @@
+clang needs libatomic on Android as on Linux (Termux's node.gyp.patch).
+
+--- a/node.gyp
++++ b/node.gyp
+@@ -584,7 +584,7 @@
+           '-Wl,-bnoerrmsg',
+         ],
+       }],
+-      ['OS=="linux" and clang==1', {
++      ['(OS=="linux" or OS=="android") and clang==1', {
+         'libraries': ['-latomic'],
+       }],
+     ],

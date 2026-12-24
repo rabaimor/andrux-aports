@@ -1,0 +1,16 @@
+What node writes to stderr goes to stderr, as on Linux, not to Android's log.
+
+--- a/src/debug_utils.cc
++++ b/src/debug_utils.cc
+@@ -530,11 +530,6 @@
+ 
+   WriteConsoleW(handle, wbuf.data(), n, nullptr, nullptr);
+   return;
+-#elif defined(__ANDROID__)
+-  if (file == stderr) {
+-    __android_log_print(ANDROID_LOG_ERROR, "nodejs", "%s", str.data());
+-    return;
+-  }
+ #endif
+   simple_fwrite();
+ }

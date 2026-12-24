@@ -1,0 +1,25 @@
+The first line of a program npm installs, #!/usr/bin/env node as a rule, told
+where this system's env is: Android has no /usr, so the kernel would not find it.
+In the step that already mends a first line that ends as Windows writes it.
+
+--- a/node_modules/bin-links/lib/fix-bin.js
++++ b/node_modules/bin-links/lib/fix-bin.js
+@@ -14,7 +14,7 @@
+ const isWindowsHashBang = buf =>
+   buf[0] === '#'.charCodeAt(0) &&
+   buf[1] === '!'.charCodeAt(0) &&
+-  /^#![^\n]+\r\n/.test(buf.toString())
++  /^#![^\n]+\r\n|^#! *\/usr\/bin\//.test(buf.toString())
+ 
+ const isWindowsHashbangFile = file => {
+   const FALSE = () => false
+@@ -34,7 +34,8 @@
+ 
+ const dos2Unix = file =>
+   readFile(file, 'utf8').then(content =>
+-    writeFileAtomic(file, content.replace(/^(#![^\n]+)\r\n/, '$1\n')))
++    writeFileAtomic(file, content.replace(/^(#![^\n]+)\r\n/, '$1\n')
++      .replace(/^#! *\/usr\/bin\//, '#!@TERMUX_PREFIX@/bin/')))
+ 
+ const fixBin = (file, mode = execMode) => stat(file)
+   .then(st => (st.mode & mode) === mode ? null : chmod(file, mode))

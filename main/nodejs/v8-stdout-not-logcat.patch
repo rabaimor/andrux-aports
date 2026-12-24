@@ -1,0 +1,12 @@
+What V8 prints goes to stdout, as on Linux, not to Android's log.
+
+--- a/tools/v8_gypfiles/toolchain.gypi
++++ b/tools/v8_gypfiles/toolchain.gypi
+@@ -68,7 +68,7 @@
+     'mips_use_msa%': 0,
+ 
+     # Print to stdout on Android.
+-    'v8_android_log_stdout%': 0,
++    'v8_android_log_stdout%': 1,
+ 
+     'v8_enable_backtrace%': 0,

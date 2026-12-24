@@ -1,0 +1,273 @@
+# nodejs: Alpine's recipe (main/nodejs), the layout's folders in place of
+# /usr and /etc, cross built for the phone. What node runs while it builds
+# (mksnapshot, torque, node_js2c) is made for the build machine by the same
+# clang, as Termux's build.sh does, against an ICU built here for that machine.
+# ada, hdrhistogram, llhttp, simdjson, simdutf and gyp are no packages here, so
+# node takes the copies in its own source. No post-upgrade script: it finds an
+# npm of the time node brought its own, which this system never had.
+. "$startdir/../layout.sh"
+pkgname=nodejs
+# Note: Update only to LTS versions! Other versions are supported only for
+#  9 months by upstream.
+pkgver=26.15.1
+pkgrel=0
+pkgdesc="JavaScript runtime built on V8 engine - LTS version"
+url="https://nodejs.org/"
+arch="aarch64"
+options="!check"
+license="MIT"
+depends="ca-certificates"
+makedepends_build="cargo python3 samurai"
+makedepends_host="brotli-dev c-ares-dev gtest-dev highway-dev icu-dev libffi-dev nghttp2-dev openssl-dev sqlite-dev zlib-dev zstd-dev"
+subpackages="
+	$pkgname-dev
+	$pkgname-libs
+	$pkgname-doc
+	"
+provider_priority=100  # highest priority (other provider is nodejs-current)
+provides="nodejs-lts=$pkgver-r$pkgrel"  # for backward compatibility
+replaces="nodejs-current nodejs-lts"  # nodejs-lts for backward compatibility
+# the ICU of main/icu, for the build machine
+_icuver=78.3
+source="https://nodejs.org/dist/v$pkgver/node-v$pkgver.tar.gz
+	https://github.com/unicode-org/icu/releases/download/release-$_icuver/icu4c-$_icuver-sources.tgz
+	remove-unused-openssl-config.patch
+	v8-no-static-zlib.patch
+	v8-yield-processor.patch
+	install-no-build.patch
+	stderr-not-logcat.patch
+	v8-stdout-not-logcat.patch
+	node-libatomic.patch
+	common.gypi.patch.termux
+	deps-uv-src-unix-core.c.patch.termux
+	deps-uvwasi-src-uvwasi.c.patch.termux
+	deps-v8-src-flags-flag-definitions.h.patch.termux
+	deps-v8-src-trap-handler-trap-handler.h.patch.termux
+	fix_multiple_definitions.patch.termux
+	lib-child_process.js.patch.termux
+	lib-os.js.patch.termux
+	src-node_internals.h.patch.termux
+	src-node_report.cc.patch.termux
+	tools-v8_gypfiles-v8.gyp.patch.termux
+	$pkgname.pc.in
+	"
+builddir="$srcdir/node-v$pkgver"
+_hosticu="$srcdir/icu-host"
+
+prepare() {
+	default_prepare
+
+	# Termux's, by what Android forces: gyp's android branch wants an NDK's
+	# path; V8 has no trap handler on Android; libuv has its own count of free memory there; no
+	# /tmp, no /bin/sh; process.getuid and its kind left out for apps; a list of
+	# processors that may not be readable; uvwasi reads folders since API 23
+	_patch common.gypi.patch.termux
+	_patch deps-uv-src-unix-core.c.patch.termux
+	_patch deps-uvwasi-src-uvwasi.c.patch.termux
+	_patch deps-v8-src-flags-flag-definitions.h.patch.termux
+	_patch deps-v8-src-trap-handler-trap-handler.h.patch.termux
+	_patch fix_multiple_definitions.patch.termux
+	_patch lib-child_process.js.patch.termux
+	_patch lib-os.js.patch.termux
+	_patch src-node_internals.h.patch.termux
+	_patch src-node_report.cc.patch.termux
+	_patch tools-v8_gypfiles-v8.gyp.patch.termux
+
+	# libnode.so.147, as on Linux, where Android's would have no number
+	sed -i "/dest_os == 'android':/{n;s/shlib_suffix = 'so'/shlib_suffix = 'so.%s'/}" configure.py
+	! grep "shlib_suffix = 'so'" configure.py
+
+	# Remove bundled dependencies that we're not using.
+	#
+	# ada, histogram, llhttp, simdjson, simdutf and tools/gyp are no packages
+	#  here, so those stay bundled, and with them the jinja2 and markupsafe
+	#  inspector_protocol builds with; uvwasi is always bundled.
+	#
+	# NOTE: nghttp3 and ngtcp2 are only used when building with OpenSSL
+	#  that supports QUIC. After the QUIC support is added to openssl, add
+	#  options --shared-nghttp3 and --shared-ngtcp2.
+	#
+	# NOTE: LIEF is only needed for the built-in --build-sea command. SEA
+	#  remains usable via the external postject tool.
+	#
+	# NOTE: We don't package the bundled npm - it's a separate project with
+	#  its own release cycle and version numbering.
+	rm -r deps/LIEF \
+		deps/brotli \
+		deps/cares \
+		deps/googletest \
+		deps/icu-small \
+		deps/libffi \
+		deps/nghttp2 \
+		deps/ngtcp2 \
+		deps/npm \
+		deps/openssl \
+		deps/sqlite \
+		deps/v8/third_party/highway \
+		deps/v8/third_party/zlib \
+		deps/zlib \
+		deps/zstd
+
+	# Remove prebuilt .o files (deps/v8/third_party/ittapi).
+	find deps -name '*.o' -exec rm -v {} \;
+}
+
+build() {
+	# Add defines recommended in libuv readme.
+	local common_flags="-D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64"
+	# Disable use of OpenSSL ENGINE API - it's deprecated since OpenSSL 3.0
+	#   (https://issues.redhat.com/browse/RHEL-33743).
+	common_flags="$common_flags -DOPENSSL_NO_ENGINE"
+
+	# -Oz overwrites the optimizations enabled by BUILDTYPE=Release.
+	# Compiling with O2 instead of Oz increases binary size by ~10%, but also
+	# increases performance by ~20% according to v8/web-tooling-benchmark.
+	export CFLAGS="${CFLAGS/-Oz} $common_flags"
+	export CXXFLAGS="${CXXFLAGS/-Oz} $common_flags"
+	export CPPFLAGS="${CPPFLAGS/-Oz} $common_flags"
+
+	# link-time optimisation as clang shares it out among the processors:
+	# --enable-lto is one link step of all of V8, more than 8 GB; for the
+	# phone's programs alone
+	export CFLAGS="$CFLAGS -flto=thin"
+	export CXXFLAGS="$CXXFLAGS -flto=thin"
+	export LDFLAGS="$LDFLAGS -flto=thin"
+
+	# the build machine's compiler is the phone's clang aimed at that machine,
+	# with the C++ library of its own c++: gyp gives both the same options, and
+	# GCC knows not all of them
+	local hostcc="--target=$(cc -dumpmachine) --gcc-toolchain=$(dirname "$(dirname "$(command -v c++)")")"
+	export CC_host="clang $hostcc" CXX_host="clang++ $hostcc" LINK_host="clang++ $hostcc"
+	# its own GCC's folder first: Android's libatomic, beside clang, is empty
+	export LDFLAGS_host="-fuse-ld=lld -L$(dirname "$(cc -print-libgcc-file-name)") -Wl,-rpath,$_hosticu/lib"
+	export GYP_DEFINES="host_os=linux"
+	# Temporal is Rust, in node's own source, for both machines
+	export CARGO_NET_OFFLINE=true CARGO_BUILD_TARGET="$CARGO_TARGET_NAME"
+
+	if ! [ -e "$_hosticu"/lib/libicuuc.so ]; then
+		msg 'Building ICU for the build machine'
+		(
+			unset CPPFLAGS CONFIG_SITE
+			export CC="$CC_host" CXX="$CXX_host" CFLAGS=-O2 CXXFLAGS=-O2 LDFLAGS=-fuse-ld=lld
+			cd "$srcdir"/icu/source &&
+				./configure --prefix="$_hosticu" --disable-samples --disable-tests &&
+				make -j"${JOBS:-2}" &&
+				make install
+		) || return 1
+	fi
+
+	# When building shared libnode.so, the resulting package size is +15 %,
+	# so we rather build it twice to keep the node binary smaller (there are
+	# currently no packages using libnode.so).
+	if ! [ -x out/node ]; then
+		msg 'Building node binary'
+		_build
+		cp out/Release/node out/
+	fi
+
+	msg 'Building libnode.so'
+	_build --shared
+	cp out/Release/lib/libnode.so* out/Release/
+
+	sed -e "s/@VERSION@/$pkgver/" -e "s|^prefix=.*|prefix=$_prefix|" \
+		"$srcdir"/$pkgname.pc.in > out/Release/$pkgname.pc
+}
+
+_build() {
+	# NOTE: We use bundled libuv, and so does Termux: the Android linker does
+	# not use the symbols of linked shared libraries when resolving symbols on
+	# dlopen().
+	#
+	# NOTE: node code cache costs +4.3 MiB in the node binary size; this can
+	# be disabled with --without-node-code-cache.
+	#
+	# ada, hdrhistogram, llhttp, simdjson and simdutf are no packages here, so
+	#  they have no --shared-* and node builds its own copies.
+	python3 configure.py \
+		--prefix="$_prefix" \
+		--use-prefix-to-find-headers \
+		--dest-cpu=arm64 \
+		--dest-os=android \
+		--cross-compiling \
+		--ninja \
+		--shared-brotli \
+		--shared-zlib \
+		--shared-openssl \
+		--shared-cares \
+		--shared-ffi \
+		--shared-gtest \
+		--shared-highway \
+		--shared-nghttp2 \
+		--shared-sqlite \
+		--shared-zstd \
+		--openssl-use-def-ca-store \
+		--with-intl=system-icu \
+		--with-icu-default-data-dir="$_datadir/icu/$_icuver" \
+		--without-npm \
+		--without-lief \
+		"$@"
+
+	# the build machine's tools are told of its own ICU, not the phone's, and
+	# node_js2c of none (Termux's build.sh)
+	sed -i -E "s%-I$_prefix/include|-L$_prefix/lib|-licui18n|-licuuc|-licudata%%g" \
+		out/Release/obj.host/node_js2c.ninja
+	find out/Release/obj.host -name '*.ninja' -exec sed -i \
+		-e "s%-I$_prefix/include%-I$_hosticu/include%g" \
+		-e "s%-L$_prefix/lib%-L$_hosticu/lib%g" {} +
+
+	# V8 built with -O3 and fat LTO objects needs up to ~1.8 GiB per compiler,
+	# ~1 GiB on average. Cap the number of jobs by available memory (1.25 GiB
+	# per job) to avoid getting OOM killed when multiple builders share the host.
+	local jobs="${JOBS:-$(nproc)}"
+	local memjobs=$(awk '/^MemAvailable:/ {n = int($2 / 1310720); print (n > 0 ? n : 1)}' /proc/meminfo)
+	if [ -n "$memjobs" ] && [ "$memjobs" -lt "$jobs" ]; then
+		jobs=$memjobs
+	fi
+	msg "Building with $jobs jobs"
+
+	make BUILDTYPE=Release JOBS="$jobs"
+}
+
+# TODO Run provided test suite.
+package() {
+	make DESTDIR="$pkgdir" install
+
+	# node binary built without libnode.so.
+	install -D -m755 out/node -t "$pkgdir$_bindir"/
+
+	install -D -m644 out/Release/$pkgname.pc -t "$pkgdir$_libdir"/pkgconfig/
+
+	(cd "$pkgdir$_libdir"; ln -sf libnode.so.* libnode.so)
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	provides="nodejs-lts-dev=$pkgver"  # for backward compatibility
+	default_dev
+}
+
+sha512sums="
+4d55ac60db7c3c09abd0865c2d34a89718530b4aa535be58610b76ad0236c8cc885cad7e64cc81e9fb599747b66e63d435aba96dc5003f35b69f849f1fffad69  node-v26.15.1.tar.gz
+04a49455e1489030c520a4bfd2664fa2171e7938d08f2acdbbcb1fda976639fd8b1f0704f2eec89ba59a7b6d118ceaab6ec5a096e40d9085a0895d91ce225245  icu4c-78.3-sources.tgz
+f538042ce7830792c4aeb56e65a81c61a0accbb41794187548da40d654e284526683d920789fe88be4e57e6e61444349f42a617f0def05dd70f2394c1e64ff3b  remove-unused-openssl-config.patch
+5cf9198a9c391248241aeb681e682d07e47500f30fd41f54970f49acbc096fdc25419f2a07d28bd701d227fd437ad669baa9d80cddf8aa5e69541697cf5b2496  v8-no-static-zlib.patch
+452a0ed29a7449cb7b71e40441e8e0109613740333b3ad2449d45b491a51277bd4353d06b117640faa5fd43763cb3a803d4e163b576cc9ad63baa3f3e1e0625e  v8-yield-processor.patch
+0bfd7cded28cd76cd71d6bbe6949244a3694abbaef910a5c4b1616414979f95ea71bc47018b16794081d26321d2e4e4f0a957ed6170fdf319efa424d909c15e8  install-no-build.patch
+887f687767b730233f72c58f007ead78bcff9c85d927293942efcbab5c184ba08511d3bb779a782e2c38ca40ba72a7acf3b835eb8b1314a51faa4b7f730d9d7e  stderr-not-logcat.patch
+e79fb9ec608b61bbb3f3e286754d2e7390e53c8f0dae768dbc413a98ad4f2e4eff51dc0e1b1e86f2d1c6aaefff2e914ea02404f6c2d0f5793fa94775ee030500  v8-stdout-not-logcat.patch
+a9e8d700e392da7cf9667a1c6299922f8d0aba8d1916dd310aa5c76d17bcb4de1b2647d4f0f2505462f5caceb15e4b605f8c440d9f9cd7f76f80596a5261d8ef  node-libatomic.patch
+9c5392a613599eb2f6f2c459da1f33c92d49039c8870fe0ad62b1fa9b0d4b44253be292b15bd5ea6422f6b74ea003d37144aa75049f53f2f46679f112d10f1c2  common.gypi.patch.termux
+70412d540512a64399b87eba7491f411a9711385932d7776b34df5e5330156cb98f7522fec1c880c96c0c53f974a51217a085ad34f598a6486f401352bcbc4c9  deps-uv-src-unix-core.c.patch.termux
+1731eb6c895949655f30b7f9607e43f3a3711a65aa191eb2749b887d04b7f3c23a69cdaf76b49a02f078b4bbec77db00e0b5a00e11e5276fafe0960e342e45ec  deps-uvwasi-src-uvwasi.c.patch.termux
+1774228487a54b964fcf6edc0a61f4078b8d6b23b8da8973a3f2a5cf1c0bf104f5c36a8a3b00d40f3baa6168f8a6cd644b8ed4df20c605f81cf824e4aa7043c6  deps-v8-src-flags-flag-definitions.h.patch.termux
+d5b3778bb3c817e624e1ed3322a711fc8d732b5d6c29b8490d5b1fb7f2a1058cfc4cee14002cd9e962511354b675969807ce53f956944140554c572a2c9280e6  deps-v8-src-trap-handler-trap-handler.h.patch.termux
+660fc0563ef4ea88e6aaef1fd088898c33ab3f7fb1a023c069cc9b86db864765ef181365c521b5a0c04f01a0264a7884a2151f496767c63e4baa1e4f58d778d9  fix_multiple_definitions.patch.termux
+a313c6db291a56b5d03f1fd1536bdb0102a8ed33cd01c69e9715a23043ad8f02852f65073c283054e56466bb0722d9f3ef94f18b39eef933e83dd47ff9f347f9  lib-child_process.js.patch.termux
+db6ce59d9ef28ad61f1ea5061ed77fa4075116c3193c0d326b03726fba29cbfaf13fe079d8349a90ac9b0df6571b2476607992903f2d7f652eb4417f32643bd0  lib-os.js.patch.termux
+17b191831945534bb6e33e0b8551b1050fc6f9e9b0bcb7e3c9b0f73ada0abc692ff7b06a98bf7a5cb4257c4d2ce1f9544e368045d5b7fc4e790e526cce11e1ff  src-node_internals.h.patch.termux
+4cefb73b538a5889827c2356672d9577e45451c1b8be27246f4c93516206b42e033e6a25c2dbb9fa96222f1ff386414137ee497815303e3ad28c58d5e069d346  src-node_report.cc.patch.termux
+bd9793e6a5f8e466b7af48fd63b5de8a06b461f67f90aacc0d1743fe71a98bd22863de1c9facd0dd16fcc3579b95ce7848746d51fb5dd9fe2dba165692b15266  tools-v8_gypfiles-v8.gyp.patch.termux
+f908fa93f6194ec4f6c5e9d76ed7c918721c7f5d46afcc12de1f84683c185401a27a174b7a7c6a76085a4d0826f964e7088bf5596d4e6901a15bf751846299a6  nodejs.pc.in
+"
