@@ -1,0 +1,86 @@
+# uv: by hand, Alpine's recipe (community/uv), the layout's folders in
+# place of /usr and /etc. Built by cargo alone: py3-uv, which only finds this
+# program for Python, wants maturin, no package here yet. Certificates come from
+# etc/ssl, as Alpine's patch has it; the crate that reads them takes Android for a
+# Java app, so it is told otherwise, Termux's way.
+. "$startdir/../layout.sh"
+pkgname=uv
+pkgver=0.14.0
+pkgrel=0
+pkgdesc="Extremely fast Python package installer and resolver, written in Rust"
+url="https://github.com/astral-sh/uv"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 OR MIT"
+makedepends_build="cargo cmake"
+makedepends_host="bzip2-dev"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/astral-sh/uv/archive/refs/tags/$pkgver.tar.gz
+	system-ca-certs.patch
+	"
+options="!check net"
+
+case "$CARCH" in
+	aarch64)
+		# Support kernels with page sizes up to 64 KiB.
+		export JEMALLOC_SYS_WITH_LG_PAGE=16
+	;;
+	arm*)
+		# Disable LTO on ARM to avoid OOM
+		export RUSTFLAGS="${RUSTFLAGS:-} -C codegen-units=1 -C debuginfo=0"
+		export CARGO_PROFILE_RELEASE_LTO="false"
+	;;
+esac
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target "$CARGO_TARGET_NAME" --locked
+
+	# copies of the two crates that are changed: the fetched ones are shared by
+	# every Rust program built here
+	local n
+	mkdir -p vendor
+	printf '\n[patch.crates-io]\n' >> Cargo.toml
+	for n in rustls-platform-verifier-0.7.0 openssl-probe-0.2.1; do
+		cp -r "$CARGO_HOME"/registry/src/*/$n vendor/${n%-*}
+		n=${n%-*}
+		printf '%s = { path = "vendor/%s" }\n' $n $n >> Cargo.toml
+	done
+	grep -rl '"android"' vendor/rustls-platform-verifier | xargs sed -i 's|"android"|"an-app-with-java"|g'
+	_paths vendor/openssl-probe/src
+}
+
+build() {
+	cargo build --release --target "$CARGO_TARGET_NAME" --package uv
+
+	mkdir -p completions
+	# the phone's own program, which runs in the build room
+	local _uv="target/$CARGO_TARGET_NAME/release/uv --generate-shell-completion"
+	$_uv bash > completions/$pkgname
+	$_uv fish > completions/$pkgname.fish
+	$_uv zsh > completions/_$pkgname
+}
+
+package() {
+	install -Dm755 target/"$CARGO_TARGET_NAME"/release/uv target/"$CARGO_TARGET_NAME"/release/uvx -t "$pkgdir$_bindir"
+
+	install -Dm 644 "completions/$pkgname" -t "$pkgdir$_datadir/bash-completion/completions/"
+	install -Dm 644 "completions/$pkgname.fish" -t "$pkgdir$_datadir/fish/vendor_completions.d/"
+	install -Dm 644 "completions/_$pkgname" -t "$pkgdir$_datadir/zsh/site-functions/"
+
+	install -Dm0644 LICENSE-APACHE "$pkgdir$_datadir/licenses/$pkgname/LICENSE-APACHE"
+	install -Dm0644 LICENSE-MIT "$pkgdir$_datadir/licenses/$pkgname/LICENSE-MIT"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+
+sha512sums="
+17f3e14b67cf28d5b2a721b890fe7cc273ece160563406c1c2aa3976ea24d3fefb67709ac27552a7f42b14a59d0db568041b41a14e5a8379c839e0f068f626c4  uv-0.14.0.tar.gz
+41962496e7205774c6b3e35bcb1ce8351bcb88e3fbf67af3c3bed6eba38bedd7cf5785ed47ad53dc448d3b66758eb95920fa9ece267feea784ddd5eb698c46bf  system-ca-certs.patch
+"

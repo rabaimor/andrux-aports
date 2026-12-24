@@ -1,0 +1,141 @@
+From 189f6ebb4952380529626b9e116e07bf727a7c9c Mon Sep 17 00:00:00 2001
+From: LN Liberda <lauren@selfisekai.rocks>
+Date: Tue, 27 Oct 2026 12:03:56 +0100
+Subject: [PATCH] Do not bundle certificates
+
+Rebased for uv 0.13.17 (default updated for 0.14.0), which replaced the
+system_certs bool with the TlsCaStores enum (tls-ca-store setting):
+every store selection now resolves to the system store.
+---
+ Cargo.lock                          |  1 -
+ crates/uv-client/Cargo.toml         |  1 -
+ crates/uv-client/src/base_client.rs | 26 +++++++++-----------------
+ crates/uv-client/src/tls.rs         | 21 ---------------------
+ 4 files changed, 9 insertions(+), 40 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index c214d06..9eaa1fd 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -6235,7 +6235,6 @@ dependencies = [
+  "uv-torch",
+  "uv-version",
+  "uv-warnings",
+- "webpki-root-certs",
+  "wiremock",
+  "x509-parser",
+  "zerocopy",
+diff --git a/crates/uv-client/Cargo.toml b/crates/uv-client/Cargo.toml
+index 02f5e47..382d367 100644
+--- a/crates/uv-client/Cargo.toml
++++ b/crates/uv-client/Cargo.toml
+@@ -82,7 +82,6 @@ tokio = { workspace = true }
+ tokio-util = { workspace = true }
+ tracing = { workspace = true }
+ url = { workspace = true }
+-webpki-root-certs = { workspace = true }
+ zerocopy = { workspace = true }
+ 
+ [dev-dependencies]
+diff --git a/crates/uv-client/src/base_client.rs b/crates/uv-client/src/base_client.rs
+index fb4d481..fe7fb9f 100644
+--- a/crates/uv-client/src/base_client.rs
++++ b/crates/uv-client/src/base_client.rs
+@@ -223,7 +223,7 @@ impl Default for BaseClientBuilder<'_> {
+             keyring: KeyringProviderType::default(),
+             preview: Preview::default(),
+             allow_insecure_host: vec![],
+-            tls_ca_stores: TlsCaStores::platform_default(Preview::default()),
++            tls_ca_stores: TlsCaStores::System,
+             custom_certificates: None,
+             connectivity: Connectivity::Online,
+             retries: DEFAULT_RETRIES,
+@@ -255,7 +255,7 @@ impl Default for BaseClientBuilder<'_> {
+ impl<'a> BaseClientBuilder<'a> {
+     pub fn new(
+         connectivity: Connectivity,
+-        tls_ca_stores: TlsCaStores,
++        _tls_ca_stores: TlsCaStores,
+         allow_insecure_host: Vec<TrustedHost>,
+         preview: Preview,
+         read_timeout: Duration,
+@@ -265,7 +265,7 @@ impl<'a> BaseClientBuilder<'a> {
+         Self {
+             preview,
+             allow_insecure_host,
+-            tls_ca_stores,
++            tls_ca_stores: TlsCaStores::System,
+             retries,
+             connectivity,
+             read_timeout,
+@@ -340,8 +340,7 @@ impl<'a> BaseClientBuilder<'a> {
+     }
+ 
+     #[must_use]
+-    pub fn with_tls_ca_stores(mut self, stores: TlsCaStores) -> Self {
+-        self.tls_ca_stores = stores;
++    pub fn with_tls_ca_stores(self, _stores: TlsCaStores) -> Self {
+         self
+     }
+ 
+@@ -650,18 +649,11 @@ impl<'a> BaseClientBuilder<'a> {
+         //
+         // Non-empty `SSL_CERT_FILE` and `SSL_CERT_DIR` values override the default certificate
+         // source, even when no valid certificates can be loaded from their configured paths.
+-        let client_builder =
+-            if let Some(custom_certs) = custom_certs {
+-                client_builder.tls_certs_only(custom_certs)
+-            } else {
+-                match self.tls_ca_stores {
+-                    TlsCaStores::System => client_builder,
+-                    TlsCaStores::Bundled => client_builder
+-                        .tls_certs_only(Certificates::webpki_roots().to_reqwest_certs()),
+-                    TlsCaStores::SystemAndBundled => client_builder
+-                        .tls_certs_merge(Certificates::webpki_roots().to_reqwest_certs()),
+-                }
+-            };
++        let client_builder = if let Some(custom_certs) = custom_certs {
++            client_builder.tls_certs_only(custom_certs)
++        } else {
++            client_builder
++        };
+ 
+         // Configure mTLS.
+         let client_builder = if let Some(ssl_client_cert) = env::var_os(EnvVars::SSL_CLIENT_CERT) {
+diff --git a/crates/uv-client/src/tls.rs b/crates/uv-client/src/tls.rs
+index c0609d8..b58ddef 100644
+--- a/crates/uv-client/src/tls.rs
++++ b/crates/uv-client/src/tls.rs
+@@ -197,21 +197,6 @@ impl Display for InvalidCertificateWarning {
+ pub struct Certificates(Vec<CertificateDer<'static>>);
+ 
+ impl Certificates {
+-    /// Load the bundled Mozilla root certificates.
+-    ///
+-    /// We use `webpki-root-certs` (which gives us [`CertificateDer`] values) rather than the more
+-    /// space-efficient `webpki-roots` (pre-parsed [`TrustAnchor`] values) because reqwest's
+-    /// [`ClientBuilder::tls_certs_only`] accepts [`Certificate`] values built from DER bytes. Using
+-    /// `webpki-roots` would require constructing a [`rustls::ClientConfig`] manually and passing it
+-    /// via the semver-unstable [`ClientBuilder::tls_backend_preconfigured`], which also means
+-    /// taking ownership of ALPN, SNI, certificate verification, and mTLS configuration that reqwest
+-    /// otherwise handles for us.
+-    pub(crate) fn webpki_roots() -> Self {
+-        // Each [`CertificateDer`] in [`webpki_root_certs::TLS_SERVER_ROOT_CERTS`] borrows from static
+-        // data, so cloning into the [`Vec`] only copies the fat pointer, not the certificate bytes.
+-        Self(webpki_root_certs::TLS_SERVER_ROOT_CERTS.to_vec())
+-    }
+-
+     /// Load a custom CA certificate bundle from an explicit path.
+     ///
+     /// Unlike [`Self::from_ssl_cert_file`], an invalid path or a bundle without any valid
+@@ -608,10 +593,4 @@ mod tests {
+ 
+         assert_eq!(merged.iter().count(), 1);
+     }
+-
+-    #[test]
+-    fn test_webpki_roots_not_empty() {
+-        let certs = Certificates::webpki_roots();
+-        assert!(certs.iter().count() > 0);
+-    }
+ }
