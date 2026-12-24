@@ -1,0 +1,65 @@
+# shaderc: by hand, Alpine's recipe (community/shaderc), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=shaderc
+pkgver=2026.5
+pkgrel=0
+pkgdesc="Collection of tools, libraries, and tests for Vulkan shader compilation"
+options="!check"
+url="https://github.com/google/shaderc"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+makedepends_build="cmake python3 samurai"
+makedepends_host="glslang-dev spirv-tools-dev"
+subpackages="$pkgname-static $pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/google/shaderc/archive/v$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+
+	# Disable third party dependencies
+	sed -i -e '/add_subdirectory(third_party)/d' CMakeLists.txt
+
+	# Fix glslc test generation depending on third-party SPIRV-tools
+	sed -i -e "s|\$<TARGET_FILE:spirv-dis>|spirv-dis|" \
+		glslc/test/CMakeLists.txt
+
+	# Disable git versioning
+	sed -i -e '/build-version/d' glslc/CMakeLists.txt
+
+	# Create our own build-version.inc since we disabled git versioning
+	# need to keep this in sync with glslang and SPIRV-Tools versions
+	# this is displayed with 'glslc --version'
+	_glslang_ver=$(sed -n 's/^pkgver=//p' "$startdir/../glslang/APKBUILD")
+	_spirv_ver=$(sed -n 's/^pkgver=//p' "$startdir/../spirv-tools/APKBUILD")
+
+	cat <<- EOF > glslc/src/build-version.inc
+		"shaderc $pkgver\n"
+		"SPIRV-Tools $_spirv_ver\n"
+		"glslang $_glslang_ver\n"
+	EOF
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DBUILD_SHARED_LIBS=ON \
+		-DSHADERC_SKIP_TESTS=ON \
+		-DSHADERC_ENABLE_TESTS=OFF \
+		-DSHADERC_ENABLE_EXAMPLES=OFF \
+		-Dglslang_SOURCE_DIR="$_includedir/glslang"
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+e6b25ec313ab05a349a6f300d1b49300f791d046eba80ec5b94898f3a99d7426d6e239769bf91e00af9f40e93bef7c5654d1014799c2bffc03de099f24a00da2  shaderc-2026.5.tar.gz
+"

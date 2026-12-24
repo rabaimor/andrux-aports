@@ -1,14 +1,14 @@
 # lggr: by hand, a program of our own, from its project at one commit, with no
 # library but Android's. Its repository is private, so abuild can't fetch the
 # archive: it is made from the project and laid into SRCDEST,
-#   git archive --prefix=log-$_commit/ $_commit | gzip -n > $SRCDEST/lggr-$pkgver.tar.gz
+#   git archive --prefix=log-$_commit/ $_commit | gzip -n > $SRCDEST/lggr-$_commit.tar.gz
 # Not for armv7: it hands the C library 64-bit times and file positions, as
 # musl takes them on every machine and Android's only on a 64-bit one.
 . "$startdir/../layout.sh"
 pkgname=lggr
 pkgver=0.1.0_git20261224
-pkgrel=1
-_commit=42c5d08eb0d165c2977e0af5a13349bb1110c0ac
+pkgrel=2
+_commit=7588eefb24580534046925e50282812f71e009e3
 pkgdesc="Live views of what Android is doing, and a tap as a line to type; live, it needs root"
 url="https://github.com/rabaimor/log"
 arch="aarch64 x86_64"
@@ -17,7 +17,7 @@ license="LicenseRef-none-chosen-yet"
 # its checks run in the rig, on Android 7 and 14
 options="!check"
 makedepends_build="cargo"
-source="$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz"
+source="$pkgname-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
 builddir="$srcdir/log-$_commit"
 
 prepare() {
@@ -36,5 +36,5 @@ package() {
 }
 
 sha512sums="
-26e700996a14ea6c7d634dbf3dc61438993b3a1b15ec0ef406f6a84a0fcc0ccd6a71efa57d0dfe828b185d03d7d79ba25239fea6ea5e349b96e29c5f08f195f6  lggr-0.1.0_git20261224.tar.gz
+61e087c9cdc6cca456f6fbe7ccc407ff4530e8d33fe58cbca38ce0e1aa40865079cc3d0f86a60638bf91edc125d823470867a71067b230a05be0f887183a8430  lggr-7588eefb24580534046925e50282812f71e009e3.tar.gz
 "

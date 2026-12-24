@@ -1,0 +1,70 @@
+# wayland: by hand, Alpine's recipe (main/wayland), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=wayland
+pkgver=1.26.0
+pkgrel=0
+pkgdesc="A computer display server protocol"
+url="https://wayland.freedesktop.org"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+depends_dev="
+	expat-dev
+	libffi-dev
+	"
+makedepends_build="meson"
+makedepends_host="$depends_dev libxml2-dev~2.15"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-libs-client:_libs
+	$pkgname-libs-egl:_libs
+	$pkgname-libs-cursor:_libs
+	$pkgname-libs-server:_libs
+	"
+source="https://gitlab.freedesktop.org/wayland/wayland/-/releases/$pkgver/downloads/wayland-$pkgver.tar.xz"
+
+build() {
+	# the scanner that runs here, and not the phone's
+	export PKG_CONFIG_PATH_FOR_BUILD="$(dirname "$(command -v wayland-scanner)")/../lib/pkgconfig"
+	abuild-meson \
+		-Ddocumentation=false \
+		-Ddefault_library=both \
+		. output
+
+	meson compile -C output
+}
+
+package() {
+	depends="
+		$pkgname-libs-client=$pkgver-r$pkgrel
+		$pkgname-libs-cursor=$pkgver-r$pkgrel
+		$pkgname-libs-egl=$pkgver-r$pkgrel
+		$pkgname-libs-server=$pkgver-r$pkgrel
+		"
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+dev() {
+	amove $_DATADIR
+	amove $_BINDIR
+	default_dev
+}
+
+_libs() {
+	depends=
+	local name=${subpkgname#"$pkgname"-libs-}
+	pkgdesc="$pkgdesc ($name library)"
+	case "$name" in
+		egl) replaces="mesa-libwayland-egl";;
+	esac
+	amove $_LIBDIR/*-$name.so.*
+}
+
+sha512sums="
+50861b0c40cedec5f31b49ff1e99fc135a299fa4a8e2ff50ff4bac3f42e2f3f7be38271929fd2f6e58d83d5df516f643946ceba7937cc199581487c082c7ec31  wayland-1.26.0.tar.xz
+"

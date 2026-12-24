@@ -1,0 +1,39 @@
+# libdisplay-info: by hand, Alpine's recipe (main/libdisplay-info), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libdisplay-info
+pkgver=0.3.0
+pkgrel=0
+pkgdesc="EDID and DisplayID library"
+url="https://gitlab.freedesktop.org/emersion/libdisplay-info"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+makedepends_build="meson"
+makedepends_host="hwdata-dev"
+subpackages="
+	$pkgname-dev
+	$pkgname-tools
+	"
+source="https://gitlab.freedesktop.org/emersion/libdisplay-info/-/archive/$pkgver/libdisplay-info-$pkgver.tar.gz"
+options="!check"
+
+build() {
+	abuild-meson . output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+tools() {
+	pkgdesc="$pkgdesc (tools)"
+	amove $_BINDIR
+}
+
+sha512sums="
+fa023df810d9354135c3a8576233b1a4bab29d943e9ec61ba30cfe512001e4aa56ffc10e1af42ec4d1caa5c10d8e34e3bdbe51d1858d3db580b03a3fa266ee66  libdisplay-info-0.3.0.tar.gz
+"

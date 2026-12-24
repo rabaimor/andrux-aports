@@ -1,0 +1,86 @@
+# libxkbcommon: by hand, Alpine's recipe (main/libxkbcommon), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libxkbcommon
+pkgver=1.13.2
+pkgrel=0
+pkgdesc="keyboard handling library"
+url="https://xkbcommon.org/"
+arch="aarch64 armv7 x86_64"
+license="MIT AND MIT-open-group AND HPND AND HPND-sell-variant AND LicenseRef-digital-equipment-corporation"
+depends="xkeyboard-config"
+depends_dev="libxkbcommon-x11=$pkgver-r$pkgrel"
+makedepends_build="bison meson doxygen graphviz"
+makedepends_host="libxcb-dev libxml2-dev~2.15 wayland-dev xkeyboard-config-dev wayland-protocols"
+subpackages="
+	$pkgname-static
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-x11
+	xkbcli
+	xkbcli-doc:xkbcli_doc
+	xkbcli-bash-completion
+	"
+source="https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-$pkgver.tar.gz"
+builddir="$srcdir/libxkbcommon-xkbcommon-$pkgver"
+options="!check"
+
+build() {
+	# the scanner that runs here, and not the phone's
+	export PKG_CONFIG_PATH_FOR_BUILD="$(dirname "$(command -v wayland-scanner)")/../lib/pkgconfig"
+	abuild-meson \
+		-Denable-wayland=true \
+		-Denable-docs=true \
+		-Denable-x11=true \
+		-Ddefault_library=both \
+		build
+	meson compile -C build
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+doc() {
+	pkgdesc="Keyboard handling library (documentation)"
+	install_if="docs $pkgname=$pkgver-r$pkgrel"
+	# XXX: depends on default_doc implementation details
+	# Library docs are HTML in /usr/share/doc and don't require any special
+	# processing, while xkbcli docs are man pages. So we move doc directory to
+	# the subpackage...
+	amove $_DATADIR/doc/libxkbcommon
+}
+
+x11() {
+	pkgdesc="$pkgdesc (x11 support)"
+
+	amove $_LIBDIR/*x11*.so.*
+}
+
+xkbcli() {
+	pkgdesc="xkb command-line tool with interactive debugger"
+
+	amove $_BINDIR/xkbcli
+	amove $_LIBEXECDIR/xkbcommon/xkbcli*
+}
+
+xkbcli_doc() {
+	# ... and $_RUNSTATEDIR default_doc here to let abuild process man pages
+	default_doc
+	pkgdesc="xkb command-line tool with interactive debugger (documentation)"
+	install_if="docs xkbcli=$pkgver-r$pkgrel"
+}
+
+bashcomp() {
+	default_bashcomp
+
+	pkgdesc="Bash completions for xkbcli"
+	install_if="xkbcli=$pkgver-r$pkgrel bash-completion"
+}
+
+sha512sums="
+261af9e02ad533bb6560e2711171812c7d92094db8b54eaa19b477ab68270e6d62b315e18d42527ca9c944e87f36f063d003d74aeb4829b21ecb96ab1b0c1ce7  xkbcommon-1.13.2.tar.gz
+"

@@ -1,70 +1,67 @@
-# libsixel: converted from the seed's recipe (packages/libsixel/build.sh) by converter/convert.py
+# libsixel: by hand, Alpine's recipe (community/libsixel), the layout's folders in
+# place of /usr and /etc.
 . "$startdir/../layout.sh"
 pkgname=libsixel
-pkgver=1.10.5
-pkgrel=1
-pkgdesc="Encoder/decoder implementation for DEC SIXEL graphics"
-url="https://saitoha.github.io/libsixel/"
+pkgver=1.8.7_p2
+_pkgver=${pkgver/_p/-r}
+pkgrel=0
+pkgdesc="SIXEL encoder/decoder implementation"
+url="https://github.com/saitoha/libsixel"
 arch="aarch64 armv7 x86_64"
-license="MIT"
-depends="gdk-pixbuf glib libcurl libgd libjpeg-turbo libpng"
-makedepends_build="meson ninja"
-makedepends_host="
-	gdk-pixbuf
-	gdk-pixbuf-dev
-	glib
-	glib-dev
-	libcurl
-	curl-dev
-	libgd
-	gd-dev
-	libjpeg-turbo
-	libjpeg-turbo-dev
-	libpng
-	libpng-dev
-	"
-subpackages="$pkgname-dev $pkgname-doc"
 options="!check"
-source="
-	libsixel-v$pkgver.tar.gz::https://github.com/libsixel/libsixel/archive/refs/tags/v$pkgver.tar.gz
+license="MIT"
+makedepends_build="autoconf automake libtool"
+makedepends_host="curl-dev libpng-dev libjpeg-turbo-dev zlib-dev"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc:_doc:noarch
+	$pkgname-tools:_tools
+	$pkgname-tools-bash-completion:_bash_comp:noarch
+	$pkgname-tools-zsh-completion:_zsh_comp:noarch
 	"
-builddir="$srcdir/libsixel-$pkgver"
-_build="$srcdir/build"
-_configure_args="-Dgd=enabled -Dgdk-pixbuf2=enabled -Djpeg=enabled -Dlibcurl=enabled -Dpng=enabled -Dpython=disabled"
+source="$pkgname-$pkgver.tar.gz::https://github.com/saitoha/libsixel/archive/v$_pkgver.tar.gz"
+builddir="$srcdir/$pkgname-$_pkgver"
+
+prepare() {
+	default_prepare
+	autoreconf -fi
+}
 
 build() {
-	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
-	mkdir -p "$_build"
-	cd "$_build"
-	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
-		--prefix "$_prefix" \
-		--libdir "$_libsubdir" \
-		--includedir "$_includesubdir" \
-		--sbindir "${_sbindir#"$_prefix"/}" \
-		--libexecdir "${_libexecdir#"$_prefix"/}" \
-		--sysconfdir "$_sysconfdir" \
-		--localstatedir "$_localstatedir" \
-		--buildtype release \
-		$_configure_args \
-		"$builddir" \
-		"$_build"
-	ninja
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix"
+	make
 }
+
 package() {
-	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"
-	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
-	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
-		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
-	cd "$_build"
-	DESTDIR="$pkgdir" ninja install
+	make DESTDIR="$pkgdir" install
 	_shebangs
 	_manpages
-	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	_reroot
 }
 
+_doc() {
+	default_doc
+	install_if="$pkgname-tools=$pkgver-r$pkgrel docs"
+}
+
+_tools() {
+	depends="$pkgname=$pkgver-r$pkgrel"
+	amove $_BINDIR/
+}
+
+_bash_comp() {
+	install_if="$pkgname-tools=$pkgver-r$pkgrel bash-completion"
+	amove $_DATADIR/bash-completion/
+}
+
+_zsh_comp() {
+	install_if="$pkgname-tools=$pkgver-r$pkgrel zsh"
+	amove $_DATADIR/zsh
+}
+
 sha512sums="
-94fc972ee304885936d5d8fbc3dadc5feadebf1ab262bb49c9ae9b1eed19c528ed823f4d31c17326340f06a5b7ee28a1817be15ae55c3e9d0c4437cd36b3e49d  libsixel-v1.10.5.tar.gz
+4f9d779732385af9cc81e7d9d823e6999a3cf653e6ce5e7eb19e7a7319736f960a31c9cd502e63c85f78907ab5375b0a310bb2deecd95b6f35769cff998a31b5  libsixel-1.8.7_p2.tar.gz
 "

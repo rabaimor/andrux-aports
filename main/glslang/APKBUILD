@@ -1,0 +1,57 @@
+# glslang: by hand, Alpine's recipe (main/glslang), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=glslang
+pkgver=1.4.370.0
+pkgrel=0
+pkgdesc="Khronos reference front-end for GLSL, ESSL, and sample SPIR-V generator"
+url="https://github.com/KhronosGroup/glslang"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 AND GPL-3.0-or-later"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_build="cmake samurai python3 bison"
+makedepends_host="spirv-tools-dev"
+subpackages="$pkgname-static $pkgname-libs $pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/KhronosGroup/glslang/archive/refs/tags/vulkan-sdk-$pkgver.tar.gz"
+builddir="$srcdir/glslang-vulkan-sdk-$pkgver"
+
+
+build() {
+	# https://github.com/KhronosGroup/glslang/issues/4586
+	export LDFLAGS="$LDFLAGS -Wl,-z,stack-size=0x200000"
+
+	cmake -B build-shared -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DBUILD_EXTERNAL=OFF \
+		-DBUILD_SHARED_LIBS=ON \
+		-DALLOW_EXTERNAL_SPIRV_TOOLS=YES \
+		-DGLSLANG_TESTS=OFF
+	cmake --build build-shared
+
+	cmake -B build-static -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DBUILD_EXTERNAL=OFF \
+		-DBUILD_SHARED_LIBS=OFF \
+		-DALLOW_EXTERNAL_SPIRV_TOOLS=YES \
+		-DGLSLANG_TESTS=OFF
+	cmake --build build-static
+}
+
+package() {
+	# installing static first lets shared overwrite the executables so they
+	# themselves are not statically linking the library
+	DESTDIR="$pkgdir" cmake --install build-static
+	DESTDIR="$pkgdir" cmake --install build-shared
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+265885e2928def59e13736301ad39d92362adb79839a2b841251f70fa92439e87d9082ed1d1917d6e8535d3d6908aead81ccec02f122d9aa9ed2521e7109cc98  glslang-1.4.370.0.tar.gz
+"

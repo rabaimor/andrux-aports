@@ -1,0 +1,43 @@
+# rubberband: by hand, Alpine's recipe (community/rubberband), the layout's folders in
+# place of /usr and /etc. Without the plugins for lv2 and vamp, no packages here.
+. "$startdir/../layout.sh"
+pkgname=rubberband
+pkgver=4.0.0
+pkgrel=0
+pkgdesc="library for audio time-stretching and pitch-shifting"
+url="https://www.breakfastquay.com/rubberband"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GPL-2.0-only"
+makedepends_build="meson"
+makedepends_host="fftw-dev ladspa-dev libsamplerate-dev libsndfile-dev"
+subpackages="$pkgname-libs $pkgname-static $pkgname-dev"
+source="https://breakfastquay.com/files/releases/rubberband-$pkgver.tar.bz2"
+
+# slight numerical rounding difference
+case "$CARCH" in
+x86|ppc64le) options="$options !check" ;;
+esac
+
+build() {
+	# release needed since sets extra defines
+	abuild-meson \
+		--buildtype=release \
+		-Dresampler=libsamplerate \
+		-Dfft=fftw \
+		-Dlv2=disabled \
+		-Dvamp=disabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+975ceead691c9fb9cb8b876d00d5661986d85ba59a97bb3c17bc8a835e8aeaf0bc324dd43ffa20f2854e019572b404d37d5e4868a99076d422f279359c44a7b4  rubberband-4.0.0.tar.bz2
+"

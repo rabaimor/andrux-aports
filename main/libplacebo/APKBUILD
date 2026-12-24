@@ -1,0 +1,59 @@
+# libplacebo: by hand, Alpine's recipe (community/libplacebo), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libplacebo
+pkgver=7.387.0
+pkgrel=0
+# rc testing
+_pkgver=${pkgver/_/-}
+pkgdesc="Reusable library for GPU-accelerated video/image rendering"
+url="https://code.videolan.org/videolan/libplacebo"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+makedepends_build="meson py3-jinja2 py3-mako"
+makedepends_host="glslang-dev glslang-static lcms2-dev libdovi-dev shaderc-dev spirv-tools-dev vulkan-loader-dev"
+subpackages="$pkgname-dev"
+source="https://code.videolan.org/videolan/libplacebo/-/archive/v$_pkgver/libplacebo-v$_pkgver.tar.gz
+	glslang-deps.patch
+	py3-glad-2.0.8.tar.gz::https://github.com/Dav1dde/glad/archive/refs/tags/v2.0.8.tar.gz
+	"
+builddir="$srcdir/libplacebo-v$_pkgver"
+
+prepare() {
+	default_prepare
+	# glad, a generator that only runs here, where upstream keeps its copy
+	rm -rf 3rdparty/glad
+	mv "$srcdir"/glad-2.0.8 3rdparty/glad
+}
+
+build() {
+	CFLAGS="$CFLAGS -O2" \
+	CXXFLAGS="$CXXFLAGS -O2" \
+	abuild-meson \
+		-Dbackend_max_links=4 \
+		-Ddemos=false \
+		-Ddovi=enabled \
+		-Dglslang=enabled \
+		-Dlcms=enabled \
+		-Dlibdovi=enabled \
+		-Dshaderc=enabled \
+		-Dtests=false \
+		-Dvulkan=enabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_own_paths "$pkgdir$_libdir"/pkgconfig/libplacebo.pc
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+57db9dd1526345dd95033fb4ae0db0ae8ae311973a3159307b67fd5504dad7810ed406f76c8ab7e952f7556e598cccaeb4abe6d2f5f623a73ed63418442337ae  libplacebo-v7.387.0.tar.gz
+aef8c624063643b199e23a7ecd21075ba18aa4c581a3ada6d892f0f75d110f81021f3c61efb4879d508c69ec1d7da0c554f94a767e6864c46e89f7bb1ffc1114  glslang-deps.patch
+ec964d0080c9714803f0464492b237039d2bede805d21aa9e487f3bf910447fd6440eeca59f3795dc4d5dd3b3df35101714fa21ea19eb29f6a021864a2310acd  py3-glad-2.0.8.tar.gz
+"
