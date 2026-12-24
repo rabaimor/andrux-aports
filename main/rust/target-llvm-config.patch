@@ -1,0 +1,21 @@
+The phone's part of rustc is built against the phone's LLVM, a package: its own
+llvm-config runs in the build room by qemu. Rust asks the build machine's and
+turns its triple into the phone's in the paths, a folder that is not there.
+--- a/src/bootstrap/src/core/build_steps/compile.rs
++++ b/src/bootstrap/src/core/build_steps/compile.rs
+@@ -1437,8 +1437,13 @@
+         cargo.env("LLVM_OFFLOAD", "1");
+     }
+ 
+-    // This always has to be the host LLVM config, because it is executed by rustc_llvm
+-    cargo.env("LLVM_CONFIG", builder.host_llvm_config());
++    // The host's LLVM config, because it is executed by rustc_llvm; but where the target's LLVM
++    // is one it brings itself, its own: the build room runs it, and only it knows the folders
++    let llvm_config = match builder.config.target_config.get(&target) {
++        Some(config) if config.llvm_config.is_some() => config.llvm_config.clone().unwrap(),
++        _ => builder.host_llvm_config(),
++    };
++    cargo.env("LLVM_CONFIG", llvm_config);
+ 
+     // Some LLVM linker flags (-L and -l) may be needed to link `rustc_llvm`. Its build script
+     // expects these to be passed via the `LLVM_LINKER_FLAGS` env variable, separated by

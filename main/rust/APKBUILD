@@ -1,0 +1,397 @@
+# rust: by hand, Alpine's recipe (main/rust), the layout's folders in place of
+# /usr and /etc. A cross build: Rust's own triples in place of Alpine's, since
+# rustc knows Android by them, so none of Alpine's patches for its triples and
+# for musl. The phone's rustc stands on llvm23; the build machine's first stage
+# builds the LLVM in Rust's source. Left out, no packages here: wasi-libc and
+# with it wasm and wasm-component-ld, gdb, lldb and scudo; bpf and uefi are
+# targets for no phone.
+. "$startdir/../layout.sh"
+pkgname=rust
+pkgver=1.100.1
+_llvmver=23
+_change_id=162423 # src/bootstrap/src/utils/change_tracker.rs
+pkgrel=0
+# Source tarballs for beta releases are listed here:
+# https://static.rust-lang.org/dist/channel-rust-beta.toml
+pkgdesc="Rust Programming Language toolchain"
+url="https://www.rust-lang.org/"
+arch="aarch64"
+license="Apache-2.0 OR MIT"
+
+# 'cc' is needed at runtime just for linking. Someday rustc might invoke
+# the linker directly, and then we'll only need 'ld'.
+# See: https://github.com/rust-lang/rust/issues/11937
+depends="clang bionic-dev"
+
+# * Rust is self-hosted, so you need rustc (and cargo) to build rustc...
+#   The last revision of this abuild that does not depend on itself (uses
+#   prebuilt rustc and cargo) is 2e6769eb39eaff3029d8298fc02856623c563cd8.
+# * Don't add libgit2-dev into make dependencies. There's no compatibility
+#   guarantees between libgit2-sys and arbitrary system libgit2 versions;
+#   when system libgit2 is upgraded to a new minor version, it may break
+#   cargo and since we need cargo to rebuild cargo... this already happened
+#   several times. For this reason we build cargo with vendored libgit2.
+makedepends_host="
+	!libgit2-dev
+	curl-dev
+	libssh2-dev
+	llvm$_llvmver
+	llvm$_llvmver-dev
+	openssl-dev
+	sqlite-dev
+	zlib-dev
+	"
+makedepends_build="
+	cargo
+	cmake
+	file
+	python3
+	samurai
+	tar
+	"
+
+# XXX: This is a hack to allow this abuild to depend on itself. Adding "rust"
+# to makedepends would not work, because abuild implicitly removes $pkgname
+# and $subpackages from the abuild's dependencies.
+provides="rust-bootstrap=$pkgver-r$pkgrel"
+# !archcheck: needed for -src that contains some testing binaries.
+# net: crates from crate.io
+options="!check !archcheck net"
+
+subpackages="
+	cargo:_cargo
+	$pkgname-doc
+	$pkgname-clippy
+	$pkgname-clippy-doc:_clippy_doc
+	$pkgname-src::noarch
+	cargo-bash-completions:_cargo_bashcomp:noarch
+	cargo-zsh-completion:_cargo_zshcomp:noarch
+	cargo-doc:_cargo_doc:noarch
+	rustc-dev:_rustc_dev
+	rustfmt
+	rustfmt-doc:_rustfmt_doc
+	"
+source="https://static.rust-lang.org/dist/rustc-$pkgver-src.tar.xz
+	alpine-move-py-scripts-to-share.patch
+	do-not-install-libunwind-source.patch
+	install-template-shebang.patch
+	no-export-ld-library-path.patch
+	target-llvm-config.patch
+	0003-link-with-libc++_shared.patch.termux
+	0004-set-TMPDIR.patch.termux
+	0007-use-emulated-tls-on-android.patch.termux
+	0009-always-export-emutls.patch.termux
+	"
+builddir="$srcdir/rustc-$pkgver-src"
+
+_build="x86_64-unknown-linux-gnu"
+_target="$CARGO_TARGET_NAME"
+
+_rlibdir="$_LIBDIR/rustlib/$_target/lib"
+_sharedir="$_DATADIR/rust"
+
+ldpath="$ldpath:/$_rlibdir"
+
+export LIBSQLITE3_SYS_USE_PKG_CONFIG=1
+export LIBSSH2_SYS_USE_PKG_CONFIG=1
+export OPENSSL_NO_VENDOR=1
+export RUST_BACKTRACE=1
+
+export gztool="$(command -v pigz || echo gzip)"
+
+_unpack_build_dist() {
+	local distname="$1" destdir="$2" tarball=
+
+	case "$distname" in
+	rust-src)
+		tarball="$builddir"/build/dist/rust-src-$pkgver.tar.gz
+		;;
+	rust-std-*)
+		tarball="$builddir"/build/dist/rust-std-$pkgver-${distname#rust-std-*}.tar.gz
+		;;
+	*)
+		tarball="$builddir"/build/dist/$distname-$pkgver-$_target.tar.gz
+		;;
+	esac
+
+	tar -I "$gztool -d" -xf "$tarball" \
+		-C "$destdir" --strip-components=2 \
+		--exclude=manifest.in --no-same-owner
+}
+
+prepare() {
+	default_prepare
+
+	# Termux's, by what Android forces: the C++ library's name there, no /tmp,
+	# and thread-local variables by the compiler's own functions, which bionic
+	# has in its loader from API 29 only
+	_patch 0003-link-with-libc++_shared.patch.termux
+	_patch 0004-set-TMPDIR.patch.termux
+	_patch 0007-use-emulated-tls-on-android.patch.termux
+	_patch 0009-always-export-emutls.patch.termux
+}
+
+build() {
+	# With LLVM 23, the thread stack size required seems to be larger than 22
+	export RUST_MIN_STACK=16777216
+
+	# Use variables with triplets since they are otherwise passed to the wrong
+	# targets; the build machine's compiler is its own cc
+	local cc="$CC" cxx="$CXX" ar="$AR" ranlib="$RANLIB"
+	export "PKG_CONFIG_SYSROOT_DIR_${_target//-/_}=$PKG_CONFIG_SYSROOT_DIR"
+	export "PKG_CONFIG_LIBDIR_${_target//-/_}=$PKG_CONFIG_LIBDIR"
+	export "CFLAGS_${_target//-/_}=$CFLAGS -O2"
+	export "CXXFLAGS_${_target//-/_}=$CXXFLAGS -O2"
+	export "CFLAGS_${_build//-/_}=-O2"
+	export "CXXFLAGS_${_build//-/_}=-O2"
+	unset RUSTFLAGS CC CXX CPP LD AR RANLIB NM STRIP OBJCOPY OBJDUMP READELF
+	unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CONFIG_SITE CMAKE_TOOLCHAIN_FILE
+	unset PKG_CONFIG_SYSROOT_DIR PKG_CONFIG_LIBDIR PKG_CONFIG_PATH
+
+	# absolutely do not set these here, rust "knows" what it's doing
+	unset CARGO_PROFILE_RELEASE_LTO
+	unset CARGO_PROFILE_RELEASE_OPT_LEVEL
+	unset CARGO_PROFILE_RELEASE_PANIC
+	unset CARGO_PROFILE_RELEASE_CODEGEN_UNITS
+
+	# ./configure will not run when bootstrap.toml exists,
+	# so assume we are restarting the build with ./x.py
+	[ -f "bootstrap.toml" ] || ./configure \
+		--build="$_build" \
+		--host="$_target" \
+		--target="$_target" \
+		--prefix="$_prefix" \
+		--libdir="$_libdir" \
+		--release-channel="stable" \
+		--enable-local-rust \
+		--disable-docs \
+		--enable-extended \
+		--tools="cargo,clippy,src,rustdoc,rustfmt,rust-analyzer-proc-macro-srv,rust-demangler" \
+		--enable-llvm-link-shared \
+		--enable-option-checking \
+		--enable-locked-deps \
+		--enable-profiler \
+		--enable-vendor \
+		--dist-compression-formats=gz \
+		--python="python3" \
+		--set="change-id=$_change_id" \
+		--set="build.description=andrux Rust $pkgver-r$pkgrel" \
+		--set="rust.backtrace-on-ice=true" \
+		--set="rust.codegen-units=1" \
+		--set="rust.codegen-units-std=1" \
+		--set="rust.deny-warnings=false" \
+		--set="rust.remap-debuginfo=true" \
+		--set="rust.lld=false" \
+		--set="llvm.download-ci-llvm=false" \
+		--set="llvm.targets=X86;AArch64" \
+		--set="llvm.experimental-targets=" \
+		--set="rust.incremental=false" \
+		--set="target.$_target.llvm-config=$_libdir/llvm$_llvmver/bin/llvm-config" \
+		--set="target.$_target.crt-static=false" \
+		--set="target.$_target.cc=$cc" \
+		--set="target.$_target.cxx=$cxx" \
+		--set="target.$_target.ar=$ar" \
+		--set="target.$_target.ranlib=$ranlib" \
+		--set="target.$_target.linker=$cc" \
+		--set="target.$_build.crt-static=false" \
+		--set="target.$_build.cc=cc" \
+		--set="target.$_build.cxx=c++" \
+		--set="target.$_build.ar=ar" \
+		--set="target.$_build.linker=cc"
+
+	python3 ./x.py dist --jobs ${JOBS:-2}
+}
+
+package() {
+	# merged into main package
+	provides="$provides rust-stdlib=$pkgver-r$pkgrel"
+	replaces="rust-stdlib"
+
+	mkdir -p "$pkgdir$_prefix"
+
+	cd "$pkgdir$_ROOT"
+
+	_unpack_build_dist rustc "$pkgdir$_prefix" &
+	_unpack_build_dist rust-std "$pkgdir$_prefix" &
+	_unpack_build_dist cargo "$pkgdir$_prefix" &
+	wait
+
+	_unpack_build_dist rustc-dev "$pkgdir$_prefix" &
+	_unpack_build_dist rust-src "$pkgdir$_prefix" &
+	wait
+	_unpack_build_dist clippy "$pkgdir$_prefix" &
+	_unpack_build_dist rustfmt "$pkgdir$_prefix" &
+	wait
+
+	# Prevent rustc-dev from providing the same *.so files,
+	# which causes it to conflict with the main rust package.
+	local libpath; for libpath in $_LIBDIR/*.so; do
+		rm -v "$_rlibdir/${libpath##*/}"
+		ln -sv ../../../"${libpath##*/}" $_rlibdir/
+	done
+
+	# We don't want to include stuff like rust-llvm-* tools, as we will use the
+	# system tools.
+	rm -f $_LIBDIR/rustlib/"$_target"/bin/rust-llvm-*
+
+	# Python scripts are noarch, so move them to $_prefix/share.
+	# Requires move-py-scripts-to-share.patch to be applied.
+	_mv $_LIBDIR/rustlib/etc/*.py $_sharedir/etc/
+	rmdir -p $_LIBDIR/rustlib/etc 2>/dev/null || true
+
+	_mv $_PREFIX/etc/bash_completion.d/cargo $_DATADIR/bash-completion/completions/
+	rmdir -p $_PREFIX/etc/bash_completion.d 2>/dev/null || true
+
+	_mv $_LIBDIR/rustlib/src/rust $_PREFIX/src/
+	ln -s ../../../src/rust $_LIBDIR/rustlib/src/rust
+	mv $_LIBDIR/rustlib/rustc-src/rust $_PREFIX/src/rustc
+	ln -s ../../../src/rustc $_LIBDIR/rustlib/rustc-src/rust
+
+	# we don't want to introduce a $_PREFIX/etc/ but the file could still be useful
+	# even though there's the --print target-spec-json-schema option
+	_mv $_PREFIX/etc/target-spec-json-schema.json $_DATADIR/doc/rust/
+	rmdir $_PREFIX/etc 2>/dev/null || true
+
+	# Remove some clutter.
+	cd "$pkgdir$_libdir"/rustlib
+	rm -f components install.log manifest-* rust-installer-version uninstall.sh
+	if [ "$_build" != "$_target" ]; then
+		rm -rf "$pkgdir$_libdir"/rustlib/$_build
+	fi
+
+	# for some reason the tar archive gets some root-only files for rlibs
+	find "$pkgdir$_libdir"/rustlib -type f -perm -600 -exec chmod 0644 {} \+
+	find "$pkgdir$_libdir"/rustlib -type f -perm -700 -exec chmod 0755 {} \+
+
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_rustc_dev() {
+	pkgdesc="$pkgdesc (compiler libraries)"
+
+	# Only copy .rmeta files which don't correspond to the stdlib.
+	# The ones corresponding to rlib files are required for compiling crates.
+	local rmeta rlib
+	for rmeta in "$pkgdir"/$_rlibdir/lib*.rmeta; do
+		if [ ! -e "${rmeta%.rmeta}.rlib" ]; then
+			amove "${rmeta#$pkgdir/}"
+		fi
+	done
+
+	amove $_rlibdir/lib*.so
+}
+
+clippy() {
+	pkgdesc="Lints to catch common mistakes and improve your Rust code"
+	license="MIT or Apache-2.0"
+	url="https://doc.rust-lang.org/clippy/"
+	depends="cargo=$pkgver-r$pkgrel"
+
+	amove $_BINDIR/cargo-clippy
+	amove $_BINDIR/clippy-driver
+}
+
+_clippy_doc() {
+	pkgdesc="Rust Code Linter (documentation)"
+	install_if="docs rust-clippy=$pkgver-r$pkgrel"
+
+	# XXX: This is hackish!
+	cd "$pkgdir"/../$pkgname-doc
+	# in two steps: each has a README.md, and the second's is Alpine's too
+	_mv "$builddir"/src/tools/clippy/book/src/* "$subpkgdir/$_DATADIR"/doc/rust-clippy/
+	_mv $_DATADIR/doc/clippy/* "$subpkgdir/$_DATADIR"/doc/rust-clippy/
+	rmdir -p $_DATADIR/doc/clippy 2>/dev/null || true
+}
+
+src() {
+	pkgdesc="$pkgdesc (source code)"
+	license="($license) AND OFL-1.1 AND GPL-3.0-or-later AND GPL-3.0-with-GCC-exception AND CC-BY-SA-3.0 LGPL-3.0"
+	url="https://github.com/rust-lang/rust/tree/$pkgver"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove $_PREFIX/src \
+		$_LIBDIR/rustlib/src \
+		$_LIBDIR/rustlib/rustc-src
+}
+
+_cargo() {
+	pkgdesc="The Rust package manager"
+	license="(Apache-2.0 OR MIT) AND Unlicense"
+	url="https://doc.rust-lang.org/cargo/"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	# XXX: See comment on top-level provides=.
+	provides="cargo-bootstrap=$pkgver-r$pkgrel"
+
+	amove $_BINDIR/cargo
+}
+
+_cargo_bashcomp() {
+	default_bashcomp
+
+	pkgdesc="Bash completions for cargo"
+	url="https://doc.rust-lang.org/cargo/"
+	install_if="cargo=$pkgver-r$pkgrel bash-completion"
+}
+
+_cargo_zshcomp() {
+	default_zshcomp
+
+	pkgdesc="ZSH completions for cargo"
+	url="https://doc.rust-lang.org/cargo/"
+	install_if="cargo=$pkgver-r$pkgrel zsh"
+}
+
+_cargo_doc() {
+	pkgdesc="The Rust package manager (documentation)"
+	url="https://doc.rust-lang.org/cargo/"
+	install_if="docs cargo=$pkgver-r$pkgrel"
+
+	# XXX: This is hackish!
+	cd "$pkgdir"/../$pkgname-doc
+	_mv $_DATADIR/man/man1/cargo* "$subpkgdir/$_DATADIR"/man/man1/
+	_mv $_DATADIR/doc/cargo "$subpkgdir/$_DATADIR"/doc/
+}
+
+rustfmt() {
+	pkgdesc="Rust Code Formatter"
+	license="Apache-2.0 OR MIT"
+	url="https://rust-lang.github.io/rustfmt/"
+	depends="cargo=$pkgver-r$pkgrel"
+
+	amove $_BINDIR/rustfmt
+	amove $_BINDIR/cargo-fmt
+}
+
+_rustfmt_doc() {
+	pkgdesc="Rust Code Formatter (documentation)"
+	url="https://rust-lang.github.io/rustfmt/"
+	install_if="docs rustfmt=$pkgver-r$pkgrel"
+
+	cd "$pkgdir"/../$pkgname-doc
+	_mv $_DATADIR/doc/rustfmt "$subpkgdir/$_DATADIR"/doc/
+	install -Dm0644 -t "$subpkgdir/$_DATADIR"/doc/rustfmt/ \
+		"$builddir"/src/tools/rustfmt/README.md \
+		"$builddir"/src/tools/rustfmt/Configurations.md \
+		"$builddir"/src/tools/rustfmt/Design.md
+}
+
+_mv() {
+	local dest; for dest; do true; done  # get last argument
+	mkdir -p "$dest"
+	mv "$@"
+}
+
+sha512sums="
+5d9655dca74f5aac56221bfaf3510b23568b734b7e619114af2adaaeecec904066aa9bb11a1ccbd292cdb736a1c50e6c70761373b47e35311a25196341c86183  rustc-1.100.1-src.tar.xz
+2065b0226ca1e8b909e50ce9afc0a1ff5b1d43d608b190bab4ec91b0e8c74b471927ea660ffc78d22e8b42001f436fdbf74d49f9b75d37541bba58d9dfded182  alpine-move-py-scripts-to-share.patch
+afa2c8d32713221877223b49f8f82bbb13f124b9b183633f1e556603db5b647d1642d85f4f72f79d0ad6125690b3327c87cc91f858ffa3e852fd35123e76aeb4  do-not-install-libunwind-source.patch
+b283d31cc8d6559aa639d44f776e97c2a1e0f23c717b6784e549861b881555bd467fa6023180866aae81a9a58c5f83e306940ee645f3c6733a1bdef6130036c9  install-template-shebang.patch
+9a4c75aa55db5a30d26ceb5cc42af94f3299a0824dcf3263ee2944f1da29a53d115563171f21d24558bf5540d986b4ffa693044ec6a9cc3fc26af87981a87a59  no-export-ld-library-path.patch
+6ae23d9a84c1fabd5e7d174971226e9795caeff582c523ae5e18e092dccd4cef40fa3a857a4cfe535df4b4b450a2ae446577fa062c21ddb36e5c7a4f07c14988  target-llvm-config.patch
+749e012e32b4e5494bab6834cb16d90a8bc1e19dda90ece4529f3adeef3d9215c2e4688aad66055e800345e8781131446fd611a9d120265fe1ed5244a7e386ff  0003-link-with-libc++_shared.patch.termux
+c55af5a583bbdcc80f87725c4ebdeaba7df9ed5c34b776ea22ede8ebf097f4f3a24dae6e3db6c9da67a29cd26dcc35e413fb7c7f8adcf238c2cf2a4e5042a1df  0004-set-TMPDIR.patch.termux
+1db1acf3e661fb34eb875422bed3ee2eb2ef47f623fa30c11776dc042c880105eaa326b6e2e1449d782dfa4d64da5afd02941f0c51056990555176828d2891db  0007-use-emulated-tls-on-android.patch.termux
+5b1ee1ec48592e0a459d0ab74d0ccb3945615ddaf60efd002901db33eac280baa4b697ee31db10815ff0d59df80dcc2787bd26e4beeb8f1a57f6506020d29103  0009-always-export-emutls.patch.termux
+"
