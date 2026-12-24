@@ -1,0 +1,203 @@
+# imagemagick: by hand, Alpine's recipe (community/imagemagick), the layout's folders in
+# place of /usr and /etc. Without ghostscript and librsvg, no packages here
+# yet: SVG by its own small reader.
+. "$startdir/../layout.sh"
+pkgname=imagemagick
+_pkgname=ImageMagick
+pkgver=7.1.2.38
+pkgrel=1
+_pkgver=${pkgver%.*}-${pkgver##*.}
+_abiver=7
+pkgdesc="Collection of tools and libraries for many image formats"
+url="https://imagemagick.org/"
+arch="aarch64 armv7 x86_64"
+license="ImageMagick"
+options="!check libtool"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_build="libtool"
+makedepends_host="libtool fftw-dev fontconfig-dev freetype-dev lcms2-dev libheif-dev libjpeg-turbo-dev libjxl-dev libpng-dev libraw-dev libraqm-dev libwebp-dev libx11-dev libxext-dev libxml2-dev openexr-dev openjpeg-dev openmp-dev pango-dev perl-dev tiff-dev zlib-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-c++:_cxx
+	$pkgname-libs
+	$pkgname-perlmagick:_perlmagick
+	$pkgname-perlmagick-doc:_perlmagick_doc
+	$pkgname-heic
+	$pkgname-jpeg
+	$pkgname-jxl
+	$pkgname-openexr
+	$pkgname-jp2
+	$pkgname-pango
+	$pkgname-pdf
+	$pkgname-raw
+	$pkgname-svg
+	$pkgname-tiff
+	$pkgname-webp
+	"
+source="https://download.imagemagick.org/archive/releases/ImageMagick-$_pkgver.tar.xz
+	fix-guided-filter-channel-tests.patch
+	"
+builddir="$srcdir/$_pkgname-$_pkgver"
+
+prepare() {
+	default_prepare
+	_paths config/policy-*.xml
+	sed -i "s|#!/bin/sh|#!$_bindir/sh|; s|#!/usr/bin/env|#!$_bindir/env|" MagickWand/magick-cli.c
+}
+
+build() {
+	# the programs its delegates start, on the phone and not on this machine
+	local n
+	for n in MKDIR:mkdir MV:mv RM:rm; do export "ac_cv_path_${n%:*}Delegate=$_bindir/${n#*:}"; done
+	# pretty much doubles the performance
+	CFLAGS="$CFLAGS -O2" \
+	CXXFLAGS="$CXXFLAGS -O2" \
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--enable-static \
+		--with-fftw \
+		--with-gs-font-dir=$_datadir/fonts/Type1 \
+		--with-hdri \
+		--with-heic \
+		--with-jxl \
+		--with-modules \
+		--with-openexr \
+		--with-openjp2 \
+		--with-perl \
+		--with-perl-options="INSTALLDIRS=vendor INSTALLVENDORARCH=$_libdir/perl5/vendor_perl NO_PACKLIST=1 NO_PERLLOCAL=1" \
+		--with-png \
+		--with-raqm \
+		--with-threads \
+		--with-tiff \
+		--with-webp \
+		--with-x \
+		--with-xml
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	if ! [ -e "$pkgdir$_libdir"/libMagickCore-$_abiver.Q16HDRI.so ]; then
+		error "Has ABI verision changed? (current is $_abiver)"
+		return 1
+	fi
+
+	# we cannot let abuild delete the *.la files due to we need *.la
+	# for the modules
+	rm "$pkgdir$_libdir"/*.la
+	_own_paths "$pkgdir$_bindir"/*-config
+	chmod -R u+w "$pkgdir"  # perl's module comes read-only, strip writes
+	_shebangs
+	_manpages
+	_reroot
+}
+
+heic() {
+	pkgdesc="$pkgdesc (HEIC support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel libheif"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/heic.*
+}
+
+jpeg() {
+	pkgdesc="$pkgdesc (JPEG support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel libjpeg-turbo"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/jpeg.*
+}
+
+raw() {
+	pkgdesc="$pkgdesc (RAW support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel libraw"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/dng.*
+}
+
+jxl() {
+	pkgdesc="$pkgdesc (JpegXL support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel libjxl"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/jxl.*
+}
+
+openexr() {
+	pkgdesc="$pkgdesc (openexr support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel openexr-libopenexr"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/exr.*
+}
+
+jp2() {
+	pkgdesc="$pkgdesc (JPEG2000 support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel openjpeg"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/jp2.*
+}
+
+pango() {
+	pkgdesc="$pkgdesc (pango support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel pango"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/pango.*
+}
+
+pdf() {
+	pkgdesc="$pkgdesc (PDF support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel ghostscript"
+	amove \
+		$_LIBDIR/ImageMagick-*/modules-*/coders/pdf.* \
+		$_LIBDIR/ImageMagick-*/modules-*/coders/ps.*
+}
+
+svg() {
+	pkgdesc="$pkgdesc (SVG support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel librsvg"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/svg.*
+}
+
+tiff() {
+	pkgdesc="$pkgdesc (TIFF support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel tiff"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/tiff.*
+}
+
+webp() {
+	pkgdesc="$pkgdesc (WebP support modules)"
+	install_if="$pkgname=$pkgver-r$pkgrel libwebp"
+	amove $_LIBDIR/ImageMagick-*/modules-*/coders/webp.*
+}
+
+_cxx() {
+	pkgdesc="ImageMagick Magick++ library (C++ bindings)"
+	amove $_LIBDIR/libMagick++*.so.*
+}
+
+_perlmagick() {
+	pkgdesc="PerlMagick Perl Modules for ImageMagick"
+	amove $_LIBDIR/perl5
+}
+
+doc() {
+	default_doc
+
+	# move these man pages in _perlmagick_doc() below
+	mkdir -p "$pkgdir/$_DATADIR"/man/man3
+	mv -v "$subpkgdir/$_DATADIR"/man/man3/*.3pm.gz \
+		"$pkgdir/$_DATADIR"/man/man3/
+	rmdir "$subpkgdir/$_DATADIR"/man/man3 2>/dev/null || :
+}
+
+_perlmagick_doc() {
+	pkgdesc="PerlMagick Perl Module Documentation for ImageMagick"
+	install_if="docs $pkgname-perlmagick=$pkgver-r$pkgrel"
+
+	amove $_DATADIR/man/man3/*.3pm.gz
+}
+
+sha512sums="
+65a191f1556e15f33f85b16f3a0ec890922bbb7db8ddd32ab91711df4fac7a8926d4d40ac35e799214f2a78ff7b083d990e940723559779d9df10bdcd94e32bb  ImageMagick-7.1.2-38.tar.xz
+1a67585f615475548298d102bf780c648d3136bfa2f8c4d05352c7c0df005a9f7ba27a88f9dc55864481a5e4a1ee98e91d94b8d8967f4fffa9c18a160de987fb  fix-guided-filter-channel-tests.patch
+"

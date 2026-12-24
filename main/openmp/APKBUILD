@@ -1,0 +1,45 @@
+# openmp: by hand, Alpine's recipe (community/openmp), the layout's folders in
+# place of /usr. Without its offload half, which hands work to AMD's and
+# Nvidia's cards, and without the debugger's plugin, which wants the phone's
+# python as it builds. Built by the builder's own clang.
+. "$startdir/../layout.sh"
+pkgname=openmp
+pkgver=23.1.8
+pkgrel=0
+pkgdesc="LLVM OpenMP Runtime Library"
+url="https://openmp.llvm.org/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+makedepends_build="cmake perl python3 samurai"
+subpackages="$pkgname-dev"
+source="https://github.com/llvm/llvm-project/releases/download/llvmorg-$pkgver/llvm-project-$pkgver.src.tar.xz"
+builddir="$srcdir/llvm-project-$pkgver.src"
+options="!check"
+
+prepare() {
+	default_prepare
+	_paths openmp/runtime/src
+}
+
+build() {
+	cmake -B build -G Ninja -Wno-dev -S runtimes \
+		-DLLVM_ENABLE_RUNTIMES=openmp \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DLIBOMP_INSTALL_ALIASES=OFF \
+		-DLIBOMP_OMPD_SUPPORT=OFF \
+		-DOPENMP_ENABLE_OMPT_TOOLS=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	rm -f "$pkgdir$_libdir"/libarcher_static.a
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+373ab6cede3e9a41aed94eb49fb67ab9baf7d800ef911a78a71e81bad8baffa17f1606f3f7acacf9f2bf3d0a977d04b999530e8124527757e22356953be9ecbe  llvm-project-23.1.8.src.tar.xz
+"
