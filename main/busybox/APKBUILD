@@ -9,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=14
+pkgrel=15
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="aarch64 armv7 x86_64"
@@ -95,6 +95,7 @@ source="
 	0046-ash-fix-stack-overflow-in-evalfun.patch
 	bionic-in6_ifreq.patch
 	bionic-platform.patch
+	bionic-printf-errno.patch
 	bionic-syscalls.patch
 	busyboxconfig
 	busyboxconfig-extras
@@ -430,6 +431,7 @@ ef15d1a91c4bdfa18a6d450df558be44976769ec3a4e8fe1482b8298ed48da714a6c7653fd821995
 8ee48be07346f8c4a1641127d5b4e3634ba3cbb1cdb6d8e8aaf2b0888f8f90fbad1e6340100a124c69362373ba8a4929b4863711d8488f9fe5442f2fbe6a62d9  0046-ash-fix-stack-overflow-in-evalfun.patch
 e2ae18afbe15dbb2daf7717601cdaeac38ed6d53a72ee755891e08bd3f60484f6e807add6b21a7b11b6fe988b00a6abd921397df5dcd098279a7ef57d9d58652  bionic-in6_ifreq.patch
 74de601509673c20a2b918d2643122d993b7686f77196690a21ad5ab206e70909b2ad0bc2a9c0beeb794ddd15d86a0b6e49bee621c473385fa9e2f4273d2646e  bionic-platform.patch
+67ae488f0791b3a21416282d169491e88c7753511cb3cf3af0f9d6f4d756b62cc28ee11f5788ef3bb39077b9b52a9fede21e8806256519a77256cbc52a7142c3  bionic-printf-errno.patch
 5fdbc1dbe14a4e4ad02d66c7ffcbf70396cefd3526cf364f0e7b3201673dae1dd0a6df800f07b354bf3fc702ef48f5fe33d1f582438f53996571cb7c5f3eb34e  bionic-syscalls.patch
 d84416b9f78c82f389ff0e810187083b11a632b081265fa63eda264296c90b87e77d5b6f2b3344bb37e67e690b5fcbcf28e119cd637b5a58cc9c77e48ffb145a  busyboxconfig
 33dbba1a23ae4f15a1c778f7cdbe2edb1d8ac39d6617ce4d2421237fe87ec2facba7ad45716ffb6ebaf12c99bd6ee216d2ea1be101aa7a973a92dd140baecfa6  busyboxconfig-extras

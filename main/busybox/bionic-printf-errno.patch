@@ -1,0 +1,41 @@
+printf: errno taken from the number's conversion, not from after the printing.
+bionic's first write to a stream asks isatty where stdout is a character
+device, and leaves ENOTTY in errno where it is no terminal: so
+printf '%s\n' abc > /dev/null printed and ended with 1 (measured 2026-12-24,
+Android 8 and 14; a pipe and a file ended with 0). glibc and musl leave errno
+alone, and C promises nothing of it after a call that went well.
+
+--- a/coreutils/printf.c
++++ b/coreutils/printf.c
+@@ -191,6 +191,7 @@
+ 	double dv;
+ 	char saved;
+ 	char *have_prec, *have_width;
++	int err = 0;
+ 
+ 	saved = format[fmt_length];
+ 	format[fmt_length] = '\0';
+@@ -211,6 +212,7 @@
+ 	case 'i':
+ 		llv = my_xstrtoll(skip_whitespace(argument));
+  print_long:
++		err = errno;
+ 		if (!have_width) {
+ 			if (!have_prec)
+ 				printf(format, llv);
+@@ -257,6 +259,7 @@
+ 	case 'g':
+ 	case 'G':
+ 		dv = my_xstrtod(argument);
++		err = errno;
+ 		if (!have_width) {
+ 			if (!have_prec)
+ 				printf(format, dv);
+@@ -270,6 +273,7 @@
+ 		}
+ 		break;
+ 	} /* switch */
++	errno = err;
+ 
+ 	format[fmt_length] = saved;
+ }
