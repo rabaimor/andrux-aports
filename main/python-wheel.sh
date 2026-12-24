@@ -4,6 +4,9 @@
 # on an Alpine that builds; the room starts it through qemu (room.sh). What it
 # calls, the compiler, ninja and cython, is the build machine's.
 
+# The tree's python, for a build that wants its path
+_python=$_bindir/python3.14
+
 # _wheel MODULE... [-- ARGUMENT...]: the wheel of the source in this folder, in
 # .dist, by gpep517; MODULE each python module of the build machine's that the
 # build imports, all of them plain python
@@ -27,6 +30,19 @@ _wheel() {
 	[ $# = 0 ] || shift
 	printf '#!/bin/sh\nPYTHONPATH="%s" exec python3 -m cython "$@"\n' "${PYTHONPATH:-}" > "$t/bin/cython"
 	chmod 755 "$t/bin/cython"
-	PYTHONPATH=$t/py PATH=$t/bin:$PATH "$(ls "$_bindir"/python3.[0-9]* | grep -E '/python3\.[0-9]+$' | head -n 1)" \
-		-m gpep517 build-wheel --wheel-dir .dist --output-fd 3 "$@" 3>&1 >&2
+	# meson too, by meson-python's own variable: it asks its python as well
+	MESON=$(readlink -f "$(dirname "$(readlink -f "$(command -v meson)")")/../lib/meson/meson.py") \
+		PYTHONPATH=$t/py PATH=$t/bin:$PATH "$_python" -m gpep517 build-wheel --wheel-dir .dist --output-fd 3 "$@" 3>&1 >&2
+}
+
+# _rust_wheel MODULE...: _wheel of a package whose compiled part is Rust's, by
+# maturin: told the target, which it takes for the machine it runs on, and
+# where the tree's python lies. Android's loader looks for a module's names
+# only in the libraries the module itself names, so python's is linked, as
+# python's own build links its modules in C.
+_rust_wheel() {
+	local v=CARGO_TARGET_$(printf %s "$CARGO_TARGET_NAME" | tr a-z- A-Z_)_RUSTFLAGS
+	eval "export $v=\"\${$v:-} -C link-arg=-l${_python##*/}\""
+	export CARGO_BUILD_TARGET=$CARGO_TARGET_NAME PYO3_CROSS_LIB_DIR=$_libdir PYO3_PYTHON=$_python
+	_wheel maturin "$@"
 }

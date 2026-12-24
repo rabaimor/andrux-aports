@@ -1,0 +1,52 @@
+# py3-cryptography: by hand, Alpine's recipe (main/py3-cryptography), the layout's folders in
+# place of /usr and /etc. Without the vectors, which only its tests read.
+. "$startdir/../layout.sh"
+. "$startdir/../python-wheel.sh"
+pkgname=py3-cryptography
+# version must be compatible with py3-openssl
+pkgver=50.0.0
+pkgrel=0
+pkgdesc="Cryptographic recipes and primitives for Python"
+url="https://cryptography.io/"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0 OR BSD-3-Clause"
+depends="python3 py3-cffi"
+makedepends_build="cargo py3-flit-core py3-gpep517 py3-maturin py3-setuptools py3-wheel"
+makedepends_host="libffi-dev openssl-dev py3-cffi py3-setuptools python3 python3-dev"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/c/cryptography/cryptography-$pkgver.tar.gz
+	"
+builddir="$srcdir/cryptography-$pkgver"
+options="!check net"
+
+replaces="py-cryptography" # Backwards compatibility
+provides="py-cryptography=$pkgver-r$pkgrel" # Backwards compatibility
+
+case "$CARCH" in
+loongarch64)	options="$options !check" ;;
+esac
+
+prepare() {
+	default_prepare
+
+	cargo fetch --locked --target="$CARGO_TARGET_NAME"
+}
+
+build() {
+	export OPENSSL_DIR=$_prefix OPENSSL_NO_VENDOR=1
+	# its C part asks for no folder of python's when it is built for another machine
+	export CFLAGS="$CFLAGS -I$("$_python" -c 'import sysconfig; print(sysconfig.get_path("include"))')"
+	_rust_wheel wheel packaging
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" \
+		.dist/cryptography-*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+b473d5625aa0367825fdbe771377056b660dbe0e9d155a769098bfa03d77e0e3d9d11c4c0761c66f45ed93857c1410239c0e8e5f558d1d9d603b4b7502a626a4  cryptography-50.0.0.tar.gz
+"

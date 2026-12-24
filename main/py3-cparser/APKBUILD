@@ -1,0 +1,39 @@
+# py3-cparser: by hand, Alpine's recipe (main/py3-cparser), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=py3-cparser
+_pkgname=pycparser
+pkgver=3.0
+pkgrel=0
+pkgdesc="C parser written in Python3"
+url="https://github.com/eliben/pycparser"
+arch="noarch"
+options="!check"
+license="BSD-3-Clause"
+depends="python3"
+makedepends_build="py3-gpep517 py3-setuptools py3-wheel"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/${_pkgname:0:1}/$_pkgname/$_pkgname-$pkgver.tar.gz"
+builddir="$srcdir/$_pkgname-$pkgver"
+
+replaces="py-cparser" # Backwards compatibility
+provides="py-cparser=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" \
+		.dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+333504ef076e369661823abcd1d1f0d4e01ebadd43b7039e403d80fc2418500c2ed2c42e7b997c6eaf9c56b16085dfccacc6d0be2d45f0033a90eac1a7ed49d0  pycparser-3.0.tar.gz
+"
