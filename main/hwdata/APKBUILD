@@ -1,0 +1,77 @@
+# hwdata: by hand, Alpine's recipe (main/hwdata), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=hwdata
+pkgver=0.414
+pkgrel=0
+pkgdesc="Hardware identification and configuration data"
+url="https://github.com/vcrhonek/hwdata"
+arch="noarch"
+license="GPL-2.0-or-later OR XFree86-1.1"
+depends_dev="$pkgname=$pkgver-r$pkgrel"
+subpackages="$pkgname-dev $pkgname-usb $pkgname-pci $pkgname-pnp $pkgname-net"
+source="$pkgname-$pkgver.tar.gz::https://github.com/vcrhonek/hwdata/archive/refs/tags/v$pkgver.tar.gz"
+options="!check"
+
+replaces="hwids"
+# be higher since hwids was a large date version
+provides="hwids=20220101-r$pkgrel"
+
+build() {
+	./configure \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--datadir="$_datadir" \
+		--disable-blacklist
+}
+
+package() {
+	depends="
+		$pkgname-usb=$pkgver-r$pkgrel
+		$pkgname-pci=$pkgver-r$pkgrel
+		$pkgname-pnp=$pkgver-r$pkgrel
+		$pkgname-net=$pkgver-r$pkgrel
+		"
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+usb() {
+	pkgdesc="$pkgdesc (usb data)"
+	provides="hwids-usb=20220101-r$pkgrel"
+	replaces="hwids-usb"
+
+	amove $_DATADIR/hwdata/usb.ids
+}
+
+pci() {
+	pkgdesc="$pkgdesc (pci data)"
+	provides="hwids-pci=20220101-r$pkgrel"
+	replaces="hwids-pci"
+
+	amove $_DATADIR/hwdata/pci.ids
+}
+
+net() {
+	pkgdesc="$pkgdesc (net data)"
+	provides="hwids-net=20220101-r$pkgrel"
+	replaces="hwids-net"
+
+	amove $_DATADIR/hwdata/oui.txt
+	amove $_DATADIR/hwdata/iab.txt
+}
+
+pnp() {
+	pkgdesc="$pkgdesc (pnp data)"
+
+	amove $_DATADIR/hwdata/pnp.ids
+}
+
+sha512sums="
+ddaf92a749dcabcae4c12c2770f27b455bc673733b0c0e0c135f4f9b2ee8426b01dc557fd73efac4c711abd816402a255154bcf6313522317049e2dae00f9941  hwdata-0.414.tar.gz
+"

@@ -1,0 +1,93 @@
+--- a/lib/fuse.c
++++ b/lib/fuse.c
+@@ -41,6 +41,7 @@
+ #include <sys/time.h>
+ #include <sys/mman.h>
+ #include <sys/file.h>
++#include <stdatomic.h>
+ 
+ #define FUSE_NODE_SLAB 1
+ 
+@@ -123,6 +124,7 @@
+ 	struct list_head partial_slabs;
+ 	struct list_head full_slabs;
+ 	pthread_t prune_thread;
++	atomic_flag cancel;
+ };
+ 
+ struct lock {
+@@ -4965,6 +4967,7 @@
+ 
+ 	while(1) {
+ 		sleep_time = fuse_clean_cache(f);
++		if (!atomic_flag_test_and_set(&f->cancel)) pthread_exit(NULL);
+ 		sleep(sleep_time);
+ 	}
+ 	return NULL;
+@@ -4972,8 +4975,10 @@
+ 
+ int fuse_start_cleanup_thread(struct fuse *f)
+ {
+-	if (lru_enabled(f))
++	if (lru_enabled(f)) {
++		atomic_flag_test_and_set(&f->cancel);
+ 		return fuse_start_thread(&f->prune_thread, fuse_prune_nodes, f);
++	}
+ 
+ 	return 0;
+ }
+@@ -4982,7 +4987,7 @@
+ {
+ 	if (lru_enabled(f)) {
+ 		pthread_mutex_lock(&f->lock);
+-		pthread_cancel(f->prune_thread);
++		atomic_flag_clear(&f->cancel);
+ 		pthread_mutex_unlock(&f->lock);
+ 		pthread_join(f->prune_thread, NULL);
+ 	}
+--- a/lib/fuse_loop_mt.c
++++ b/lib/fuse_loop_mt.c
+@@ -29,6 +29,7 @@
+ #include <sys/ioctl.h>
+ #include <assert.h>
+ #include <limits.h>
++#include <stdatomic.h>
+ 
+ /* Environment var controlling the thread stack size */
+ #define ENVNAME_THREAD_STACK "FUSE_THREAD_STACK"
+@@ -52,6 +53,7 @@
+ 	struct fuse_buf fbuf;
+ 	struct fuse_chan *ch;
+ 	struct fuse_mt *mt;
++	atomic_flag cancel;
+ };
+ 
+ /* synchronization via se->mt_lock */
+@@ -138,9 +140,8 @@
+ 		int isforget = 0;
+ 		int res;
+ 
+-		pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, NULL);
++		if (!atomic_flag_test_and_set(&w->cancel)) pthread_exit(NULL);
+ 		res = fuse_session_receive_buf_internal(se, &w->fbuf, w->ch);
+-		pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, NULL);
+ 		if (res == -EINTR)
+ 			continue;
+ 		if (res <= 0) {
+@@ -341,6 +342,7 @@
+ 		}
+ 	}
+ 
++	atomic_flag_test_and_set(&w->cancel);
+ 	res = fuse_start_thread(&w->thread_id, fuse_do_work, w);
+ 	if (res == -1) {
+ 		fuse_chan_put(w->ch);
+@@ -410,7 +412,7 @@
+ 
+ 		pthread_mutex_lock(&se->mt_lock);
+ 		for (w = mt.main.next; w != &mt.main; w = w->next)
+-			pthread_cancel(w->thread_id);
++			atomic_flag_clear(&w->cancel);
+ 		pthread_mutex_unlock(&se->mt_lock);
+ 
+ 		while (mt.main.next != &mt.main)

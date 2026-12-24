@@ -1,0 +1,102 @@
+# iproute2: by hand, Alpine's recipe (main/iproute2), the layout's folders in
+# place of /usr and /etc. Without its script, which takes busybox's own ip away.
+. "$startdir/../layout.sh"
+pkgname=iproute2
+pkgver=7.3.0
+pkgrel=1
+pkgdesc="IP Routing Utilities"
+url="https://wiki.linuxfoundation.org/networking/iproute2"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later"
+depends="
+	$pkgname-minimal
+	$pkgname-tc
+	$pkgname-ss
+	"
+makedepends_build="bash bison flex"
+makedepends_host="elfutils-dev iptables-dev libcap-dev libmnl-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-dev
+	$pkgname-bash-completion
+	$pkgname-minimal
+	$pkgname-tc
+	$pkgname-ss
+	$pkgname-rdma
+	"
+source="https://kernel.org/pub/linux/utils/net/iproute2/iproute2-$pkgver.tar.xz
+	"
+options="!check"
+
+prepare() {
+	default_prepare
+	_paths ip/ip.c tc/tc_util.c tc/e_bpf.c misc/rtacct.c misc/nstat.c lib/fs.c lib/namespace.c include/namespace.h
+	# the kernel's two headers bionic's own stand on, from the NDK, which fit them
+	rm include/uapi/linux/in.h include/uapi/linux/in6.h
+	# bionic's macro wants the address as the struct it is
+	sed -i "s/IN6_IS_ADDR_\([A-Z]*\)(addr->data)/IN6_IS_ADDR_\1((const struct in6_addr *)addr->data)/" lib/utils.c
+	# index() is an old name no header of the NDK declares
+	sed -i -e "s/\bindex(/strchr(/" -e "s/\brindex(/strrchr(/" tc/m_ct.c tc/f_flower.c
+}
+
+# its Makefile's own names for the folders and the tools
+_make() {
+	make V=1 CC="$CC" AR="$AR" HOSTCC=cc PREFIX="$_prefix" SBINDIR="$_sbindir" LIBDIR="$_libdir" \
+		CONF_ETC_DIR="$_sysconfdir/iproute2" NETNS_RUN_DIR="$_rundir/netns" NETNS_ETC_DIR="$_sysconfdir/netns" \
+		ARPDDIR="$_localstatedir/lib/arpd" KERNEL_INCLUDE="$_includedir" "$@"
+}
+
+build() {
+	_make
+}
+
+package() {
+	_make DESTDIR="$pkgdir" install
+
+	install -D -m644 include/libnetlink.h "$pkgdir$_includedir"/libnetlink.h
+	install -D -m644 lib/libnetlink.a "$pkgdir$_libdir"/libnetlink.a
+	_shebangs
+	_manpages
+	_reroot
+}
+
+minimal() {
+	pkgdesc="IP Routing Utilities (ip only)"
+	depends=""
+	replaces="$pkgname"  # for backward compatibility (Alpine <3.13)
+
+	amove $_SBINDIR/ip
+	amove $_DATADIR/iproute2
+}
+
+tc() {
+	pkgdesc="$pkgdesc (traffic control and XDP support)"
+	depends=""
+	replaces="$pkgname"  # for backward compatibility (Alpine <3.13)
+
+	amove $_SBINDIR/tc
+	amove $_LIBDIR/tc
+}
+
+ss() {
+	pkgdesc="$pkgdesc (socket statistics tool)"
+	depends=""
+	replaces="$pkgname"  # for backward compatibility (Alpine <3.13)
+
+	amove $_SBINDIR/ss
+}
+
+rdma() {
+	pkgdesc="$pkgdesc (rdma utilities)"
+	depends=""
+
+	amove $_SBINDIR/dcb
+	amove $_SBINDIR/devlink
+	amove $_SBINDIR/rdma
+	amove $_SBINDIR/tipc
+	amove $_SBINDIR/vdpa
+}
+
+sha512sums="
+1a8d1cdb16514348c9fcfd8f8ff753e258d3344a1810cd4c632f666397bff0cdbe3b9a96b519a50f4e7e9f1bd70e00d6af1a00f9a78a9ff0cc8739d76c3fea92  iproute2-7.3.0.tar.xz
+"

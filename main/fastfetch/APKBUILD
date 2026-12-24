@@ -1,0 +1,77 @@
+# fastfetch: by hand, Alpine's recipe (community/fastfetch), the layout's folders in
+# place of /usr and /etc. Without what is no package here: wayland, dconf,
+# xfconf and imagemagick. Built as on Linux: what it has for Android is for
+# Termux beside the running system, and is linked to Android's own libraries.
+. "$startdir/../layout.sh"
+pkgname=fastfetch
+pkgver=2.73.1
+pkgrel=0
+pkgdesc="Maintained, feature-rich and performance oriented, neofetch-like system information tool"
+url="https://github.com/fastfetch-cli/fastfetch"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+depends="
+	hwdata-pci
+	"
+makedepends_build="cmake samurai"
+makedepends_host="yyjson-dev yyjson-static vulkan-loader-dev libxcb-dev libdrm-dev chafa-dev zlib-dev dbus-dev opencl-dev sqlite-dev elfutils-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/fastfetch-cli/fastfetch/archive/refs/tags/$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+
+	rm -rf src/3rdparty/yyjson
+}
+
+build() {
+	export CFLAGS="$CFLAGS -U__ANDROID__"
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_SYSTEM_NAME=Linux \
+		-DTARGET_DIR_ROOT="$_ROOT" \
+		-DTARGET_DIR_USR="$_prefix" \
+		-DTARGET_DIR_HOME="$_ROOT/home" \
+		-DTARGET_DIR_ETC="$_sysconfdir" \
+		-DBUILD_FLASHFETCH=OFF \
+		-DBUILD_TESTS=OFF \
+		-DENABLE_SYSTEM_YYJSON=ON \
+		-DENABLE_DIRECTX_HEADERS=OFF \
+		-DPACKAGES_DISABLE_DPKG=ON \
+		-DPACKAGES_DISABLE_EMERGE=ON \
+		-DPACKAGES_DISABLE_EOPKG=ON \
+		-DPACKAGES_DISABLE_GUIX=ON \
+		-DPACKAGES_DISABLE_LINGLONG=ON \
+		-DPACKAGES_DISABLE_LPKG=ON \
+		-DPACKAGES_DISABLE_LPKGBUILD=ON \
+		-DPACKAGES_DISABLE_NIX=ON \
+		-DPACKAGES_DISABLE_OPKG=ON \
+		-DPACKAGES_DISABLE_PACMAN=ON \
+		-DPACKAGES_DISABLE_PACSTALL=ON \
+		-DPACKAGES_DISABLE_PALUDIS=ON \
+		-DPACKAGES_DISABLE_PKG=ON \
+		-DPACKAGES_DISABLE_PKGTOOL=ON \
+		-DPACKAGES_DISABLE_RPM=ON \
+		-DPACKAGES_DISABLE_SORCERY=ON \
+		-DPACKAGES_DISABLE_XBPS=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+38a5f667197757a3fb43402ec038f92d86d2f08faa5cec9c5a05c864da015db801417deaaa442a78ffb8a76155291081c53b2bdc5ebbc174808823e9d4f53a6f  fastfetch-2.73.1.tar.gz
+"

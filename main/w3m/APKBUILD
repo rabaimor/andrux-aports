@@ -1,0 +1,103 @@
+# w3m: by hand, Alpine's recipe (community/w3m), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=w3m
+pkgver=0.5.6
+pkgrel=1
+pkgdesc="text-based web & gopher browser, as well as pager"
+url="https://sr.ht/~rkta/w3m/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+makedepends_build=""
+makedepends_host="gc-dev imlib2-dev ncurses-dev openssl-dev"
+subpackages="
+	$pkgname-doc
+	$pkgname-perl:_perl:noarch
+	$pkgname-image
+	"
+source="$pkgname-$pkgver.tar.gz::https://git.sr.ht/~rkta/w3m/archive/v$pkgver.tar.gz"
+builddir="$srcdir/$pkgname-v$pkgver"
+
+prepare() {
+	default_prepare
+	# where it looks for libraries is the build machine
+	sed -i "s:for dir in /lib /usr/lib :for dir in $_libdir #:" configure
+	_paths etc.c rc.c scripts/w3mman/w3mman2html.cgi.in w3mhelperpanel.c
+}
+
+build() {
+	# the tests of its configure call functions without declaring them
+	export CFLAGS="$CFLAGS -Wno-implicit-function-declaration -Wno-implicit-int"
+	PERL=$_bindir/perl MAN=$_bindir/man \
+	./configure \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--enable-image=fb \
+		--with-ssl \
+		--disable-nntp \
+		--disable-dict \
+		--disable-help-cgi \
+		--with-imagelib=imlib2 \
+		--with-termlib=ncurses \
+		--with-editor="$_bindir/vi" \
+		--with-mailer="$_bindir/mail" \
+		--with-browser="$_bindir/xdg-open" \
+		--disable-w3mmailer
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	# when ./configure has --disable-help-cgi passed, the (H)elp key
+	# is hardcoded to open "w3mhelp-w3m_en.html", instead of the
+	# w3mhelp.cgi script. 'make install' has install-scripts as a
+	# target, but not install-helpfile, probably ./configure doesn't
+	# get tested with --disable-help-cgi very often. anyway, we have
+	# to make install-helpfile or else the (H)elp key won't work.
+	# additionally, the _en & _ja help files have hyperlinks to each
+	# other, so install both, unless we want to patch the help file
+	make DESTDIR="$pkgdir" \
+		HELP_ALLFILES="w3mhelp-w3m_en.html w3mhelp-w3m_ja.html" \
+		install-helpfile
+
+	# the following 3 Perl scripts have dependencies not found in Alpine
+	# xface2xpm needs uncompface, w3mdict.cgi needs dictionary client
+	# multipart.cgi needs NKF (Network Kanji code conversion Filter)
+	rm "$pkgdir$_libdir"/w3m/xface2xpm
+	rm "$pkgdir$_libdir"/w3m/cgi-bin/w3mdict.cgi
+	rm "$pkgdir$_libdir"/w3m/cgi-bin/multipart.cgi
+	# w3mmail.cgi needs cmd:sendmail (which Alpine has pkgs for), but
+	# removing it because --disable-w3mmailer causes w3m to use an
+	# external program (default: $_bindir/mail) to handle mailto: links
+	rm "$pkgdir$_libdir"/w3m/cgi-bin/w3mmail.cgi
+
+	install -Dvm644 doc/* -t "$pkgdir$_datadir"/doc/$pkgname/
+	install -Dvm644 COPYING -t "$pkgdir$_datadir"/licenses/$pkgname/
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_perl() {
+	pkgdesc="$pkgdesc (perl helper scripts)"
+	depends="perl cmd:man"			# w3mman needs cmd:man
+
+	amove \
+		$_BINDIR/w3mman \
+		$_LIBDIR/w3m/cgi-bin/*.cgi \
+		$_DATADIR/w3m/*.pl
+}
+
+image() {
+	pkgdesc="$pkgdesc (inline image support)"
+	install_if="$pkgname=$pkgver-r$pkgrel imlib2"
+
+	amove $_LIBDIR/w3m/w3mimgdisplay
+}
+
+sha512sums="
+377e38dbaa8f4ad4baf8dbfd5ca70b40051a1630a6e2028210c5f9995f1519e6c7755a6c32f8ff2337f10037ad121ca64ca2887fe9cce00b2e7305d896ec09a3  w3m-0.5.6.tar.gz
+"

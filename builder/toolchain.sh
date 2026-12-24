@@ -35,7 +35,10 @@ for t in aarch64-linux-android armv7a-linux-androideabi i686-linux-android x86_6
 	cp "$OUT/bin/$t-clang++" "$OUT/bin/$t-g++"
 	# abuild's cross build names every tool by the target, as binutils
 	ln -s ld.lld "$OUT/bin/$t-ld"
-	for b in ar nm objcopy objdump ranlib readelf strip; do ln -s llvm-$b "$OUT/bin/$t-$b"; done
+	for b in ar nm objcopy objdump ranlib readelf; do ln -s llvm-$b "$OUT/bin/$t-$b"; done
+	# strip keeps .rustc, as GNU's does: rustc reads a shared crate by it
+	printf '#!/bin/sh\nexec "${0%%/*}/llvm-strip" --keep-section=.rustc "$@"\n' > "$OUT/bin/$t-strip"
+	chmod +x "$OUT/bin/$t-strip"
 done
 cp "$OUT/bin/armv7a-linux-androideabi$api-clang" "$OUT/bin/arm-linux-androideabi-clang"
 # the NDK's own folder shape inside it, so a recipe or Rust that takes an NDK

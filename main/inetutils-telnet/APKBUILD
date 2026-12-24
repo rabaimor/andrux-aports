@@ -1,0 +1,62 @@
+# inetutils-telnet: by hand, Alpine's recipe (community/inetutils-telnet), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=inetutils-telnet
+_pkgname=inetutils
+pkgver=2.8
+pkgrel=1
+pkgdesc="Telnet client from GNU network utilities"
+url="https://www.gnu.org/software/inetutils"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GPL-3.0-or-later"
+depends="ncurses"
+makedepends_build=""
+makedepends_host="ncurses-dev"
+subpackages="$pkgname-doc"
+source="https://ftp.gnu.org/gnu/inetutils/$_pkgname-$pkgver.tar.gz
+	"
+builddir="$srcdir"/$_pkgname-$pkgver
+
+prepare() {
+	default_prepare
+	# glibc gives this header through another one
+	sed -i "0,/^#include <config.h>/s//&\n#include <termios.h>/" telnet/sys_bsd.c
+}
+
+build() {
+	export CFLAGS="$CFLAGS -DHAVE_TERMCAP_TGETENT"
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--libexec=$_sbindir \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir" \
+		--disable-clients \
+		--disable-servers \
+		--enable-telnet
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	mv "$pkgdir$_datadir"/info/inetutils.info \
+		"$pkgdir$_datadir"/info/inetutils.info.telnet
+
+	# remove empty directories
+	rm -rf "$pkgdir$_datadir"/man/man8
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+00b33c9d712cf670f16dbefc963fed880088ff67f506df54fd02fdfc0f8c05d379faba5d602c8772c4dc4fd72e1fa8733777d5840784aa86e092eeb5d0f905f7  inetutils-2.8.tar.gz
+"

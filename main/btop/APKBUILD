@@ -1,0 +1,40 @@
+# btop: by hand, Alpine's recipe (community/btop), the layout's folders in
+# place of /usr and /etc. Without its manual: lowdown, which makes it, is no
+# package here yet.
+. "$startdir/../layout.sh"
+pkgname=btop
+pkgver=1.4.8
+pkgrel=0
+pkgdesc="Resource monitor"
+url="https://github.com/aristocratos/btop"
+license="Apache-2.0"
+arch="aarch64 armv7 x86_64"
+options="!check"
+makedepends_build=""
+makedepends_host=""
+subpackages="$pkgname-doc"
+source="https://github.com/aristocratos/btop/archive/v$pkgver/btop-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	# bionic has no pthread_timedjoin_np: the plain join, as on the BSDs
+	sed -i "s/^\([[:space:]]*#if defined __APPLE__ || defined __OpenBSD__ || defined __NetBSD__\)\$/\1 || defined __ANDROID__/" src/btop.cpp
+	_paths src/btop.cpp src/btop_shared.cpp src/linux/btop_collect.cpp
+}
+
+build() {
+	make PLATFORM=Linux ARCH=$CARCH GIT_COMMIT=""
+}
+
+package() {
+	make install PLATFORM=Linux ARCH=$CARCH DESTDIR="$pkgdir" PREFIX=$_prefix
+
+	rm "$pkgdir$_datadir"/doc/btop/README.md
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+d148f0a5baef9a8818eb268ea403ff2850835617a00bee385b9666976f3432abeeb423c8380d1347a777dd7cb555d1a66df65fc4f8004ae97384f3511fa48bed  btop-1.4.8.tar.gz
+"

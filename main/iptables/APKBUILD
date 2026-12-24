@@ -1,0 +1,130 @@
+# iptables: by hand, Alpine's recipe (main/iptables), the layout's folders in
+# place of /usr and /etc. Without Alpine's services, which load saved rules at
+# boot, and its post-upgrade, for versions never here.
+. "$startdir/../layout.sh"
+pkgname=iptables
+pkgver=1.8.13
+pkgrel=1
+pkgdesc="Linux kernel firewall, NAT and packet mangling tools"
+url="https://www.netfilter.org/projects/iptables/index.html"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later"
+depends_dev="linux-headers"
+makedepends_build="bison flex autoconf automake libtool"
+makedepends_host="$depends_dev libnftnl-dev"
+subpackages="
+	iptables-legacy
+	libip4tc
+	libip6tc
+	libipq
+	libxtables
+	$pkgname-doc
+	$pkgname-dev
+	"
+provides="ip6tables=$pkgver-r$pkgrel ebtables=$pkgver-r$pkgrel" # for backards compat
+replaces="ip6tables ebtables"
+source="https://www.netfilter.org/projects/iptables/files/iptables-$pkgver.tar.xz
+	use-sh-iptables-apply.patch
+	"
+options="!check"
+
+prepare() {
+	default_prepare
+
+	# bionic's fcntl.h gives O_PATH as a macro, and ETH_ALEN comes from the
+	# kernel's header alone
+	sed -i "s/\bO_PATH\b/OPT_PATH/" extensions/libxt_cgroup.c
+	sed -i "s/^#include <net\/if.h>\$/&\n#include <linux\/if_ether.h>/" include/xtables.h
+	_paths extensions/libipt_realm.c extensions/libxt_devgroup.c include/xtables.h
+	sed -i "s:/tmp/:$_tmpdir/:" iptables/iptables-apply
+	sed -i "s/^#define _GNU_SOURCE\$/&\n#include <inttypes.h>/" iptables/xtables-monitor.c
+	# index() is an old name no header of the NDK declares
+	sed -i "s/\bindex(/strchr(/" extensions/libebt_among.c
+
+	# For configure-Avoid-addition-assignment-operators.patch
+	autoreconf -vfi
+}
+
+build() {
+	./configure \
+		--build="$CBUILD" \
+		--host="$CHOST" \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--mandir="$_datadir/man" \
+		--sysconfdir="$_sysconfdir" \
+		--without-kernel \
+		--with-xt-lock-name="$_rundir/xtables.lock" \
+		--enable-devel \
+		--enable-libipq \
+		--enable-shared
+
+	# do not use rpath
+	sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
+	sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
+
+	make
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+
+	mkdir -p "$pkgdir$_libdir" \
+		"$pkgdir$_localstatedir"/lib/iptables \
+		"$pkgdir$_localstatedir"/lib/ip6tables \
+		"$pkgdir$_sysconfdir"/iptables
+
+	install -Dm644 include/iptables.h include/ip6tables.h \
+		-t "$pkgdir$_includedir"/
+	install -Dm644 include/libiptc/*.h -t "$pkgdir$_includedir"/libiptc/
+
+
+	ln -sfv xtables-nft-multi "$pkgdir$_sbindir"/iptables
+	ln -sfv xtables-nft-multi "$pkgdir$_sbindir"/iptables-save
+	ln -sfv xtables-nft-multi "$pkgdir$_sbindir"/iptables-restore
+	ln -sfv xtables-nft-multi "$pkgdir$_sbindir"/ip6tables
+	ln -sfv xtables-nft-multi "$pkgdir$_sbindir"/ip6tables-save
+	ln -sfv xtables-nft-multi "$pkgdir$_sbindir"/ip6tables-restore
+	_shebangs
+	_manpages
+	_reroot
+}
+
+legacy() {
+	pkgdesc="$pkgdesc (legacy xtables-legacy binaries)"
+
+	amove \
+		$_SBINDIR/*legacy* \
+		$_BINDIR/iptables-xml
+}
+
+libip4tc() {
+	pkgdesc="$pkgdesc (legacy libip4tc library)"
+
+	amove $_LIBDIR/libip4tc.so.*
+}
+
+libip6tc() {
+	pkgdesc="$pkgdesc (legacy libip6tc library)"
+
+	amove $_LIBDIR/libip6tc.so.*
+}
+
+libipq() {
+	pkgdesc="$pkgdesc (legacy libipq library)"
+
+	amove $_LIBDIR/libipq.so.*
+}
+
+libxtables() {
+	pkgdesc="$pkgdesc (xtables library)"
+
+	amove $_LIBDIR/libxtables.so.*
+}
+
+sha512sums="
+3aefd76ca60d00f46ba4d6f39cbcfdc60517d03b6714da25dcd67542f6f4eea8d82c4855bdd9124efe18b769f41951772b8340a6eda75b85f8dd52b2289b145b  iptables-1.8.13.tar.xz
+ac78898c2acbe66ed8d32a06f41ff08cde7c22c3df6dfec6bc89a912d2cef2bde730de19d25a5407886d567cb0972a0b7bde7e6b18a34c4511495b4dad3b90ad  use-sh-iptables-apply.patch
+"

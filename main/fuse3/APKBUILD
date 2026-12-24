@@ -1,0 +1,80 @@
+# fuse3: by hand, Alpine's recipe (main/fuse3), the layout's folders in
+# place of /usr and /etc. Without udev's rules and the service, which loads a
+# kernel module: Android has the driver built in and /dev/fuse by itself.
+# no-pthread-cancel.patch is Termux's: bionic can not end a thread from outside.
+. "$startdir/../layout.sh"
+pkgname=fuse3
+pkgver=3.18.3
+pkgrel=0
+pkgdesc="Reference implementation of the Linux FUSE (Filesystem in Userspace) interface"
+url="https://github.com/libfuse/libfuse"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-only AND LGPL-2.1-only"
+depends="fuse-common"
+makedepends_build="meson"
+makedepends_host=""
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-libs
+	fuse-common:_common
+	"
+source="https://github.com/libfuse/libfuse/releases/download/fuse-$pkgver/fuse-$pkgver.tar.gz
+	dont-mknod-dev-fuse.patch
+	no-pthread-cancel.patch
+	"
+options="!check suid"
+builddir="$srcdir"/fuse-$pkgver
+
+prepare() {
+	default_prepare
+	# meson names the system android, and its kernel is Linux
+	sed -i "s/^if host_machine.system().startswith('linux')/if host_machine.system() in ['linux', 'android']/" lib/meson.build
+	_paths lib util
+}
+
+build() {
+	abuild-meson \
+		-Dinitscriptdir="" \
+		-Dexamples=false \
+		-Dtests=false \
+		--default-library=both \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	rm -rf "$pkgdir$_libdir"/udev "$pkgdir$_prefix"/lib/udev
+
+	# create config
+	install -d "$pkgdir$_sysconfdir"
+	cat >"$pkgdir$_sysconfdir"/fuse.conf <<- _EOF_
+	# Set the maximum number of FUSE mounts allowed to non-root users.
+	# The default is 1000.
+	#
+	#mount_max = 1000
+
+	# Allow non-root users to specify the 'allow_other' or 'allow_root'
+	# mount options.
+	#
+	#user_allow_other
+	_EOF_
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_common() {
+	pkgdesc="Common files for fuse2 and fuse3"
+
+	amove $_SYSCONFDIR/fuse.conf
+}
+
+sha512sums="
+dba76ea2e12ab02c7cc58363e085929177ed17f525b41e194b06149ec16ed7d76f7686f695226e399289751af6e36572b60c1d8c512fd78f4070f005b162bb64  fuse-3.18.3.tar.gz
+9b32a6ba1d1e5fcb7709eaa8e4d5e90fbdd6873ab97b0c651b6d5dda80644a4d1a7c3d1e201929d1f0b13f29422f2cdedf5127832b05d751d0ef83b53870e57a  dont-mknod-dev-fuse.patch
+c279d34768fbeacaf58d6f22d8b9239e0e99a936e5a3777610490e1cca7e7bfdabb085b668f4f7985b3611189aec8953a1c143324b12fe43851f1dbfd86bf928  no-pthread-cancel.patch
+"

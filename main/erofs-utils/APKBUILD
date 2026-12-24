@@ -1,0 +1,45 @@
+# erofs-utils: by hand, Alpine's recipe (community/erofs-utils), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=erofs-utils
+pkgver=1.9.4
+pkgrel=1
+pkgdesc="userspace utilities for erofs filesystem"
+url="https://git.kernel.org/pub/scm/linux/kernel/git/xiang/erofs-utils.git"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="GPL-2.0-or-later"
+makedepends_build="autoconf automake libtool"
+makedepends_host="fuse3-dev lz4-dev util-linux-dev zlib-dev"
+
+subpackages="$pkgname-doc"
+source="https://git.kernel.org/pub/scm/linux/kernel/git/xiang/erofs-utils.git/snapshot/erofs-utils-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	_paths lib mkfs fsck dump fuse mount
+	autoreconf -fiv
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--enable-fuse
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+c78fb83a206fa1a313eae3c54134f892a6eafc6839ee689457c5d4b1f5a7d399f9475a160a9c9173221944e8823e665eecfc0d72b2b2a1563250646d091a9176  erofs-utils-1.9.4.tar.gz
+"
