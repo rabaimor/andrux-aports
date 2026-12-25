@@ -1,0 +1,48 @@
+# liburing: by hand, Alpine's recipe (main/liburing), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=liburing
+pkgver=2.15
+pkgrel=0
+pkgdesc="Linux kernel io_uring access library"
+url="https://git.kernel.org/pub/scm/linux/kernel/git/axboe/liburing.git/tree/README"
+arch="aarch64 armv7 x86_64"
+license="LGPL-2.1-or-later OR MIT"
+makedepends_build=""
+makedepends_host=""
+subpackages="$pkgname-ffi $pkgname-dev $pkgname-doc"
+source="https://git.kernel.org/pub/scm/linux/kernel/git/axboe/liburing.git/snapshot/liburing-$pkgver.tar.gz
+	"
+
+# tests disabled according to recomendation of upstream author
+# link https://lore.kernel.org/io-uring/f5b6a7f1-ecb2-4247-b339-b7a3f51f5216@kernel.dk/
+options="!check"
+
+build() {
+	./configure \
+		--prefix="$_prefix" \
+		--includedir="$_includedir" \
+		--libdir="$_libdir" \
+		--libdevdir="$_libdir" \
+		--mandir="$_datadir/man" \
+		--datadir="$_datadir" \
+		--cc="$CC" \
+		--cxx="$CXX" \
+		--use-libc
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+ffi() {
+	amove $_LIBDIR/liburing-ffi.so.*
+}
+
+sha512sums="
+f51d2e5278590f90d51c15a1cb0fdc4245b2f80ebd210dddc541aab9fac94b403aead82570b94c820d17bfc17371166f93a1a65c217884589434e325f47789b5  liburing-2.15.tar.gz
+"

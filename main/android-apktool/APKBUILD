@@ -1,0 +1,49 @@
+# android-apktool: Alpine's package (testing/android-apktool), which takes the
+# jar its author built; here from its source, as Termux does, by the build
+# machine's JDK with the gradle that source names and checks by its sum. It
+# starts our aapt2 in place of the three it carries for other machines. Its
+# starter is our own, since the source's wants bash.
+. "$startdir/../layout.sh"
+pkgname=android-apktool
+pkgver=3.0.3
+pkgrel=0
+pkgdesc="Tool for reverse engineering Android apk files"
+url="https://apktool.org/"
+arch="noarch"
+license="Apache-2.0"
+depends="aapt2 openjdk17-jre-headless"
+source="$pkgname-$pkgver.tar.gz::https://github.com/iBotPeaches/Apktool/archive/refs/tags/v$pkgver.tar.gz"
+options="!check net !archcheck"
+builddir="$srcdir/Apktool-$pkgver"
+
+prepare() {
+	default_prepare
+	local f=brut.apktool/apktool-lib/src/main/java/brut/androlib/res/AaptManager.java
+	# the one installed, which only root could mark as a program again
+	sed -i "s|^    public static File getBinaryFile() .*|&\n        if (OSDetection.isUnix()) {\n            return new File(\"$_bindir/aapt2\");\n        }|" $f
+	grep -q "$_bindir/aapt2" $f
+	rm -r brut.apktool/apktool-lib/src/main/resources/prebuilt/linux \
+		brut.apktool/apktool-lib/src/main/resources/prebuilt/macosx \
+		brut.apktool/apktool-lib/src/main/resources/prebuilt/windows
+}
+
+build() {
+	local host="$(dirname "$(dirname "$(command -v c++)")")"
+	export JAVA_HOME="$host"/lib/jvm/java-21-openjdk GRADLE_USER_HOME="$srcdir"/.gradle
+	export PATH="$JAVA_HOME/bin:$PATH" HOME="$srcdir"
+	sh ./gradlew --no-daemon --console=plain build shadowJar proguard release -x test
+}
+
+package() {
+	install -Dm644 brut.apktool/apktool-cli/build/libs/apktool_$pkgver.jar "$pkgdir$_datadir"/apktool/apktool.jar
+	install -d "$pkgdir$_bindir"
+	printf '%s\n' "#!$_bindir/sh" "exec java -Xmx1024M -Dfile.encoding=utf-8 -Djdk.util.zip.disableZip64ExtraFieldValidation=true \\" \
+		"	-Djdk.nio.zipfs.allowDotZipEntry=true -jar $_datadir/apktool/apktool.jar \"\$@\"" > "$pkgdir$_bindir"/apktool
+	chmod 755 "$pkgdir$_bindir"/apktool
+	install -Dm644 LICENSE.md -t "$pkgdir$_datadir"/licenses/$pkgname
+	_reroot
+}
+
+sha512sums="
+6fe506f2914dc579a13be8f21afb4b1c93ab86db0dfb7694d67646013f8c72ef9972eeefc1173201ff3ecd14582c707558cfc2346cc2eef79686367e4d0c621a  android-apktool-3.0.3.tar.gz
+"

@@ -1,0 +1,9 @@
+#!@ROOT@/@BINDIR@/busybox sh
+@ROOT@/@BINDIR@/busybox cat >&2 <<EOF
+*
+* If you want to run VM as unprivileged user and let Qemu create tunX devices,
+* then you must add that user to the group "qemu".
+* If you use KVM for hardware-assisted virtualization, then you may also need
+* to add that user to the group "kvm".
+*
+EOF

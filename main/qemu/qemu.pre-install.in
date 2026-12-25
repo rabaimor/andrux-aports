@@ -1,0 +1,9 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# qemu's account and groups, qemu and kvm, as Alpine's qemu makes them: ids 36
+# and 34, no home, the system's nologin; one that exists is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^kvm:' $e/group || $b addgroup -S -g 34 kvm || exit 1
+$b grep -q '^qemu:' $e/group || $b addgroup -S -g 36 qemu || exit 1
+$b grep -q '^qemu:' $e/passwd || $b adduser -S -u 36 -D -H -h /dev/null -s @ROOT@/@SBINDIR@/nologin -G qemu -g qemu qemu || exit 1
+$b addgroup qemu kvm
+exit 0

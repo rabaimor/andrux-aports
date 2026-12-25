@@ -1,0 +1,230 @@
+diff -Nru a/common-user/mmap-min-addr.c b/common-user/mmap-min-addr.c
+--- a/common-user/mmap-min-addr.c	2026-12-25 02:22:39.369262012 +0100
++++ b/common-user/mmap-min-addr.c	2026-12-25 02:22:40.982282757 +0100
+@@ -19,7 +19,12 @@
+      * We prefer to not make NULL pointers accessible to QEMU.
+      * If something goes wrong below, fall back to 1 page.
+      */
++#ifdef __ANDROID__
++    /* where Android's policy hides the file: the least its kernels allow */
++    size_t min_addr = MAX(qemu_real_host_page_size(), 32768);
++#else
+     size_t min_addr = qemu_real_host_page_size();
++#endif
+     /*
+      * Read in mmap_min_addr kernel parameter.  This value is used
+      * When loading the ELF image to determine whether guest_base
+diff -Nru a/fsdev/9p-marshal.h b/fsdev/9p-marshal.h
+--- a/fsdev/9p-marshal.h	2026-12-25 02:22:39.328261485 +0100
++++ b/fsdev/9p-marshal.h	2026-12-25 02:22:39.946269433 +0100
+@@ -47,6 +47,11 @@
+     int64_t mtime_nsec;
+ } V9fsIattr;
+ 
++/* bionic's macros of these names */
++#undef st_atime_nsec
++#undef st_mtime_nsec
++#undef st_ctime_nsec
++
+ typedef struct V9fsStatDotl {
+     uint64_t st_result_mask;
+     V9fsQID qid;
+diff -Nru a/include/qemu/osdep.h b/include/qemu/osdep.h
+--- a/include/qemu/osdep.h	2026-12-25 02:22:39.340261639 +0100
++++ b/include/qemu/osdep.h	2026-12-25 02:22:40.173272352 +0100
+@@ -871,6 +871,9 @@
+ }
+ #endif /* !HAVE_SYSTEM_FUNCTION */
+ 
++/* bionic's macro; here the name of a field */
++#undef __unused
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff -Nru a/linux-user/syscall.c b/linux-user/syscall.c
+--- a/linux-user/syscall.c	2026-12-25 02:33:00.614251538 +0100
++++ b/linux-user/syscall.c	2026-12-25 03:04:55.742881061 +0100
+@@ -92,6 +92,13 @@
+ #define tchars host_tchars /* same as target */
+ #define ltchars host_ltchars /* same as target */
+ 
++#ifdef __ANDROID__ /* whose termios.h is made of these: once more, by the names above */
++#define ktermios host_ktermios
++#undef __ASM_GENERIC_TERMBITS_H
++#undef _UAPI_ASM_GENERIC_TERMIOS_H
++#include <asm/termbits.h>
++#include <asm/termios.h>
++#endif
+ #include <linux/termios.h>
+ #include <linux/unistd.h>
+ #include <linux/cdrom.h>
+@@ -4246,7 +4253,7 @@
+     host_md->msg_stime = target_swap_time64(target_md->msg_stime);
+     host_md->msg_rtime = target_swap_time64(target_md->msg_rtime);
+     host_md->msg_ctime = target_swap_time64(target_md->msg_ctime);
+-    host_md->__msg_cbytes = tswapal(target_md->__msg_cbytes);
++    host_md->msg_cbytes = tswapal(target_md->__msg_cbytes);
+     host_md->msg_qnum = tswapal(target_md->msg_qnum);
+     host_md->msg_qbytes = tswapal(target_md->msg_qbytes);
+     host_md->msg_lspid = tswap32(target_md->msg_lspid);
+@@ -4267,7 +4274,7 @@
+     target_md->msg_stime = target_swap_time64(host_md->msg_stime);
+     target_md->msg_rtime = target_swap_time64(host_md->msg_rtime);
+     target_md->msg_ctime = target_swap_time64(host_md->msg_ctime);
+-    target_md->__msg_cbytes = tswapal(host_md->__msg_cbytes);
++    target_md->__msg_cbytes = tswapal(host_md->msg_cbytes);
+     target_md->msg_qnum = tswapal(host_md->msg_qnum);
+     target_md->msg_qbytes = tswapal(host_md->msg_qbytes);
+     target_md->msg_lspid = tswap32(host_md->msg_lspid);
+diff -Nru a/meson.build b/meson.build
+--- a/meson.build	2026-12-25 03:38:28.917771509 +0100
++++ b/meson.build	2026-12-25 04:15:35.313404085 +0100
+@@ -3920,7 +3920,11 @@
+       emulator_modules += shared_module(sl.name(),
+                     name_prefix: '',
+                     objects: sl.extract_all_objects(recursive: false),
+-                    dependencies: module_ss.dependencies(),
++                    # Android's loader looks for a module's names only in
++                    # what the module names itself
++                    dependencies: [module_ss.dependencies(), glib],
++                    # or in one marked global: audio-dbus leans on ui-dbus
++                    link_args: sl.name() == 'ui-dbus' ? ['-Wl,-z,global'] : [],
+                     install: true,
+                     install_dir: qemu_moddir)
+       if module_ss.sources() != []
+@@ -3970,7 +3974,7 @@
+             emulator_modules += shared_module(sl.name(),
+                     name_prefix: '',
+                     objects: sl.extract_all_objects(recursive: false),
+-                    dependencies: target_module_ss.dependencies(),
++                    dependencies: [target_module_ss.dependencies(), glib],
+                     install: true,
+                     install_dir: qemu_moddir)
+             modinfo_files += custom_target(module_name + '.modinfo',
+diff -Nru a/ui/curses.c b/ui/curses.c
+--- a/ui/curses.c	2026-12-25 02:22:39.355261832 +0100
++++ b/ui/curses.c	2026-12-25 02:22:40.695279066 +0100
+@@ -584,14 +584,14 @@
+       0x25bc
+     };
+ 
+-    ucs2_to_nativecharset = iconv_open(local_codeset, "UCS-2");
++    ucs2_to_nativecharset = iconv_open(local_codeset, "UCS-2LE");
+     if (ucs2_to_nativecharset == (iconv_t) -1) {
+         fprintf(stderr, "Could not convert font glyphs from UCS-2: '%s'\n",
+                         strerror(errno));
+         exit(1);
+     }
+ 
+-    nativecharset_to_ucs2 = iconv_open("UCS-2", local_codeset);
++    nativecharset_to_ucs2 = iconv_open("UCS-2LE", local_codeset);
+     if (nativecharset_to_ucs2 == (iconv_t) -1) {
+         iconv_close(ucs2_to_nativecharset);
+         fprintf(stderr, "Could not convert font glyphs to UCS-2: '%s'\n",
+diff -Nru a/util/coroutine-sigaltstack.c b/util/coroutine-sigaltstack.c
+--- a/util/coroutine-sigaltstack.c	2026-12-25 02:22:39.314261305 +0100
++++ b/util/coroutine-sigaltstack.c	2026-12-25 02:22:39.726266604 +0100
+@@ -33,6 +33,63 @@
+ #error "SafeStack is not compatible with code run in alternate signal stacks"
+ #endif
+ 
++#if defined(__ANDROID__) && defined(__aarch64__)
++/*
++ * bionic's sigsetjmp keeps where its thread stands in the shadow call stack
++ * (x18) and siglongjmp puts it back, but a coroutine may go on in another
++ * thread than the one it left. So a switch that leaves x18 as it is: the
++ * registers a call keeps, sp and nothing else.
++ */
++int co_setjmp(void *env) __attribute__((returns_twice));
++void co_longjmp(void *env, int val) __attribute__((noreturn));
++__asm__(
++    ".pushsection .text\n"
++    ".balign 16\n"
++    ".hidden co_setjmp\n.globl co_setjmp\n.type co_setjmp, %function\n"
++    "co_setjmp:\n"
++    "    hint #34\n" /* bti c */
++    "    mov x9, sp\n"
++    "    stp x19, x20, [x0]\n"
++    "    stp x21, x22, [x0, #16]\n"
++    "    stp x23, x24, [x0, #32]\n"
++    "    stp x25, x26, [x0, #48]\n"
++    "    stp x27, x28, [x0, #64]\n"
++    "    stp x29, x30, [x0, #80]\n"
++    "    stp d8, d9, [x0, #96]\n"
++    "    stp d10, d11, [x0, #112]\n"
++    "    stp d12, d13, [x0, #128]\n"
++    "    stp d14, d15, [x0, #144]\n"
++    "    str x9, [x0, #160]\n"
++    "    mov w0, #0\n"
++    "    ret\n"
++    ".size co_setjmp, . - co_setjmp\n"
++    ".hidden co_longjmp\n.globl co_longjmp\n.type co_longjmp, %function\n"
++    "co_longjmp:\n"
++    "    hint #34\n"
++    "    ldp x19, x20, [x0]\n"
++    "    ldp x21, x22, [x0, #16]\n"
++    "    ldp x23, x24, [x0, #32]\n"
++    "    ldp x25, x26, [x0, #48]\n"
++    "    ldp x27, x28, [x0, #64]\n"
++    "    ldp x29, x30, [x0, #80]\n"
++    "    ldp d8, d9, [x0, #96]\n"
++    "    ldp d10, d11, [x0, #112]\n"
++    "    ldp d12, d13, [x0, #128]\n"
++    "    ldp d14, d15, [x0, #144]\n"
++    "    ldr x9, [x0, #160]\n"
++    "    mov sp, x9\n"
++    "    cmp w1, #0\n"
++    "    csinc w0, w1, wzr, ne\n"
++    "    ret\n"
++    ".size co_longjmp, . - co_longjmp\n"
++    ".popsection\n");
++QEMU_BUILD_BUG_ON(sizeof(sigjmp_buf) < 168);
++#undef sigsetjmp
++#undef siglongjmp
++#define sigsetjmp(env, mask) co_setjmp(env)
++#define siglongjmp(env, val) co_longjmp(env, val)
++#endif
++
+ typedef struct {
+     Coroutine base;
+     void *stack;
+diff -Nru a/util/oslib-posix.c b/util/oslib-posix.c
+--- a/util/oslib-posix.c	2026-12-25 02:22:39.382262180 +0100
++++ b/util/oslib-posix.c	2026-12-25 02:36:00.992571294 +0100
+@@ -61,6 +61,35 @@
+ #include "qemu/memalign.h"
+ #include "qemu/mmap-alloc.h"
+ 
++#if defined(__ANDROID__) && defined(__aarch64__)
++/*
++ * From Android 11 on malloc marks its pointers in their top byte, which code
++ * that compares or packs addresses does not expect: plain ones are asked for
++ * before anything else runs.
++ */
++#include <dlfcn.h>
++#include <malloc.h>
++static void __attribute__((constructor)) android_disable_tags(void)
++{
++#ifdef BIONIC_STATIC /* its libc is its own */
++    extern int mallopt(int, int);
++    mallopt(-204 /* M_BIONIC_SET_HEAP_TAGGING_LEVEL */, 0);
++#else
++    int (*set)(int, int) = (int (*)(int, int)) dlsym(RTLD_DEFAULT, "mallopt");
++    int (*set30)(int, void *, size_t) =
++        (int (*)(int, void *, size_t)) dlsym(RTLD_DEFAULT, "android_mallopt");
++    int none = 0;
++
++    if (set && set(-204, none) == 1) {
++        return;
++    }
++    if (set30) { /* Android 11's own name for it, before mallopt knew it */
++        set30(8 /* M_SET_HEAP_TAGGING_LEVEL */, &none, sizeof(none));
++    }
++#endif
++}
++#endif
++
+ #define MAX_MEM_PREALLOC_THREAD_COUNT 32
+ 
+ struct MemsetThread;

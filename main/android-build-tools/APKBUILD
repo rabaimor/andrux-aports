@@ -1,0 +1,120 @@
+# android-build-tools: aapt, aapt2, aidl and zipalign of Android's own sources,
+# by hand, since Alpine has none: by Termux's cmake files for them, which stand
+# apart from its packages, and the folders they name fetched from Google at the
+# commits those files are made for; git checks each by its id. Built as on
+# Linux: the sources' Android side is for the system itself, its log and
+# its properties, which these tools do without.
+. "$startdir/../layout.sh"
+pkgname=android-build-tools
+pkgver=16.0.0.4
+pkgrel=0
+_commit=c4edf8539a34a8600538e6642c1ecb170452a79e
+_tag=android-16.0.0_r4
+pkgdesc="Android's tools for the packages of apps: all of them"
+url="https://github.com/termux/android-build-tools"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+options="!check net"
+depends="aapt=$pkgver-r$pkgrel aapt2=$pkgver-r$pkgrel aidl=$pkgver-r$pkgrel zipalign=$pkgver-r$pkgrel"
+makedepends_build="bison cmake flex git samurai"
+makedepends_host="abseil-cpp-dev expat-dev fmt-dev gtest-dev libpng-dev protobuf-dev zlib-dev"
+subpackages="aapt aapt2 aidl zipalign sysprop:_sysprop"
+source="$pkgname-$pkgver.tar.gz::https://github.com/termux/android-build-tools/archive/$_commit.tar.gz"
+builddir="$srcdir/$pkgname-$_commit"
+
+# _vendor NAME URL COMMIT FOLDER...: these folders alone of Google's
+# repository at COMMIT, or with / the whole of it, in vendor/NAME
+_vendor() {
+	local d="$builddir/vendor/$1" u="https://android.googlesource.com/platform/$2" c=$3
+	shift 3
+	rm -rf "$d" && git init -q "$d" || return 1
+	git -C "$d" remote add origin "$u"
+	{ [ "$1" = / ] || git -C "$d" sparse-checkout set "$@"; } &&
+		git -C "$d" fetch -q --depth 1 --filter=blob:none origin "refs/tags/$_tag" || return 1
+	[ "$(git -C "$d" rev-parse 'FETCH_HEAD^{commit}')" = "$c" ] || { error "$u: $_tag is not $c"; return 1; }
+	git -C "$d" -c advice.detachedHead=false checkout -q FETCH_HEAD && rm -rf "$d/.git"
+}
+
+prepare() {
+	default_prepare
+	export HOME="$srcdir"
+	_vendor aidl system/tools/aidl 3747384b876442e7ea0c355fe5adc75b29362833 /
+	_vendor base frameworks/base 45034f0663f960d9ee5fb0a101a4732b71f6e2f4 cmds/idmap2/libidmap2_policies libs/androidfw tools/aapt tools/aapt2
+	_vendor build build b815dded1eafbf06191a6ae306956bb6ed6fb415 tools/zipalign
+	_vendor core system/core e9d1fa3705d7fbd0ac1c942bc4c276161bfbfed1 include libcutils libsystem libutils
+	_vendor incremental_delivery system/incremental_delivery 6d8b9b339e7cc9abfeba475fc4c89984c2824cd9 incfs
+	_vendor libbase system/libbase bdf0f4db82fae78492c92a55d473aacc4e963e79 /
+	_vendor libziparchive system/libziparchive 94db64a81930e4cc8bacca4010bf935f664c97e1 /
+	_vendor logging system/logging 58dac317ea08b8f275ebd01ce864acab2de30b93 liblog
+	_vendor native frameworks/native fcbde2bcff56ca1d7bec9cabf8bdca5e288bf103 include
+	_vendor sysprop system/tools/sysprop bd6e32a74ee891ec03c5b27c7f3c63501f4a623f /
+	_vendor zopfli external/zopfli 610a2d4f13c64608d21b083177838368c9fcb1cc /
+	# bionic, but none of its guard for files, which begins at Android 10
+	grep -rl 'defined(__BIONIC__)' vendor | xargs -r sed -i 's/defined(__BIONIC__)/0/'
+	# and their stand-in for Android's properties by a name of its own: the
+	# phone's libc calls its own by that name as a program starts
+	grep -rl '__system_property' vendor/libbase vendor/core | xargs sed -i 's/__system_property/__tools_property/g'
+	# listing them all is the one thing the stand-in has not
+	sed -i 's/return __tools_property_foreach(.*/return -1;/' vendor/core/libcutils/properties.cpp
+	# a table of a database, which none of the tools reads and which wants
+	# Android's binder
+	sed -i "/CursorWindow/d" vendor/libandroidfw.cmake
+	# where a file goes for a moment
+	_paths vendor/libbase/file.cpp
+	# their own log library, whole, whatever Android's own has at which level
+	sed -i 's/ *__INTRODUCED_IN([0-9]*)//' vendor/logging/liblog/include/android/log.h
+	# the one name of these bionic has as well
+	sed -i 's/getprogname/liblog_progname/g' vendor/logging/liblog/logger_write.cpp
+}
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_BINDIR="$_bindir" \
+		-DCMAKE_BUILD_TYPE=None \
+		-DANDROID_BUILD_TOOLS_DEV_MODE=ON \
+		-DProtobuf_PROTOC_EXECUTABLE="$_bindir/protoc" \
+		-Dprotobuf_generate_PROTOC_EXE="$_bindir/protoc" \
+		-DCMAKE_C_FLAGS="${CFLAGS/-Oz} -O2 -DNDEBUG -U__ANDROID__" \
+		-DCMAKE_CXX_FLAGS="${CXXFLAGS/-Oz} -O2 -DNDEBUG -U__ANDROID__"
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	_reroot
+}
+
+aapt() {
+	pkgdesc="Android Asset Packaging Tool, the first one"
+	depends=""
+	amove $_BINDIR/aapt
+}
+
+aapt2() {
+	pkgdesc="Android Asset Packaging Tool: an app's resources compiled and linked"
+	depends=""
+	amove $_BINDIR/aapt2
+}
+
+aidl() {
+	pkgdesc="Android's interface files made into Java, C++ and Rust"
+	depends=""
+	amove $_BINDIR/aidl
+}
+
+zipalign() {
+	pkgdesc="An app's package with its files where Android maps them"
+	depends=""
+	amove $_BINDIR/zipalign
+}
+
+_sysprop() {
+	pkgdesc="Code to read Android's properties, made from their descriptions"
+	depends=""
+	amove $_BINDIR/sysprop_*
+}
+
+sha512sums="
+5164b14b46f5c76fd9e8a94a226b4fb4f57b9c5de7230cc686701ec5baffc956a6f936df27160d855827a8b5676cc35bd23207fb963a4dd6d176a481bb7b461b  android-build-tools-16.0.0.4.tar.gz
+"

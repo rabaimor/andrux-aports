@@ -1,0 +1,49 @@
+# apksigner: signs an app's package and checks its signature; by hand, since
+# Alpine has none, from Google's source at the tag android-build-tools here is
+# made of, by the build machine's javac alone. Without its two extras: signing
+# by a key kept at Amazon or Google, whose libraries are theirs, and
+# Conscrypt's own signatures, which Java has itself since 11.
+. "$startdir/../layout.sh"
+pkgname=apksigner
+pkgver=16.0.0.4
+pkgrel=0
+_tag=android-16.0.0_r4
+_commit=ba8f1f1c74b62b8742c9946b09d4a9c6ac7446ae
+pkgdesc="Tool to sign Android apk files and to check their signatures"
+url="https://android.googlesource.com/platform/tools/apksig"
+arch="noarch"
+license="Apache-2.0"
+depends="openjdk17-jre-headless"
+makedepends_build="git"
+options="!check net !archcheck"
+builddir="$srcdir/apksig"
+
+prepare() {
+	rm -rf "$builddir"
+	git init -q "$builddir"
+	cd "$builddir"
+	git fetch -q --depth 1 "$url" "refs/tags/$_tag"
+	[ "$(git rev-parse 'FETCH_HEAD^{commit}')" = $_commit ] || { error "$_tag is not $_commit"; return 1; }
+	git -c advice.detachedHead=false checkout -q FETCH_HEAD
+	sed -i '/new org.conscrypt.OpenSSLProvider/d; s/catch (UnsatisfiedLinkError e)/finally/' \
+		src/apksigner/java/com/android/apksigner/ApkSignerTool.java
+	rm -r src/main/java/com/android/apksig/kms/aws src/main/java/com/android/apksig/kms/gcp
+}
+
+build() {
+	local bin="$(dirname "$(dirname "$(command -v c++)")")/lib/jvm/java-21-openjdk/bin"
+	mkdir -p out
+	find src/main/java src/apksigner/java -name '*.java' > sources
+	"$bin"/javac -nowarn --release 11 -encoding UTF-8 -d out @sources
+	cp src/apksigner/java/com/android/apksigner/*.txt out/com/android/apksigner/
+	"$bin"/jar --create --file apksigner.jar --manifest src/apksigner/apksigner.mf --date 2026-01-01T00:00:00Z -C out .
+}
+
+package() {
+	install -Dm644 apksigner.jar -t "$pkgdir$_datadir"/java
+	install -d "$pkgdir$_bindir"
+	printf '%s\n' "#!$_bindir/sh" "exec java -jar $_datadir/java/apksigner.jar \"\$@\"" > "$pkgdir$_bindir"/apksigner
+	chmod 755 "$pkgdir$_bindir"/apksigner
+	install -Dm644 LICENSE -t "$pkgdir$_datadir"/licenses/$pkgname
+	_reroot
+}

@@ -1,10 +1,10 @@
 # libao: by hand, Alpine's recipe (community/libao), the layout's folders in
 # place of /usr and /etc;
-# without its PulseAudio and sndio plugins until those are packages here.
+# without its sndio plugin until that is a package here.
 . "$startdir/../layout.sh"
 pkgname=libao
 pkgver=1.2.2
-pkgrel=0
+pkgrel=1
 pkgdesc="Cross-platform audio output library and plugins"
 url="https://www.xiph.org/ao"
 arch="aarch64 armv7 x86_64"
@@ -12,7 +12,7 @@ options="!check"
 license="GPL-2.0-or-later"
 subpackages="$pkgname-doc $pkgname-dev"
 makedepends_build="automake autoconf libtool"
-makedepends_host="alsa-lib-dev"
+makedepends_host="alsa-lib-dev pulseaudio-dev"
 source="$pkgname-$pkgver.tar.gz::https://github.com/xiph/libao/archive/$pkgver.tar.gz
 	CVE-2017-11548.patch
 	gcc-14.patch
@@ -35,7 +35,7 @@ build() {
 		--disable-esd \
 		--disable-arts \
 		--enable-alsa-mmap \
-		--disable-pulse \
+		--enable-pulse \
 		--disable-sndio
 	# where Linux shows its plugins every library their program was started
 	# with, Android's loader shows them those marked global alone

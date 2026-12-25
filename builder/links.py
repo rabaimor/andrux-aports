@@ -29,8 +29,9 @@ THEIRS = {"yylex", "main"}
 def elf(b):
     """What a loader reads of a file: its name, the libraries it needs, its
     paths, the symbols it asks for and those it gives; None for anything
-    but a dynamic file."""
-    if b[:4] != b"\x7fELF":
+    but a dynamic file, and for one of a processor no Android runs on, as
+    the firmware an emulator carries."""
+    if b[:4] != b"\x7fELF" or b[5] != 1 or struct.unpack_from("<H", b, 18)[0] not in (3, 40, 62, 183):
         return None
     wide = b[4] == 2
     if wide:

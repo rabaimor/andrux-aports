@@ -1,19 +1,19 @@
 # ffmpeg: by hand, Alpine's recipe (community/ffmpeg), the layout's folders in
-# place of /usr and /etc. Without libplacebo, librist, lv2, pulseaudio, sndio,
-# vaapi, vdpau, vulkan, and without ffplay, which wants SDL, each until its
+# place of /usr and /etc. Without librist, lv2, sndio, vaapi,
+# vdpau, and without ffplay, which wants SDL, each until its
 # library is a package; without X's shared memory, System V's, which Android
 # has not; without Android's camera and codecs, whose libraries bring half of
 # Android into every program and do not load beside ours on Android 14.
 . "$startdir/../layout.sh"
 pkgname=ffmpeg
 pkgver=9.1
-pkgrel=0
+pkgrel=1
 pkgdesc="Complete and free Internet live audio and video broadcasting solution for Linux/Unix"
 url="https://ffmpeg.org/"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0-or-later AND LGPL-2.1-or-later"
 makedepends_build="coreutils nasm perl"
-makedepends_host="alsa-lib-dev aom-dev bzip2-dev dav1d-dev fontconfig-dev freetype-dev fribidi-dev harfbuzz-dev ladspa-dev lame-dev libass-dev libbluray-dev libdrm-dev libdvdnav-dev libdvdread-dev libjxl-dev libopenmpt-dev libsrt-dev libssh-dev libtheora-dev libvorbis-dev libvpx-dev libwebp-dev libxfixes-dev libxml2-dev openssl-dev opus-dev rav1e-dev soxr-dev v4l-utils-dev vidstab-dev x264-dev x265-dev xvidcore-dev zeromq-dev zimg-dev zlib-dev"
+makedepends_host="alsa-lib-dev aom-dev bzip2-dev dav1d-dev fontconfig-dev freetype-dev fribidi-dev harfbuzz-dev ladspa-dev lame-dev libass-dev libbluray-dev libdrm-dev libdvdnav-dev libdvdread-dev libjxl-dev libopenmpt-dev libplacebo-dev libsrt-dev libssh-dev libtheora-dev libvorbis-dev libvpx-dev libwebp-dev libxfixes-dev libxml2-dev openssl-dev opus-dev pulseaudio-dev rav1e-dev soxr-dev v4l-utils-dev vidstab-dev vulkan-loader-dev x264-dev x265-dev xvidcore-dev zeromq-dev zimg-dev zlib-dev"
 subpackages="
 	$pkgname-dev
 	$pkgname-doc
@@ -53,6 +53,8 @@ prepare() {
 	_paths libavfilter/af_ladspa.c libavutil/file_open.c
 	# and the room for that longer name
 	sed -i "s%strlen(prefix) + 12;%strlen(prefix) + sizeof(\"$_tmpdir/XXXXXX\");%" libavutil/file_open.c
+	# newer Vulkan headers have dropped this name: as ffmpeg has it since
+	sed -i 's/{ VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME, /{ "VK_KHR_portability_subset", /' libavutil/hwcontext_vulkan.c
 }
 
 build() {
@@ -99,6 +101,8 @@ build() {
 		--enable-libmp3lame \
 		--enable-libopenmpt \
 		--enable-libopus \
+		--enable-libplacebo \
+		--enable-libpulse \
 		--enable-librav1e \
 		--enable-libsoxr \
 		--enable-libsrt \
@@ -123,6 +127,7 @@ build() {
 		--enable-pthreads \
 		--enable-shared \
 		--enable-version3 \
+		--enable-vulkan \
 		--optflags="-O3" \
 		$asm \
 		$_svt_av1 \

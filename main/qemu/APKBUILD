@@ -1,0 +1,568 @@
+# qemu: by hand, Alpine's recipe (community/qemu), the layout's folders in
+# place of /usr and /etc. What Android forces is android.patch and the
+# headers bionic lacks: of Termux's 22 patches most are answered by
+# libbionic-compat or by what a static program links. Left out of Alpine's is
+# what has no package here: windows (GTK, SDL, SPICE, OpenGL), pipewire, Ceph,
+# Xen, BPF, VDE and NUMA; and its tests, with their patches.
+. "$startdir/../layout.sh"
+pkgname=qemu
+pkgver=11.1.4
+pkgrel=0
+pkgdesc="QEMU is a generic machine emulator and virtualizer"
+url="https://qemu.org/"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-only AND LGPL-2.1-only"
+makedepends_build="bash bison coreutils flex meson perl python3 texinfo"
+makedepends_host="alsa-lib-dev attr-dev bzip2-dev capstone-dev curl-dev dtc-dev elfutils-dev fuse3-dev glib-dev glib-static gnutls-dev libaio-dev libbionic-compat-static libcap-dev libcap-ng-dev libiconv-dev libiconv-static libjpeg-turbo-dev libnfs-dev libpng-dev libseccomp-dev libseccomp-static libslirp-dev libssh-dev liburing-dev libusb-dev libxkbcommon-dev libxml2-dev linux-pam-dev lzo-dev ncurses-dev pcre2-static pixman-dev pulseaudio-dev snappy-dev usbredir-dev util-linux-dev zlib-dev zlib-static zstd-dev"
+pkggroups="qemu"
+_render $pkgname.pre-install $pkgname.post-install $pkgname.pre-upgrade || return 1
+install="$pkgname.pre-install $pkgname.post-install $pkgname.pre-upgrade"
+
+# suid needed for qemu-bridge-helper
+# strip fails on .img files
+options="!check suid !strip textrels"
+
+_tools_only=false
+case "$CARCH" in
+armv7|x86)
+	_tools_only=true
+	subpackages="
+		$pkgname-guest-agent:guest
+		$pkgname-tools:_tools
+		$pkgname-img
+		"
+	;;
+*)
+	subpackages="
+		$pkgname-dev
+		$pkgname-doc
+		$pkgname-guest-agent:guest
+		$pkgname-tools:_tools
+		$pkgname-alpha-firmware:_alpha_firmware
+		$pkgname-hppa-firmware:_hppa_firmware
+		$pkgname-ppc-firmware:_ppc_firmware
+		$pkgname-s390x-firmware:_s390x_firmware
+		$pkgname-sparc-firmware:_sparc_firmware
+		$pkgname-sparc64-firmware:_sparc64_firmware
+		$pkgname-pr-helper:_pr_helper
+		$pkgname-bridge-helper:bridgehelper
+		$pkgname-edk2-arm-vars:_edk2_vars
+		$pkgname-edk2-i386-vars:_edk2_vars
+		"
+	;;
+esac
+
+_subsystems="
+	arm
+	armeb
+	hexagon
+	i386
+	m68k
+	microblaze
+	mips
+	mipsel
+	or1k
+	ppc
+	riscv32
+	sh4
+	sh4eb
+	sparc
+	system-arm
+	system-avr
+	system-i386
+	system-m68k
+	system-microblaze
+	system-mips
+	system-mipsel
+	system-or1k
+	system-ppc
+	system-riscv32
+	system-rx
+	system-sh4
+	system-sh4eb
+	system-sparc
+	system-tricore
+	system-hexagon
+	system-xtensa
+	system-xtensaeb
+	xtensa
+	xtensaeb
+"
+case "$CARCH" in
+	arm*|x86) ;;
+	*) _subsystems="$_subsystems
+		aarch64
+		aarch64_be
+		alpha
+		hppa
+		loongarch64
+		mips64
+		mips64el
+		mipsn32
+		mipsn32el
+		ppc64
+		ppc64le
+		riscv64
+		s390x
+		sparc32plus
+		sparc64
+		system-aarch64
+		system-alpha
+		system-hppa
+		system-loongarch64
+		system-mips64
+		system-mips64el
+		system-ppc64
+		system-riscv64
+		system-s390x
+		system-sparc64
+		system-x86_64
+		x86_64
+		"
+		;;
+esac
+
+if ! $_tools_only; then
+	for _sub in $_subsystems; do
+		subpackages="$subpackages $pkgname-$_sub:_subsys"
+	done
+fi
+
+_modules="
+	accel-qtest
+	audio-alsa
+	audio-oss
+	audio-pa
+	block-curl
+	block-dmg-bz2
+	block-nfs
+	block-ssh
+	hw-display-virtio-gpu
+	hw-display-virtio-gpu-pci
+	hw-display-virtio-vga
+	hw-uefi-vars
+	hw-s390x-virtio-gpu-ccw
+	hw-usb-host
+	hw-usb-redirect
+	ui-curses
+	"
+
+case "$CARCH" in
+x86)
+	# ui-dbus has textrels
+	_configure_dbus=--disable-dbus-display
+	;;
+*)
+	_modules="$_modules audio-dbus ui-dbus"
+	_configure_dbus=--enable-dbus-display
+	;;
+esac
+
+if ! $_tools_only; then
+	for _mod in $_modules; do
+		subpackages="$subpackages $pkgname-$_mod:_module"
+	done
+	subpackages="$subpackages qemu-modules:_all_modules"
+
+	subpackages="$subpackages $pkgname-img"  # -img must be declared the last
+fi
+
+source="https://download.qemu.org/qemu-$pkgver.tar.xz
+	0006-linux-user-signal.c-define-__SIGRTMIN-MAX-for-non-GN.patch
+	xattr_size_max.patch
+	MAP_SYNC-fix.patch
+	fix-sockios-header.patch
+	musl-initialise-msghdr.patch
+	liburing.patch
+	android.patch
+
+	mqueue.h
+	msg.h
+	sem.h
+	shm.h
+	bridge.conf
+	"
+
+prepare() {
+	default_prepare
+
+	# the paths of files; the firmware's tables have names that look like
+	# some, as "/etc/smbios/", and keep them
+	_paths block.c contrib/ivshmem-client/main.c contrib/ivshmem-server/main.c hw/usb/ccid-card-emulated.c \
+		linux-user/syscall.c migration/channel.c net/tap.c qemu-nbd.c qga/commands-posix.c tcg/perf.c util/module.c
+	sed -i "s| /tmp/perf-| $_tmpdir/perf-|" linux-user/main.c
+	sed -i "s|=raw /tmp/data|=raw $_tmpdir/data|" qemu-io.c
+	sed -i "s|-F/var/run/|-F$_rundir/|" qga/main.c
+
+	# headers bionic lacks, some of them for the static programs alone
+	install -Dm644 "$srcdir"/mqueue.h "$srcdir"/static/mqueue.h
+	install -Dm644 -t "$srcdir"/static/sys "$srcdir"/msg.h "$srcdir"/sem.h "$srcdir"/shm.h
+	install -d "$srcdir"/include/sys
+	echo '#include <linux/soundcard.h>' > "$srcdir"/include/sys/soundcard.h
+	# and two the source has its own copies of, which the NDK's, guarded by
+	# other names, would meet
+	install -d "$srcdir"/include/linux
+	local h
+	for h in virtio_ring virtio_types; do
+		printf '%s\n' "#if __has_include(\"standard-headers/linux/$h.h\")" "#include \"standard-headers/linux/$h.h\"" \
+			"#else" "#include_next <linux/$h.h>" "#endif" > "$srcdir"/include/linux/$h.h
+	done
+}
+
+_compile_common() {
+	"$builddir"/configure \
+		--cross-prefix= \
+		--host-cc=cc \
+		--interp-prefix="$_prefix/gnemul/qemu-%M" \
+		--smbd="$_sbindir/smbd" \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libdir/qemu" \
+		--localstatedir="$_localstatedir" \
+		--sysconfdir="$_sysconfdir" \
+		--python="$(command -v python3)" \
+		--disable-debug-info \
+		--disable-bsd-user \
+		--disable-werror \
+		--enable-kvm \
+		--enable-seccomp \
+		--cc="${CC:-gcc}" \
+		"$@" || return 1
+	make ARFLAGS="rc"
+}
+
+build() {
+	# it pretty much never makes sense to optimise qemu for disk size
+	export CFLAGS="${CFLAGS/-Oz} -O2 -isystem $srcdir/include"
+	export CXXFLAGS="${CXXFLAGS/-Oz} -O2 -isystem $srcdir/include"
+
+	# hexagon's decoder is made by a program that wants the build machine's
+	# own glib, which lies where its python does
+	export PKG_CONFIG_PATH_FOR_BUILD="$(dirname "$(readlink -f "$(command -v python3)")")/../lib/pkgconfig"
+
+	mkdir -p "$builddir"/build
+
+	if ! $_tools_only; then
+		mkdir -p "$builddir"/build-static
+		cd "$builddir"/build-static
+		# static programs, as busybox and dinit: the NDK's libc.a, and
+		# libbionic-compat by its archive. The libc.a moves no program to another
+		# address by itself, so no PIE, but high up, out of a guest's way
+		(local cl=${CBUILDROOT:?the sysroot of the builder}
+		export CFLAGS="$CFLAGS -DBIONIC_STATIC -isystem $srcdir/static"
+		export LDFLAGS="$LDFLAGS -static -Wl,--image-base=0x5500000000 $(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") $cl/$_LIBDIR/libbionic-compat.a"
+		_compile_common \
+			--enable-linux-user \
+			--disable-system \
+			--static \
+			--disable-pie \
+			--disable-brlapi \
+			--disable-bpf \
+			--disable-cap-ng \
+			--disable-capstone \
+			--disable-curl \
+			--disable-curses \
+			--disable-docs \
+			--disable-gcrypt \
+			--disable-gnutls \
+			--disable-gtk \
+			--disable-guest-agent \
+			--disable-guest-agent-msi \
+			--disable-libnfs \
+			--disable-mpath \
+			--disable-nettle \
+			--disable-numa \
+			--disable-sdl \
+			--disable-spice \
+			--disable-tools) || return 1
+	fi
+
+	# meson takes a path for the loader out again that it was not told of
+	export LDFLAGS="$LDFLAGS -Wl,-rpath=$_libdir"
+	cd "$builddir"/build
+	if $_tools_only; then
+		_compile_common \
+			--disable-linux-user \
+			--disable-system \
+			--disable-docs \
+			--disable-gtk \
+			--disable-modules \
+			--disable-sdl \
+			--disable-spice \
+			--disable-virglrenderer \
+			--enable-cap-ng \
+			--enable-curl \
+			--enable-curses \
+			--enable-guest-agent \
+			--enable-libssh \
+			--enable-linux-aio \
+			--enable-lzo \
+			--enable-pie \
+			--enable-tools \
+			--enable-zstd
+	else
+		_compile_common \
+			--disable-linux-user \
+			--audio-drv-list=oss,alsa,pa \
+			--disable-bpf \
+			--enable-cap-ng \
+			--enable-capstone \
+			--enable-curl \
+			--enable-curses \
+			--enable-docs \
+			--disable-gtk \
+			--disable-numa \
+			--disable-opengl \
+			--disable-sdl \
+			--disable-spice \
+			--disable-vde \
+			--disable-virglrenderer \
+			--disable-xen \
+			--enable-guest-agent \
+			--enable-libnfs \
+			--enable-libssh \
+			--enable-linux-aio \
+			--enable-lzo \
+			--enable-modules \
+			--enable-pie \
+			--enable-snappy \
+			--enable-tpm \
+			--enable-usb-redir \
+			--enable-vhost-net \
+			--enable-virtfs \
+			--enable-vnc \
+			--enable-vnc-jpeg \
+			--enable-zstd \
+			$_configure_dbus
+	fi
+}
+
+package() {
+	if ! $_tools_only; then
+		cd "$builddir"/build-static
+		make DESTDIR="$pkgdir" install
+	fi
+
+	cd "$builddir"/build
+	make DESTDIR="$pkgdir" install
+
+	if ! $_tools_only; then
+		mkdir -p "$pkgdir$_libdir"/binfmt.d
+		"$builddir"/scripts/qemu-binfmt-conf.sh \
+			--systemd ALL \
+			--exportdir "$pkgdir$_libdir"/binfmt.d \
+			--qemu-path $_bindir \
+			--persistent yes \
+			--preserve-argv0 yes
+
+		install -Dm640 -g qemu "$srcdir"/bridge.conf \
+			"$pkgdir$_sysconfdir"/qemu/bridge.conf
+
+		# qemu-bridge-helper needs suid to create tunX devices;
+		# allow only users in the qemu group to run it.
+		chmod 04710 "$pkgdir$_libdir"/qemu/qemu-bridge-helper
+		chgrp qemu "$pkgdir$_libdir"/qemu/qemu-bridge-helper
+	fi
+
+	# Do not install HTML docs.
+	rm -rf "$pkgdir$_datadir"/doc
+	# remove accel-qtest-* modules, not needed for package
+	rm -f "$pkgdir$_libdir"/qemu/accel-qtest-*
+	rmdir "$pkgdir$_localstatedir"/run
+
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_subsys() {
+	local name=${1:-"${subpkgname#"$pkgname"-}"}
+	pkgdesc="Qemu ${name/-/ } emulator"
+	options=""
+	depends=""
+	case "$name" in
+		system*) depends="qemu";;
+	esac
+
+	amove $_BINDIR/qemu-$name
+	# Don't fail if the conf doesn't exist (e.g. because it's a system emulator, or
+	# the name/arch doesn't have conf for the pkg arch)
+	amove $_LIBDIR/binfmt.d/qemu-$name.conf || true
+	[ $name = "i386" ] && amove $_LIBDIR/binfmt.d/qemu-i486.conf || true
+
+	local _arch=${name#system-}
+	case "$name" in
+		system-aarch64|system-arm)
+			depends="$depends $pkgname-edk2-arm-vars"
+			amove $_DATADIR/qemu/edk2-$_arch-code.fd \
+				$_DATADIR/qemu/firmware/60-edk2-$_arch.json
+			;;
+		system-loongarch64)
+			amove $_DATADIR/qemu/edk2-$_arch-*.fd \
+				$_DATADIR/qemu/firmware/60-edk2-$_arch.json
+			;;
+		system-riscv64)
+			amove \
+				$_DATADIR/qemu/edk2-riscv-*.fd \
+				$_DATADIR/qemu/opensbi-riscv64-generic-fw_dynamic.bin \
+				$_DATADIR/qemu/firmware/60-edk2-$_arch.json
+			;;
+		system-riscv32)
+			amove $_DATADIR/qemu/opensbi-riscv32-generic-fw_dynamic.bin
+			;;
+		system-i386|system-x86_64)
+			depends="$depends $pkgname-edk2-i386-vars"
+			provides="qemu-accel-tcg-$_arch"
+			amove $_DATADIR/qemu/edk2-$_arch-*code.fd \
+				$_DATADIR/qemu/firmware/50-edk2-$_arch-secure.json \
+				$_DATADIR/qemu/firmware/60-edk2-$_arch.json
+			;;
+		system-alpha|system-s390x|system-hppa|system-ppc|system-sparc*)
+			depends="$depends $pkgname-$_arch-firmware"
+			;;
+	esac
+}
+
+_tools() {
+	pkgdesc="QEMU support tools"
+	depends=""
+	options=""
+	amove $_BINDIR/qemu-edid \
+		$_BINDIR/qemu-keymap \
+		$_BINDIR/elf2dmp
+}
+
+_s390x_firmware() {
+	pkgdesc="QEMU s390x boot devices"
+	depends=""
+	amove $_DATADIR/qemu/s390-ccw.img
+}
+
+_alpha_firmware() {
+	pkgdesc="QEMU alpha firmware"
+	depends=""
+	amove $_DATADIR/qemu/palcode-clipper
+}
+
+_hppa_firmware() {
+	pkgdesc="QEMU hppa firmware"
+	depends=""
+	amove $_DATADIR/qemu/hppa-firmware*.img
+}
+
+_ppc_firmware() {
+	pkgdesc="QEMU ppc firmware"
+	depends=""
+	amove $_DATADIR/qemu/openbios-ppc
+	amove $_DATADIR/qemu/u-boot.e500
+	amove $_DATADIR/qemu/u-boot-sam460.bin
+}
+
+_sparc_firmware() {
+	pkgdesc="QEMU sparc firmware"
+	depends=""
+	amove $_DATADIR/qemu/openbios-sparc32
+}
+
+_sparc64_firmware() {
+	pkgdesc="QEMU sparc firmware"
+	depends=""
+	amove $_DATADIR/qemu/openbios-sparc64
+}
+
+_pr_helper() {
+	pkgdesc="QEMU pr helper utility"
+	amove $_BINDIR/qemu-pr-helper
+}
+
+img() {
+	pkgdesc="QEMU command line tool for manipulating disk images"
+	depends=""
+	options=""
+
+	mkdir -p "$subpkgdir/$_BINDIR"
+	mv "$pkgdir/$_BINDIR"/qemu-img \
+		"$pkgdir/$_BINDIR"/qemu-io \
+		"$pkgdir/$_BINDIR"/qemu-nbd \
+		"$pkgdir/$_BINDIR"/qemu-storage-daemon \
+		"$subpkgdir/$_BINDIR"/
+
+	# We exploit the fact that -img subpackage are created last
+	# and check that we done have new systems that belongs in
+	# subpackage.
+	local path= retval=0
+	for path in "$pkgdir/$_BINDIR"/qemu-system-* "$pkgdir/$_LIBDIR"/qemu/*.so; do
+		if [ -r "$path" ]; then
+			error "Please create a subpackage for ${path##*/}"
+			retval=1
+		fi
+	done
+	return $retval
+}
+
+guest() {
+	pkgdesc="QEMU guest agent"
+	depends=""
+	options=""
+
+	mkdir -p "$subpkgdir/$_BINDIR"
+	mv "$pkgdir/$_BINDIR"/qemu-ga "$subpkgdir/$_BINDIR"/
+}
+
+_module() {
+	local _mod=${subpkgname#qemu-}
+	local _class=${_mod%%-*}
+	local _m=${_mod#*-}
+	pkgdesc="Qemu $_m $_class module"
+	case "$_mod" in
+		# Keep in sync with module_dep() found in code
+		audio-dbus) depends="qemu-ui-dbus" ;;
+		hw-display-virtio-vga|hw-s390x-virtio-gpu-ccw|hw-display-virtio-gpu-pci) depends="qemu-hw-display-virtio-gpu" ;;
+	esac
+
+	mkdir -p "$subpkgdir/$_LIBDIR"/qemu
+	mv "$pkgdir/$_LIBDIR"/qemu/$_mod.so \
+		"$subpkgdir/$_LIBDIR"/qemu/
+}
+
+_all_modules() {
+	pkgdesc="Meta package for all qemu modules"
+	local _i
+	for _i in $_modules; do
+		depends="$depends qemu-$_i"
+	done
+	mkdir -p "$subpkgdir"
+}
+
+bridgehelper() {
+	pkgdesc="QEMU SUID helper for bridged networking"
+	install_if="$pkgname=$pkgver-r$pkgrel"
+
+	amove $_LIBDIR/qemu/qemu-bridge-helper \
+		$_SYSCONFDIR/qemu/bridge.conf
+}
+
+_edk2_vars() {
+	local _arch="${subpkgname#"$pkgname"-edk2-}"
+	_arch=${_arch%-vars}
+	pkgdesc="QEMU edk2 vars for $_arch compatible arches"
+
+	amove $_DATADIR/qemu/edk2-$_arch-vars.fd
+}
+
+sha512sums="
+40102a009a539f9e7836d7aa9d26a2b31bd796531fd684fc9d8a88aee1cfe3f4ed50e43c4e9fa5968465e3762fbc3e7e946120b4471c32a5941fdd224368cc6b  qemu-11.1.4.tar.xz
+b392f229e631d149d28eb952dcd507d9e5b6975cbba123fd3dab10860fa1936d5035d8e266926652acc1d7cde6874c440beccd33d729bf346769d2c138ebbc01  0006-linux-user-signal.c-define-__SIGRTMIN-MAX-for-non-GN.patch
+2c6b3b22877674f870958bb0c74ad85c814f01c98fb123142b1ce77d89adf5c08626e6eade7f627090a53b48f5cebe2a535547804345648cff91dd66f90c2d5b  xattr_size_max.patch
+7672a3518050f275219920f2cb088f6991ac810dba077856129d779fdf45a3e8c0302c8ca4aa58c0c38e44af80f56404006b3f250e4921fb364cd6fe7149e6ea  MAP_SYNC-fix.patch
+54d26c3c44730fbd2a155431558fba6a1a3f25d8c057a8e5b8b0d802cb2b6c8a12545a16069fff1b9888a15d6cb087e9750d5e2c310dfc1a3fc756509d3d963e  fix-sockios-header.patch
+7a6340df8aa28811af20cd23b98ba95fc8072d4d4d3a2d497604386396892cf26716d0755821e47d02c8eded203133d7dde100537c117e2a047179e4f93883cf  musl-initialise-msghdr.patch
+75979455abcd9d9f25a966d829d578a06691163e297247c045ce67f94ebc916850b7be1080024a9db6bba9e3f7b88a8cc486f364fb7b028804862bc8634f00e4  liburing.patch
+a9a5aa1123b8435ea5d4adaf5846981dd8fd23d094a40feb1504736bc87b6558b0ec182b3232f2c5d1e2730b04742a73ef52580d3f81560b1b773443b4e03ea8  android.patch
+b23015811fbe4bc842f3b5e49b99d765fa20770bd578aab96bba28b7a735ae48a2a35f70d5c72eef271fa405d2edcf87328df3dfe887bcf36c3d8abddc347b91  mqueue.h
+78c5f91c49986218f7f27e082b542aabf275cd8d4c7ef4d5693145bb7928618c932e976c64c6d33cc92ddfb389585051188b4429c07cc8995a1798eec674b270  msg.h
+01b50fbeed9ddbd185080a0522d5fa983cfb6c187f657952179492fe0cb9cb8a14f6ec61963b1b10fe50bac7693f88079d027f450f6b112c4b7eaeb15dd70b46  sem.h
+e2e0169fa04464e82c6f0a4f41381128774004c6a3d99f0a4f3e5b678a81ae910db266fbb25404c1c3f150202e8fdc4a224e35e72ffd0e483e709ac1fbb0aef7  shm.h
+749efa2e764006555b4fd3a8e2f6d1118ad2ea4d45acf99104a41a93cfe66dc9685f72027c17d8211e5716246c2a52322c962cf4b73b27541b69393cd57f53bb  bridge.conf
+"

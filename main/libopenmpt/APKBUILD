@@ -1,17 +1,17 @@
 # libopenmpt: by hand, Alpine's recipe (community/libopenmpt), the layout's folders in
 # place of /usr and /etc;
-# without PulseAudio and PortAudio until those are packages here.
+# without PortAudio until that is a package here.
 . "$startdir/../layout.sh"
 pkgname=libopenmpt
 pkgver=0.8.10
-pkgrel=0
+pkgrel=1
 pkgdesc="Cross-platform library to render tracker music to a PCM audio stream"
 url="https://lib.openmpt.org/libopenmpt/"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="BSD-3-Clause"
 makedepends_build=""
-makedepends_host="flac-dev libogg-dev libsndfile-dev libvorbis-dev mpg123-dev zlib-dev"
+makedepends_host="flac-dev libogg-dev libsndfile-dev libvorbis-dev mpg123-dev pulseaudio-dev zlib-dev"
 subpackages="$pkgname-dev openmpt123:_openmpt123 openmpt123-doc:_openmpt123_doc"
 source="https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-$pkgver+release.autotools.tar.gz"
 builddir="$srcdir/libopenmpt-$pkgver+release.autotools"
@@ -35,7 +35,7 @@ build() {
 		--mandir="$_datadir/man" \
 		--localstatedir="$_localstatedir" \
 		--disable-static \
-		--without-pulseaudio \
+		--with-pulseaudio \
 		--without-portaudio
 	make
 }
