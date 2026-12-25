@@ -1,0 +1,7 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# avahi's account, avahi, as Alpine's avahi makes it: id 86, no home, the
+# system's nologin; an existing avahi is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^avahi:' $e/group || $b addgroup -S -g 86 avahi || exit 1
+$b grep -q '^avahi:' $e/passwd || $b adduser -S -u 86 -D -H -h /dev/null -s @ROOT@/@SBINDIR@/nologin -G avahi -g "Avahi System User" avahi || exit 1
+exit 0

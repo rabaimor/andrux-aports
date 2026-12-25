@@ -1,0 +1,67 @@
+# orc: by hand, Alpine's recipe (main/orc), the layout's folders in
+# place of /usr and /etc; without its own tests and benchmarks, which nothing
+# here would run.
+. "$startdir/../layout.sh"
+pkgname=orc
+pkgver=0.4.42
+pkgrel=0
+pkgdesc="Oil Run-time Compiler"
+url="https://gstreamer.freedesktop.org/modules/orc.html"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="BSD-2-Clause"
+depends_dev="$pkgname-compiler=$pkgver-r$pkgrel"
+makedepends_build="meson"
+makedepends_host=""
+subpackages="$pkgname-bugreport $pkgname-compiler $pkgname-test:_test $pkgname-test-dev:_test_dev $pkgname-dev"
+source="https://gstreamer.freedesktop.org/src/orc/orc-$pkgver.tar.xz
+	riscv.patch
+	"
+
+prepare() {
+	default_prepare
+	_paths orc
+}
+
+build() {
+	abuild-meson \
+		-Dorc-test=enabled \
+		-Dbenchmarks=disabled \
+		-Dtools=enabled \
+		-Dtests=disabled \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	_shebangs
+	_manpages
+	_reroot
+}
+
+bugreport() {
+	amove $_BINDIR/orc-bugreport
+}
+
+compiler() {
+	pkgdesc="Orc compiler"
+
+	amove $_BINDIR
+}
+
+_test() {
+	amove $_LIBDIR/liborc-test*.so.*
+}
+
+_test_dev() {
+	amove \
+		$_LIBDIR/liborc-test*.so \
+		$_LIBDIR/pkgconfig/orc-test-*.pc \
+		$_PREFIX/include/orc-*/orc-test
+}
+
+sha512sums="
+3a1ebe31a49255df10dbf2eb2aa72265dfc8a3806107d57b92c187aab8be32e01ad5652fb385d6886a15c23017a4db5374c0234be4c6d69b9af18347f83b1e6f  orc-0.4.42.tar.xz
+b5f26bcaec221362cd57bb51ec8c1a60e04aaee12ad30846bc1ec0fdb188e114bb354d9d423708b15b7c62c008b24da1370c9b26dfac186b4e5d032c6795265d  riscv.patch
+"

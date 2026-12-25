@@ -1,0 +1,38 @@
+# libasyncns: by hand, Alpine's recipe (community/libasyncns), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=libasyncns
+pkgver=0.8
+pkgrel=0
+pkgdesc="Asynchronous Name Service Library"
+url="https://0pointer.de/lennart/projects/libasyncns/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.0-or-later"
+subpackages="$pkgname-dev $pkgname-doc"
+source="https://dev.alpinelinux.org/archive/libasyncns-$pkgver.tar.gz"
+
+prepare() {
+	update_config_sub
+	default_prepare
+}
+
+build() {
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--disable-static \
+		--prefix="$_prefix"
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+2daad3a2d9eb875e0575843d9e9e2787be6cbba89211fd073fa8898ff80e0a891c7da1a7b0ef70f306318cb3a963ecd65d53d24d08b5f6b98e7cd2a3b3bdcda7  libasyncns-0.8.tar.gz
+"

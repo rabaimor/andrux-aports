@@ -1,0 +1,200 @@
+# pulseaudio: by hand, Alpine's recipe (community/pulseaudio), the layout's folders in
+# place of /usr and /etc. Its sound on a phone is Android's own, by AAudio: the
+# module is Termux's, its library opened as it is loaded and not linked
+# (android.patch, with what else Android forces). Without what has no package
+# here yet: bluez, eudev, gtk+3.0, gstreamer, jack, and the equalizer's window,
+# which wants Python's Qt; and without OSS, which Android's kernel has not. In place of OpenRC's service one for dinit, for the
+# whole system, installed, not enabled, as upstream advises against it.
+. "$startdir/../layout.sh"
+_render pulseaudio.post-install
+pkgname=pulseaudio
+pkgver=17.0
+pkgrel=0
+pkgdesc="featureful, general-purpose sound server"
+provider_priority=10
+url="https://www.freedesktop.org/wiki/Software/PulseAudio/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+makedepends_build="meson perl m4"
+makedepends_host="tdb-dev alsa-lib-dev libasyncns-dev dbus-dev glib-dev orc-dev libsndfile-dev soxr-dev libx11-dev libxcb-dev libice-dev libsm-dev libxtst-dev avahi-dev fftw-dev openssl-dev>3 speexdsp-dev libcap-dev check-dev libtool webrtc-audio-processing-1-dev"
+subpackages="
+	$pkgname-dev
+	$pkgname-doc
+	libpulse-mainloop-glib:_libpulse_mainloop_glib
+	$pkgname-alsa
+	$pkgname-utils-x11:utils_x11
+	$pkgname-utils
+	$pkgname-zeroconf
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-lang
+	$pkgname-equalizer
+	$pkgname-wireplumber
+	libpulse:_libpulse
+	"
+install="pulseaudio.post-install"
+source="https://www.freedesktop.org/software/pulseaudio/releases/pulseaudio-$pkgver.tar.xz
+	51-pulseaudio.conf
+	android.patch
+	remove-once-test.patch
+	volume-tests-fix.patch
+	alsa-ucm-assert-1.patch
+	alsa-ucm-assert-2.patch
+	"
+
+prepare() {
+	default_prepare
+
+	sed "s|sysconfdir, 'dbus-1'|datadir, 'dbus-1'|" \
+		-i src/daemon/meson.build
+	# run is a folder of its own here, not one under var
+	sed "s|join_paths(localstatedir, 'run', 'pulse')|'$_rundir/pulse'|" -i meson.build
+	grep -q "'$_rundir/pulse'" meson.build
+	_paths src/pulsecore/esound.h src/pulsecore/core-util.c src/modules/module-pipe-source.c \
+		src/modules/module-protocol-stub.c src/modules/echo-cancel/module-echo-cancel.c
+	sed "s|files in /tmp|files in $_tmpdir|" -i src/modules/echo-cancel/module-echo-cancel.c
+	sed "s|\([ ']\)/etc/pulse|\1$_sysconfdir/pulse|g; s|'/usr/sbin|'$_sbindir|; s|'/usr/share|'$_datadir|" -i src/utils/pa-info
+}
+
+build() {
+	# its libraries' lists of names hold some of systems other than this one
+	LDFLAGS="$LDFLAGS -Wl,--undefined-version" \
+	abuild-meson \
+		-Dgcov=false \
+		-Dman=true \
+		-Dtests=false \
+		-Dsystem_user=pulse \
+		-Dsystem_group=pulse \
+		-Ddatabase=tdb \
+		-Dalsa=enabled \
+		-Dasyncns=enabled \
+		-Davahi=enabled \
+		-Dbluez5=disabled \
+		-Ddbus=enabled \
+		-Dfftw=enabled \
+		-Dglib=enabled \
+		-Dgsettings=enabled \
+		-Dgtk=disabled \
+		-Dhal-compat=false \
+		-Dipv6=true \
+		-Djack=disabled \
+		-Dlirc=disabled \
+		-Dopenssl=enabled \
+		-Dorc=enabled \
+		-Doss-output=disabled \
+		-Dsamplerate=disabled \
+		-Dsoxr=enabled \
+		-Dspeex=enabled \
+		-Dsystemd=disabled \
+		-Dudev=disabled \
+		-Dx11=enabled \
+		-Dgstreamer=disabled \
+		-Dwebrtc-aec=enabled \
+		-Ddoxygen=false \
+		-Dstream-restore-clear-old-devices=true \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+
+	install -d "$pkgdir$_prefix/lib/dinit.d"
+	printf '%s\n' "# pulseaudio: one sound server for the whole system, with the options of Alpine's service for OpenRC; installed, not enabled: each user's own starts by itself" \
+		"type = process" \
+		"command = $_bindir/pulseaudio --system --fail=1 --daemonize=0 --log-target=syslog --disallow-module-loading=1" \
+		"depends-on: dbus" \
+		> "$pkgdir$_prefix/lib/dinit.d/pulseaudio"
+	chmod 644 "$pkgdir$_prefix/lib/dinit.d/pulseaudio"
+
+	# Assumes that any volume adjustment is intended by the user, who can control
+	# each app's volume. Misbehaving clients can trigger earsplitting volume
+	# jumps. App volumes can diverge wildly and cause apps without their own
+	# volume control to fall below sink volume; a sink-only volume control will
+	# suddenly be unable to make such an app loud enough.
+	sed '/flat-volumes/iflat-volumes = no' -i "$pkgdir$_sysconfdir"/pulse/daemon.conf
+
+	# Disable cork-request module, can result in e.g. media players unpausing
+	# when there's a Skype call incoming
+	sed 's|^[^#]*pactl.* load-module module-x11-cork-request|#&|' \
+		-i "$pkgdir$_bindir"/start-pulseaudio-x11
+
+	# the equalizer's window, in Python's Qt, has nothing here to run on
+	rm "$pkgdir$_bindir"/qpaeq
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_libpulse() {
+	pkgdesc="Pulseaudio libraries"
+	replaces="$pkgname-libs"
+
+	amove $_LIBDIR/pulseaudio/libpulse*
+	amove $_LIBDIR/libpulse.so.0*
+	amove $_LIBDIR/libpulse-simple.so.0*
+	amove $_SYSCONFDIR/pulse/client.conf
+}
+
+_libpulse_mainloop_glib() {
+	pkgdesc="Pulseaudio mainloop-glib library"
+
+	amove $_LIBDIR/libpulse-mainloop-glib.so.*
+}
+
+alsa() {
+	pkgdesc="Pulseaudio ALSA support"
+	install_if="$pkgname=$pkgver-r$pkgrel alsa-lib"
+
+	amove $_LIBDIR/pulseaudio/modules/*alsa*.so
+}
+
+utils() {
+	pkgdesc="Pulseaudio utilities"
+
+	amove $_BINDIR/pa*
+}
+
+# Ordered in the subpackage listing before -utils so -utils can use globbing
+utils_x11() {
+	pkgdesc="Pulseaudio utilities (x11)"
+	install_if="$pkgname-utils=$pkgver-r$pkgrel xorg-server"
+
+	amove $_BINDIR/pax11publish
+	amove $_BINDIR/start-pulseaudio-x11
+}
+
+zeroconf() {
+	pkgdesc="Pulseaudio Zeroconf support"
+	depends="avahi"
+
+	amove $_LIBDIR/pulseaudio/modules/*avahi*.so
+	amove $_LIBDIR/pulseaudio/modules/*zeroconf*.so
+	amove $_LIBDIR/pulseaudio/modules/*raop*.so
+}
+
+equalizer() {
+	pkgdesc="Equalizer for $pkgname"
+	depends="pulseaudio=$pkgver-r$pkgrel"
+
+	amove $_LIBDIR/pulseaudio/modules/module-equalizer-sink.so
+}
+
+wireplumber() {
+	pkgdesc="Wireplumber config to avoid it taking over audio"
+	install_if="$pkgname=$pkgver-r$pkgrel wireplumber"
+
+	install -Dm644 "$srcdir"/51-pulseaudio.conf \
+		-t "$subpkgdir/$_DATADIR"/wireplumber/wireplumber.conf.d
+}
+
+sha512sums="
+be0aec46204d9c9188a796fbe41b4cf6f0f5e6b16fa08ce359b8f0f51253f0ade364b89448bbf5faa2af7e59deb6c72194734c3233944250dcfd4f31968a5e97  pulseaudio-17.0.tar.xz
+ebb7700018cf64fe6dcb747365cd2fb816deb6e06e7368af779284b51b1f0749e24f8e70b0b72fa6bff4178a02af934f728c3b115c8c1f77aa1a3490879af731  51-pulseaudio.conf
+34de93f767803a66a774548277a0e35b4a5d6b7ab4a2600fd2f332f4a67cd19f338a911cdd4877b2791fba54a7261dbc7d2dc1c5ab3b381c5f3579d6986379b7  android.patch
+c1223cf42538d91f31dbcb1a167537a1d3b6e8a3bf1b454cdebf95c25ca6f3b444848e9d546f092988851f71fe2c9dd9c4a781a58795e2f57d98563963a4630a  remove-once-test.patch
+835b7b6273bf23a71d2ca21500fe734fc44f4011c1625c1e55ec4addb690249cd0d6188617ff996d0a79e69c995f574f5e3d32dd929805721d1bba9dcefa41a9  volume-tests-fix.patch
+3bd3fd600042e851c54b0d1299803552cdc61dbded2122afeafa649958262b9739dff229100cd306cadb6b5dfe979153312d6758dc1f4bd261f39742a501c533  alsa-ucm-assert-1.patch
+5871cb4a3ed4a9232462a8d8f77a610fc8ff6aef3e7a85fa19e4e8c27383beb8be063c1c587cdafa9bd8e37eb6d6cd7d81c80c133b086386689850f8d2d8c97f  alsa-ucm-assert-2.patch
+"

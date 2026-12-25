@@ -1,0 +1,59 @@
+# tdb: by hand, Alpine's recipe (main/tdb), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=tdb
+pkgver=1.4.15
+pkgrel=0
+pkgdesc="The tdb library"
+url="https://tdb.samba.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-3.0-or-later"
+makedepends_build="docbook-xsl libxslt"
+makedepends_host="python3-dev"
+subpackages="$pkgname-dev py3-$pkgname:_py3
+	$pkgname-libs $pkgname-doc"
+source="https://samba.org/ftp/tdb/tdb-$pkgver.tar.gz"
+
+build() {
+	# no --build: waf refuses one that differs from --host unless it is told the
+	# answers of its tests, and the room runs them itself
+	./configure \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--mandir="$_datadir/man" \
+		--infodir="$_datadir/info" \
+		--localstatedir="$_localstatedir" \
+		--disable-rpath \
+		--disable-rpath-install \
+		--without-gettext \
+		--bundled-libraries=NONE \
+		--builtin-libraries=replace
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_py3() {
+	pkgdesc="Python 3 binding for the tdb library"
+
+	amove $_LIBDIR/python3*
+}
+
+libs() {
+	default_libs
+	replaces="tdb"
+}
+
+sha512sums="
+1d2aeffaa4192dbd05b6f6356e7ceed50c4c18ed7080f6ecc9b7731cd7875e9822feafe1c1b281fc369fcd01c972441b5aed4104a421f0f985925815bfa4ed09  tdb-1.4.15.tar.gz
+"

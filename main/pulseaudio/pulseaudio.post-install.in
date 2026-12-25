@@ -1,0 +1,13 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the accounts of a sound server for the whole system, as Alpine's pulseaudio
+# makes them: pulse, which it runs as, and pulse-access, whose members may use
+# it; those already there are left as they are
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+for g in pulse-access pulse; do
+	$b grep -q "^$g:" $e/group || $b addgroup -S $g || exit 1
+done
+$b grep -q '^pulse:' $e/passwd || {
+	$b adduser -S -D -H -h @ROOT@/@RUNSTATEDIR@/pulse -s @ROOT@/@SBINDIR@/nologin -G pulse -g "PulseAudio daemon" pulse || exit 1
+	! $b grep -q '^audio:' $e/group || $b addgroup pulse audio
+}
+exit 0

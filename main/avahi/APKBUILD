@@ -1,0 +1,153 @@
+# avahi: by hand, Alpine's recipe (main/avahi), the layout's folders in
+# place of /usr and /etc. Without its Python module and the three programs
+# written in it, since py3-dbus and py3-gobject3 have no package here yet, and
+# without gobject-introspection's files. In place of OpenRC's service one for
+# dinit, installed, not enabled.
+. "$startdir/../layout.sh"
+_render avahi.pre-install
+pkgname=avahi
+pkgver=0.9_rc5
+pkgrel=0
+pkgdesc="multicast/unicast DNS-SD framework"
+url="https://www.avahi.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="LGPL-2.1-or-later"
+pkgusers="avahi"
+pkggroups="avahi"
+depends_dev="gdbm-dev"
+makedepends_build="autoconf automake gettext libtool xz"
+makedepends_host="$depends_dev dbus-dev expat-dev glib-dev libcap-dev libdaemon-dev libevent-dev"
+install="$pkgname.pre-install"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	$pkgname-tools
+	$pkgname-glib
+	$pkgname-libs
+	$pkgname-compat-howl:howl
+	$pkgname-compat-libdns_sd:lidns_sd
+	$pkgname-lang
+	$pkgname-unbound::noarch
+	"
+source="https://github.com/avahi/avahi/archive/refs/tags/v${pkgver/_/-}.tar.gz
+	unbound.conf
+	"
+builddir="$srcdir/avahi-${pkgver/_/-}/"
+
+prepare() {
+	default_prepare
+	_paths avahi-daemon avahi-common avahi-core avahi-client
+	autoreconf -vif
+}
+
+build() {
+	# we dont build autoipd since dhcpcd does same job
+	./configure \
+		--build=$CBUILD \
+		--host=$CHOST \
+		--prefix="$_prefix" \
+		--sbindir="$_sbindir" \
+		--libdir="$_libdir" \
+		--libexecdir="$_libexecdir" \
+		--sysconfdir="$_sysconfdir" \
+		--localstatedir="$_localstatedir" \
+		--runstatedir="$_rundir" \
+		--disable-autoipd \
+		--disable-qt3 \
+		--disable-qt4 \
+		--disable-qt5 \
+		--disable-gtk \
+		--disable-gtk3 \
+		--disable-libsystemd \
+		--disable-mono \
+		--disable-monodoc \
+		--disable-doxygen-doc \
+		--enable-compat-libdns_sd \
+		--enable-compat-howl \
+		--disable-python \
+		--disable-pygobject \
+		--disable-python-dbus \
+		--enable-introspection=no \
+		--with-dbus-sys=$_datadir/dbus-1/system.d \
+		--with-systemdsystemunitdir=no \
+		--with-distro=none
+	# avahi-common without itself among the headers' folders: Android's stdlib.h
+	# reads <malloc.h> and would get the one there
+	make -C avahi-common DEFAULT_INCLUDES='-I$(top_builddir)'
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+
+	ln -s avahi-compat-howl.pc "$pkgdir$_libdir"/pkgconfig/howl.pc
+	ln -s avahi-compat-libdns_sd.pc "$pkgdir$_libdir"/pkgconfig/libdns_sd.pc
+	ln -s avahi-compat-libdns_sd/dns_sd.h "$pkgdir$_includedir"/
+
+	# what it does with a name server found: a script of plain paths
+	sed -i "s|/etc/resolv|$_sysconfdir/resolv|g; s|/sbin/|$_sbindir/|g" "$pkgdir$_sysconfdir"/avahi/avahi-dnsconfd.action
+	# run is in memory: nothing is installed into it
+	rm -rf "$pkgdir$_rundir"
+	install -d "$pkgdir$_prefix/lib/dinit.d"
+	printf '%s\n' "# avahi-daemon: names on the local network, mDNS, as Alpine's service for OpenRC runs it; installed, not enabled" \
+		"type = process" \
+		"command = $_sbindir/avahi-daemon" \
+		"depends-on: dbus" \
+		> "$pkgdir$_prefix/lib/dinit.d/avahi-daemon"
+	chmod 644 "$pkgdir$_prefix/lib/dinit.d/avahi-daemon"
+	install -Dm644 "$srcdir"/unbound.conf "$pkgdir$_sysconfdir"/unbound/unbound.conf.d/avahi.conf
+	_shebangs
+	_manpages
+	_reroot
+}
+
+tools() {
+	pkgdesc="Command line tools for mDNS browsing and publishing"
+
+	amove \
+		$_BINDIR/avahi-browse* \
+		$_BINDIR/avahi-publish* \
+		$_BINDIR/avahi-resolve* \
+		$_BINDIR/avahi-set*
+}
+
+glib() {
+	pkgdesc="Glib libraries and GObject wrapper for avahi"
+
+	amove $_LIBDIR/libavahi-glib.so.* \
+		$_LIBDIR/libavahi-gobject.so.*
+}
+
+libs() {
+	pkgdesc="Libraries for avahi run-time use"
+
+	amove $_LIBDIR/libavahi-common.so.* \
+		$_LIBDIR/libavahi-client.so.*
+}
+
+howl() {
+	pkgdesc="Libraries for howl compatibility"
+
+	amove $_LIBDIR/libhowl.so.*
+}
+
+lidns_sd() {
+	pkgdesc="Libraries for Apple Bonjour mDNSResponder compatibility"
+
+	amove $_LIBDIR/libdns_sd.so.*
+}
+
+unbound() {
+	pkgdesc="Avahi configuration for unbound"
+	depends="$pkgname=$pkgver-r$pkgrel unbound"
+	install_if="$pkgname=$pkgver-r$pkgrel unbound"
+
+	amove $_SYSCONFDIR/unbound/unbound.conf.d/avahi.conf
+}
+
+sha512sums="
+8afe102be275b9714a920c5bd31ea7e317c54574385ff38cac8ffbb9bf5cbdd0110a2df8439aefdffb4711c257f86494517b1dd27da3a5d5ff623808634b523d  v0.9-rc5.tar.gz
+1dccb2fef37e59517411696ac5bfd4c845b5ff366148cf4ff9aee24064622b27c7e14f5a2281b5ba2a3730790f2dc378dd12d425846360174ec98ed395c04949  unbound.conf
+"
