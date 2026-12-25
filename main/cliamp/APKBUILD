@@ -1,0 +1,45 @@
+# cliamp: a music player for the terminal; by hand, since neither Alpine nor
+# Termux has one. Its sound goes to Android's by Oboe, which its sound module
+# carries and which opens Android's library itself: the module names that
+# library to the linker as well, which would stop every start on Android 14,
+# and wants a static libc++, which is not here; both are taken out.
+. "$startdir/../layout.sh"
+pkgname=cliamp
+pkgver=3.1.0
+pkgrel=0
+pkgdesc="A terminal music player inspired by Winamp"
+url="https://github.com/bjarneo/cliamp"
+arch="aarch64 armv7 x86_64"
+license="MIT"
+depends="ffmpeg"
+makedepends_build="go"
+makedepends_host="flac-dev libogg-dev libvorbis-dev mpg123-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/bjarneo/cliamp/archive/refs/tags/v$pkgver.tar.gz"
+options="!check net"
+
+prepare() {
+	default_prepare
+	_paths internal/pluginservice/fs.go internal/pluginservice/exec_env_unix.go \
+		internal/pluginipc/pluginipc.go cmd/protocol_linux.go external/radio/geo.go
+	go mod vendor
+	local f=vendor/github.com/ebitengine/oto/v3/internal/oboe/binding_android.go
+	sed -i 's/ -lOpenSLES -static-libstdc++//' $f
+	grep -q '^// #cgo LDFLAGS: -llog$' $f
+}
+
+build() {
+	go build -mod=vendor -trimpath -ldflags="-s -w -X main.version=v$pkgver" -o cliamp .
+}
+
+package() {
+	install -Dm755 cliamp -t "$pkgdir$_bindir"
+	install -Dm644 cliamp.desktop -t "$pkgdir$_datadir"/applications
+	install -Dm644 Cliamp.svg "$pkgdir$_datadir"/icons/hicolor/scalable/apps/cliamp.svg
+	install -Dm644 config.toml.example -t "$pkgdir$_datadir"/doc/$pkgname
+	install -Dm644 LICENSE -t "$pkgdir$_datadir"/licenses/$pkgname
+	_reroot
+}
+
+sha512sums="
+145d4206423a556b4be8e72769898f7eeac9b5ae10146a6bf7510492e10c75203b2446afecaab870f081a13c44dd6d0f8a8c3eaa9b812a92952a31709dddc38c  cliamp-3.1.0.tar.gz
+"

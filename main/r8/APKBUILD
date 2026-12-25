@@ -1,0 +1,85 @@
+# r8: d8, which makes Android's programs (dex) out of Java's classes, and r8,
+# which shrinks them too; by hand, since Alpine has none and Termux takes the
+# finished file of Google's SDK. Built from Google's source by the build its
+# authors use, with the gradle, the libraries and the protoc that source names
+# by their sums; the build machine's JDK 21 in place of the 25 it would fetch,
+# for the same Java 11 it makes. The whole r8.jar, not the one r8 has shrunk
+# itself, which wants its tests built first.
+. "$startdir/../layout.sh"
+pkgname=r8
+pkgver=9.6.3
+pkgrel=0
+_commit=212944834e159f2ad021c55fdfcc2484d7f11f62
+pkgdesc="Android's dex compiler d8 and its shrinker r8"
+url="https://r8.googlesource.com/r8"
+arch="noarch"
+license="BSD-3-Clause AND Apache-2.0"
+depends="openjdk17-jre-headless"
+makedepends_build="git"
+provides="d8=$pkgver-r$pkgrel"
+source="
+	r8-api_database-d614c28e01cb02c32b6c6c2a2dc27e781efa4339.tar.gz::https://storage.googleapis.com/r8-deps/d614c28e01cb02c32b6c6c2a2dc27e781efa4339
+	r8-dependencies-b29d46072a2850d4ee76eeca8161ecaab5d01e36.tar.gz::https://storage.googleapis.com/r8-deps/b29d46072a2850d4ee76eeca8161ecaab5d01e36
+	r8-dependencies_plugin-1f67a1fe627038123cff909aa24ff17cd90561e9.tar.gz::https://storage.googleapis.com/r8-deps/1f67a1fe627038123cff909aa24ff17cd90561e9
+	r8-gradle-93a8c31a39e8cf3e5511053eb902d53f6776df6b.tar.gz::https://storage.googleapis.com/r8-deps/93a8c31a39e8cf3e5511053eb902d53f6776df6b
+	r8-protoc-6c3ff38ea25ae6be1a34899a99fce8d9432ef1e9.tar.gz::https://storage.googleapis.com/r8-deps/6c3ff38ea25ae6be1a34899a99fce8d9432ef1e9
+	"
+options="!check net !archcheck"
+builddir="$srcdir/r8"
+
+prepare() {
+	rm -rf "$builddir"
+	git init -q "$builddir"
+	cd "$builddir"
+	git fetch -q --depth 1 "$url" $_commit
+	git -c advice.detachedHead=false checkout -q FETCH_HEAD
+	grep -q "LABEL = \"$pkgver\"" src/main/java/com/android/tools/r8/Version.java
+
+	# where its own downloads would put them, each marked as there by its sum
+	local n
+	for n in gradle dependencies dependencies_plugin protoc; do
+		mv "$srcdir"/$n third_party/$n
+		cp third_party/$n.tar.gz.sha1 third_party/$n.success
+		: > third_party/$n.tar.gz
+	done
+	n=third_party/api_database/api_database
+	mv "$srcdir"/api_database $n
+	cp $n.tar.gz.sha1 $n.success
+	: > $n.tar.gz
+
+	sed -i 's/JavaLanguageVersion.of(25)/JavaLanguageVersion.of(21)/' \
+		d8_r8/commonBuildSrc/src/main/kotlin/R8ConventionPlugin.kt
+	grep -q 'JavaLanguageVersion.of(21)' d8_r8/commonBuildSrc/src/main/kotlin/R8ConventionPlugin.kt
+}
+
+build() {
+	export JAVA_HOME="$(dirname "$(dirname "$(command -v c++)")")"/lib/jvm/java-21-openjdk
+	export PATH="$JAVA_HOME/bin:$PATH" HOME="$srcdir" GRADLE_USER_HOME="$srcdir"/.gradle
+	sh third_party/gradle/bin/gradle --no-daemon --offline --console=plain \
+		-Dorg.gradle.java.home="$JAVA_HOME" \
+		-Porg.gradle.java.installations.paths="$JAVA_HOME" \
+		-Porg.gradle.java.installations.auto-detect=false \
+		-Porg.gradle.java.installations.auto-download=false \
+		:dist:r8WithRelocatedDeps
+}
+
+package() {
+	install -Dm644 build/libs/r8.jar -t "$pkgdir$_datadir"/java
+	install -d "$pkgdir$_bindir"
+	local n
+	for n in d8:D8 r8:R8; do
+		printf '%s\n' "#!$_bindir/sh" \
+			"exec java -cp $_datadir/java/r8.jar com.android.tools.r8.${n#*:} \"\$@\"" > "$pkgdir$_bindir"/${n%:*}
+		chmod 755 "$pkgdir$_bindir"/${n%:*}
+	done
+	install -Dm644 LICENSE LIBRARY-LICENSE -t "$pkgdir$_datadir"/licenses/$pkgname
+	_reroot
+}
+
+sha512sums="
+96264d1e62784adda2ca38bc3e605d78e36a454a78f936f1e2441d83580f9c4fcf27834963d11f9e87e52da3bf26187df83402deaaa5934051d368702fd58001  r8-api_database-d614c28e01cb02c32b6c6c2a2dc27e781efa4339.tar.gz
+10c1e553f9721ca384546dc679a702292baf0226157ae11bbc79d5627976fc4cfc2bacc4c1089efee29f031b205d274c0a8954e9a14fbcfc94c8825da04d7316  r8-dependencies-b29d46072a2850d4ee76eeca8161ecaab5d01e36.tar.gz
+e30c6966f2046a122df38bae541cc2602b084282add0f4a241640140c1ed62db32d36c6ae3a49d4b58d55464a4571ef83d74d04a423e47eca1bb999b3ccdb77f  r8-dependencies_plugin-1f67a1fe627038123cff909aa24ff17cd90561e9.tar.gz
+7020e4152677615f0d74d4832aaea348045c23f156a29842a1e2d8ad5abc6e1c73e9d1d92ed72aa4042718a9732de336836a75b16c5f43c02b4166840b9abc48  r8-gradle-93a8c31a39e8cf3e5511053eb902d53f6776df6b.tar.gz
+2c2d48b9f36634a95b8e2ccc9eb6b8b6078601016c6d16eaa786a8c5068c3477e499eac1b2f09084ba5d7e1bd46895dc7042c1b70d32e2b9cd890377f8ec3627  r8-protoc-6c3ff38ea25ae6be1a34899a99fce8d9432ef1e9.tar.gz
+"

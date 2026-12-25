@@ -1,0 +1,50 @@
+# dx: the older maker of Android's programs (dex) out of Java's classes, which
+# d8 of the package r8 has replaced; by hand, since Alpine has none and Termux
+# takes a finished jar. From Google's source at the tag android-build-tools
+# here is made of, by the build machine's javac alone, and run by our Java,
+# where Termux runs it by Android's own.
+. "$startdir/../layout.sh"
+pkgname=dx
+pkgver=1.16
+pkgrel=0
+_tag=android-16.0.0_r4
+_commit=a744ea616e8d219601a1329a8cdda624b78905d2
+pkgdesc="Android's older dex compiler, replaced by d8"
+url="https://android.googlesource.com/platform/dalvik"
+arch="noarch"
+license="Apache-2.0"
+depends="openjdk17-jre-headless"
+makedepends_build="git"
+options="!check net !archcheck"
+builddir="$srcdir/dalvik"
+
+prepare() {
+	rm -rf "$builddir"
+	git init -q "$builddir"
+	cd "$builddir"
+	git fetch -q --depth 1 "$url" "refs/tags/$_tag"
+	[ "$(git rev-parse 'FETCH_HEAD^{commit}')" = $_commit ] || { error "$_tag is not $_commit"; return 1; }
+	git -c advice.detachedHead=false checkout -q FETCH_HEAD -- dx
+	grep -q "VERSION = \"$pkgver\"" dx/src/com/android/dx/Version.java
+}
+
+build() {
+	local bin="$(dirname "$(dirname "$(command -v c++)")")/lib/jvm/java-21-openjdk/bin"
+	mkdir -p out
+	find dx/src -name '*.java' > sources
+	"$bin"/javac -nowarn --release 11 -encoding UTF-8 -d out @sources
+	"$bin"/jar --create --file dx.jar --manifest dx/etc/manifest.txt --date 2026-01-01T00:00:00Z -C out .
+}
+
+package() {
+	install -Dm644 dx.jar -t "$pkgdir$_datadir"/java
+	install -d "$pkgdir$_bindir"
+	local n
+	for n in dx:command.Main dx-merge:merge.DexMerger; do
+		printf '%s\n' "#!$_bindir/sh" \
+			"exec java -cp $_datadir/java/dx.jar com.android.dx.${n#*:} \"\$@\"" > "$pkgdir$_bindir"/${n%:*}
+		chmod 755 "$pkgdir$_bindir"/${n%:*}
+	done
+	install -Dm644 dx/NOTICE -t "$pkgdir$_datadir"/licenses/$pkgname
+	_reroot
+}
