@@ -1,0 +1,15 @@
+--- a/src/sound/sound.c
++++ b/src/sound/sound.c
+@@ -1521,7 +1521,12 @@
+         cleanup_playback_device();
+ 
+         if (!is_context_initialized()) {
+-                ma_context_init(NULL, 0, NULL, &context);
++                // Android's own sound first: ALSA opens there too, but finds no
++                // device it can play to while Android holds them
++                static const ma_backend order[] = {
++                    ma_backend_aaudio, ma_backend_pulseaudio, ma_backend_opensl,
++                    ma_backend_alsa, ma_backend_jack, ma_backend_null};
++                ma_context_init(order, sizeof(order) / sizeof(order[0]), NULL, &context);
+                 context_initialized = true;
+         }

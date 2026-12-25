@@ -1,0 +1,52 @@
+# kew: by hand, Alpine's recipe (testing/kew), the layout's folders in
+# place of /usr and /etc, at its author's newest: Alpine's 4.2.7 locks what it
+# has just taken down as it ends, which bionic stops it for, and leaves
+# without a word where ~/.config is missing. Built as on Linux, its Android
+# side being for Termux, but for the sound: miniaudio, which it carries, opens
+# what it finds by itself, and is told here of Android's outputs beside those
+# of a Linux.
+. "$startdir/../layout.sh"
+pkgname=kew
+pkgver=4.4.6
+pkgrel=0
+pkgdesc="A terminal music player with album art & visualizer"
+url="https://codeberg.org/ravachol/kew"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later"
+makedepends_build=""
+makedepends_host="chafa-dev faad2-dev fftw-dev glib-dev libogg-dev libvorbis-dev opus-dev opusfile-dev taglib-dev zlib-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/ravachol/kew/archive/v$pkgver.tar.gz
+	sound-order.patch
+	"
+builddir="$srcdir/$pkgname/"
+options="!check"
+
+prepare() {
+	default_prepare
+	_paths src/data/theme.c src/ui/settings.c src/ui/termbox2_input.h src/common/appstate.c \
+		src/utils/file.c src/sys/discord_rpc.c
+}
+
+# every file is told of the same outputs, since they shape what the files share
+_make() {
+	local s="-U__ANDROID__ -DMA_ANDROID -DMA_SUPPORT_ALSA -DMA_SUPPORT_PULSEAUDIO -DMA_SUPPORT_JACK"
+	make CC="$CC $CFLAGS $s" CXX="$CXX $CXXFLAGS $s" ARCH=$CARCH KEW_VERSION=$pkgver \
+		PREFIX=$_prefix USE_DBUS=1 USE_FAAD=1 "$@"
+}
+
+build() {
+	_make all
+}
+
+package() {
+	_make DESTDIR="$pkgdir" install
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+9420651eca290af76ec2976b6e93fa5ef4b0164568cf6bad23c0cd4481aa55fffa6061d2c5df91031dd672cae9cb6d74a6d9ffe910498e83f7cff9f143409f39  kew-4.4.6.tar.gz
+56c6e4a35f8168183261066b87ba45ea034fb1716ce628fab5f9ea65a58b4ba76419811d1807968208d7582920da883c4f7da692349e98ccba762f3c0fca43e1  sound-order.patch
+"
