@@ -1,0 +1,26 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Alpine's: the Java in use, default-jvm, and its programs' links in bin
+b=@ROOT@/@BINDIR@/busybox
+cd @ROOT@/@LIBDIR@/jvm || exit 0
+
+# the link "forced-jvm" is created by an user to explicitly use a specific jvm
+if [ -x forced-jvm ]; then
+	$b ln -sfn forced-jvm default-jvm
+else
+	# if no "forced-jvm" is present, then the latest installed version is taken
+	latest=$(for j in java-*/bin/java; do [ -e "$j" ] && echo "${j%%/*}"; done | $b sort -Vr | $b head -n 1)
+	[ -z "$latest" ] || $b ln -sfn "$latest" default-jvm
+fi
+
+# clean up dangling symlinks
+for link in @ROOT@/@BINDIR@/*; do
+	[ -L "$link" ] && ! [ -e "$link" ] || continue
+	case $($b readlink "$link") in ../lib/jvm/*) $b rm "$link" ;; esac
+done
+
+# create program links for the currently active jre
+cd @ROOT@/@BINDIR@ || exit 0
+for p in ../lib/jvm/default-jvm/bin/*; do
+	[ -f "$p" ] && $b ln -sfn "$p" .
+done
+exit 0

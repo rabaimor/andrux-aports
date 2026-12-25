@@ -1,0 +1,164 @@
+diff -Nru a/make/autoconf/flags-cflags.m4 b/make/autoconf/flags-cflags.m4
+--- a/make/autoconf/flags-cflags.m4	2026-11-16 00:20:43.000000000 +0100
++++ b/make/autoconf/flags-cflags.m4	2026-12-25 01:15:28.846427448 +0100
+@@ -59,7 +59,8 @@
+       SHARED_LIBRARY_FLAGS='-shared'
+       SET_EXECUTABLE_ORIGIN='-Wl,-rpath,\$$ORIGIN[$]1'
+       if test "x$OPENJDK_TARGET_OS" = xlinux; then
+-        SET_EXECUTABLE_ORIGIN="$SET_EXECUTABLE_ORIGIN -Wl,--disable-new-dtags"
++        # Android's loader reads RUNPATH alone
++        SET_EXECUTABLE_ORIGIN="$SET_EXECUTABLE_ORIGIN -Wl,--enable-new-dtags"
+       fi
+       SET_SHARED_LIBRARY_NAME='-Wl,-soname=[$]1'
+       SET_SHARED_LIBRARY_MAPFILE='-Wl,-version-script=[$]1'
+diff -Nru a/make/modules/java.desktop/lib/Awt2dLibraries.gmk b/make/modules/java.desktop/lib/Awt2dLibraries.gmk
+--- a/make/modules/java.desktop/lib/Awt2dLibraries.gmk	2026-11-16 00:20:43.000000000 +0100
++++ b/make/modules/java.desktop/lib/Awt2dLibraries.gmk	2026-12-25 01:15:28.421421983 +0100
+@@ -558,13 +558,13 @@
+     LDFLAGS_unix := -L$(INSTALL_LIBRARIES_HERE), \
+     LDFLAGS_aix := -Wl$(COMMA)-berok, \
+     LIBS := $(BUILD_LIBFONTMANAGER_FONTLIB), \
+-    LIBS_unix := -lawt -ljava -ljvm $(LIBM) $(LIBCXX), \
++    LIBS_unix := -lawt -lawt_xawt -ljava -ljvm $(LIBM) $(LIBCXX), \
+     LIBS_macosx := -lawt_lwawt -framework CoreText -framework CoreFoundation -framework CoreGraphics, \
+     LIBS_windows := $(WIN_JAVA_LIB) advapi32.lib user32.lib gdi32.lib \
+         $(WIN_AWT_LIB), \
+ ))
+ 
+-$(BUILD_LIBFONTMANAGER): $(BUILD_LIBAWT)
++$(BUILD_LIBFONTMANAGER): $(BUILD_LIBAWT) $(BUILD_LIBAWT_XAWT)
+ 
+ ifeq ($(call isTargetOs, macosx), true)
+   $(BUILD_LIBFONTMANAGER): $(call FindLib, $(MODULE), awt_lwawt)
+diff -Nru a/make/modules/jdk.hotspot.agent/Lib.gmk b/make/modules/jdk.hotspot.agent/Lib.gmk
+--- a/make/modules/jdk.hotspot.agent/Lib.gmk	2026-11-16 00:20:43.000000000 +0100
++++ b/make/modules/jdk.hotspot.agent/Lib.gmk	2026-12-25 01:15:28.630424670 +0100
+@@ -74,6 +74,5 @@
+     LIBS_windows := dbgeng.lib $(WIN_JAVA_LIB), \
+ ))
+ 
+-TARGETS += $(BUILD_LIBSA)
+ 
+ ################################################################################
+diff -Nru a/src/hotspot/os/linux/os_linux.cpp b/src/hotspot/os/linux/os_linux.cpp
+--- a/src/hotspot/os/linux/os_linux.cpp	2026-11-16 00:20:43.000000000 +0100
++++ b/src/hotspot/os/linux/os_linux.cpp	2026-12-25 01:15:27.410408980 +0100
+@@ -1910,10 +1910,12 @@
+   const char* l_path = NULL;
+   assert(lib != NULL, "dll_path parameter must not be NULL");
+ 
++#ifndef __ANDROID__ // whose loader has no dlinfo()
+   int res_dli = ::dlinfo(lib, RTLD_DI_LINKMAP, &lmap);
+   if (res_dli == 0) {
+     l_path = lmap->l_name;
+   }
++#endif
+   return l_path;
+ }
+ 
+diff -Nru a/src/hotspot/os_cpu/linux_aarch64/thread_linux_aarch64.hpp b/src/hotspot/os_cpu/linux_aarch64/thread_linux_aarch64.hpp
+--- a/src/hotspot/os_cpu/linux_aarch64/thread_linux_aarch64.hpp	2026-11-16 00:20:43.000000000 +0100
++++ b/src/hotspot/os_cpu/linux_aarch64/thread_linux_aarch64.hpp	2026-12-25 01:15:26.901402434 +0100
+@@ -47,6 +47,11 @@
+   bool pd_get_top_frame(frame* fr_addr, void* ucontext, bool isInJava);
+ public:
+ 
++#ifndef __ANDROID__
+   static Thread *aarch64_get_thread_helper();
++#else
++  // no TLS of the loader's before Android 10: the compiler's own way there
++  static Thread *aarch64_get_thread_helper() { return Thread::current(); }
++#endif
+ 
+ #endif // OS_CPU_LINUX_AARCH64_THREAD_LINUX_AARCH64_HPP
+diff -Nru a/src/hotspot/os_cpu/linux_aarch64/threadLS_linux_aarch64.S b/src/hotspot/os_cpu/linux_aarch64/threadLS_linux_aarch64.S
+--- a/src/hotspot/os_cpu/linux_aarch64/threadLS_linux_aarch64.S	2026-11-16 00:20:43.000000000 +0100
++++ b/src/hotspot/os_cpu/linux_aarch64/threadLS_linux_aarch64.S	2026-12-25 01:15:27.218406511 +0100
+@@ -19,6 +19,7 @@
+ // or visit www.oracle.com if you need additional information or have any
+ // questions.
+ 
++#ifndef __ANDROID__
+         // JavaThread::aarch64_get_thread_helper()
+         //
+         // Return the current thread pointer in x0.
+@@ -42,3 +43,4 @@
+ 	ret
+ 
+ 	.size _ZN10JavaThread25aarch64_get_thread_helperEv, .-_ZN10JavaThread25aarch64_get_thread_helperEv
++#endif
+diff -Nru a/src/hotspot/share/utilities/elfFile.hpp b/src/hotspot/share/utilities/elfFile.hpp
+--- a/src/hotspot/share/utilities/elfFile.hpp	2026-11-16 00:20:43.000000000 +0100
++++ b/src/hotspot/share/utilities/elfFile.hpp	2026-12-25 01:22:14.829648598 +0100
+@@ -46,7 +46,7 @@
+ typedef Elf64_Phdr      Elf_Phdr;
+ typedef Elf64_Sym       Elf_Sym;
+ 
+-#if !defined(_ALLBSD_SOURCE) || defined(__APPLE__)
++#if (!defined(_ALLBSD_SOURCE) || defined(__APPLE__)) && !defined(__ANDROID__) // the kernel's header has it
+ #define ELF_ST_TYPE ELF64_ST_TYPE
+ #endif
+ 
+@@ -62,7 +62,7 @@
+ typedef Elf32_Phdr      Elf_Phdr;
+ typedef Elf32_Sym       Elf_Sym;
+ 
+-#if !defined(_ALLBSD_SOURCE) || defined(__APPLE__)
++#if (!defined(_ALLBSD_SOURCE) || defined(__APPLE__)) && !defined(__ANDROID__) // the kernel's header has it
+ #define ELF_ST_TYPE ELF32_ST_TYPE
+ #endif
+ #endif
+diff -Nru a/src/java.base/share/native/libjli/java.c b/src/java.base/share/native/libjli/java.c
+--- a/src/java.base/share/native/libjli/java.c	2026-11-16 00:20:43.000000000 +0100
++++ b/src/java.base/share/native/libjli/java.c	2026-12-25 01:15:27.903415321 +0100
+@@ -220,6 +220,26 @@
+ #define STACK_SIZE_MINIMUM (64 * KB)
+ #endif
+ 
++#if defined(__ANDROID__) && defined(__aarch64__)
++/*
++ * From Android 11 on malloc marks its pointers in their top byte, which the
++ * VM uses itself: asked for plain ones before anything of the VM is there.
++ */
++#include <dlfcn.h>
++static void android_disable_tags() {
++    int (*set)(int, int) = (int (*)(int, int)) dlsym(RTLD_DEFAULT, "mallopt");
++    int (*set30)(int, void *, size_t) = (int (*)(int, void *, size_t)) dlsym(RTLD_DEFAULT, "android_mallopt");
++    int none = 0;
++
++    if (set != NULL && (*set)(-204 /* M_BIONIC_SET_HEAP_TAGGING_LEVEL */, none) == 1)
++        return;
++    if (set30 != NULL) /* Android 11's own name for it, before mallopt knew it */
++        (*set30)(8 /* M_SET_HEAP_TAGGING_LEVEL */, &none, sizeof(none));
++}
++#else
++static void android_disable_tags() {}
++#endif
++
+ /*
+  * Entry point.
+  */
+@@ -253,6 +273,8 @@
+     _is_java_args = javaargs;
+     _wc_enabled = cpwildcard;
+ 
++    android_disable_tags();
++
+     InitLauncher(javaw);
+     DumpState();
+     if (JLI_IsTraceLauncher()) {
+diff -Nru a/src/java.base/unix/native/libjava/jni_util_md.c b/src/java.base/unix/native/libjava/jni_util_md.c
+--- a/src/java.base/unix/native/libjava/jni_util_md.c	2026-11-16 00:20:43.000000000 +0100
++++ b/src/java.base/unix/native/libjava/jni_util_md.c	2026-12-25 01:15:27.605411488 +0100
+@@ -34,7 +34,11 @@
+ #if defined(LINUX) && (defined(_GNU_SOURCE) || \
+          (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE < 200112L \
+              && defined(_XOPEN_SOURCE) && _XOPEN_SOURCE < 600))
++#ifdef __ANDROID__ // POSIX's goes by its plain name in Android's library
++extern int __xpg_strerror_r(int, char *, size_t) __asm__("strerror_r");
++#else
+ extern int __xpg_strerror_r(int, char *, size_t);
++#endif
+ #define strerror_r(a, b, c) __xpg_strerror_r((a), (b), (c))
+ #endif
+ 

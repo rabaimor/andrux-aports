@@ -1,0 +1,49 @@
+# jadx: by hand, Alpine's recipe (testing/jadx), the layout's folders in
+# place of /usr and /etc. Plain Java: built by the build machine's JDK, with the
+# gradle its own source names and checks by its sum; run by openjdk17: it is
+# built for Java 11 on, and there is no openjdk21 here.
+. "$startdir/../layout.sh"
+pkgname=jadx
+pkgver=1.5.6
+pkgrel=0
+pkgdesc="Tool for producing Java source code from Android Dex and Apk files"
+url="https://github.com/skylot/jadx"
+arch="noarch"
+license="Apache-2.0"
+depends="openjdk17-jre"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/skylot/jadx/archive/refs/tags/v$pkgver.tar.gz"
+options="!check net !archcheck"
+
+build() {
+	local host="$(dirname "$(dirname "$(command -v c++)")")"
+	export JAVA_HOME="$host"/lib/jvm/java-21-openjdk GRADLE_USER_HOME="$srcdir"/.gradle JADX_VERSION="$pkgver"
+	export PATH="$JAVA_HOME/bin:$PATH" HOME="$srcdir"
+	sh ./gradlew --no-daemon --console=plain dist
+}
+
+package() {
+	install -Dm 755 build/jadx/bin/jadx -t "$pkgdir$_datadir"/java/jadx/bin
+	install -Dm 755 build/jadx/bin/jadx-gui -t "$pkgdir$_datadir"/java/jadx/bin
+	install -Dm 644 build/jadx/lib/* -t "$pkgdir$_datadir"/java/jadx/lib
+
+	mkdir -p "$pkgdir$_bindir"
+	ln -s $_datadir/java/"$pkgname"/bin/jadx "$pkgdir$_bindir"/jadx
+	ln -s $_datadir/java/"$pkgname"/bin/jadx-gui "$pkgdir$_bindir"/jadx-gui
+
+	install -Dm 644 contrib/jadx-gui.desktop -t "$pkgdir$_datadir"/applications
+	install -Dm 644 jadx-gui/src/main/resources/logos/jadx-logo.svg "$pkgdir$_datadir"/icons/hicolor/scalable/apps/jadx.svg
+
+	for size in 16 32 48; do
+		install -Dm 644 jadx-gui/src/main/resources/logos/jadx-logo-"$size"px.png "$pkgdir$_datadir"/icons/hicolor/"$size"x"$size"/apps/jadx.png
+	done
+
+	install -Dm 644 LICENSE "$pkgdir$_datadir"/licenses/"$pkgname"/LICENSE
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+384a460f06cc27d32880744f42c1a1bdbd3a459a63d3948dce7bbd51a6085acf858a5cdb51d609f763ebbcccfb0a4e79d98d3bce716f69bc98f670d8856fc037  jadx-1.5.6.tar.gz
+"

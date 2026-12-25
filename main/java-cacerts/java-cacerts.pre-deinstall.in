@@ -1,0 +1,3 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the store made from the system's certificates, which no package holds
+exec @ROOT@/@BINDIR@/busybox rm -f @ROOT@/@SYSCONFDIR@/ssl/certs/java/cacerts

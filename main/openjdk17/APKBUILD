@@ -1,0 +1,215 @@
+# openjdk17: by hand, Alpine's recipe (community/openjdk17), the layout's folders in
+# place of /usr and /etc. What Android forces is android.patch, a page: of
+# Termux's 42 patches most are answered by libbionic-compat, by a flag or are
+# for 32-bit ARM, which this recipe has not. Without Alpine's libraries for
+# static linking, its tests, and jhsdb's native half, which reads a process
+# through glibc's thread library.
+. "$startdir/../layout.sh"
+pkgname=openjdk17
+pkgver=17.0.21.1_p2
+_pkgver=${pkgver%_p*}-ga
+pkgrel=0
+pkgdesc="Oracle OpenJDK 17"
+provider_priority=17
+url="https://github.com/openjdk/jdk17u"
+arch="aarch64 x86_64"
+options="!check"
+license="GPL-2.0-with-classpath-exception"
+makedepends_build="autoconf bash gawk grep zip"
+makedepends_host="alsa-lib-dev fontconfig-dev freetype-dev giflib-dev lcms2-dev libiconv-dev libjpeg-turbo-dev libpng-dev libx11-dev libxext-dev libxi-dev libxrandr-dev libxrender-dev libxt-dev libxtst-dev zlib-dev"
+depends="$pkgname-jdk $pkgname-demos $pkgname-doc" # for the virtual openjdk17 package
+subpackages="$pkgname-jmods:_jmods:noarch
+	$pkgname-demos:_demos:noarch
+	$pkgname-doc:_doc:noarch
+	$pkgname-jre:_jre
+	$pkgname-src:_src:noarch
+	$pkgname-jre-headless:_jre_headless
+	$pkgname-jdk:_jdk
+	"
+source="jdk-$_pkgver.tar.gz::https://github.com/openjdk/jdk17u/archive/jdk-$_pkgver.tar.gz
+	android.patch
+	no-shm.h
+	"
+builddir="$srcdir/jdk17u-jdk-$_pkgver"
+
+_java_home="$_LIBDIR/jvm/java-17-openjdk"
+
+ldpath="/$_java_home/lib:/$_java_home/lib/server"
+sonameprefix="$pkgname:"
+
+prepare() {
+	default_prepare
+
+	# every full path in its sources: pieces of one, as "/lib/", stay
+	find src -type f \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.java' \) \
+		! -path '*/windows/*' ! -path '*/macosx/*' ! -path '*/aix/*' ! -path '*/bsd/*' -exec sed -i \
+		-e "s%\([\"|]\|| \)/usr/s\{0,1\}bin/%\1$_bindir/%g" \
+		-e "s%\"/usr/local/%\"$_ROOT/$_LOCALDIR/%g; s%\"/usr/lib64/%\"$_libdir/%g; s%\"/usr/%\"$_prefix/%g" \
+		-e "s%\"/etc/%\"$_sysconfdir/%g; s%\"/var/tmp%\"$_localstatedir/tmp%g; s%\"/tmp\([\"/]\)%\"$_tmpdir\1%g" \
+		-e "s%\"/bin/sh%\"$_bindir/sh%g; s%\":/bin:/usr/bin\"%\":$_bindir\"%" \
+		-e "s%define DEFAULT_LIBPATH \"[^\"]*\"%define DEFAULT_LIBPATH \"$_libdir\"%" {} +
+	# the first line of the scripts jlink and the build write
+	grep -rlE '#! ?/bin/(ba)?sh' src | xargs sed -i "s%#! \{0,1\}/bin/\(ba\)\{0,1\}sh%#!$_bindir/sh%"
+	# where a socket goes that is given no name
+	sed -i "s%^\(jdk.net.unixdomain.tmpdir=\)/tmp%\1$_tmpdir%" src/java.base/unix/conf/net.properties
+	# a buffer as long as the folder it is for
+	sed -i "s|TMP_BUFFER_LEN (4+22)|TMP_BUFFER_LEN (${#_tmpdir}+22)|; s|strlen(tmpdir) == 4|strlen(tmpdir) == ${#_tmpdir}|" \
+		src/hotspot/os/posix/perfMemory_posix.cpp
+	grep -q "(${#_tmpdir}+22)" src/hotspot/os/posix/perfMemory_posix.cpp
+
+	# Android's kernel has no System V memory: each call says so
+	install -Dm644 "$srcdir"/no-shm.h "$srcdir"/no-shm/sys/shm.h
+}
+
+build() {
+	# the build machine's tools: its folder, its JDK of the same version, which
+	# builds this one, and its compiler, the phone's clang aimed at it, since
+	# the build gives both machines the same options
+	local host="$(dirname "$(dirname "$(command -v c++)")")" t="$srcdir/.tools"
+	mkdir -p "$t"/include
+	for n in clang clang++; do
+		printf '#!/bin/sh\nexec %s --target=%s --gcc-toolchain=%s -fuse-ld=lld "$@"\n' \
+			"$(command -v $n)" "$(cc -dumpmachine)" "$host" > "$t/build-$n"
+		chmod +x "$t/build-$n"
+	done
+	# libcups is opened when a printer is asked for: its headers alone
+	ln -sfn "$host"/include/cups "$t"/include/cups
+
+	# bionic's own iconv is Android 9's; HotSpot at Alpine's -O3; names in its
+	# lists of exports that this build does not have
+	local cflags="${CFLAGS/-Oz} -O3 -isystem $srcdir/no-shm -Wno-format -Wno-error=format-security -D_LARGEFILE64_SOURCE"
+	local cxxflags="${CXXFLAGS/-Oz} -O3 -isystem $srcdir/no-shm -Wno-format -Wno-error=format-security -D_LARGEFILE64_SOURCE"
+	local ldflags="$LDFLAGS -Wl,--as-needed -Wl,--undefined-version -liconv"
+
+	CFLAGS='' CXXFLAGS='' CPPFLAGS='' LDFLAGS='' \
+		bash ./configure \
+		--openjdk-target=$CHOST \
+		--prefix="/$_java_home" \
+		--with-toolchain-type=clang \
+		BUILD_CC="$t/build-clang" \
+		BUILD_CXX="$t/build-clang++" \
+		--with-boot-jdk="$host"/lib/jvm/java-17-openjdk \
+		--with-build-jdk="$host"/lib/jvm/java-17-openjdk \
+		--with-extra-cflags="$cflags" \
+		--with-extra-cxxflags="$cxxflags" \
+		--with-extra-ldflags="$ldflags" \
+		--x-includes="$_includedir" \
+		--x-libraries="$_libdir" \
+		--with-alsa-include="$_includedir" \
+		--with-alsa-lib="$_libdir" \
+		--with-cups-include="$t"/include \
+		--with-fontconfig-include="$_includedir" \
+		--with-freetype=system \
+		--with-freetype-include="$_includedir"/freetype2 \
+		--with-freetype-lib="$_libdir" \
+		--with-zlib=system \
+		--with-libjpeg=system \
+		--with-giflib=system \
+		--with-libpng=system \
+		--with-lcms=system \
+		--with-jobs=${JOBS:-4} \
+		--with-native-debug-symbols=none \
+		--with-jtreg=no \
+		--disable-warnings-as-errors \
+		--disable-precompiled-headers \
+		--enable-dtrace=no \
+		--with-jvm-variants=server \
+		--with-debug-level=release \
+		--with-version-pre= \
+		--with-version-opt="r$pkgrel" \
+		--with-version-build="${pkgver##*p}"
+	MAKEFLAGS='' make jdk-image
+
+	# the archives of its classes, which each start reads in place of loading
+	# them: made by the new java itself, which a cross build leaves out
+	local java="$(echo "$PWD"/build/linux-*-server-release/images/jdk/bin/java)" o
+	for o in + -; do
+		"$java" -Xmx128M -Xms128M -XX:${o}UseCompressedOops -Xshare:dump -Xlog:disable -Xlog:all=error
+	done
+	[ -s "${java%/bin/java}"/lib/server/classes.jsa ] && [ -s "${java%/bin/java}"/lib/server/classes_nocoops.jsa ]
+}
+
+package() {
+	mkdir -p "$pkgdir$_ROOT/$_java_home"
+	cp -r build/linux-*-server-release/images/jdk/* "$pkgdir$_ROOT/$_java_home"
+	_shebangs
+	_reroot
+}
+
+_jmods() {
+	pkgdesc="Oracle OpenJDK 17 (jmods)"
+	depends=""
+
+	amove $_java_home/jmods
+}
+
+_demos() {
+	pkgdesc="Oracle OpenJDK 17 (demos)"
+	depends=""
+
+	amove $_java_home/demo
+}
+
+_doc() {
+	pkgdesc="Oracle OpenJDK 17 (Documentation)"
+	depends=""
+
+	amove $_java_home/man
+}
+
+_jre() {
+	pkgdesc="Oracle OpenJDK 17 (JRE)"
+	depends="$pkgname-jre-headless"
+	provides=java-jre
+
+	local l
+	for l in awt_xawt fontmanager javajpeg jawt jsound lcms splashscreen; do
+		amove $_java_home/lib/lib$l.so
+	done
+}
+
+_src() {
+	pkgdesc="Oracle OpenJDK 17 (sources)"
+	depends="$pkgname-jre-headless"
+
+	amove $_java_home/lib/src.zip
+}
+
+_jre_headless() {
+	pkgdesc="Oracle OpenJDK 17 (JRE headless)"
+	depends="java-common java-cacerts"
+	provides=java-jre-headless
+	local from="$pkgdir/$_java_home" to="$subpkgdir/$_java_home" i
+
+	mkdir -p "$to"/bin
+	mv "$from"/lib "$to"
+	# ct.sym should stay in -jdk
+	mkdir "$from"/lib
+	mv "$to"/lib/ct.sym "$from"/lib
+	for i in java jfr jrunscript keytool rmiregistry; do
+		mv "$from/bin/$i" "$to/bin/$i"
+	done
+	mv "$from"/legal "$from"/conf "$from"/release "$to"
+	cp "$builddir"/ASSEMBLY_EXCEPTION "$builddir"/LICENSE "$builddir"/README.md "$to"
+
+	# the system's store of certificates
+	rm "$to"/lib/security/cacerts
+	ln -s "$_sysconfdir"/ssl/certs/java/cacerts "$to"/lib/security/cacerts
+
+	# symlink for java-common to work (expects jre in $_java_home/jre)
+	ln -s . "$to"/jre
+}
+
+_jdk() {
+	pkgdesc="Oracle OpenJDK 17 (JDK)"
+	depends="$pkgname-jre $pkgname-jmods"
+	provides=java-jdk
+
+	amove $_java_home/bin $_java_home/lib $_java_home/include
+}
+
+sha512sums="
+b627497b10a036215ecd488ca8b7541e29189dfb3363606b9c0c6dda40835d8ff826b74086b9373d6e383e359934aadc9877a117a320ba8dba5a412976b044a6  jdk-17.0.21.1-ga.tar.gz
+0ba327c942f33baffc3b64656554bbe0054b83d97474be75b6977cab74c5021f9c9e0331b01bc9371f4401f71e2d8011fb956e835a56c598c4830ed1b352b6d6  android.patch
+5ff84b923002807bb99a6cda8b5487ee3669a06ebde3f97898931cba272842178ad9568cf0e0756919341aa54f2a2462b74770d58c50fc91b0f699d14cb33c38  no-shm.h
+"
