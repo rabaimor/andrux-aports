@@ -64,7 +64,7 @@ build() {
 	# the build machine's, for the perl that builds the rest; how its C
 	# library writes LC_ALL is glibc's way by perl-cross's default, so a musl
 	# machine would need Alpine's --host-has and --host-set lines again
-	export HOSTCC="${TOOLS:?}/cc-build" HOSTCFLAGS="-D_GNU_SOURCE" \
+	export HOSTCC=cc HOSTCFLAGS="-D_GNU_SOURCE" \
 		HOSTAR=llvm-ar HOSTNM=llvm-nm HOSTRANLIB=llvm-ranlib \
 		HOSTREADELF=llvm-readelf HOSTOBJDUMP=llvm-objdump
 

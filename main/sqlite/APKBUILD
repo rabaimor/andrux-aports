@@ -58,7 +58,7 @@ prepare() {
 build() {
 	export CFLAGS="$CFLAGS -O2 $_amalgamation"
 
-	CC_FOR_BUILD="${TOOLS:?}/cc-build" \
+	CC_FOR_BUILD=cc \
 	./configure \
 		--build="$CBUILD" \
 		--host="$CHOST" \

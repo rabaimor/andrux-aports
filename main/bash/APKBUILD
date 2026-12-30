@@ -51,7 +51,7 @@ prepare() {
 }
 
 build() {
-	CC_FOR_BUILD="${TOOLS:?}/cc-build" \
+	CC_FOR_BUILD="cc -std=gnu17" \
 	./configure \
 		--build=$CBUILD \
 		--host=$CHOST \

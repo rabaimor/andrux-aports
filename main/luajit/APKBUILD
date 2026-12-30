@@ -59,7 +59,7 @@ build() {
 
 	# the two tools it makes itself with run on the build machine, their
 	# pointers as wide as the phone's; the flags are the phone's alone
-	local host="${TOOLS:?}/cc-build" run= cflags="$CFLAGS $CPPFLAGS" ldflags="$LDFLAGS"
+	local host=cc run= cflags="$CFLAGS $CPPFLAGS" ldflags="$LDFLAGS"
 	case "$CARCH" in
 		# bionic's static library for 32-bit x86, which any x86_64 Linux runs;
 		# it wants process numbers below 65536, so they get their own

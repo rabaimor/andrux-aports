@@ -91,7 +91,7 @@ build() {
 	export CFLAGS="$CFLAGS $_amalgamation"
 
 	# configure options copied from main/sqlite
-	CC_FOR_BUILD="${TOOLS:?}/cc-build" \
+	CC_FOR_BUILD=cc \
 	./configure \
 		--build="$CBUILD" \
 		--host="$CHOST" \

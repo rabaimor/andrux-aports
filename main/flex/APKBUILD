@@ -23,7 +23,7 @@ prepare() {
 }
 
 build() {
-	CC_FOR_BUILD="${TOOLS:?}/cc-build" CFLAGS_FOR_BUILD="-O2 -D_GNU_SOURCE" \
+	CC_FOR_BUILD=cc CFLAGS_FOR_BUILD="-O2 -std=gnu17 -D_GNU_SOURCE" \
 	./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
