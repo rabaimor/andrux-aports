@@ -57,8 +57,7 @@ package() {
 }
 
 apps() {
-	mkdir -p "$subpkgdir/$_PREFIX"/
-	mv "$pkgdir/$_BINDIR" "$subpkgdir/$_PREFIX"/
+	amove $_BINDIR
 }
 
 

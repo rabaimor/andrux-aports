@@ -13,8 +13,11 @@ subpackages="$pkgname-doc"
 source="https://download-mirror.savannah.gnu.org/releases/lzip/lzip-$pkgver.tar.gz"
 
 build() {
+	# its configure script is its author's own, which reads no config.site
 	./configure \
 		--prefix="$_prefix" \
+		--bindir="$_bindir" \
+		--datarootdir="$_datadir" \
 		--sbindir="$_sbindir" \
 		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \

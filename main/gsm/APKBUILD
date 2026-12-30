@@ -51,8 +51,7 @@ package() {
 
 tools() {
 	pkgdesc="GSM speech compressor tools"
-	mkdir -p "$subpkgdir/$_PREFIX"
-	mv "$pkgdir/$_BINDIR" "$subpkgdir/$_PREFIX"
+	amove $_BINDIR
 }
 
 sha512sums="

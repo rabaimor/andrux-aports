@@ -261,6 +261,13 @@ _system_names() {
 	done
 	export PATH="$srcdir/.names:$PATH"
 }
+# _pythondir: for a configure script of automake's, where Python's modules go:
+# it puts them under the prefix, wherever Python looks; nothing for a layout
+# whose libraries lie there
+_pythondir() {
+	! _renamed LIBDIR || command python3 -c 'import sys
+print("am_cv_python_pythondir=%s/python%d.%d/site-packages" % (sys.argv[1], *sys.version_info[:2]))' "$_libdir"
+}
 # _amove_bin NAME...: a program split off from wherever the source put it: the
 # tools of root's alone have a folder of theirs in some layouts
 _amove_bin() {

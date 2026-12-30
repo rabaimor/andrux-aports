@@ -12,6 +12,8 @@ options="!check"
 source="https://mirrors.kernel.org/gnu/ed/ed-$pkgver.tar.lz configure.patch"
 builddir="$srcdir/ed-$pkgver"
 _build="$srcdir/build"
+# its configure script is its author's own, which reads no config.site
+_configure_args="--bindir=${_bindir} --datarootdir=${_datadir}"
 
 prepare() {
 	_patch configure.patch

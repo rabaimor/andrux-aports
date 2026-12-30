@@ -47,10 +47,10 @@ _make() {
 _make_install() {
 	install -Dm755 -t "$pkgdir$_bindir" "target/${CARGO_TARGET_NAME}/release/asciinema";
 	install -Dm644 -t "$pkgdir$_datadir/man/man1" gen/man/*;
-	install -Dm644 -t "$pkgdir${_prefix}/share/bash-completion/completions" gen/completion/asciinema.bash;
-	install -Dm644 -t "$pkgdir${_prefix}/share/fish/vendor_completions.d" gen/completion/asciinema.fish;
-	install -Dm644 -t "$pkgdir${_prefix}/share/elvish/lib" gen/completion/asciinema.elv;
-	install -Dm644 -t "$pkgdir${_prefix}/share/zsh/site-functions" gen/completion/_asciinema
+	install -Dm644 -t "$pkgdir${_datadir}/bash-completion/completions" gen/completion/asciinema.bash;
+	install -Dm644 -t "$pkgdir${_datadir}/fish/vendor_completions.d" gen/completion/asciinema.fish;
+	install -Dm644 -t "$pkgdir${_datadir}/elvish/lib" gen/completion/asciinema.elv;
+	install -Dm644 -t "$pkgdir${_datadir}/zsh/site-functions" gen/completion/_asciinema
 }
 
 sha512sums="

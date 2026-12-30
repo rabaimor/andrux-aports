@@ -16,7 +16,7 @@ source="
 	"
 builddir="$srcdir/cmatrix-$pkgver"
 _build="$srcdir/build"
-_configure_args="--mandir=${_prefix}/share/man"
+_configure_args="--mandir=${_datadir}/man"
 
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

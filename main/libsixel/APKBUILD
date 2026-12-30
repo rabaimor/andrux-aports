@@ -31,7 +31,8 @@ build() {
 	./configure \
 		--build=$CBUILD \
 		--host=$CHOST \
-		--prefix="$_prefix"
+		--prefix="$_prefix" \
+		$(_pythondir)
 	make
 }
 

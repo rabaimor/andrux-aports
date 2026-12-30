@@ -13,11 +13,13 @@ the recipes telling, is tried again once something new is built. Prints a
 line as each ends, then the counts; LOGS/<name>.log holds each build's
 output and LOGS/last-run.tsv the results, LOGS from the environment
 (default: logs beside ABUILD_USERDIR), and a split abuild found empty goes
-into converter/splits.tsv. --dry prints the order alone.
+into converter/splits.tsv, or the file SPLITS names, as for another layout,
+which says nothing about the default one. --dry prints the order alone.
 """
 import os, re, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SPLITS = os.environ.get("SPLITS") or os.path.join(HERE, "..", "converter", "splits.tsv")
 READ = r'''
 for r in "$1"/*/APKBUILD; do
 	r=${r%/APKBUILD}
@@ -193,7 +195,7 @@ def main(argv):
                     why = reason(text)
             with lock:
                 if rc:
-                    empty_splits(text, os.path.join(HERE, "..", "converter", "splits.tsv"), r)
+                    empty_splits(text, SPLITS, r)
                 seconds[r] = time.time() - t
                 state[r] = "built" if rc == 0 else "FAILED: " + why
                 if rc and EARLY in why:

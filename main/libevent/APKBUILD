@@ -48,7 +48,7 @@ package() {
 dev() {
 	replaces="libevent"
 	default_dev
-	mv "$pkgdir/$_BINDIR" "$subpkgdir/$_PREFIX"/
+	amove $_BINDIR
 }
 
 static() {

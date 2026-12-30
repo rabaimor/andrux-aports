@@ -20,6 +20,7 @@ prepare() {
 	# bionic has no pthread_timedjoin_np: the plain join, as on the BSDs
 	sed -i "s/^\([[:space:]]*#if defined __APPLE__ || defined __OpenBSD__ || defined __NetBSD__\)\$/\1 || defined __ANDROID__/" src/btop.cpp
 	_paths src/btop.cpp src/btop_shared.cpp src/linux/btop_collect.cpp
+	sed -i "s|\$(PREFIX)/share|$_datadir|g; s|\$(PREFIX)/bin|$_bindir|g" Makefile
 }
 
 build() {

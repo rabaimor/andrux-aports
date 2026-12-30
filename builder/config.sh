@@ -190,7 +190,9 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	# in what it builds, as openssl's version -f, then names no sysroot
 	echo "--sysroot=$S"
 	# the packages' own headers, where the layout has them outside usr
-	[ "$L_PREFIX" = usr ] || printf '%s\n' -isystem "$S/$L_PREFIX/include"
+	# after the seed's, whose C++ headers want the C library's behind them,
+	# also in a room that has bionic-dev's there
+	[ "$L_PREFIX" = usr ] || printf '%s\n' -idirafter "$S/$L_PREFIX/include"
 	# what a compile writes of its headers' paths, in assert messages and
 	# in debug info, as a build on the system itself writes them: the
 	# sysroot is the root, the toolchain's own headers lie in its lib

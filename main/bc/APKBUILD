@@ -14,7 +14,7 @@ options="!check"
 source="https://mirrors.kernel.org/gnu/bc/bc-$pkgver.tar.gz"
 builddir="$srcdir/bc-$pkgver"
 _build="$srcdir/build"
-_configure_args="--infodir=${_prefix}/share/info --mandir=${_prefix}/share/man --with-readline"
+_configure_args="--infodir=${_datadir}/info --mandir=${_datadir}/man --with-readline"
 
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

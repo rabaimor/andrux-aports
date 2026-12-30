@@ -15,7 +15,7 @@ source="
 	"
 builddir="$srcdir/patch-$pkgver"
 _build="$srcdir/build"
-_configure_args="--disable-xattr ac_cv_path_ED=${_prefix}/bin/ed"
+_configure_args="--disable-xattr ac_cv_path_ED=${_bindir}/ed"
 _bits=64; [ "$CARCH" != armv7 ] || _bits=32
 
 prepare() {

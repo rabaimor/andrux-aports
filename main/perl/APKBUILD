@@ -82,6 +82,14 @@ build() {
 		-DsGMTIME_max=67768036191676799 -DsGMTIME_min=-62167219200 -DsLOCALTIME_max=67768036191676799 -DsLOCALTIME_min=-62167219200" ;;
 	esac
 
+	# the folders it has only under the prefix, where the layout renames them
+	set --
+	! _renamed BINDIR || set -- "$@" -Dbin="$_bindir" -Dscriptdir="$_bindir" -Dperlpath="$_bindir/perl" \
+		-Dstartperl="#!$_bindir/perl" -Dsitebin="$_bindir" -Dsitescript="$_bindir" \
+		-Dvendorbin="$_bindir" -Dvendorscript="$_bindir"
+	! _renamed DATADIR || set -- "$@" -Dsharedir="$_datadir"
+	! _renamed LIBDIR || set -- "$@" -Dlib="$_libdir" -Dlibdir="$_libdir" -Dinstalllib="$_libdir" -Dvendorlibdir="$_libdir" \
+		-Dsitelib_stem="$_libdir/perl5/site_perl" -Dvendorlib_stem="$_libdir/perl5/vendor_perl"
 	./configure \
 		--build=$CBUILD \
 		--target=$CHOST \
@@ -157,7 +165,7 @@ build() {
 		-Ud_fpos64_t \
 		-Ud_off64_t \
 		-Dusenm \
-		-Duse64bitint
+		-Duse64bitint "$@"
 	# where Linux shows a module every library its program was started with,
 	# Android's loader shows it those marked global alone
 	sed -i 's/^\$(LIBPERL): op\$o.*/$(LIBPERL): LDDLFLAGS += -Wl,-z,global\n&/' Makefile

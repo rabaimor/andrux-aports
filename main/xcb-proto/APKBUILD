@@ -22,7 +22,7 @@ build() {
 		--host=$CHOST \
 		--prefix="$_prefix" \
 		--datadir="$_datadir" \
-		PYTHON=python3
+		PYTHON=python3 $(_pythondir)
 	make
 }
 
