@@ -1,15 +1,1 @@
-A library whose name its package gives a prefix (openblas) is looked up by the
-file: apk knows its files from its root on, so the layout's ROOT (layout.sh) is
-taken off the path, which a library's RUNPATH names in full.
-
---- a/abuild.in
-+++ b/abuild.in
-@@ -1441,7 +1441,7 @@
- 	# find all packages that holds the so files
- 	if [ -f "$dir"/.rpaths ]; then
- 		local so_files deppkgs
--		so_files=$(find_so_files "$dir"/.rpaths $missing)
-+		so_files=$(find_so_files "$dir"/.rpaths $missing | sed "s%^${_ROOT:-/}/%/%")
- 		deppkgs=$($APK $apkroot info --quiet --who-owns $so_files)
- 		for found in $deppkgs; do
- 			if grep -q -x -F "depend = $found" "$dir"/.PKGINFO; then
+../main/abuild/owner-below-root.patch

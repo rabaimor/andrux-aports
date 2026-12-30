@@ -1,0 +1,26 @@
+
+# The one kind of system built for here: Android, at the API level every
+# package is made for, by the layout file the recipes read
+export LAYOUT=@sharedir@/layout API=24
+CBUILD=@chost@
+CHOST=@chost@
+CTARGET=@chost@
+CARCH=@arch@
+CBUILD_ARCH=@arch@
+CTARGET_ARCH=@arch@
+CLIBC=bionic
+CTARGET_LIBC=bionic
+
+# what every package is built with; the target's own flags are clang's
+# config file's (clang23)
+export CFLAGS="-fstack-protector-strong -Oz"
+export CXXFLAGS="$CFLAGS"
+export LDFLAGS="-Wl,--as-needed,-z,relro,-z,now"
+
+# each program and library made one Android's loader reads without a warning
+export ELF_STEP=@sharedir@/android-elf.py
+# what a configure script gets wrong about bionic
+export CONFIG_SITE=@sharedir@/config.site
+# the system's library folder, which the compiler names already: libtool adds
+# no path of its own
+export lt_cv_sys_lib_dlsearch_path_spec=@libdir@

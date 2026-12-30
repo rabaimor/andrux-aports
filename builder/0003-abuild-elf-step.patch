@@ -1,14 +1,1 @@
-The builder's own step on the programs and libraries of each package, after
-they are stripped and whether or not they are: ELF_STEP, a command that takes
-the package's folder (config.sh names android-elf.py).
-
---- a/abuild.in
-+++ b/abuild.in
-@@ -1367,6 +1367,7 @@
- 	[ ! -d "${subpkgdir:-$pkgdir}" ] && die "Missing ${subpkgname:+sub}pkgdir for ${subpkgname:-$pkgname}"
- 	msg "Preparing ${subpkgname:+sub}package ${subpkgname:-$pkgname}..."
- 	stripbin
-+	[ -z "$ELF_STEP" ] || "$ELF_STEP" "${subpkgdir:-$pkgdir}" || return 1
- 	prepare_metafiles
- 	prepare_trace_rpaths
- 	prepare_symlinks
+../main/abuild/elf-step.patch

@@ -1,0 +1,8 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the group whose members may build, Alpine's, and the account every build in
+# a build root runs as, made as Alpine's packages make their accounts; what is
+# there already is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^abuild:' $e/group || $b addgroup -S abuild || exit 1
+$b grep -q '^abuild:' $e/passwd || $b adduser -S -D -H -h /dev/null -s @ROOT@/@SBINDIR@/nologin -G abuild -g abuild abuild || exit 1
+exit 0

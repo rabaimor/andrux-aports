@@ -1,0 +1,109 @@
+Over TCP, a program that asked faked something never came back: opening the
+connection, bionic runs code of its own in the same thread, most likely netd's
+client, which it loads on the first socket() (not traced), and that calls a
+function wrapped here, which waits for the lock its own thread holds. The lock
+now knows its own thread, which then gets the real function's answer. Termux
+takes the lock only when it is free (communicate.c.patch), which also drops
+what another thread asks meanwhile.
+
+--- a/communicate.c
++++ b/communicate.c
+@@ -491,13 +491,24 @@
+   }
+ }
+ 
+-void lock_comm_sd(void)
++/* the thread that holds the lock */
++static volatile pid_t comm_sd_owner = 0;
++
++/* 0 once the lock is held. -1 when this very thread holds it already: the
++ * C library, asked for the socket, called one of the functions wrapped here,
++ * and is to have the real one's answer. */
++int lock_comm_sd(void)
+ {
++  if (comm_sd_owner == gettid())
++    return -1;
+   pthread_mutex_lock(&comm_sd_mutex);
++  comm_sd_owner = gettid();
++  return 0;
+ }
+ 
+ void unlock_comm_sd(void)
+ {
++  comm_sd_owner = 0;
+   pthread_mutex_unlock(&comm_sd_mutex);
+ }
+ 
+@@ -700,7 +711,8 @@
+ 
+ void send_fakem(const struct fake_msg *buf)
+ {
+-  lock_comm_sd();
++  if (lock_comm_sd() < 0)
++    return;
+ 
+   open_comm_sd();
+   send_fakem_nr(buf);
+@@ -740,7 +752,8 @@
+ 
+ void send_get_fakem(struct fake_msg *buf)
+ {
+-  lock_comm_sd();
++  if (lock_comm_sd() < 0)
++    return;
+ 
+   open_comm_sd();
+   send_fakem_nr(buf);
+--- a/communicate.h
++++ b/communicate.h
+@@ -202,7 +202,7 @@
+ #else /* FAKEROOT_FAKENET */
+ # ifdef FAKEROOT_LIBFAKEROOT
+ extern volatile int comm_sd;
+-extern void lock_comm_sd(void);
++extern int lock_comm_sd(void);
+ extern void unlock_comm_sd(void);
+ # endif
+ #endif /* FAKEROOT_FAKENET */
+--- a/libfakeroot.c
++++ b/libfakeroot.c
+@@ -1518,8 +1518,7 @@
+ int close(int fd)
+ {
+   int retval, reterr;
+-
+-  lock_comm_sd();
++  int held = lock_comm_sd() == 0;
+ 
+   if (comm_sd >= 0 && comm_sd == fd) {
+     retval = -1;
+@@ -1529,7 +1528,8 @@
+     reterr = errno;
+   }
+ 
+-  unlock_comm_sd();
++  if (held)
++    unlock_comm_sd();
+ 
+   errno = reterr;
+   return retval;
+@@ -1538,8 +1538,7 @@
+ int dup2(int oldfd, int newfd)
+ {
+   int retval, reterr;
+-
+-  lock_comm_sd();
++  int held = lock_comm_sd() == 0;
+ 
+   if (comm_sd >= 0 && comm_sd == newfd) {
+     /* If dup fails, comm_sd gets set to -1, which is fine. */
+@@ -1550,7 +1549,8 @@
+   retval = next_dup2(oldfd, newfd);
+   reterr = errno;
+ 
+-  unlock_comm_sd();
++  if (held)
++    unlock_comm_sd();
+ 
+   errno = reterr;
+   return retval;

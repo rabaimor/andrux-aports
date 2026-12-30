@@ -1,0 +1,281 @@
+rootbld without a user namespace, which no kernel of the phones here has, so
+bubblewrap can't start. Everything of it is as it was, the fresh small system
+in var/tmp, its passwd, its cleaning up, but for how a build gets into it: in
+a view of the mounts of its own the fresh tree lies where the system itself
+does, at the path every program here has compiled in. Making such a view is
+root's, so root runs rootbld (abuild -F rootbld) and the build in it is the
+user abuild's, which the package makes; without the network unless the recipe
+asks for it, as before.
+
+apk runs in the view too, for a package's scripts name the system's paths in
+full, and would otherwise change the running system.
+
+@root@ and the folders are filled in by the Makefile, from the layout.
+
+--- a/abuild.in
++++ b/abuild.in
+@@ -2442,6 +2442,30 @@
+ 	echo "${qarch}"
+ }
+ 
++# in_build_root COMMAND...: a command that finds the build root where the
++# system itself lies, at @root@, in a view of the mounts of its own; the
++# system is untouched, and the view ends with the command. No chroot: the
++# programs here find their loader and their C library in Android's folders.
++in_build_root() {
++	BUILD_ROOT="$BUILD_ROOT" SRCDEST="$SRCDEST" REPODEST="$REPODEST" CACHE="$ABUILD_PACKAGE_CACHE" \
++	CCACHE="${USE_CCACHE:+${CCACHE_DIR:-$HOME/.ccache}}" \
++	unshare --mount $net sh -c '
++		set -e
++		[ -z "$1" ] || ifconfig lo up
++		shift
++		mount -o bind "$SRCDEST" "$BUILD_ROOT/tmp/distfiles"
++		[ -z "$CACHE" ] || mount -o bind "$CACHE" "$BUILD_ROOT/var/cache/apk"
++		[ -z "$CCACHE" ] || mount -o bind "$CCACHE" "$BUILD_ROOT/home/user/.ccache"
++		case $REPODEST/ in
++		@root@/*)
++			mkdir -p "$BUILD_ROOT${REPODEST#@root@}"
++			mount -o bind "$REPODEST" "$BUILD_ROOT${REPODEST#@root@}" ;;
++		esac
++		mount -o rbind "$BUILD_ROOT" @root@
++		cd @root@
++		exec "$@"' - "$net" "$@"
++}
++
+ rootbld() {
+ 	if ! [ -n "$force" ] && ! check_arch; then
+ 		msg "Package not available for the target architecture ($CARCH). Skipping."
+@@ -2452,9 +2476,14 @@
+ 		return
+ 	fi
+ 
+-	if ! command -v bwrap >/dev/null || ! command -v envsubst >/dev/null; then
+-		die "rootbld: requires bubblewrap and envsubst (try installing abuild-rootbld)"
++	if ! command -v setpriv >/dev/null || ! command -v envsubst >/dev/null; then
++		die "rootbld: requires setpriv and envsubst (try installing abuild-rootbld)"
+ 	fi
++	# a view of the mounts of its own is root's to make, there being no user
++	# namespaces; the build itself runs as the user abuild
++	[ "$(id -u)" -eq 0 ] || die "rootbld: only root can make the build root here"
++	local builduser buildgroup
++	builduser=$(id -u abuild) && buildgroup=$(id -g abuild) || die "rootbld: no user abuild"
+ 
+ 	local qarch
+ 	if ! [ $CBUILD_ARCH = "$($APK --print-arch)" ]; then
+@@ -2482,34 +2511,33 @@
+ 
+ 	BUILD_ROOT=$(
+ 		umask 0077
+-		mktemp -d /var/tmp/abuild.XXXXXXXXXX
++		mktemp -d @root@/var/tmp/abuild.XXXXXXXXXX
+ 	)
+-	chmod g-s "$BUILD_ROOT"
++	chmod g-s,go+rx "$BUILD_ROOT"
+ 
+-	mkdir -p "$BUILD_ROOT/proc" "$BUILD_ROOT/etc/apk/keys" \
++	mkdir -p "$BUILD_ROOT/etc/apk/keys" \
+ 		"$BUILD_ROOT/home/user/.abuild" "$BUILD_ROOT/home/user/aports" \
+ 		"$BUILD_ROOT/tmp/distfiles" "$BUILD_ROOT/home/user/packages/$repo" \
+ 		"$BUILD_ROOT/tmp/pkg" "$BUILD_ROOT/tmp/src" \
+ 		"$BUILD_ROOT/tmp/tmp" \
+ 		"$REPODEST/$repo" "$SRCDEST" "$BUILD_ROOT/home/user/.ccache" \
+-		"$BUILD_ROOT/${PACKAGER_PRIVKEY%/*}"
+-	touch -- "$BUILD_ROOT/$PACKAGER_PRIVKEY"
++		"$BUILD_ROOT/home/user/aports/$repo"
+ 
+ 	# Avoid exporting {src,pkgbase,tmp}dir
+ 	cat - "$ABUILD_CONF" <<-EOF > "$BUILD_ROOT"/etc/abuild.conf
+-		srcdir=/tmp/src
+-		pkgbasedir=/tmp/pkg
+-		tmpdir=/tmp/tmp
++		srcdir=@root@/tmp/src
++		pkgbasedir=@root@/tmp/pkg
++		tmpdir=@root@/tmp/tmp
+ 
+ 	EOF
+ 
+ 	local dir
+-	for dir in /usr/share/apk/keys/$CBUILD_ARCH /usr/share/apk/keys/$CTARGET_ARCH /etc/apk/keys; do
++	for dir in @sysconfdir@/apk/keys; do
+ 		cp $dir/* "$BUILD_ROOT/etc/apk/keys"
+ 	done
+ 
+ 	if options_has "net"; then
+-		cp /etc/resolv.conf "$BUILD_ROOT/etc"
++		[ ! -e @sysconfdir@/resolv.conf ] || cp @sysconfdir@/resolv.conf "$BUILD_ROOT/etc"
+ 	fi
+ 
+ 	local version="edge" gitref
+@@ -2553,33 +2581,24 @@
+ 		ABUILD_PACKAGE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/apk"
+ 	fi
+ 
+-	if [ -z "$ROOTBLD_APK" ]; then
+-		ROOTBLD_APK="$APK --no-interactive"
+-		if [ "$(id -u)" -ne 0 ]; then
+-			ROOTBLD_APK="$ROOTBLD_APK --usermode"
+-		fi
+-	fi
++	# the recipe, and the files beside the recipes that all of them read
++	cp -R "$startdir" "$BUILD_ROOT/home/user/aports/$repo/"
++	for dir in "$startdir"/../*; do
++		[ ! -f "$dir" ] || cp -p "$dir" "$BUILD_ROOT/home/user/aports/$repo/"
++	done
++
++	# apk, static, is the one program there before any package is
++	cp -- "$(command -v apk)" "$BUILD_ROOT/.apk"
++	: "${ROOTBLD_APK:=@root@/.apk --no-interactive}"
+ 
+ 	set -- # TODO --no-cache?
+ 	if [ -n "$ABUILD_PACKAGE_CACHE" ]; then
+-		mkdir -p "$ABUILD_PACKAGE_CACHE"
+-		set -- --cache-dir "$ABUILD_PACKAGE_CACHE"
++		mkdir -p "$ABUILD_PACKAGE_CACHE" "$BUILD_ROOT/var/cache/apk"
++		set -- --cache-dir @root@/var/cache/apk
+ 	fi
+-	$ROOTBLD_APK add "$@" --initdb --update \
++	in_build_root $ROOTBLD_APK add "$@" --initdb --update \
+ 		--arch $CBUILD_ARCH \
+-		--root "$BUILD_ROOT" \
+-		abuild alpine-base $builddeps
+-
+-	if cross_compiling || cross_creating; then
+-		mkdir -p -- "$BUILD_ROOT/home/user/sysroot-$CTARGET_ARCH"
+-		$ROOTBLD_APK add "$@" --initdb --update \
+-			--no-scripts \
+-			--arch $CTARGET_ARCH \
+-			--root "$BUILD_ROOT/home/user/sysroot-$CTARGET_ARCH" \
+-			--keys-dir "$BUILD_ROOT/etc/apk/keys" \
+-			--repositories-file "$repo_list" \
+-			$hostdeps
+-	fi
++		abuild abuild-rootbld baselayout busybox-binsh $builddeps
+ 
+ 	# busybox adduser/addgroup check if uid is 0 so we need to generate the files manually
+ 	awk -F: 'BEGIN {
+@@ -2588,7 +2607,7 @@
+ 		root = ARGV[3];
+ 		gid = 101;
+ 		split(pkggroups, arr, "[ \t\n]")
+-		groups["user"] = "user:x:1000:user"
++		groups["user"] = "user:x:" ARGV[5] ":user"
+ 		for (i in arr)
+ 			groups[arr[i]] = arr[i] ":x:" gid++ ":";
+ 		while ((getline < (root "/etc/group")) > 0)
+@@ -2596,63 +2615,67 @@
+ 
+ 		uid = 100;
+ 		split(pkgusers, arr, "[ \t\n]")
+-		users["user"] = "user:x:1000:1000:user:/home/user:/bin/sh"
++		users["user"] = "user:x:" ARGV[4] ":" ARGV[5] ":user:@root@/home/user:@bindir@/sh"
+ 		for (i in arr) {
+ 			$0 = groups[arr[i] in groups ? arr[i] : "nobody"]
+-			users[arr[i]] = arr[i] ":x:" uid++ ":" $3 ":" arr[i] ":/dev/null:/sbin/nologin";
++			users[arr[i]] = arr[i] ":x:" uid++ ":" $3 ":" arr[i] ":/dev/null:@bindir@/nologin";
+ 		}
+ 		while ((getline < (root "/etc/passwd")) > 0)
+ 			users[$1] = $0
+ 
+ 		for (i in groups)
+-			printf("%s\n", groups[i]) > (root "/group")
++			printf("%s\n", groups[i]) > (root "/etc/group.new")
+ 		for (i in users)
+-			printf("%s\n", users[i]) > (root "/passwd")
+-	}' "$pkggroups" "$pkgusers" "$BUILD_ROOT"
+-
+-	local bwrap_opts=""
+-	options_has "net" || bwrap_opts="$bwrap_opts --unshare-net"
+-	# FIXME PACKAGER_PRIVKEY should probably not be available inside of bwrap
+-	bwrap --new-session --unshare-ipc --unshare-uts $bwrap_opts \
+-		--unshare-pid --die-with-parent \
+-		--unshare-user --uid 1000 --gid 1000 \
+-		--ro-bind "$BUILD_ROOT" / \
+-		--ro-bind "$BUILD_ROOT"/group /etc/group \
+-		--ro-bind "$BUILD_ROOT"/passwd /etc/passwd \
+-		--proc /proc \
+-		--dev /dev \
+-		--bind "$BUILD_ROOT/tmp" /tmp \
+-		--bind "$BUILD_ROOT/var/tmp" /var/tmp \
+-		--bind "$BUILD_ROOT/home/user" /home/user \
+-		--ro-bind "$ABUILD_USERDIR" /home/user/.abuild \
+-		--ro-bind "$PACKAGER_PRIVKEY" "$PACKAGER_PRIVKEY" \
+-		--ro-bind "$startdir" "/home/user/aports/$repo/$pkgname" \
+-		${USE_CCACHE:+ --bind "${CCACHE_DIR:-$HOME/.ccache}" "/home/user/.ccache"} \
+-		--bind "$SRCDEST" /tmp/distfiles \
+-		--bind "$REPODEST/$repo" "/home/user/packages/$repo" \
+-		--hostname "localhost" \
+-		--chdir "/home/user/aports/$repo/$pkgname" \
+-		--clearenv \
+-		--setenv CBUILD "$CBUILD" \
+-		--setenv CBUILD_ARCH "$CBUILD_ARCH" \
+-		--setenv CHOST "$CHOST" \
+-		--setenv CARCH "$CARCH" \
+-		--setenv CTARGET "$CTARGET" \
+-		--setenv CTARGET_ARCH "$CTARGET_ARCH" \
+-		--setenv APORTSDIR /home/user/aports \
+-		--setenv HOME /home/user \
+-		--setenv REPODEST /home/user/packages \
+-		--setenv SRCDEST /tmp/distfiles \
+-		--setenv ABUILD_USERDIR /home/user/.abuild \
+-		${BOOTSTRAP:+--setenv BOOTSTRAP "$BOOTSTRAP"} \
+-		${ABUILD_BOOTSTRAP:+--setenv ABUILD_BOOTSTRAP "$ABUILD_BOOTSTRAP"} \
+-		${APORTS_BOOTSTRAP:+--setenv APORTS_BOOTSTRAP "$APORTS_BOOTSTRAP"} \
+-		--setenv SOURCE_DATE_EPOCH "$SOURCE_DATE_EPOCH" \
+-		--setenv ABUILD_LAST_COMMIT "$ABUILD_LAST_COMMIT" \
+-		--setenv PATH ${USE_CCACHE:+/usr/lib/ccache/bin:}/bin:/usr/bin:/sbin:/usr/sbin \
+-		--setenv FAKEROOTDONTTRYCHOWN 1 \
+-		--setenv JOBS "$JOBS" \
+-		/usr/bin/abuild $force $verbose rootbld_actions
++			printf("%s\n", users[i]) > (root "/etc/passwd.new")
++	}' "$pkggroups" "$pkgusers" "$BUILD_ROOT" "$builduser" "$buildgroup"
++	mv "$BUILD_ROOT/etc/group.new" "$BUILD_ROOT/etc/group"
++	mv "$BUILD_ROOT/etc/passwd.new" "$BUILD_ROOT/etc/passwd"
++	chmod 644 "$BUILD_ROOT/etc/group" "$BUILD_ROOT/etc/passwd"
++
++	# FIXME PACKAGER_PRIVKEY should probably not be available in the build root
++	cp "$PACKAGER_PRIVKEY" "$BUILD_ROOT/home/user/.abuild/"
++	echo "PACKAGER_PRIVKEY=@root@/home/user/.abuild/${PACKAGER_PRIVKEY##*/}" \
++		> "$BUILD_ROOT/home/user/.abuild/abuild.conf"
++	[ ! -f "$ABUILD_USERCONF" ] || grep -v '^PACKAGER_PRIVKEY=' "$ABUILD_USERCONF" \
++		>> "$BUILD_ROOT/home/user/.abuild/abuild.conf" || :
++	chown -R "$builduser:$buildgroup" "$BUILD_ROOT/home/user"
++	chown "$builduser:$buildgroup" "$BUILD_ROOT/tmp/src" "$BUILD_ROOT/tmp/pkg" "$BUILD_ROOT/tmp/tmp"
++
++	local net=
++	options_has "net" || net=--net
++	in_build_root @bindir@/setpriv --reuid "$builduser" --regid "$buildgroup" --clear-groups \
++		@bindir@/env -i \
++		CBUILD="$CBUILD" \
++		CBUILD_ARCH="$CBUILD_ARCH" \
++		CHOST="$CHOST" \
++		CARCH="$CARCH" \
++		CTARGET="$CTARGET" \
++		CTARGET_ARCH="$CTARGET_ARCH" \
++		APORTSDIR=@root@/home/user/aports \
++		HOME=@root@/home/user \
++		USER=user LOGNAME=user \
++		TMPDIR=@root@/tmp \
++		REPODEST=@root@/home/user/packages \
++		SRCDEST=@root@/tmp/distfiles \
++		ABUILD_USERDIR=@root@/home/user/.abuild \
++		${BOOTSTRAP:+BOOTSTRAP="$BOOTSTRAP"} \
++		${ABUILD_BOOTSTRAP:+ABUILD_BOOTSTRAP="$ABUILD_BOOTSTRAP"} \
++		${APORTS_BOOTSTRAP:+APORTS_BOOTSTRAP="$APORTS_BOOTSTRAP"} \
++		SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
++		ABUILD_LAST_COMMIT="$ABUILD_LAST_COMMIT" \
++		PATH=${USE_CCACHE:+@prefix@/lib/ccache/bin:}@bindir@ \
++		FAKEROOTDONTTRYCHOWN=1 \
++		JOBS="$JOBS" \
++		@bindir@/sh -c 'cd "$1" && shift && exec "$@"' - "@root@/home/user/aports/$repo/$pkgname" \
++		@bindir@/abuild $force $verbose rootbld_actions
++
++	# what was built is root's from here on, in root's own repository
++	for dir in "$BUILD_ROOT/home/user/packages/$repo"/*/; do
++		dir=${dir%/}
++		mkdir -p "$REPODEST/$repo/${dir##*/}"
++		chown root:root "$dir"/*.apk
++		mv "$dir"/*.apk "$REPODEST/$repo/${dir##*/}/"
++	done
+ 	update_abuildrepo_index
+ 	cleanup $CLEANUP
+ }
