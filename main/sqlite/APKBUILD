@@ -59,10 +59,12 @@ build() {
 	export CFLAGS="$CFLAGS -O2 $_amalgamation"
 
 	CC_FOR_BUILD=cc \
+	# autosetup's configure, which reads no config.site
 	./configure \
 		--build="$CBUILD" \
 		--host="$CHOST" \
 		--prefix="$_prefix" \
+		--bindir="$_bindir" \
 		--libdir="$_libdir" \
 		--mandir="$_datadir/man" \
 		--enable-threadsafe \
