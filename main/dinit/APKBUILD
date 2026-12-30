@@ -6,8 +6,7 @@
 # toolchain having no libcap header, and the flag says so.
 # Static, as AGENTS.md has the base's two, dinit and busybox: bionic's libc.a
 # and libc++'s static archive, and the compat library's archive by its
-# --wrap flags, as busybox takes it, from the builder's sysroot
-# (makedepends): dinit's run-as looks users up. Linked at the builder's API,
+# --wrap flags, as busybox takes it: dinit's run-as looks users up. Linked at the builder's API,
 # 24, where it links clean (measured 12-16, and run on a phone).
 . "$startdir/../layout.sh"
 pkgname=dinit
@@ -17,7 +16,8 @@ pkgdesc="Service monitoring and init system"
 url="https://github.com/davmac314/dinit"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0"
-makedepends="libbionic-compat-dev libbionic-compat-static"
+makedepends_build="m4"
+makedepends_host="libbionic-compat-dev libbionic-compat-static libc++-static"
 subpackages="$pkgname-doc"
 options="!check"
 source="https://github.com/davmac314/dinit/releases/download/v$pkgver/dinit-$pkgver.tar.xz
@@ -32,15 +32,15 @@ prepare() {
 }
 
 build() {
-	local cl=${CBUILDROOT:?the sysroot of the builder} ld
-	ld="$LDFLAGS -static -static-libstdc++ $(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") $cl/$_LIBDIR/libbionic-compat.a" || return 1
+	local ld
+	ld="$LDFLAGS -static -static-libstdc++ $(cat "$_datadir/libbionic-compat/wrap.flags") $_libdir/libbionic-compat.a" || return 1
 	./configure --platform=Linux \
 		--prefix="$_prefix" \
 		--sbindir="$_sbindir" \
 		--mandir="$_datadir/man" \
 		--syscontrolsocket="$_rundir/dinitctl" \
 		--disable-shutdown --disable-utmpx --disable-strip --disable-capabilities \
-		CXX="$CXX" CXX_FOR_BUILD=g++ \
+		CXX="${CXX:-c++}" CXX_FOR_BUILD=c++ \
 		CXXFLAGS_FOR_BUILD="-O2" CPPFLAGS_FOR_BUILD="" LDFLAGS_FOR_BUILD="" \
 		CXXFLAGS="$CXXFLAGS $CPPFLAGS" LDFLAGS="$ld"
 	make

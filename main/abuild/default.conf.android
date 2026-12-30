@@ -17,6 +17,9 @@ export CFLAGS="-fstack-protector-strong -Oz"
 export CXXFLAGS="$CFLAGS"
 export LDFLAGS="-Wl,--as-needed,-z,relro,-z,now"
 
+# the binary tools, by the names recipes read
+export AR=ar NM=nm RANLIB=ranlib STRIP=strip OBJCOPY=objcopy OBJDUMP=objdump READELF=readelf
+
 # each program and library made one Android's loader reads without a warning
 export ELF_STEP=@sharedir@/android-elf.py
 # what a configure script gets wrong about bionic

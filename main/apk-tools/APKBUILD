@@ -27,7 +27,7 @@ license="GPL-2.0-only"
 depends="ca-certificates-bundle"
 # posix_spawn from r30's libc.a, apk being static at API 29; its spawn.h the
 # toolchain's, the NDK's own with its level guards lifted
-makedepends="openssl-dev openssl-libs-static zlib-dev zlib-static libbionic-compat-dev libbionic-compat-static"
+makedepends_host="openssl-dev openssl-libs-static zlib-dev zlib-static libbionic-compat-dev libbionic-compat-static"
 makedepends_build="meson ninja"
 options="!check"
 source="https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v$pkgver/apk-tools-v$pkgver.tar.gz
@@ -42,22 +42,18 @@ prepare() {
 }
 
 build() {
-	local cl=${CBUILDROOT:?the sysroot of the builder} t ld path=$_sbindir
-	case $CARCH in
-	aarch64) t=aarch64-linux-android29 ;;
-	armv7) t=armv7a-linux-androideabi29 ;;
-	x86_64) t=x86_64-linux-android29 ;;
-	esac
-	# the compiler at API 29, a cross file read after the builder's, with the
-	# sysroot, which clang's config gives at the builder's API alone; meson
-	# splits c_args as a shell does, so each define's quotes sit in single ones
-	printf "[binaries]\nc = ['%s', '--target=%s', '--sysroot=%s']\n" "${NDK:?}/bin/clang" "$t" "$_ROOT" > "$srcdir/api29.meson"
+	local ld path=$_sbindir f cc=
+	# the compiler at API 29, named in a file of meson's own form, read after
+	# the builder's where there is one; meson splits c_args as a shell does, so
+	# each define's quotes sit in single ones
+	for f in $(_static_cc 29); do cc="$cc${cc:+, }'$f'"; done
+	printf "[binaries]\nc = [%s]\n" "$cc" > "$srcdir/api29.meson"
+	f=native; [ -z "${MESON_CROSS:-}" ] || f=cross
 	# Alpine's PATH for scripts, /usr/sbin:/usr/bin:/sbin:/bin, in the layout
 	[ "$_bindir" = "$_sbindir" ] || path=$path:$_bindir
-	ld="$LDFLAGS -static $(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") $cl/$_LIBDIR/libbionic-compat.a" || return 1
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= VERSION=$pkgver-r$pkgrel meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
-		--cross-file "$srcdir/api29.meson" \
+	ld="$LDFLAGS -static $(cat "$_datadir/libbionic-compat/wrap.flags") $_libdir/libbionic-compat.a" || return 1
+	export VERSION=$pkgver-r$pkgrel
+	_meson --$f-file "$srcdir/api29.meson" \
 		--prefix "$_prefix" \
 		--libdir "$_libsubdir" \
 		--sysconfdir "$_sysconfdir" \

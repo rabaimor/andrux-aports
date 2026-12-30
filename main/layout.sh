@@ -130,6 +130,30 @@ _own_paths() {
 	sed -i -e "s|$CBUILDROOT|$_ROOT|g; s|${ABUILD_USERDIR%/*}/toolchain/bin/||g; s|${ABUILD_USERDIR%/*}/toolchain|$_prefix|g" \
 		-e "s|${ABUILD_USERDIR%/*}/host/bin/||g; s|$CHOST-clang++|c++|g; s|$CHOST-clang|cc|g; s%\bllvm-\(ar\|ranlib\|nm\|strip\|objdump\|objcopy\|readelf\)\b%\1%g" "$@"
 }
+# _static_cc LEVEL: the C compiler for a static program that reads calls
+# bionic's headers show from API LEVEL on. Its C library is the same archive at
+# every level, so the level picks declarations alone, and the start files and
+# archives stay those of the one level the system has, API. The sysroot is
+# named, since clang's own config is for that level alone; -static is in it for
+# the questions a build asks by linking, answered by the archive too.
+_static_cc() {
+	local t=$CARCH-linux-android l
+	[ "$CARCH" != armv7 ] || { t=armv7a-linux-androideabi; l=$_libdir/arm-linux-androideabi/$API; }
+	: "${l:=$_libdir/$t/$API}"
+	echo "clang -static --target=$t$1 --sysroot=$_ROOT -B$l -L$l -Qunused-arguments"
+}
+# _meson ARGUMENT...: meson setup. The system's library folder is named to the
+# linker beside what clang's config gives it: as meson installs, it takes out
+# any library path it knows only as the folder of a library it linked. In a
+# cross build the flags are the builder's cross file's, and the environment's
+# compiler the build machine's, for a tool a source builds for itself.
+_meson() {
+	if [ -n "${MESON_CROSS:-}" ]; then
+		CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup --cross-file "$MESON_CROSS" "$@"
+	else
+		LDFLAGS="$LDFLAGS -Wl,-rpath=$_libdir" meson setup "$@"
+	fi
+}
 # _system_names: from here on cc, c++ and their kind are the compiler for the
 # phone, by the names they have there, for a recipe that reads them in another
 # package's own words (apr's libtool); not for one that also builds programs

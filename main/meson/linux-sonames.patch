@@ -1,0 +1,28 @@
+A shared library for Android is named as on Linux, libfoo.so.1.2.3 with its
+links, for every build: meson's own case for Android drops the version, by
+convention alone. Termux's meson-soversion.patch, with no variable to turn
+it on: every library is versioned as on Linux (2026-12-20).
+
+--- a/mesonbuild/build.py
++++ b/mesonbuild/build.py
+@@ -2510,7 +2510,7 @@
+         self.darwin_versions: T.Optional[T.Tuple[str, str]] = None
+         self.soversion: T.Optional[str] = None
+         self.ltversion: T.Optional[str] = None
+-        if not self.environment.machines[self.for_machine].is_android():
++        if True:
+             # Shared library version
+             self.ltversion = kwargs.get('version')
+             self.soversion = kwargs.get('soversion')
+@@ -2665,11 +2665,6 @@
+             else:
+                 # libfoo.dylib
+                 filename_tpl = '{0.prefix}{0.name}.{0.suffix}'
+-        elif self.environment.machines[self.for_machine].is_android():
+-            prefix = prefix if prefix is not None else 'lib'
+-            suffix = suffix if suffix is not None else 'so'
+-            # Android doesn't support shared_library versioning
+-            filename_tpl = '{0.prefix}{0.name}.{0.suffix}'
+         elif self.environment.machines[self.for_machine].is_os2():
+             # Shared library is of the form foo.dll
+             prefix = prefix if prefix is not None else ''

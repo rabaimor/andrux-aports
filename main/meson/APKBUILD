@@ -1,0 +1,74 @@
+# meson: by hand, Alpine's recipe (main/meson), the layout's folders in place
+# of /usr. A library it builds is named as on Linux (linux-sonames.patch), and
+# abuild-meson, Alpine's helper of that name, gives it the layout's folders; the
+# builder on a PC takes both from here. Not taken: Alpine's two patches of
+# meson's tests, which are not run.
+. "$startdir/../layout.sh"
+pkgname=meson
+pkgver=1.13.1
+pkgrel=0
+pkgdesc="Fast and user friendly build system"
+url="https://mesonbuild.com"
+arch="noarch"
+license="Apache-2.0"
+depends="python3 samurai"
+makedepends_build="py3-gpep517 py3-installer py3-setuptools py3-wheel"
+makedepends_host=""
+options="!check"
+subpackages="
+	$pkgname-doc
+	$pkgname-pyc
+	$pkgname-vim::noarch
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-polkit::noarch
+	abuild-$pkgname:abuild:noarch
+	"
+source="https://github.com/mesonbuild/meson/releases/download/$pkgver/meson-$pkgver.tar.gz
+	linux-sonames.patch
+	abuild-meson
+	"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	install -Dm644 data/shell-completions/zsh/* -t "$pkgdir$_datadir"/zsh/site-functions
+	install -Dm644 data/shell-completions/bash/* -t "$pkgdir$_datadir"/bash-completion/completions
+	_shebangs
+	_manpages
+	_reroot
+}
+
+vim() {
+	pkgdesc="$pkgdesc (vim support)"
+	depends=
+	install_if="vim $pkgname=$pkgver-r$pkgrel"
+	local kind
+	for kind in ftdetect ftplugin indent syntax; do
+		install -Dm644 "$builddir"/data/syntax-highlighting/vim/$kind/meson.vim \
+			"$subpkgdir/$_DATADIR"/vim/vimfiles/$kind/meson.vim
+	done
+}
+
+polkit() {
+	pkgdesc="$pkgdesc (polkit config)"
+	depends=""
+	install_if="$pkgname=$pkgver-r$pkgrel polkit"
+	amove "$_DATADIR"/polkit-*
+}
+
+abuild() {
+	pkgdesc="$pkgdesc (abuild wrapper)"
+	depends="$pkgname=$pkgver-r$pkgrel abuild"
+	install_if="$pkgname=$pkgver-r$pkgrel abuild"
+	install -Dm755 "$srcdir"/abuild-meson "$subpkgdir/$_BINDIR"/abuild-meson
+}
+
+sha512sums="
+772858da8538ddde12350f086a01085c274b564134ae52e3c5a106fcc4aa1f17527266f92153580b20c81621313ab3c4da0c9aa97c5a32aeb10a94e0558cc711  meson-1.13.1.tar.gz
+89495a4cbed9daacf90d81ff22cb29fa27e78d05906f1724662190cf30f8db62b77582e3385ed1e0de29c9cab3421b0be2d424b01f0fc6df5cfaa8b3e0f1bff9  linux-sonames.patch
+58703c865616409b539ca59f7c018ac2b0075228ebd6a5ebc1639504de13b32134208a8a2ebeb95d8ba91b5402b3e9e20eb9b0e0088e325d692630ea4dbfabe9  abuild-meson
+"

@@ -16,7 +16,8 @@ arch="aarch64 armv7 x86_64"
 license="GPL-2.0-only"
 # the compat library, linked statically: its archive, --wrap flags and
 # shadow.h; openssl for ssl_client
-makedepends="libbionic-compat-dev libbionic-compat-static openssl-dev"
+makedepends_build="perl"
+makedepends_host="libbionic-compat-dev libbionic-compat-static openssl-dev"
 subpackages="$pkgname-doc $pkgname-suid ssl_client $pkgname-extras $pkgname-binsh::noarch"
 # suid: busybox-suid's own busybox is setuid root, 4111 (below); abuild
 # refuses a setuid file without it
@@ -126,20 +127,14 @@ builddir="$srcdir/busybox-$pkgver"
 # libraries at 29, where each links clean (libselinux needs fgets_unlocked,
 # declared from 28); whether libc.a's code runs on an API 24 kernel is a run
 # on such a phone, not a compile level.
-_target() {
-	case $CARCH in
-	aarch64) _clang=aarch64-linux-android37 _pa=aarch64-linux-android29 ;;
-	armv7) _clang=armv7a-linux-androideabi37 _pa=armv7a-linux-androideabi29 ;;
-	x86_64) _clang=x86_64-linux-android37 _pa=x86_64-linux-android29 ;;
-	esac
-}
+_level=37 _sellevel=29
 
 prepare() {
-	# abuild checks sha512 only: each tarball's signature here, against the
-	# base's keyring (GNUPGHOME)
+	# abuild checks sha512 only: where the base's keyring is named, GNUPGHOME,
+	# each tarball's signature too, as whoever takes a new version does
 	local s
-	for s in busybox-$pkgver.tar.bz2.sig libselinux-$_selver.tar.gz.asc libsepol-$_selver.tar.gz.asc pcre2-$_pcrever.tar.bz2.sig; do
-		gpgv --keyring "${GNUPGHOME:?the keyring of the base}/pubring.kbx" "$srcdir/$s" "$srcdir/${s%.*}" 2>/dev/null || { error "$s: bad signature"; return 1; }
+	[ -z "${GNUPGHOME:-}" ] || for s in busybox-$pkgver.tar.bz2.sig libselinux-$_selver.tar.gz.asc libsepol-$_selver.tar.gz.asc pcre2-$_pcrever.tar.bz2.sig; do
+		gpgv --keyring "$GNUPGHOME/pubring.kbx" "$srcdir/$s" "$srcdir/${s%.*}" 2>/dev/null || { error "$s: bad signature"; return 1; }
 	done
 	default_prepare
 	_tree_paths
@@ -209,16 +204,17 @@ _config() {
 
 # libselinux, libsepol and PCRE2, static, into $srcdir/sel, for this build alone
 _selinux() {
-	local T=$1 cc="$1/$_pa-clang" s=$srcdir/sel lp= srcs
+	local cc s=$srcdir/sel lp= srcs
+	cc=$(_static_cc $_sellevel)
 	case $CARCH in aarch64|x86_64) lp=-D_FILE_OFFSET_BITS=64 ;; esac
 	rm -rf "$s" && mkdir -p "$s/lib" "$s/include" || return 1
-	(cd "$srcdir/pcre2-$_pcrever" && ./configure --host="${_pa%[0-9][0-9]}" --prefix="$s" --disable-shared --enable-static \
-		CC="$cc" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" > /dev/null && make -j3 libpcre2-8.la > /dev/null &&
+	(cd "$srcdir/pcre2-$_pcrever" && ./configure --build="$CBUILD" --host="$CHOST" --prefix="$s" --disable-shared --enable-static \
+		CC="$cc" AR="$AR" RANLIB="$RANLIB" > /dev/null && make -j3 libpcre2-8.la > /dev/null &&
 		make install-libLTLIBRARIES install-nodist_includeHEADERS install-includeHEADERS > /dev/null) || { echo "pcre2 failed"; return 1; }
-	make -C "$srcdir/libsepol-$_selver/src" -j3 CC="$cc" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" DISABLE_CIL=y libsepol.a > /dev/null &&
+	make -C "$srcdir/libsepol-$_selver/src" -j3 CC="$cc" AR="$AR" RANLIB="$RANLIB" DISABLE_CIL=y libsepol.a > /dev/null &&
 		cp "$srcdir/libsepol-$_selver/src/libsepol.a" "$s/lib/" && cp -r "$srcdir/libsepol-$_selver/include/sepol" "$s/include/" || { echo "libsepol failed"; return 1; }
 	srcs=$(cd "$srcdir/libselinux-$_selver/src" && ls *.c | grep -vx -e audit2why.c -e selinux_restorecon.c -e label_backends_android.c | tr '\n' ' ')
-	make -C "$srcdir/libselinux-$_selver/src" -j3 CC="$cc" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" USE_PCRE2=y DISABLE_SETRANS=y DISABLE_BOOL=y \
+	make -C "$srcdir/libselinux-$_selver/src" -j3 CC="$cc" AR="$AR" RANLIB="$RANLIB" USE_PCRE2=y DISABLE_SETRANS=y DISABLE_BOOL=y \
 		"SRCS=$srcs" LFS_CFLAGS="$lp" EXTRA_CFLAGS="$lp -I$s/include" PCRE_CFLAGS="-DUSE_PCRE2 -DPCRE2_CODE_UNIT_WIDTH=8 -I$s/include" libselinux.a > /dev/null &&
 		cp "$srcdir/libselinux-$_selver/src/libselinux.a" "$s/lib/" && cp -r "$srcdir/libselinux-$_selver/include/selinux" "$s/include/" || { echo "libselinux failed"; return 1; }
 }
@@ -232,8 +228,8 @@ _make() {
 	for t; do _make_one "$d" "$t" || return 1; done
 }
 _make_one() {
-	PATH=$_T:$TOOLS/bin:$PATH make -C "$builddir" O="$srcdir/$1" CC="$_T/$_clang-clang" LD="$_T/$_clang-clang -nostdlib" CPP="$_T/$_clang-clang -E" \
-		AR=llvm-ar NM=llvm-nm STRIP=llvm-strip OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump HOSTCC="${TOOLS:?}/cc-build" \
+	make -C "$builddir" O="$srcdir/$1" CC="$_cc" LD="$_cc -nostdlib" CPP="$_cc -E" \
+		AR="$AR" NM="$NM" STRIP="$STRIP" OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" HOSTCC=cc \
 		CONFIG_EXTRA_CFLAGS="$_cf" CONFIG_EXTRA_LDFLAGS="$_lf" CONFIG_EXTRA_LDLIBS='"bionic-compat pcre2-8"' "$2"
 }
 
@@ -255,21 +251,20 @@ build() {
 	# ssl_client, which busybox's wget starts for https: a program of the
 	# packages, dynamic, as Alpine's
 	$CC $CPPFLAGS $CFLAGS $LDFLAGS "$srcdir"/ssl_client.c -o "$srcdir"/ssl_client -lssl -lcrypto
-	_target
-	_T=${NDK:?}/toolchains/llvm/prebuilt/linux-x86_64/bin
-	PATH=$_T:$TOOLS/bin:$PATH _selinux "$_T" || return 1
-	# the compat library from the sysroot (makedepends): the lookups, and the
+	_cc=$(_static_cc $_level)
+	_selinux || return 1
+	# the compat library (makedepends): the lookups, and the
 	# shadow file's functions with shadow.h, which su and passwd need
 	# (getspnam_r); no --wrap for those, bionic having none of them. Its
 	# archive alone in a folder of its own, which the final link alone takes,
 	# by LDLIBS: LDFLAGS go into every folder's partial link too, and an object
 	# there is linked twice
-	local cl=${CBUILDROOT:?the sysroot of the builder} wrap
+	local wrap
 	mkdir -p "$srcdir/compatlib/include/sys" &&
-		cp "$cl/$_LIBDIR/libbionic-compat.a" "$srcdir/compatlib/" &&
-		cp "$cl/$_PREFIX/include/shadow.h" "$srcdir/compatlib/include/" &&
-		cp "$cl/$_PREFIX/include/sys/kd.h" "$srcdir/compatlib/include/sys/" &&
-		wrap=$(cat "$cl/$_DATADIR/libbionic-compat/wrap.flags") || return 1
+		cp "$_libdir/libbionic-compat.a" "$srcdir/compatlib/" &&
+		cp "$_includedir/shadow.h" "$srcdir/compatlib/include/" &&
+		cp "$_includedir/sys/kd.h" "$srcdir/compatlib/include/sys/" &&
+		wrap=$(cat "$_datadir/libbionic-compat/wrap.flags") || return 1
 	# BB_GLOBAL_CONST: busybox's own switch for a compiler that takes its
 	# constant pointers at their word, as clang does (Termux's issue 21522)
 	_cf="$CFLAGS -DBB_GLOBAL_CONST= -I$srcdir/sel/include -I$srcdir/compatlib/include"

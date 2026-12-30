@@ -1,0 +1,40 @@
+#!/bin/sh
+# abuild-meson OPTION... SOURCE DIR: Alpine's helper of that name for this
+# tree: meson setup with the layout's folders, the recipe's own flags and, in
+# a cross build, the builder's cross file (MESON_CROSS), whose compiler is the
+# phone's. Not taken from Alpine's: link-time optimisation, off in every
+# package here.
+while IFS='=' read -r k v; do
+	case $k in [A-Z]*) eval "$k=\$v" ;; esac
+done < "${LAYOUT:?}"
+flags=$CFLAGS cxxflags=$CXXFLAGS cpp=$CPPFLAGS link="$LDFLAGS -Wl,-rpath=$ROOT/$LIBDIR"
+if [ -n "${MESON_CROSS:-}" ]; then
+	set -- --cross-file "$MESON_CROSS" "$@"
+	# for the build machine, where a source builds a tool for itself
+	export CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS=
+fi
+exec meson setup \
+	--prefix="$ROOT/$PREFIX" \
+	--bindir="$ROOT/$BINDIR" \
+	--sbindir="$ROOT/$SBINDIR" \
+	--libdir="$ROOT/$LIBDIR" \
+	--libexecdir="$ROOT/$LIBEXECDIR" \
+	--includedir="$ROOT/$PREFIX/include" \
+	--datadir="$ROOT/$DATADIR" \
+	--mandir="$ROOT/$DATADIR/man" \
+	--infodir="$ROOT/$DATADIR/info" \
+	--localedir="$ROOT/$DATADIR/locale" \
+	--sysconfdir="$ROOT/$SYSCONFDIR" \
+	--localstatedir="$ROOT/$LOCALSTATEDIR" \
+	--sharedstatedir="$ROOT/$LOCALSTATEDIR/lib" \
+	--buildtype=plain \
+	--auto-features=auto \
+	--wrap-mode=nodownload \
+	-Db_staticpic=true \
+	-Db_pie=true \
+	-Dpython.bytecompile=1 \
+	-Dc_args="$flags $cpp" \
+	-Dcpp_args="$cxxflags $cpp" \
+	-Dc_link_args="$link" \
+	-Dcpp_link_args="$link" \
+	"$@"

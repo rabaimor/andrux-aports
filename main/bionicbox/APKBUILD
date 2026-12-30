@@ -5,8 +5,9 @@
 # etc/enter.conf, and af's, etc/solo.conf; sud's service, enabled at first install, dinit-user's,
 # installed, not enabled, and solo, which af starts and ends. The rest of the project's tree is baselayout's
 # (12-20).
-# From the environment: PROJECT, andrux's project; NDK and RUST_TOOLS, as
-# the project's bionicbox/build.sh reads them.
+# Its source is a commit of the project's public repository. On a PC, from the
+# environment: NDK and RUST_TOOLS, as its bionicbox/build.sh reads them; on the
+# system itself neither, the compiler and cargo being packages.
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
@@ -22,6 +23,10 @@ license="LicenseRef-none-chosen-yet"
 depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"
+makedepends_build="cargo"
+_commit=205e1677fc5067c125a6af6cc67be250a46cfcd3
+source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz"
+builddir="$srcdir/andrux-$_commit"
 # No post-upgrade restarts sud: apk leaves services alone, as on Alpine, whose
 # one exception is a new sshd that would lock its owner out. Ours would be a
 # new sud::KIND, the form a stand-in asks in, which a running sud refuses:
@@ -38,12 +43,11 @@ _rust_target() {
 }
 
 build() {
-	# build.sh run in the project, its size check over the project's tree;
-	# its output and cargo's work in srcdir, nothing written into the project.
+	# its output and cargo's work beside the project's folder, not in it.
 	# RUSTFLAGS unset: cargo takes even an empty one in place of build.sh's
 	# flags for the target, +crt-static among them
-	env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS LAYOUT="$LAYOUT" OUT="$srcdir/bbx" \
-		CARGO_TARGET_DIR="$srcdir/cargo" sh "${PROJECT:?andrux\'s project}/bionicbox/build.sh" "$(_rust_target)"
+	env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS LAYOUT="$LAYOUT" NDK="${NDK:-$_prefix}" OUT="$srcdir/bbx" \
+		CARGO_TARGET_DIR="$srcdir/cargo" sh "$builddir/bionicbox/build.sh" "$(_rust_target)"
 }
 
 package() {
@@ -55,7 +59,7 @@ package() {
 	[ -L "$pkgdir/$_BINDIR/enter" ] || { echo "bionicbox.links: no enter in it"; return 1; }
 	# the door's config and af's, what stays of Android while it is stopped
 	for n in enter.conf solo.conf; do
-		install -D -m 644 "${PROJECT:?andrux\'s project}/tree/etc/$n" "$pkgdir/$_SYSCONFDIR/$n" || return 1
+		install -D -m 644 "$builddir/tree/etc/$n" "$pkgdir/$_SYSCONFDIR/$n" || return 1
 	done
 	local d=$pkgdir/$_LIBDIR/dinit.d
 	install -d -m 755 "$d"
@@ -79,3 +83,7 @@ package() {
 	install -d -m 755 "$pkgdir/$_SYSCONFDIR/dinit.d/solo.d"
 	chmod 644 "$d/dinit-user" "$d/sud" "$d/solo"
 }
+
+sha512sums="
+e313110e124b68695c6b7e0e4dbc32b99294ea803aac237fc69b5a17b206cc7400cf409e8242582f2fa4b8a956018cc27f34e5dc96f89750ed1ee1750675534e  andrux-205e1677fc5067c125a6af6cc67be250a46cfcd3.tar.gz
+"

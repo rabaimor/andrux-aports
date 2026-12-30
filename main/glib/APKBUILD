@@ -51,8 +51,7 @@ prepare() {
 # cross file names (MESON_CROSS, the builder's), with Alpine's -O2 for glib
 _setup() {
 	local prefix=$1 src=$2 dir=$3; shift 3
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+	_meson \
 		--prefix "$prefix" \
 		--libdir "$_libsubdir" \
 		--includedir "$_includesubdir" \

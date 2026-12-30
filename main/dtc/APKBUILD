@@ -23,8 +23,7 @@ build() {
 	mkdir -p "$_build"
 	cd "$_build"
 	# the target's compiler and flags are the cross file's, MESON_CROSS, the builder's
-	CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup \
-		${MESON_CROSS:+--cross-file "$MESON_CROSS"} \
+	_meson \
 		--prefix "$_prefix" \
 		--libdir "$_libsubdir" \
 		--includedir "$_includesubdir" \
