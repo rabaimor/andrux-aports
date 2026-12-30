@@ -2,8 +2,8 @@
 . "$startdir/../layout.sh"
 pkgname=tmux
 pkgver=3.8
-pkgrel=0
-pkgdesc="Terminal multiplexer, with pipe-pane -K for the keys"
+pkgrel=1
+pkgdesc="Terminal multiplexer"
 url="https://tmux.github.io/"
 arch="aarch64 armv7 x86_64"
 license="ISC"
@@ -22,9 +22,7 @@ source="
 	tmux-$pkgver.tar.gz::https://github.com/tmux/tmux/archive/refs/tags/$pkgver.tar.gz
 	compat-setproctitle.c.patch
 	configure.ac.patch
-	pipe-pane-keys.patch
 	tmux.h.patch
-	version-keys.patch
 	"
 builddir="$srcdir/tmux-$pkgver"
 _build="$builddir"
@@ -33,9 +31,7 @@ _configure_args="--disable-static --enable-sixel --enable-utf8proc"
 prepare() {
 	_patch compat-setproctitle.c.patch
 	_patch configure.ac.patch
-	_patch pipe-pane-keys.patch
 	_patch tmux.h.patch
-	_patch version-keys.patch
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
@@ -85,7 +81,5 @@ sha512sums="
 0ece3486676ea38f781206f653379a17560aef654177d9142b591763e6dd29bdc4811c9c09b4dfb9b97b298831074262430369126e48cf35e3e2586d3dd78976  tmux-3.8.tar.gz
 ffc8cca4fc30ad093d8f7711c3eba572933927e349d84b7a15366c3b28c7a958160463e05b307b041ca81a956b961b6eec308975b3cb1255ecd1e5b17f4323da  compat-setproctitle.c.patch
 b8b45f5c8de488ef16d5b94ff23a3fe83be504546260300ae4b1afec2ceb9075af1fdefeb03a9e156c7f4268d99ed0d43daf7d0d0eefbd6f2af8dbd1ed74a6f8  configure.ac.patch
-6ea6b040d7520e34f5d41e1c89aee19b0a40881c3d7b87a98d3abdc710ed9261c7365a7dc6fbf10a8db9f02a87c2697b1219444b1762512e55013b30159d425e  pipe-pane-keys.patch
 ae9db01f27565e212089731de4511ef004b11c6979b4580ef39324f04eb3d9f4b519fd1d38af939013fd650241364369bef571e6008bbd1c6f7c5333d2dc6bcf  tmux.h.patch
-e67210d96e869e697120119bd48ec9fa5677cf7822bb39cba20c4a1fb3df47a08b475cb01617acc78a5ab2e2bff88f6c04d91a2bad40c1573c2a22c87a130388  version-keys.patch
 "
