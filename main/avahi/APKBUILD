@@ -90,13 +90,13 @@ package() {
 	sed -i "s|/etc/resolv|$_sysconfdir/resolv|g; s|/sbin/|$_sbindir/|g" "$pkgdir$_sysconfdir"/avahi/avahi-dnsconfd.action
 	# run is in memory: nothing is installed into it
 	rm -rf "$pkgdir$_rundir"
-	install -d "$pkgdir$_prefix/lib/dinit.d"
+	install -d "$pkgdir$_libdir/dinit.d"
 	printf '%s\n' "# avahi-daemon: names on the local network, mDNS, as Alpine's service for OpenRC runs it; installed, not enabled" \
 		"type = process" \
 		"command = $_sbindir/avahi-daemon" \
 		"depends-on: dbus" \
-		> "$pkgdir$_prefix/lib/dinit.d/avahi-daemon"
-	chmod 644 "$pkgdir$_prefix/lib/dinit.d/avahi-daemon"
+		> "$pkgdir$_libdir/dinit.d/avahi-daemon"
+	chmod 644 "$pkgdir$_libdir/dinit.d/avahi-daemon"
 	install -Dm644 "$srcdir"/unbound.conf "$pkgdir$_sysconfdir"/unbound/unbound.conf.d/avahi.conf
 	_shebangs
 	_manpages

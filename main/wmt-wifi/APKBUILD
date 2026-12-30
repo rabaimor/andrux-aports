@@ -16,7 +16,7 @@ options="!check"
 builddir="$srcdir"
 
 package() {
-	install -d "$pkgdir/$_PREFIX/lib/dinit.d"
+	install -d "$pkgdir/$_LIBDIR/dinit.d"
 	# the chip stays on once this is stopped, as Android expects it back
 	printf '%s\n' "# wmt-wifi: MediaTek's Wi-Fi chip turned on, ahead of iwd and wpa_supplicant on wlan0; installed, not enabled" \
 		"type = scripted" \
@@ -26,6 +26,6 @@ package() {
 		"before = wpa_supplicant@wlan0" \
 		"before = networking" \
 		"log-type = buffer" \
-		"@meta enable-via solo" > "$pkgdir/$_PREFIX/lib/dinit.d/wmt-wifi"
-	chmod 644 "$pkgdir/$_PREFIX/lib/dinit.d/wmt-wifi"
+		"@meta enable-via solo" > "$pkgdir/$_LIBDIR/dinit.d/wmt-wifi"
+	chmod 644 "$pkgdir/$_LIBDIR/dinit.d/wmt-wifi"
 }

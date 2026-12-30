@@ -100,13 +100,13 @@ build() {
 package() {
 	DESTDIR="$pkgdir" meson install --no-rebuild -C output
 
-	install -d "$pkgdir$_prefix/lib/dinit.d"
+	install -d "$pkgdir$_libdir/dinit.d"
 	printf '%s\n' "# pulseaudio: one sound server for the whole system, with the options of Alpine's service for OpenRC; installed, not enabled: each user's own starts by itself" \
 		"type = process" \
 		"command = $_bindir/pulseaudio --system --fail=1 --daemonize=0 --log-target=syslog --disallow-module-loading=1" \
 		"depends-on: dbus" \
-		> "$pkgdir$_prefix/lib/dinit.d/pulseaudio"
-	chmod 644 "$pkgdir$_prefix/lib/dinit.d/pulseaudio"
+		> "$pkgdir$_libdir/dinit.d/pulseaudio"
+	chmod 644 "$pkgdir$_libdir/dinit.d/pulseaudio"
 
 	# Assumes that any volume adjustment is intended by the user, who can control
 	# each app's volume. Misbehaving clients can trigger earsplitting volume

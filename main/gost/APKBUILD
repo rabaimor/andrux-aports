@@ -39,15 +39,15 @@ package() {
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage
 	install -d -m750 -g gost "$pkgdir$_sysconfdir/gost"
-	install -d "$pkgdir$_prefix/lib/dinit.d" "$pkgdir$_localstatedir/log/gost"
+	install -d "$pkgdir$_libdir/dinit.d" "$pkgdir$_localstatedir/log/gost"
 	printf '%s\n' "# gost: a tunnel or proxy by etc/gost/gost.yml, gost@NAME by NAME.yml beside it; installed, not enabled" \
 		"type = process" \
 		"command = $_bindir/gost -C $_sysconfdir/gost/\${1:-gost}.yml" \
 		"run-as = gost" \
 		"restart = on-failure" \
 		"# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends" \
-		"log-type = file" "logfile = $_localstatedir/log/gost/\${1:-gost}.log" "logfile-permissions = 0640" > "$pkgdir$_prefix/lib/dinit.d/gost"
-	chmod 644 "$pkgdir$_prefix/lib/dinit.d/gost"
+		"log-type = file" "logfile = $_localstatedir/log/gost/\${1:-gost}.log" "logfile-permissions = 0640" > "$pkgdir$_libdir/dinit.d/gost"
+	chmod 644 "$pkgdir$_libdir/dinit.d/gost"
 	# as tailscale's: copytruncate, since dinit keeps the file open
 	install -d "$pkgdir$_sysconfdir/logrotate.d"
 	printf '%s\n' "$_localstatedir/log/gost/*.log {" "	missingok" "	notifempty" "	copytruncate" "}" \
@@ -61,7 +61,7 @@ _make() {
 	go build --ldflags="-s -w" -a -o bin/gost cmd/gost/*.go
 }
 _make_install() {
-	install -Dm755 "$_build/bin/gost" "$pkgdir$_prefix/bin/"
+	install -Dm755 "$_build/bin/gost" "$pkgdir$_bindir/"
 }
 
 sha512sums="

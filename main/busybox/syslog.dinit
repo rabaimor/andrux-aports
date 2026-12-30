@@ -1,6 +1,6 @@
 # syslog: Alpine's, busybox's syslogd, what programs log by syslog(3), into var/log/messages; it cuts the file itself, at
 # 200 KB, with one older beside it, messages.0; readable by root alone; installed, not enabled
 type = process
-command = @bindir@/sh -c "umask 027; exec @bindir@/syslogd -t -n"
+command = @bindir@/sh -c "umask 027; exec @sbindir@/syslogd -t -n"
 restart = yes
 log-type = buffer

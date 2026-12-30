@@ -73,7 +73,7 @@ _pre_configure() {
 	if $_ondevice; then
 		die "Package '$pkgname' is not safe for on-device builds.";
 	fi;
-	rm -f $_prefix/lib/libjsoncpp.so*
+	rm -f $_libdir/libjsoncpp.so*
 }
 
 sha512sums="

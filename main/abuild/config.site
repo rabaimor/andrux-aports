@@ -65,3 +65,32 @@
 : ${ac_cv_path_GREP=grep}
 : ${ac_cv_path_EGREP='grep -E'}
 : ${ac_cv_path_FGREP='grep -F'}
+# The folders under the prefix, for a layout that renames them: each one the
+# recipe left at autoconf's own default becomes the layout's, but only where
+# the layout names another than the default layout does, so the packages of
+# that one stay as they are. Only for the layout's own prefix, never for a
+# library a build makes for itself alone.
+# _layout_dir VARIABLE AUTOCONF'S KEY DEFAULT
+_layout_dir() {
+	eval "_layout_now=\$$1"
+	_layout_dir=$(sed -n "s/^$3=//p" "$LAYOUT")
+	[ "$_layout_now" != "$2" ] || [ "$_layout_dir" = "$4" ] || eval "$1=\$_layout_root/\$_layout_dir"
+}
+if [ -r "${LAYOUT:-}" ]; then
+	_layout_prefix=$(sed -n 's/^PREFIX=//p' "$LAYOUT")
+	_layout_root=$(sed -n 's/^ROOT=//p' "$LAYOUT")
+	case $prefix in
+	*"$_layout_root/$_layout_prefix")
+		_layout_root=${prefix%"/$_layout_prefix"}
+		_layout_dir bindir '${exec_prefix}/bin' BINDIR "$_layout_prefix/bin"
+		_layout_dir sbindir '${exec_prefix}/sbin' SBINDIR "$_layout_prefix/bin"
+		_layout_dir libdir '${exec_prefix}/lib' LIBDIR "$_layout_prefix/lib"
+		_layout_dir libexecdir '${exec_prefix}/libexec' LIBEXECDIR "$_layout_prefix/lib"
+		_layout_dir datarootdir '${prefix}/share' DATADIR "$_layout_prefix/share"
+		_layout_dir datadir '${prefix}/share' DATADIR "$_layout_prefix/share"
+		_layout_dir sysconfdir '${prefix}/etc' SYSCONFDIR etc
+		_layout_dir localstatedir '${prefix}/var' LOCALSTATEDIR var
+		_layout_dir runstatedir '${localstatedir}/run' RUNSTATEDIR run
+		;;
+	esac
+fi

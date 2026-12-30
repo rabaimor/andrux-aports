@@ -16,7 +16,11 @@ langdir=$_DATADIR/locale
 _prefix=$_ROOT/$_PREFIX _sysconfdir=$_ROOT/$_SYSCONFDIR _localstatedir=$_ROOT/$_LOCALSTATEDIR
 _tmpdir=$_ROOT/$_TEMPDIR _libdir=$_ROOT/$_LIBDIR _libexecdir=$_ROOT/$_LIBEXECDIR
 _bindir=$_ROOT/$_BINDIR _sbindir=$_ROOT/$_SBINDIR _datadir=$_ROOT/$_DATADIR _rundir=$_ROOT/$_RUNSTATEDIR
-_includedir=$_ROOT/$_PREFIX/include _includesubdir=include _libsubdir=${_LIBDIR#"$_PREFIX"/}
+_includedir=$_ROOT/$_PREFIX/include _includesubdir=include
+# the library folder as meson and openssl want it: under the prefix where it
+# lies there, a full path where a layout puts it beside
+_libsubdir=${_LIBDIR#"$_PREFIX"/}
+[ "$_libsubdir" != "$_LIBDIR" ] || _libsubdir=$_libdir
 # Every shared library is named as on Linux, libfoo.so.1: libtool's case for
 # Android, which drops the version, taken out of each source as it is
 # unpacked, once here for every recipe (linux-sonames.sh).
@@ -27,15 +31,17 @@ unpack() {
 # folder by patch -p1, as Termux's builder applies a recipe's patches: its
 # @TERMUX_PREFIX@ placeholder made the layout's prefix first, followed by
 # /etc, /var or /tmp the layout's own folder for them, as the seed's builder
-# fills them; @TERMUX_PREFIX_CLASSICAL@ the prefix, @ANDRUX_RUN_DIR@ run.
+# fills them, and bin, lib, share and local the layout's too;
+# @TERMUX_PREFIX_CLASSICAL@ the prefix, @ANDRUX_RUN_DIR@ run.
 _patch() {
-	local p
+	local p d s=
+	for d in etc:"$_sysconfdir" var:"$_localstatedir" tmp:"$_tmpdir" bin:"$_bindir" lib:"$_libdir" \
+		share:"$_datadir" local:"$_ROOT/$_LOCALDIR"; do
+		s="$s;s%@TERMUX_PREFIX@/${d%%:*}\$%${d#*:}%;s%@TERMUX_PREFIX@/${d%%:*}\([^A-Za-z0-9_]\)%${d#*:}\1%g"
+	done
 	for p; do
 		echo "Applying $p, the layout's paths filled in"
-		sed -e "s%@TERMUX_PREFIX@/etc\$%$_sysconfdir%" -e "s%@TERMUX_PREFIX@/etc\([^A-Za-z0-9_]\)%$_sysconfdir\1%g" \
-			-e "s%@TERMUX_PREFIX@/var\$%$_localstatedir%" -e "s%@TERMUX_PREFIX@/var\([^A-Za-z0-9_]\)%$_localstatedir\1%g" \
-			-e "s%@TERMUX_PREFIX@/tmp\$%$_tmpdir%" -e "s%@TERMUX_PREFIX@/tmp\([^A-Za-z0-9_]\)%$_tmpdir\1%g" \
-			-e "s%@TERMUX_PREFIX@%$_prefix%g" -e "s%@TERMUX_PREFIX_CLASSICAL@%$_prefix%g" \
+		sed -e "${s#;}" -e "s%@TERMUX_PREFIX@%$_prefix%g" -e "s%@TERMUX_PREFIX_CLASSICAL@%$_prefix%g" \
 			-e "s%@ANDRUX_RUN_DIR@%$_rundir%g" "$startdir/$p" | patch -p1 || return 1
 	done
 }
@@ -148,12 +154,52 @@ _static_cc() {
 	: "${l:=$d/$t/$API}"
 	echo "clang -static --target=$t$1 --sysroot=$r$own -B$l -L$l -Qunused-arguments"
 }
+# _renamed KEY: whether the layout names this folder otherwise than the default
+# one does, beside its prefix. A build system told the prefix alone puts things
+# where the default layout has them, so only then is it told more; autoconf's
+# is told by config.site (abuild).
+_renamed() {
+	case $1 in
+	BINDIR) [ "$_BINDIR" != "$_PREFIX/bin" ] ;;
+	SBINDIR) [ "$_SBINDIR" != "$_PREFIX/bin" ] ;;
+	LIBDIR) [ "$_LIBDIR" != "$_PREFIX/lib" ] ;;
+	LIBEXECDIR) [ "$_LIBEXECDIR" != "$_PREFIX/lib" ] ;;
+	DATADIR) [ "$_DATADIR" != "$_PREFIX/share" ] ;;
+	SYSCONFDIR) [ "$_SYSCONFDIR" != etc ] ;;
+	LOCALSTATEDIR) [ "$_LOCALSTATEDIR" != var ] ;;
+	RUNSTATEDIR) [ "$_RUNSTATEDIR" != run ] ;;
+	*) echo "_renamed: no folder $1" >&2; return 1 ;;
+	esac
+}
+# cmake as every recipe calls it: a renamed folder told ahead of the recipe's
+# own arguments, of which the last counts, when it is asked to configure
+cmake() {
+	case ${1:-} in --build | --install | --version | -E | -P) command cmake "$@"; return ;; esac
+	_renamed BINDIR && set -- -DCMAKE_INSTALL_BINDIR="$_bindir" "$@"
+	_renamed SBINDIR && set -- -DCMAKE_INSTALL_SBINDIR="$_sbindir" "$@"
+	_renamed LIBDIR && set -- -DCMAKE_INSTALL_LIBDIR="$_libdir" "$@"
+	_renamed LIBEXECDIR && set -- -DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" "$@"
+	_renamed DATADIR && set -- -DCMAKE_INSTALL_DATAROOTDIR="$_datadir" "$@"
+	_renamed SYSCONFDIR && set -- -DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" "$@"
+	_renamed LOCALSTATEDIR && set -- -DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" "$@"
+	_renamed RUNSTATEDIR && set -- -DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" "$@"
+	command cmake "$@"
+}
 # _meson ARGUMENT...: meson setup. The system's library folder is named to the
 # linker beside what clang's config gives it: as meson installs, it takes out
 # any library path it knows only as the folder of a library it linked. In a
 # cross build the flags are the builder's cross file's, and the environment's
-# compiler the build machine's, for a tool a source builds for itself.
+# compiler the build machine's, for a tool a source builds for itself. A folder
+# the layout names otherwise than the default one does is told to meson, ahead
+# of the recipe's own arguments, of which the last counts.
 _meson() {
+	_renamed DATADIR && set -- --datadir "$_datadir" --mandir "$_datadir/man" --infodir "$_datadir/info" --localedir "$_datadir/locale" "$@"
+	_renamed BINDIR && set -- --bindir "$_bindir" "$@"
+	_renamed SBINDIR && set -- --sbindir "$_sbindir" "$@"
+	_renamed LIBDIR && set -- --libdir "$_libdir" "$@"
+	_renamed LIBEXECDIR && set -- --libexecdir "$_libexecdir" "$@"
+	_renamed SYSCONFDIR && set -- --sysconfdir "$_sysconfdir" "$@"
+	_renamed LOCALSTATEDIR && set -- --localstatedir "$_localstatedir" "$@"
 	if [ -n "${MESON_CROSS:-}" ]; then
 		CC=gcc CXX=g++ CFLAGS= CXXFLAGS= CPPFLAGS= LDFLAGS= meson setup --cross-file "$MESON_CROSS" "$@"
 	else

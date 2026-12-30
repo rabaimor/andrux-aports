@@ -68,9 +68,9 @@ _post_get_source() {
 	fi
 }
 _post_make_install() {
-	mkdir -p $pkgdir$_prefix/share/man/man1 $pkgdir$_prefix/share/man/man3;
-	cp "$builddir/docs/brotli.1" "$pkgdir$_prefix/share/man/man1/";
-	cp "$builddir"/docs/*.3 "$pkgdir$_prefix/share/man/man3/"
+	mkdir -p $pkgdir$_datadir/man/man1 $pkgdir$_datadir/man/man3;
+	cp "$builddir/docs/brotli.1" "$pkgdir$_datadir/man/man1/";
+	cp "$builddir"/docs/*.3 "$pkgdir$_datadir/man/man3/"
 }
 
 sha512sums="

@@ -318,7 +318,7 @@ package() {
 	install -m644 "$srcdir"/interfaces "$pkgdir/$_SYSCONFDIR"/network/interfaces
 	install -d "$pkgdir/$_LIBDIR"/dinit.d
 	local s; for s in networking crond syslog klogd; do
-		sed "s|@bindir@|$_bindir|g; s|@rundir@|$_rundir|g" "$srcdir"/$s.dinit > "$pkgdir/$_LIBDIR"/dinit.d/$s
+		sed "s|@bindir@|$_bindir|g; s|@sbindir@|$_sbindir|g; s|@rundir@|$_rundir|g" "$srcdir"/$s.dinit > "$pkgdir/$_LIBDIR"/dinit.d/$s
 		chmod 644 "$pkgdir/$_LIBDIR"/dinit.d/$s
 	done
 	install -Dm644 "$srcdir"/udhcpc.conf "$pkgdir/$_SYSCONFDIR"/udhcpc/udhcpc.conf
@@ -436,10 +436,10 @@ d84416b9f78c82f389ff0e810187083b11a632b081265fa63eda264296c90b87e77d5b6f2b3344bb
 ffbd3c5fe5d24f57966c1a27d74433bcb4a605037e0288f88f7f8588d56eeb7afec9e3a19397beb80ce05ab6cf57ff2c5c2f596a9c31bffa211fd6822f7df0a1  busyboxconfig-extras.android
 afc27da5f95bec3e3ccb5b1fcb5bd80a8317d8753e6c70cc0750d0875313e44bf2e487472c8499d7bbe5afba3e583c75548ccdcff4dcadc94bb791f53fb77ba3  dad.if-up
 5597e4583d282b2c936adfdbd76e4cb42412f02e917d7c25229a3885b09ad419487137789436d584cad18f83f0ea4084a03151a7c4f1df1586807a8dfa583287  interfaces
-47734885ef49ca77808f5b7fdbc31d2c2ac5588c430b2a22eeb0e0e5259a166432da58bf692e37a3bc311f8dc950d7e1d36d2f914c50abfa0bbb5eeb60f1bd1b  networking.dinit
-a84fd9c22cf0084ad13542eeccbd4ebe57c1910ad4589e5c7dea035d5631591bd8170ffd858c494d4fa04e2cab94417f5552f5b3de2b516d728e1b5ef3120da5  crond.dinit
-3be727cebb147027f83d11b2e7d01e738938b86d6449a3e9dddde49f965de21c7e70a3ae8235c0934b1089aff255ad614a42e1c960f198132cf0da4f4b64d845  syslog.dinit
-56bbc403fcf3df6fb035bfb092353d62521ee361c88e82d2113bb6fc437d57c78bf08eac19440f98efe3f25b46d158032fb96e9bd5fa9f73be57b7a3f85edba4  klogd.dinit
+af908b5c92a110c9c67013f7f92d7fa04cd70b111ba1bd6d7fff8b06819b29d0a56e6a55c1ab73ad04824e19afd2ea5668acc64e8b9279f1945bcd6903f846ea  networking.dinit
+13f66fc7c92f48fce727de4a217d4da31308fea3fb3be060742407ab668ab5dda3c70701a9372a84ea3976c30dcc9bd0943a5f6e07f8ac2c905ffcfedf0d7a25  crond.dinit
+335285e6a090b65c9cf6917499adde8f7588877820f7699eaa9678a391235f897edefcdc8505fa7d077df26e63fbbffb89abb52c7b84f346d1b4668870cff4b0  syslog.dinit
+9ea9a4cd7d39deffbc356befb698a2fd88bae5362917a2a24f90f68fc3e1c367ef96ae75fd0e882915b87b37959c10cfbd81f9513e155d8fd0eca0888ea1de0f  klogd.dinit
 1c7c78afb274d1316725b22585452efd7de9a80ad326f099f25e34d0877c5d81ced579e2dc795314221e316f58071374f61ee22c6ffd34072266525f65d3614c  ssl_client.c
 6a34185447d48537317379181abc703f47f93f6a5399d8dcb33fcb0d9247c8659ef739b011ec9e16052505d9a5e4950d557d7f5a8236f5744be0b206390e9a10  default.script
 5f9ff70f99a970e88460c0de81a6637d8a82252fba6715e259833f16ed8cbfc3440972b1fa454eb77dbbcd1e244774c96b4eef96f71a2b67a9039a0dd5e6fc1e  udhcpc.conf

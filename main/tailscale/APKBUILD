@@ -65,17 +65,17 @@ package() {
 	# Alpine's OpenRC service as a dinit one, as root, which Alpine's is by
 	# default too, its log Alpine's file. What /dev lacks on an older
 	# Android, the device's usual place, is a line of tmpfiles.d
-	install -d "$pkgdir/$_PREFIX/lib/dinit.d" "$pkgdir/$_PREFIX/lib/tmpfiles.d"
+	install -d "$pkgdir/$_LIBDIR/dinit.d" "$pkgdir/$_LIBDIR/tmpfiles.d"
 	printf '%s\n' "# tailscale: Tailscale's daemon, as Alpine's tailscale service runs it; installed, not enabled" \
 		"type = process" \
 		"command = $_sbindir/tailscaled --socket=$_rundir/tailscale/tailscaled.sock --state=$_localstatedir/lib/tailscale/tailscaled.state --port=41641 --no-logs-no-support" \
 		"restart = yes" \
 		"# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends" \
-		"log-type = file" "logfile = $_localstatedir/log/tailscaled.log" "logfile-permissions = 0640" > "$pkgdir/$_PREFIX/lib/dinit.d/tailscale"
+		"log-type = file" "logfile = $_localstatedir/log/tailscaled.log" "logfile-permissions = 0640" > "$pkgdir/$_LIBDIR/dinit.d/tailscale"
 	printf '%s\n' "# the network device's node by the name Linux programs open" \
 		"d /dev/net 0755 root root -" \
-		"L /dev/net/tun - - - - /dev/tun" > "$pkgdir/$_PREFIX/lib/tmpfiles.d/tailscale.conf"
-	chmod 644 "$pkgdir/$_PREFIX/lib/dinit.d/tailscale" "$pkgdir/$_PREFIX/lib/tmpfiles.d/tailscale.conf"
+		"L /dev/net/tun - - - - /dev/tun" > "$pkgdir/$_LIBDIR/tmpfiles.d/tailscale.conf"
+	chmod 644 "$pkgdir/$_LIBDIR/dinit.d/tailscale" "$pkgdir/$_LIBDIR/tmpfiles.d/tailscale.conf"
 
 	# Alpine's, and copytruncate: dinit keeps the file open
 	install -d "$pkgdir/$_SYSCONFDIR/logrotate.d"

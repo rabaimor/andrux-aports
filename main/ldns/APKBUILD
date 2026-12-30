@@ -69,8 +69,8 @@ _pre_configure() {
 	autoreconf -fi
 }
 _post_make_install() {
-	mkdir -p $pkgdir$_prefix/lib/pkgconfig;
-	cp packaging/libldns.pc $pkgdir$_prefix/lib/pkgconfig/libldns.pc
+	mkdir -p $pkgdir$_libdir/pkgconfig;
+	cp packaging/libldns.pc $pkgdir$_libdir/pkgconfig/libldns.pc
 }
 
 sha512sums="

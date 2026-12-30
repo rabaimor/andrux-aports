@@ -69,8 +69,8 @@ _pre_configure() {
 	autoreconf -fi
 }
 _post_make_install() {
-	ln -sfr $_prefix/bin/dash $pkgdir$_prefix/bin/sh;
-	ln -sfr $_prefix/share/man/man1/dash.1 $pkgdir$_prefix/share/man/man1/sh.1
+	ln -sfr $_bindir/dash $pkgdir$_bindir/sh;
+	ln -sfr $_datadir/man/man1/dash.1 $pkgdir$_datadir/man/man1/sh.1
 }
 
 sha512sums="

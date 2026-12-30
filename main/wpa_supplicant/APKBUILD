@@ -73,7 +73,7 @@ package() {
 	# Arch's wpa_supplicant@.service as a dinit service, one file for every
 	# interface: wpa_supplicant@wlan0 reads wpa_supplicant-wlan0.conf;
 	# installed, not enabled
-	install -d "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d"
+	install -d "$pkgdir/$_ROOT/$_LIBDIR/dinit.d"
 	printf '%s\n' "# wpa_supplicant@INTERFACE: the Wi-Fi client on one interface, as Arch's" \
 		"# wpa_supplicant@.service runs it, its networks in" \
 		"# $_sysconfdir/wpa_supplicant/wpa_supplicant-INTERFACE.conf; installed, not enabled" \
@@ -81,8 +81,8 @@ package() {
 		"command = $_sbindir/wpa_supplicant -c$_sysconfdir/wpa_supplicant/wpa_supplicant-\$1.conf -i\$1" \
 		"restart = yes" \
 		"before = networking" \
-		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
-	chmod 644 "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/wpa_supplicant"
+		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_LIBDIR/dinit.d/wpa_supplicant"
+	chmod 644 "$pkgdir/$_ROOT/$_LIBDIR/dinit.d/wpa_supplicant"
 	_shebangs
 	_manpages
 	_reroot

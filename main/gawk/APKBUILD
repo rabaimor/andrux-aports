@@ -76,7 +76,7 @@ package() {
 	_reroot
 }
 _pre_configure() {
-	rm -f "$_prefix/bin/awk";
+	rm -f "$_bindir/awk";
 	cp -v extension/Makefile.in extension/Makefile.in.orig;
 	sed -e 's/check-recursive all-recursive: check-for-shared-lib-support/check-recursive all-recursive:/' extension/Makefile.in.orig > extension/Makefile.in
 }

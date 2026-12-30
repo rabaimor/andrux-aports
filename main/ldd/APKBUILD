@@ -37,8 +37,8 @@ package() {
 	_reroot
 }
 _make_install() {
-	local _READELF="$pkgdir$_prefix/bin/greadelf";
-	local ldd="$pkgdir$_prefix/bin/ldd";
+	local _READELF="$pkgdir$_bindir/greadelf";
+	local ldd="$pkgdir$_bindir/ldd";
 	mkdir -p "$(dirname "${ldd}")";
 	rm -rf "${ldd}";
 	sed "$startdir/ldd.in" -e "s|@ARCH_BITS@|${_bits}|g" -e "s|@READELF@|${_READELF}|g" > "${ldd}";

@@ -42,7 +42,7 @@ _make() {
 }
 _make_install() {
 	cd $builddir/src;
-	$CC -std=c99 -shared -fPIC $LDFLAGS -o $pkgdir$_prefix/lib/libvterm.so -Wl,-soname=libvterm.so *.c -I../include -I.;
+	$CC -std=c99 -shared -fPIC $LDFLAGS -o $pkgdir$_libdir/libvterm.so -Wl,-soname=libvterm.so *.c -I../include -I.;
 	cp ../include/*.h $pkgdir$_prefix/include/
 }
 

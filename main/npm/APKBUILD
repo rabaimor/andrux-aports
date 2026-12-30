@@ -73,19 +73,14 @@ package() {
 	cp -r "$builddir"/* "$destdir"/
 	sed -e "s|/etc/|$_sysconfdir/|" -e "s|=/usr/local|=$_ROOT/$_LOCALDIR|" "$srcdir"/npmrc > "$destdir"/npmrc
 
-	cd "$pkgdir$_ROOT"
+	mkdir -p "$pkgdir$_bindir" "$pkgdir$_datadir/licenses/$pkgname"
+	ln -sr "$destdir"/bin/npm-cli.js "$pkgdir$_bindir"/npm
+	ln -sr "$destdir"/bin/npx-cli.js "$pkgdir$_bindir"/npx
+	ln -sr "$destdir"/node_modules/node-gyp/bin/node-gyp.js "$pkgdir$_bindir"/node-gyp
 
-	mkdir -p usr/bin
-	ln -s ../lib/node_modules/npm/bin/npm-cli.js usr/bin/npm
-	ln -s ../lib/node_modules/npm/bin/npx-cli.js usr/bin/npx
-	ln -s ../lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js usr/bin/node-gyp
-
-	mkdir -p usr/share
-	mv "$destdir"/man usr/share/
-	ln -s ../../../share/man "$destdir"/man
-
-	mkdir -p usr/share/licenses/$pkgname
-	mv "$destdir"/LICENSE usr/share/licenses/$pkgname/
+	mv "$destdir"/man "$pkgdir$_datadir"/
+	ln -sr "$pkgdir$_datadir"/man "$destdir"/man
+	mv "$destdir"/LICENSE "$pkgdir$_datadir/licenses/$pkgname"/
 
 	install -D -m644 "$destdir"/lib/utils/completion.sh \
 		"$pkgdir$_datadir"/bash-completion/completions/npm

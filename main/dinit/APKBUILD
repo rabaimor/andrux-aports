@@ -36,6 +36,7 @@ build() {
 	ld="$LDFLAGS -static -static-libstdc++ $(cat "$_datadir/libbionic-compat/wrap.flags") $_libdir/libbionic-compat.a" || return 1
 	./configure --platform=Linux \
 		--prefix="$_prefix" \
+		--bindir="$_bindir" \
 		--sbindir="$_sbindir" \
 		--mandir="$_datadir/man" \
 		--syscontrolsocket="$_rundir/dinitctl" \
@@ -50,15 +51,14 @@ build() {
 package() {
 	make DESTDIR="$pkgdir" install
 	_reroot
-	# the boot files in the prefix's lib/dinit.d, where the patch has dinit
-	# look, whatever the layout's LIBDIR
+	# the boot files in the layout's lib/dinit.d, where the patch has dinit look
 	# the boot service a user's own dinit, dinit --user, starts by default,
 	# upstream shipping none; each user's services enabled into its own
 	# folder, as systemd --user's default.target takes them on Arch:
 	# dinitctl --user enable <service> links it into ~/.config/dinit.d/boot.d,
 	# a folder the user makes first, since dinitctl makes none
-	install -d "$pkgdir/$_PREFIX/lib/dinit.d/user"
-	cat > "$pkgdir/$_PREFIX/lib/dinit.d/user/boot" <<-'EOS'
+	install -d "$pkgdir/$_LIBDIR/dinit.d/user"
+	cat > "$pkgdir/$_LIBDIR/dinit.d/user/boot" <<-'EOS'
 		# boot: a user's own dinit starts it; its services are those the user enables
 		type = internal
 		waits-for.d = $HOME/.config/dinit.d/boot.d
@@ -68,12 +68,12 @@ package() {
 	# etc/dinit.d/boot.d, the folder shipped empty; tmpfiles' rules run by
 	# initrc before dinit starts (12-15), so nothing for them here
 	install -d "$pkgdir/$_SYSCONFDIR/dinit.d/boot.d"
-	cat > "$pkgdir/$_PREFIX/lib/dinit.d/boot" <<-EOS
+	cat > "$pkgdir/$_LIBDIR/dinit.d/boot" <<-EOS
 		# boot: the system's dinit starts it; its services are those root enables
 		type = internal
 		waits-for.d = $_sysconfdir/dinit.d/boot.d
 	EOS
-	chmod 644 "$pkgdir/$_PREFIX/lib/dinit.d/user/boot" "$pkgdir/$_PREFIX/lib/dinit.d/boot"
+	chmod 644 "$pkgdir/$_LIBDIR/dinit.d/user/boot" "$pkgdir/$_LIBDIR/dinit.d/boot"
 	_manpages
 }
 

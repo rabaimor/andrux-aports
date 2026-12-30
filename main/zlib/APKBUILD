@@ -52,7 +52,11 @@ _pre_configure() {
 	LDFLAGS="${LDFLAGS} -Wl,--undefined-version"
 }
 _configure() {
-	"$builddir/configure" --prefix=$_prefix --shared
+	# its own script, not autoconf's: a layout's other folders told by name
+	set -- --prefix=$_prefix --shared
+	_renamed LIBDIR && set -- "$@" --libdir="$_libdir"
+	_renamed DATADIR && set -- "$@" --mandir="$_datadir/man"
+	"$builddir/configure" "$@"
 }
 
 sha512sums="

@@ -69,7 +69,7 @@ package() {
 }
 _post_make_install() {
 	NANORC=$pkgdir$_sysconfdir/nanorc;
-	echo "include \"$_prefix/share/nano/*nanorc\"" > "$NANORC"
+	echo "include \"$_datadir/nano/*nanorc\"" > "$NANORC"
 }
 
 sha512sums="

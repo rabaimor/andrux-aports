@@ -51,8 +51,8 @@ _pre_configure() {
 	CPPFLAGS="${CPPFLAGS} -DARG_MAX=131072 -DVERSION=\\\"${pkgver}\\\""
 }
 _post_make_install() {
-	mkdir -p $pkgdir$_prefix/share/man/man1;
-	install -m644 $builddir/doc/proot/man.1 $pkgdir$_prefix/share/man/man1/proot.1
+	mkdir -p $pkgdir$_datadir/man/man1;
+	install -m644 $builddir/doc/proot/man.1 $pkgdir$_datadir/man/man1/proot.1
 }
 
 sha512sums="

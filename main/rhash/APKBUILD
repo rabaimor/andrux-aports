@@ -55,7 +55,7 @@ _make() {
 _make_install() {
 	make -j1 install install-pkg-config;
 	make -j1 -C librhash install-lib-headers;
-	ln -sf $_prefix/lib/librhash.so.1 $pkgdir$_prefix/lib/librhash.so
+	ln -sf $_libdir/librhash.so.1 $pkgdir$_libdir/librhash.so
 }
 _post_massage() {
 	local _SOVERSION_GUARD_FILES="lib/librhash.so.1";

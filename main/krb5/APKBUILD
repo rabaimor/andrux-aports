@@ -100,8 +100,8 @@ _post_make_install() {
 	install -dm 700 $pkgdir$_localstatedir/krb5kdc;
 	install -pm 600 $builddir/config-files/kdc.conf $pkgdir$_localstatedir/krb5kdc/kdc.conf;
 	install -pm 600 $builddir/config-files/krb5.conf $pkgdir$_sysconfdir/krb5.conf;
-	install -dm 700 $pkgdir$_prefix/share/aclocal;
-	install -m 600 $builddir/util/ac_check_krb5.m4 $pkgdir$_prefix/share/aclocal
+	install -dm 700 $pkgdir$_datadir/aclocal;
+	install -m 600 $builddir/util/ac_check_krb5.m4 $pkgdir$_datadir/aclocal
 }
 
 sha512sums="

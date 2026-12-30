@@ -95,18 +95,18 @@ package() {
 	# dbus is its command, started once it has printed its address, as the
 	# dinit service of Chimera Linux waits for it. Installed, not enabled:
 	# a service that needs the bus names it.
-	install -d "$pkgdir$_prefix/lib/dinit.d"
+	install -d "$pkgdir$_libdir/dinit.d"
 	printf '%s\n' "# dbus-pre: the folder of the system bus's socket, made before dbus starts" \
 		"type = scripted" \
 		"command = $_bindir/install -d -m 755 -o root -g messagebus $_rundir/dbus" \
-		> "$pkgdir$_prefix/lib/dinit.d/dbus-pre"
+		> "$pkgdir$_libdir/dinit.d/dbus-pre"
 	printf '%s\n' "# dbus: the system message bus, as Alpine's service for OpenRC runs it; installed, not enabled" \
 		"type = process" \
 		"command = $_bindir/dbus-daemon --system --nofork --nopidfile --syslog-only --print-address=4" \
 		"ready-notification = pipefd:4" \
 		"depends-on: dbus-pre" \
-		> "$pkgdir$_prefix/lib/dinit.d/dbus"
-	chmod 644 "$pkgdir$_prefix/lib/dinit.d/dbus-pre" "$pkgdir$_prefix/lib/dinit.d/dbus"
+		> "$pkgdir$_libdir/dinit.d/dbus"
+	chmod 644 "$pkgdir$_libdir/dinit.d/dbus-pre" "$pkgdir$_libdir/dinit.d/dbus"
 	_manpages
 	_reroot
 }

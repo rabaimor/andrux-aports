@@ -90,14 +90,14 @@ package() {
 	cd "$pkgdir"
 
 	# Alpine's OpenRC service as a dinit one; installed, not enabled
-	install -d "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d"
+	install -d "$pkgdir/$_ROOT/$_LIBDIR/dinit.d"
 	printf '%s\n' "# unbound: the validating, caching DNS resolver; installed, not enabled" \
 		"type = process" \
 		"command = $_sbindir/unbound -d" \
 		"restart = yes" \
 		"# no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends" \
-		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/unbound"
-	chmod 644 "$pkgdir/$_ROOT/$_PREFIX/lib/dinit.d/unbound"
+		"@meta enable-via solo" > "$pkgdir/$_ROOT/$_LIBDIR/dinit.d/unbound"
+	chmod 644 "$pkgdir/$_ROOT/$_LIBDIR/dinit.d/unbound"
 	install -d -m755 "$pkgdir$_sysconfdir"/unbound/unbound.conf.d
 	_shebangs
 	_manpages

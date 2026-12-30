@@ -451,8 +451,8 @@ stops it (other-root.py).
 +		JOBS="$JOBS" \
 +		@bindir@/sh -c 'cd "$1" && shift && exec "$@"' - "$root/home/user/aports/$repo/$pkgname" \
 +		@bindir@/abuild $force $verbose rootbld_actions
-+	[ "$root" = @root@ ] || in_build_root @bindir@/python3 -I @sharedir@/other-root.py @root@ "$root/tmp/pkg" ||
-+		die "a file of $pkgname names @root@, the tools' root, not $root"
++	[ "$root" = @root@ ] || in_build_root @bindir@/python3 -I @sharedir@/other-root.py @root@ "$root/tmp/pkg" "$root/home/user/layout" ||
++		die "$pkgname is not whole for $root: the files above name @root@, the tools' root, or lie outside its layout's folders"
 +
 +	# what was built is root's from here on, in root's own repository
 +	for dir in "$BUILD_ROOT/home/user/packages/$repo"/*/; do

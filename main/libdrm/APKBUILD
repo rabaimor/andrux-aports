@@ -53,7 +53,7 @@ _pre_configure() {
 	CFLAGS="${CFLAGS} -DANDROID"
 }
 _install_license() {
-	install -Dm644 -t $pkgdir$_prefix/share/doc/$pkgname $startdir/LICENSE
+	install -Dm644 -t $pkgdir$_datadir/doc/$pkgname $startdir/LICENSE
 }
 
 sha512sums="

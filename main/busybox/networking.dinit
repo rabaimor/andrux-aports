@@ -2,6 +2,6 @@
 # ifdown; started once one of them is up; installed, not enabled; enabled, it runs while Android is stopped, in solo
 type = scripted
 command = @bindir@/sh -c "ifup -a || test -s @rundir@/ifstate"
-stop-command = @bindir@/ifdown -a
+stop-command = @sbindir@/ifdown -a
 log-type = buffer
 @meta enable-via solo

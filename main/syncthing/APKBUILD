@@ -67,19 +67,19 @@ _make() {
 	go run build.go -goos "${GO_OS}" -goarch "${GO_ARCH}" -cc "${_CC}" -version "v${pkgver}" -no-upgrade build
 }
 _make_install() {
-	cp "${GOPATH}"/src/github.com/syncthing/syncthing/syncthing $pkgdir$_prefix/bin/;
+	cp "${GOPATH}"/src/github.com/syncthing/syncthing/syncthing $pkgdir$_bindir/;
 	for section in 1 5 7;
 	do
-		local MANDIR=$pkgdir$_prefix/share/man/man$section;
+		local MANDIR=$pkgdir$_datadir/man/man$section;
 		mkdir -p $MANDIR;
 		cp $builddir/man/*.$section $MANDIR;
 	done;
-	mkdir -p "$pkgdir$_prefix/lib/dinit.d/user";
-	cat > "$pkgdir$_prefix/lib/dinit.d/syncthing" <<-EOS
+	mkdir -p "$pkgdir$_libdir/dinit.d/user";
+	cat > "$pkgdir$_libdir/dinit.d/syncthing" <<-EOS
 # syncthing: Syncthing for the system, as Alpine's service runs it; installed, not enabled.
 # Who it runs as is the line run-as; the folder after --home is that user's to write.
 type = process
-command = $_prefix/bin/syncthing serve --home=$_localstatedir/lib/syncthing --no-browser --no-restart
+command = $_bindir/syncthing serve --home=$_localstatedir/lib/syncthing --no-browser --no-restart
 run-as = syncthing
 restart = yes
 # no after = networking until dinit's issue 609 is fixed: it would keep networking up once solo ends
@@ -87,10 +87,10 @@ log-type = file
 logfile = $_localstatedir/log/syncthing.log
 logfile-permissions = 0640
 EOS
-	cat > "$pkgdir$_prefix/lib/dinit.d/user/syncthing" <<-EOS
+	cat > "$pkgdir$_libdir/dinit.d/user/syncthing" <<-EOS
 # syncthing: Syncthing for this user, as Arch's syncthing.service runs it; installed, not enabled
 type = process
-command = $_prefix/bin/syncthing serve --no-browser --no-restart
+command = $_bindir/syncthing serve --no-browser --no-restart
 restart = on-failure
 log-type = buffer
 EOS

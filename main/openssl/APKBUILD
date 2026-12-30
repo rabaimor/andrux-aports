@@ -91,7 +91,8 @@ build() {
 # the package's paths are relative to the root, as apk installs it there
 package() {
 	depends="libssl$_abiver=$pkgver-r$pkgrel libcrypto$_abiver=$pkgver-r$pkgrel"
-	make DESTDIR="$pkgdir" install
+	# Configure asks for no folder but the libraries': the others are make's
+	make DESTDIR="$pkgdir" bindir="$_bindir" MANDIR="$_datadir/man" DOCDIR="$_datadir/doc/openssl" install
 	_manpages
 	_reroot
 	# the private keys' folder root's alone, Alpine's

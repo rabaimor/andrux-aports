@@ -1,5 +1,5 @@
 # crond: Alpine's, root's crontab and each user's, etc/crontabs; installed, not enabled
 type = process
-command = @bindir@/crond -f -d 8
+command = @sbindir@/crond -f -d 8
 restart = yes
 log-type = buffer
