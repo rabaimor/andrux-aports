@@ -1,0 +1,13 @@
+A recipe finds what lies beside it by abuild's own startdir, which was not set
+where the recipes are read here: layout.sh, which each of ours starts with.
+
+--- a/aports/db.lua
++++ b/aports/db.lua
+@@ -117,6 +117,7 @@
+ 			dir="${i%/APKBUILD}";
+ 			[ -n "$dir" ] || exit 1;
+ 			cd "$dir";
++			startdir="$dir";
+ 			. ./APKBUILD;
+ 			echo $dir\\$pkgname\\$pkgver\\$pkgrel\\$pkgdesc\\$arch\\$license\\$options\\$depends\\$makedepends $makedepends_host $makedepends_build\\$checkdepends\\$subpackages\\$linguas\\$source\\$url\\$provides ;
+ 		done;

@@ -1,0 +1,41 @@
+# lua-aports: by hand, Alpine's recipe (main/lua-aports), the layout's folders
+# in place of /usr and /etc: ap, which prints recipes in the order they are
+# to be built, and buildrepo, which builds a folder of them. No manual pages,
+# with no scdoc.
+. "$startdir/../layout.sh"
+pkgname=lua-aports
+pkgver=1.3.2
+pkgrel=0
+pkgdesc="Lua modules for parsing aports tree"
+url="https://gitlab.alpinelinux.org/alpine/lua-aports"
+arch="noarch"
+license="MIT"
+options="!check"
+_luaver=5.5
+depends="
+	abuild
+	lua$_luaver
+	lua$_luaver-cjson
+	lua$_luaver-filesystem
+	lua$_luaver-optarg
+	"
+source="$pkgname-$pkgver.tar.gz::https://gitlab.alpinelinux.org/alpine/lua-aports/-/archive/$pkgver/lua-aports-$pkgver.tar.gz
+	startdir.patch
+	"
+
+prepare() {
+	default_prepare
+	_paths aports/abuild.lua bin/buildrepo.lua
+	sed -i "s|/etc/buildrepo|$_sysconfdir/buildrepo|" bin/buildrepo.lua
+}
+
+package() {
+	make DESTDIR="$pkgdir" prefix="$_prefix" bindir="$_bindir" sharedir="$_datadir" install-lib install-bin
+	_shebangs
+	_reroot
+}
+
+sha512sums="
+5f931aa58eaa8bd5cb3344c3e190b14dd84d6c66e36494a6d760b26a46271e74b4e4430446aa8b751b919333ebe020118ca2e994b0e29096a1a9475f6d5e5c80  lua-aports-1.3.2.tar.gz
+3bf03dd88d4b5e34980cd9cc61b18320bbaf25481e268b509ac6fde934f24feaf91f27839a7f995e9346912b5d89dc8833c8a48b312a1439f47f4c58a776ba9d  startdir.patch
+"
