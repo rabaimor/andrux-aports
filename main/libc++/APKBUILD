@@ -4,6 +4,8 @@
 # package is built with, so its version is the NDK's. Termux's recipe
 # fetches the NDK only when building on the phone; here it is the
 # toolchain's. Mode 755, as Alpine's libraries, not Termux's 700.
+# A phone that builds has no such folder: there the same files are taken from
+# the packages of this recipe its tools are, which hold no path.
 # -dev and -static are the same toolchain's headers and archives, for a
 # compiler on the phone, and the unwinder every program built by clang takes
 # in, by the names Alpine gives LLVM's.
@@ -16,6 +18,7 @@ url="https://libcxx.llvm.org/"
 arch="aarch64 armv7 x86_64"
 license="NCSA"
 options="!check !strip"
+makedepends_build="libc++-static llvm-libunwind-dev"
 subpackages="$pkgname-dev $pkgname-static llvm-libunwind-dev:unwind_dev llvm-libunwind-static:unwind_static"
 source=""
 
@@ -26,17 +29,27 @@ package() {
 	armv7) t=arm-linux-androideabi ;;
 	x86_64) t=x86_64-linux-android ;;
 	esac
-	local from="${NDK:?the toolchain of the builder}/sysroot/usr" to="$pkgdir/$_LIBDIR/$t" f
-	install -D -m 755 "$from/lib/$t/libc++_shared.so" "$pkgdir/$_LIBDIR/libc++_shared.so"
+	local include="$_includedir" lib="$_libdir" to="$pkgdir/$_LIBDIR/$t" shared unwind
+	if [ -n "${NDK:-}" ]; then
+		include=$NDK/sysroot/usr/include lib=$NDK/sysroot/usr/lib/$t
+		shared=$lib/libc++_shared.so unwind=$(echo "$NDK"/lib/clang/*/lib/linux/${t%%-*}/libunwind.a)
+	else
+		# for another root than the tools' own, BUILD_SYSROOT is theirs (abuild)
+		[ -z "${BUILD_SYSROOT:-}" ] || include=$BUILD_SYSROOT/usr/include lib=$BUILD_SYSROOT/usr/lib
+		shared=$lib/libc++_shared.so
+		lib=$lib/$t
+		unwind=$lib/libunwind.a
+	fi
+	install -D -m 755 "$shared" "$pkgdir/$_LIBDIR/libc++_shared.so"
 
 	mkdir -p "$pkgdir/$_PREFIX/include" "$to/$API"
-	cp -R "$from/include/c++" "$from/include/libunwind.h" "$from/include/__libunwind_config.h" \
+	cp -R "$include/c++" "$include/libunwind.h" "$include/__libunwind_config.h" \
 		"$pkgdir/$_PREFIX/include/"
 	# in the folders bionic-dev has: libc++.so and libc++.a are the linker's
 	# scripts that name the libraries
-	cp "$from/lib/$t/$API/libc++.so" "$from/lib/$t/$API/libc++.a" "$to/$API/"
-	cp "$from/lib/$t"/libc++*.a "$to/"
-	cp "$NDK"/lib/clang/*/lib/linux/${t%%-*}/libunwind.a "$to/"
+	cp "$lib/$API/libc++.so" "$lib/$API/libc++.a" "$to/$API/"
+	cp "$lib"/libc++*.a "$to/"
+	cp "$unwind" "$to/"
 	$STRIP -g "$to"/lib*.a
 	find "$pkgdir/$_PREFIX/include" "$to" -type d -exec chmod 755 {} +
 	find "$pkgdir/$_PREFIX/include" "$to" -type f -exec chmod 644 {} +
