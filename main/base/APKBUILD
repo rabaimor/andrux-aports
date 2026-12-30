@@ -4,10 +4,11 @@
 # this leaves out:
 # openrc, dinit in its place; musl-utils, bionic being Android's own;
 # alpine-conf, the installer in its place; and alpine-release, whose
-# os-release baselayout ships. busybox-binsh is named here since no script
-# of the base asks for /bin/sh, which pulls it in on Alpine.
+# os-release baselayout ships. /bin/sh is named here since no script of the
+# base asks for it, which pulls it in on Alpine: busybox-binsh by its
+# priority, or another of the packages that provide it, as bash-binsh.
 pkgname=base
-pkgver=2026.12.22
+pkgver=2026.12.30
 pkgrel=0
 pkgdesc="Meta package for the minimal base"
 url="https://github.com/rabaimor"
@@ -19,7 +20,7 @@ depends="
 	baselayout
 	bionicbox
 	busybox
-	busybox-binsh
+	/bin/sh
 	busybox-suid
 	dinit
 	opentmpfiles
