@@ -19,7 +19,8 @@ build() {
 }
 
 package() {
-	make USE_SSL=1 PREFIX="$pkgdir$_prefix" install
+	make USE_SSL=1 PREFIX="$pkgdir$_prefix" INSTALL_LIBRARY_PATH="$pkgdir$_libdir" install
+	! _renamed LIBDIR || sed -i "s|^libdir=.*|libdir=$_libdir|" "$pkgdir$_libdir"/pkgconfig/*.pc
 	_shebangs
 	_manpages
 	_reroot

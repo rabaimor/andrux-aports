@@ -30,8 +30,11 @@ build() {
 	unset LD
 	export CFLAGS="$CFLAGS -O2"
 	export CXXFLAGS="$CXXFLAGS -O2"
+	# it takes no library folder outside its prefix
+	local prefix="$_prefix"
+	! _renamed LIBDIR || prefix=$_ROOT
 	./configure \
-		--prefix="$_prefix" \
+		--prefix="$prefix" \
 		--libdir="$_libdir" \
 		--disable-install-srcs \
 		--disable-static \
@@ -54,6 +57,12 @@ build() {
 
 package() {
 	make DESTDIR="$pkgdir" install
+	if _renamed LIBDIR; then
+		mkdir -p "$pkgdir$_prefix" "$pkgdir${_bindir%/*}"
+		mv "$pkgdir$_ROOT"/include "$pkgdir$_includedir"
+		[ "$_bindir" = "$_ROOT/bin" ] || mv "$pkgdir$_ROOT"/bin "$pkgdir$_bindir"
+		sed -i "s|^includedir=.*|includedir=$_includedir|" "$pkgdir$_libdir"/pkgconfig/vpx.pc
+	fi
 	_shebangs
 	_manpages
 	_reroot

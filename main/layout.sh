@@ -261,6 +261,14 @@ _system_names() {
 	done
 	export PATH="$srcdir/.names:$PATH"
 }
+# _amove_bin NAME...: a program split off from wherever the source put it: the
+# tools of root's alone have a folder of theirs in some layouts
+_amove_bin() {
+	local n
+	for n; do
+		if [ -e "$pkgdir/$_BINDIR/$n" ]; then amove $_BINDIR/$n; else amove $_SBINDIR/$n; fi
+	done
+}
 # _pc FILE...: a .pc file written for the prefix alone told each renamed folder,
 # where it has ${prefix}/lib and its kind
 _pc() {

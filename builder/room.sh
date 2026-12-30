@@ -69,8 +69,12 @@ make)
 	# Alpine; a package holds their names, the numbers here end with the room
 	# the one who builds is "builder", on a machine of that name, its home the
 	# system's /root: a program that keeps who built it, or where, keeps these
+	# all of it in an overlay over etc: a file of the machine's replaced while a
+	# room runs, as ldconfig replaces its cache at every install, takes a mount
+	# on it away in every room
 	hostname builder
-	mkdir /mnt/.accounts
+	mkdir -p /mnt/.accounts/etc /mnt/.accounts/work
+	mount -t overlay etc -o "lowerdir=/etc,upperdir=/mnt/.accounts/etc,workdir=/mnt/.accounts/work" /mnt/etc
 	cp /etc/group /mnt/.accounts/
 	sed "s%^[^:]*:\([^:]*\):$ROOM_UID:.*%builder:\1:$ROOM_UID:$ROOM_GID::$root/root:/bin/sh%" /etc/passwd > /mnt/.accounts/passwd
 	(cd "$1" && startdir=$1 CTARGET_ARCH=$CARCH sh -c '. ./APKBUILD > /dev/null
@@ -84,14 +88,15 @@ make)
 			[ -z "$a" ] || grep -q "^$a:" /mnt/.accounts/group || echo "$a:x:$((n += 1)):" >> /mnt/.accounts/group
 		done
 	}
-	for f in passwd group; do mount --bind "/mnt/.accounts/$f" "/mnt/etc/$f"; done
+	for f in passwd group; do rm -f "/mnt/etc/$f"; cp "/mnt/.accounts/$f" "/mnt/etc/$f"; done
 	# the build machine's libraries in folders of their own, told to its loader
 	# by the cache it reads anyway: LD_LIBRARY_PATH would send the phone's
 	# programs, which run here too, to those of the same name
 	if [ -n "${LD_LIBRARY_PATH:-}" ]; then
 		{ echo "$LD_LIBRARY_PATH" | tr : '\n'; echo "include /etc/ld.so.conf"; } > /mnt/.accounts/ld.so.conf
 		ldconfig -X -f /mnt/.accounts/ld.so.conf -C /mnt/.accounts/ld.so.cache
-		mount --bind /mnt/.accounts/ld.so.cache /mnt/etc/ld.so.cache
+		rm -f /mnt/etc/ld.so.cache
+		cp /mnt/.accounts/ld.so.cache /mnt/etc/ld.so.cache
 	fi
 	if [ -n "${ROOM_ANDROID:-}" ]; then
 		mkdir -p /mnt/system /mnt/apex /mnt/linkerconfig
