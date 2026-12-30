@@ -13,3 +13,7 @@ leptonica leptonica-doc
 unzip unzip-doc
 zip zip-doc
 libssh libssh-doc
+py3-packaging py3-packaging-pyc
+py3-setuptools py3-setuptools-pyc
+x265 x265-libs
+util-linux util-linux-static

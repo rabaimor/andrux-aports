@@ -55,9 +55,9 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf share/bash-completion/completions/interdiff
-	rm -rf share/bash-completion/completions/makepkg
-	rm -rf share/bash-completion/completions/tmux
+	rm -rf "$pkgdir$_datadir"/bash-completion/completions/interdiff
+	rm -rf "$pkgdir$_datadir"/bash-completion/completions/makepkg
+	rm -rf "$pkgdir$_datadir"/bash-completion/completions/tmux
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

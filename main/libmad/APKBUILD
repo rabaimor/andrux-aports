@@ -61,7 +61,7 @@ package() {
 	_reroot
 }
 _post_massage() {
-	local _GUARD_FILE="lib/libmad.so.0";
+	local _GUARD_FILE="$pkgdir$_libdir/libmad.so.0";
 	if [ ! -e "${_GUARD_FILE}" ]; then
 		die "file ${_GUARD_FILE} not found.";
 	fi

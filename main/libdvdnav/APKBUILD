@@ -57,7 +57,7 @@ _pre_configure() {
 	:
 }
 _post_massage() {
-	local _GUARD_FILE="lib/libdvdnav.so.4";
+	local _GUARD_FILE="$pkgdir$_libdir/libdvdnav.so.4";
 	if [ ! -e "${_GUARD_FILE}" ]; then
 		die "file ${_GUARD_FILE} not found.";
 	fi

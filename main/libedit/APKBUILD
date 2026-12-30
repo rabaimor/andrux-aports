@@ -60,8 +60,8 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf share/man/man7/editline.7
-	rm -rf share/man/man3/history.3
+	rm -rf "$pkgdir$_datadir"/man/man7/editline.7
+	rm -rf "$pkgdir$_datadir"/man/man3/history.3
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

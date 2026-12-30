@@ -59,9 +59,9 @@ package() {
 	cd "$_build"
 	_post_make_install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/rnano
-	rm -rf share/man/man1/rnano.1
-	rm -rf share/nano/man-html
+	rm -rf "$pkgdir$_bindir"/rnano
+	rm -rf "$pkgdir$_datadir"/man/man1/rnano.1
+	rm -rf "$pkgdir$_datadir"/nano/man-html
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

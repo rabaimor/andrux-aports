@@ -21,6 +21,7 @@ build() {
 		-DCMAKE_INSTALL_PREFIX:PATH=$_prefix \
 		-DBUILD_SHARED_LIBS=False \
 		-DBUILD_TESTS=ON \
+		-DDOC_INSTALL_DIR="$_datadir/doc/libsoxr" \
 		-DWITH_OPENMP=OFF \
 		-DCMAKE_BUILD_TYPE=None
 	cmake --build build-static
@@ -29,6 +30,7 @@ build() {
 		-DCMAKE_INSTALL_PREFIX:PATH=$_prefix \
 		-DBUILD_SHARED_LIBS=True \
 		-DBUILD_TESTS=ON \
+		-DDOC_INSTALL_DIR="$_datadir/doc/libsoxr" \
 		-DWITH_OPENMP=OFF \
 		-DCMAKE_BUILD_TYPE=None
 	cmake --build build-shared

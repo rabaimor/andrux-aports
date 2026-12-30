@@ -62,16 +62,16 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/add-shell
-	rm -rf bin/installkernel
-	rm -rf bin/remove-shell
-	rm -rf bin/update-shells
-	rm -rf bin/which
-	rm -rf share/man/man1/which.1
-	rm -rf share/man/man8/add-shell.8
-	rm -rf share/man/man8/installkernel.8
-	rm -rf share/man/man8/remove-shell.8
-	rm -rf share/man/man8/update-shells.8
+	rm -rf "$pkgdir$_bindir"/add-shell
+	rm -rf "$pkgdir$_bindir"/installkernel
+	rm -rf "$pkgdir$_bindir"/remove-shell
+	rm -rf "$pkgdir$_bindir"/update-shells
+	rm -rf "$pkgdir$_bindir"/which
+	rm -rf "$pkgdir$_datadir"/man/man1/which.1
+	rm -rf "$pkgdir$_datadir"/man/man8/add-shell.8
+	rm -rf "$pkgdir$_datadir"/man/man8/installkernel.8
+	rm -rf "$pkgdir$_datadir"/man/man8/remove-shell.8
+	rm -rf "$pkgdir$_datadir"/man/man8/update-shells.8
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

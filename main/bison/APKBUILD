@@ -58,7 +58,7 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf share/info/dir
+	rm -rf "$pkgdir$_datadir"/info/dir
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

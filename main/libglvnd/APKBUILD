@@ -74,7 +74,7 @@ _post_massage() {
 	local n;
 	for n in GL EGL GLESv1_CM GLESv2;
 	do
-		local f="lib/lib${n}.so";
+		local f="$pkgdir$_libdir/lib${n}.so";
 		if [ ! -e "${f}" ]; then
 			die "Shared library ${f} does not exist.";
 		fi;

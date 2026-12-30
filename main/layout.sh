@@ -183,6 +183,9 @@ cmake() {
 	_renamed SYSCONFDIR && set -- -DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" "$@"
 	_renamed LOCALSTATEDIR && set -- -DCMAKE_INSTALL_LOCALSTATEDIR="$_localstatedir" "$@"
 	_renamed RUNSTATEDIR && set -- -DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" "$@"
+	# the words of projects older than cmake's own
+	_renamed BINDIR && set -- -DBIN_INSTALL_DIR="$_bindir" "$@"
+	_renamed LIBDIR && set -- -DLIB_INSTALL_DIR="$_libdir" "$@"
 	command cmake "$@"
 }
 # make as every recipe calls it: a plain Makefile told the layout's prefix, or
@@ -202,6 +205,27 @@ make() {
 	_renamed DATADIR && set -- DATADIR="$p$_datadir" datadir="$p$_datadir" datarootdir="$p$_datadir" \
 		MANDIR="$p$_datadir/man" mandir="$p$_datadir/man" "$@"
 	command make "$@"
+}
+# cargo as every recipe calls it: cargo-c, which installs a library in Rust as
+# one in C, told each renamed folder the same way
+cargo() {
+	local c=${1:-}
+	case $c in cbuild | cinstall) shift ;; *) command cargo "$@"; return ;; esac
+	_renamed BINDIR && set -- --bindir "$_bindir" "$@"
+	_renamed LIBDIR && set -- --libdir "$_libdir" "$@"
+	_renamed DATADIR && set -- --datarootdir "$_datadir" "$@"
+	command cargo $c "$@"
+}
+# python3 as every recipe calls it: a wheel's installer puts everything where
+# the python that runs it has it, under the prefix, so for a renamed folder it
+# is told the layout's (wheel-for-layout.py)
+python3() {
+	case "${1:-} ${2:-}" in "-m installer") ;; *) command python3 "$@"; return ;; esac
+	if _renamed BINDIR || _renamed LIBDIR || _renamed DATADIR; then
+		shift 2
+		set -- "$startdir/../wheel-for-layout.py" "$pkgdir" "$@"
+	fi
+	command python3 "$@"
 }
 # _meson ARGUMENT...: meson setup. The system's library folder is named to the
 # linker beside what clang's config gives it: as meson installs, it takes out

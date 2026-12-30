@@ -18,6 +18,11 @@ source="$pkgname-$pkgver.tar.gz::https://github.com/khronosgroup/vulkan-headers/
 builddir="$srcdir/$_pkgname-$pkgver"
 options="!check"
 
+prepare() {
+	default_prepare
+	sed -i 's|"share/cmake|"${CMAKE_INSTALL_DATADIR}/cmake|' CMakeLists.txt
+}
+
 build() {
 	cmake -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=None \

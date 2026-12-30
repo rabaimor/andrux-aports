@@ -53,9 +53,9 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/idn
-	rm -rf share/man/man1/idn.1
-	rm -rf share/emacs
+	rm -rf "$pkgdir$_bindir"/idn
+	rm -rf "$pkgdir$_datadir"/man/man1/idn.1
+	rm -rf "$pkgdir$_datadir"/emacs
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

@@ -32,6 +32,8 @@ build() {
 		*)		_64bit="--enable-64bit"  ;;
 	esac
 
+	# its own scripts lie in lib under the prefix by configure's word
+	! _renamed LIBDIR || export TCL_LIBRARY="$_libdir/tcl$_major" TCL_PACKAGE_PATH="$_libdir"
 	# no --build: its tests are programs, and run on the Android of the room
 	./configure \
 		--host=$CHOST \

@@ -59,11 +59,11 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/locate
-	rm -rf bin/updatedb
-	rm -rf share/man/man1/locate.1.gz
-	rm -rf share/man/man1/updatedb.1.gz
-	rm -rf share/man/man5/locatedb.5.gz
+	rm -rf "$pkgdir$_bindir"/locate
+	rm -rf "$pkgdir$_bindir"/updatedb
+	rm -rf "$pkgdir$_datadir"/man/man1/locate.1.gz
+	rm -rf "$pkgdir$_datadir"/man/man1/updatedb.1.gz
+	rm -rf "$pkgdir$_datadir"/man/man5/locatedb.5.gz
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

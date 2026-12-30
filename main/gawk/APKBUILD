@@ -67,9 +67,9 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/gawkbug
-	rm -rf bin/gawk-5.4.2
-	rm -rf share/man/man1/gawkbug.1
+	rm -rf "$pkgdir$_bindir"/gawkbug
+	rm -rf "$pkgdir$_bindir"/gawk-5.4.2
+	rm -rf "$pkgdir$_datadir"/man/man1/gawkbug.1
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

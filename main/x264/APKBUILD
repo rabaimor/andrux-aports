@@ -46,6 +46,7 @@ build() {
 	pkgver=$pkgver bash ./configure \
 		--host=$CHOST \
 		--prefix="$_prefix" \
+		--bindir="$_bindir" \
 		--libdir="$_libdir" \
 		--disable-lavf \
 		--disable-swscale \

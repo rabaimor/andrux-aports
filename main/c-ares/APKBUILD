@@ -60,7 +60,7 @@ package() {
 	cd "$_build"
 	DESTDIR="$pkgdir" ninja install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/
+	rm -rf "$pkgdir$_bindir"/
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

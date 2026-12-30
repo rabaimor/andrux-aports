@@ -86,7 +86,7 @@ package() {
 	for m in build/man/*; do
 		install -Dm644 -t "$pkgdir$_datadir/man/man${m##*.}" "$m"
 	done
-	rm -rf "$pkgdir$_libdir/systemd"
+	rm -rf "$pkgdir$_libdir/systemd" "$pkgdir$_prefix/lib/systemd"
 
 	# install our pam.d files
 	install -Dm644 "$srcdir"/base-auth.pamd "$pkgdir$_libdir"/pam.d/base-auth

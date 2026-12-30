@@ -14,7 +14,7 @@ options="!check"
 source="https://mirrors.kernel.org/gnu/diffutils/diffutils-$pkgver.tar.xz"
 builddir="$srcdir/diffutils-$pkgver"
 _build="$srcdir/build"
-_configure_args="gl_cv_func_strcasecmp_works=yes ac_cv_path_PR_PROGRAM=${_prefix}/bin/pr"
+_configure_args="gl_cv_func_strcasecmp_works=yes ac_cv_path_PR_PROGRAM=$_bindir/pr"
 
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

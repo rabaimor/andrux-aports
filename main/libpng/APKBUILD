@@ -51,8 +51,8 @@ package() {
 	cd "$_build"
 	make -j1 DESTDIR="$pkgdir" $_make_args install
 	cd "$pkgdir$_prefix"
-	rm -rf bin/png-fix-itxt
-	rm -rf bin/pngfix
+	rm -rf "$pkgdir$_bindir"/png-fix-itxt
+	rm -rf "$pkgdir$_bindir"/pngfix
 	_shebangs
 	_manpages
 	find "$pkgdir" -mindepth 1 -type d -empty -delete  # as Termux's massage

@@ -38,6 +38,7 @@ prepare() {
 	sed -i 's|char buf\[15+1\];|char buf[sizeof("/tmp/lua_XXXXXX")];|' src/lib_os.c
 	sed -i 's|char fname\[40\];|char fname[sizeof("/tmp/perf-.map") + 12];|' src/lj_trace.c
 	_paths src/lib_os.c src/lj_trace.c src/luaconf.h
+	! _renamed BINDIR && ! _renamed LIBDIR && ! _renamed DATADIR || _folders
 
 	case "$CARCH" in
 		# bit.tobit test failed (got 280328, expected 277312)
@@ -47,6 +48,14 @@ prepare() {
 		# jit_record and iter-bug tests failed on ppc64le (module not found).
 		ppc64le) rm test-suite/test/misc/jit_record.lua; rm test-suite/test/misc/iter-bug.lua;;
 	esac
+}
+
+# _folders: the layout's folders where the source has them under its prefix
+_folders() {
+	sed -i -e "s|LUA_[RJ]*ROOT \"/share|\"$_datadir|; s|LUA_ROOT \"/\" LUA_MULTILIB|\"$_libdir\"|" src/luaconf.h
+	sed -i -e "s|\$(DPREFIX)/bin|\$(DESTDIR)$_bindir|; s|\$(DPREFIX)/\$(MULTILIB)|\$(DESTDIR)$_libdir|" \
+		-e "s|\$(DPREFIX)/share|\$(DESTDIR)$_datadir|; s|\$(PREFIX)/share|$_datadir|" Makefile
+	sed -i -e "s|\${exec_prefix}/\${multilib}|$_libdir|; s|\${prefix}/\${multilib}|$_libdir|; s|\${prefix}/share|$_datadir|" etc/luajit.pc
 }
 
 build() {

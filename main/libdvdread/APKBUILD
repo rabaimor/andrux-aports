@@ -55,7 +55,7 @@ _pre_configure() {
 	:
 }
 _post_massage() {
-	local _GUARD_FILE="lib/libdvdread.so.8";
+	local _GUARD_FILE="$pkgdir$_libdir/libdvdread.so.8";
 	if [ ! -e "${_GUARD_FILE}" ]; then
 		die "file ${_GUARD_FILE} not found.";
 	fi
