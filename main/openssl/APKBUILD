@@ -29,7 +29,9 @@ subpackages="
 	libcrypto$_abiver:_libcrypto
 	libssl$_abiver:_libssl
 	"
-options="!check"
+# the 5,000 links among its man pages all lead to each other, and abuild would
+# start programs for each to look: eight minutes on a phone (measured 12-30)
+options="!check $pkgname-doc::!tracedeps"
 source="https://github.com/openssl/openssl/releases/download/openssl-$pkgver/openssl-$pkgver.tar.gz
 	Configurations-15-android.conf.patch
 	include-crypto-rand.h.patch
@@ -90,12 +92,12 @@ build() {
 package() {
 	depends="libssl$_abiver=$pkgver-r$pkgrel libcrypto$_abiver=$pkgver-r$pkgrel"
 	make DESTDIR="$pkgdir" install
+	_manpages
 	_reroot
 	# the private keys' folder root's alone, Alpine's
 	install -d -o 0 -g 0 -m 0750 "$pkgdir/$_SYSCONFDIR/ssl/private"
 	# c_rehash, Alpine's and Termux's both removed
 	rm "$pkgdir/$_BINDIR/c_rehash"
-	_manpages
 }
 
 misc() {
