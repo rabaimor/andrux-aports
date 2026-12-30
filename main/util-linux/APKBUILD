@@ -89,6 +89,8 @@ prepare() {
 }
 
 build() {
+	# a library folder outside the prefix: configure would put the prefix before it
+	! _renamed LIBDIR || { export SYSCONFSTATICDIR="$_libdir"; sed -i "s|usrlib_execdir='\${exec_prefix}'\$libdir|usrlib_execdir=\$libdir|" configure; }
 	# --disable-chfn-chsh: chfn and chsh are shadow's, as on Alpine
 	ADJTIME_PATH=$_sysconfdir/adjtime ./configure \
 		--build=$CBUILD \
@@ -195,7 +197,7 @@ _mv_bin() {
 		license="GPL-2.0-or-later"
 		pkgdesc="Utility to wipe filesystems from device from util-linux" ;;
 	esac
-	amove $_BINDIR/$binname
+	_amove_bin $binname
 }
 
 _mv_lib() {
@@ -233,9 +235,7 @@ login() {
 	provider_priority=100  # highest (other provider is shadow-login)
 	replaces="$pkgname-misc busybox-suid"
 
-	local cmd; for cmd in newgrp lslogins nologin sulogin; do
-		amove $_BINDIR/$cmd
-	done
+	_amove_bin newgrp lslogins nologin sulogin
 	amove $_LIBDIR/sud
 	amove $_SYSCONFDIR/pam.d/su-l
 }
@@ -246,6 +246,7 @@ misc() {
 	install_if="$pkgname=$pkgver-r$pkgrel"
 
 	amove $_BINDIR
+	[ ! -d "$pkgdir/$_SBINDIR" ] || amove $_SBINDIR
 }
 
 
