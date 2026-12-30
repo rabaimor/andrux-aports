@@ -74,7 +74,7 @@ build() {
 		--nm="$NM" \
 		--ranlib="$RANLIB" \
 		--strip="$STRIP" \
-		--host-cc="${TOOLS:?}/cc-build" \
+		--host-cc=cc \
 		--pkg-config=pkg-config \
 		--prefix="$_prefix" \
 		--libdir="$_libdir" \

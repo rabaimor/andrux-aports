@@ -52,7 +52,7 @@ _flags="
 	USE_OPENMP=0
 	PREFIX=$_prefix
 	CROSS=1
-	HOSTCC=${TOOLS:-}/cc-build
+	HOSTCC=cc
 	"
 case "$CARCH" in
 *64|s390x)
