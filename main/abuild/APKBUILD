@@ -11,7 +11,7 @@
 . "$startdir/../layout.sh"
 pkgname=abuild
 pkgver=3.19.0_rc2
-pkgrel=3
+pkgrel=4
 pkgdesc="Script to build Alpine Packages"
 url="https://gitlab.alpinelinux.org/alpine/abuild/"
 arch="aarch64 armv7 x86_64"
@@ -57,6 +57,22 @@ prepare() {
 	sed -i "s|/var/cache/distfiles|$_localstatedir/cache/distfiles|g" abuild-fetch.c default.conf
 	sed -i "s|/etc/apk/|@sysconfdir@/apk/|g" abuild-keygen.in abuild-sign.in checkapk.in
 	_paths abuild-sudo.c
+	_folders abuild.in
+}
+
+# _folders FILE: the folders under the root that abuild's own steps look into
+# and split by, usr/lib and its kind, made the ones of the layout the recipe at
+# hand has read; without one they stay Alpine's
+_folders() {
+	sed -i -e '/^[[:space:]]*#/!{' \
+		-e 's|usr/libexec\([^A-Za-z0-9_]\)|${_LIBEXECDIR:-usr/libexec}\1|g; s|usr/lib\([^A-Za-z0-9_]\)|${_LIBDIR:-usr/lib}\1|g; s|usr/lib$|${_LIBDIR:-usr/lib}|' \
+		-e 's|usr/share\([^A-Za-z0-9_]\)|${_DATADIR:-usr/share}\1|g; s|usr/include\([^A-Za-z0-9_]\)|${_PREFIX:-usr}/include\1|g' \
+		-e 's|usr/sbin\([^A-Za-z0-9_]\)|${_SBINDIR:-usr/sbin}\1|g; s|usr/sbin$|${_SBINDIR:-usr/sbin}|; s|usr/bin\([^A-Za-z0-9_]\)|${_BINDIR:-usr/bin}\1|g' \
+		-e "s|local libdirs=usr/\$|local libdirs=\"\${_PREFIX:-usr}/ \${_LIBDIR:-usr/lib}/\"|" -e "s|'/\(\${_LIBDIR:-usr/lib}\)'|\"/\1\"|" \
+		-e 's|^\(\t*\)for i in srv usr/local opt tmp .*; do$|&\n\1\tcase " $_PREFIX/ $_BINDIR/ $_LIBDIR/ $_DATADIR/ " in *" $i/"*) continue ;; esac|' \
+		-e '}' "$1"
+	# none is left, and none stands where the shell would not fill it in
+	! grep -v '^[[:space:]]*#' "$1" | sed 's|:-usr/|:-|g' | grep -E "usr/(lib|share|include|bin|sbin|libexec)([^A-Za-z0-9_]|$)|'[^'\"]*\${_[A-Z]*:-[^'\"]*'" || return 1
 }
 
 _make() {
