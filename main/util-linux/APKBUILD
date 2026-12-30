@@ -1,6 +1,6 @@
 # util-linux: by hand, Alpine's recipe (main/util-linux) in the shape it
-# gives a system that has no Python or PAM yet (its BOOTSTRAP), the layout's
-# folders in place of /usr, /etc, /var and /run, all by layout-paths.patch,
+# gives a system that has no Python yet (its BOOTSTRAP), but with su, by PAM,
+# the layout's folders in place of /usr, /etc, /var and /run, all by layout-paths.patch,
 # which also looks for disks in /dev/block, where Android has them, and for
 # a partition by its label in by-name. The release's own configure is kept.
 # Android's kernels have no System V IPC, so ipcs, ipcrm and ipcmk
@@ -8,10 +8,14 @@
 # login records, so last, utmpdump, wall and write are out, which only read
 # them. bionic-headers.patch: what the NDK's headers declare already, or by
 # another type.
+# No program under /data can be setuid by the kernel, so su lies in lib/sud,
+# where sud starts it as the kernel would; its name in the bin is bionicbox's
+# stand-in. busybox-suid's su gives way to this one while -login is
+# installed; -login's script puts it back.
 . "$startdir/../layout.sh"
 pkgname=util-linux
 pkgver=2.42.4
-pkgrel=2
+pkgrel=3
 pkgdesc="Random collection of Linux utilities"
 url="https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
 arch="aarch64 armv7 x86_64"
@@ -19,7 +23,9 @@ license="GPL-3.0-or-later AND GPL-2.0-or-later AND GPL-2.0-only AND
 	GPL-1.0-only AND LGPL-2.1-or-later AND BSD-1-Clause AND
 	BSD-3-Clause AND BSD-4-Clause-UC AND MIT AND LicenseRef-$pkgname-Public-Domain"
 options="!check suid"
-makedepends_host="libcap-ng-dev libxcrypt-dev ncurses-dev zlib-dev"
+_render $pkgname-login.post-deinstall || return 1
+install="$pkgname-login.post-deinstall"
+makedepends_host="libcap-ng-dev libxcrypt-dev linux-pam-dev ncurses-dev zlib-dev"
 subpackages="
 	$pkgname-bash-completion
 	$pkgname-static
@@ -60,6 +66,7 @@ source="https://www.kernel.org/pub/linux/utils/util-linux/v${pkgver%.*}/util-lin
 	layout-paths.patch
 	bionic-headers.patch
 	no-sysv-ipc.patch
+	su-l.pamd
 	"
 # its own names for the programs' two folders, which configure's --bindir and
 # --sbindir don't set
@@ -73,6 +80,12 @@ prepare() {
 		libblkid/src/topology/lvm.c libblkid/src/blkidP.h libmount/src/mountP.h \
 		login-utils/su-common.c lsfd-cmd/sock-xinfo.c misc-utils/whereis.c sys-utils/fstrim.c \
 		term-utils/agetty.c
+	# the PATH su - and sulogin give: the system's own two folders, then
+	# Android's, in bionicbox's order (its environ.rs), as shadow's
+	local p="$_ROOT/$_LOCALDIR/bin:$_bindir:/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin"
+	p="$p:/system_ext/bin:/system/bin:/system/xbin:/odm/bin:/vendor/bin:/vendor/xbin"
+	sed -i "s|\(define _PATH_DEFPATH[_ROT]*[[:space:]]*\)\"[^\"]*\"|\1\"$p\"|" include/pathnames.h
+	[ "$(grep -c "define _PATH_DEFPATH.*\"$p\"" include/pathnames.h)" = 4 ]
 }
 
 build() {
@@ -117,6 +130,13 @@ package() {
 	make DESTDIR="$pkgdir" $_make_dirs install
 	_manpages
 	_reroot
+	cd "$pkgdir"
+	install -Dm644 "$srcdir"/su-l.pamd $_SYSCONFDIR/pam.d/su-l
+
+	# su to lib/sud; its name in the bin is bionicbox's already
+	[ -u $_BINDIR/su ]
+	install -d $_LIBDIR/sud
+	mv $_BINDIR/su $_LIBDIR/sud/su
 }
 
 _mv_bin() {
@@ -206,16 +226,18 @@ _mv_lib() {
 # Alpine's _login_cmds that are built here
 login() {
 	license="GPL-2.0-or-later AND BSD-1-Clause"
-	pkgdesc="Login utils from util-linux package: newgrp, lslogins, nologin, sulogin"
-	depends=
-	# commands in conflict with shadow-login: newgrp, nologin
+	pkgdesc="Login utils from util-linux package: newgrp, lslogins, nologin, su, sulogin"
+	depends="bionicbox"
+	# commands in conflict with shadow-login: newgrp, nologin, su
 	provides="login-utils"
 	provider_priority=100  # highest (other provider is shadow-login)
-	replaces="$pkgname-misc"
+	replaces="$pkgname-misc busybox-suid"
 
 	local cmd; for cmd in newgrp lslogins nologin sulogin; do
 		amove $_BINDIR/$cmd
 	done
+	amove $_LIBDIR/sud
+	amove $_SYSCONFDIR/pam.d/su-l
 }
 
 misc() {
@@ -234,4 +256,5 @@ sha512sums="
 cee090a65c5dacd64fa801cb63c4328ceda443217373b21f977ba543f69665ce6e1259ce7519e9525a5b1fc61ec7fa119bbc2a2cd674c5ef52183b8b6cd02232  layout-paths.patch
 fce81825d3f0d2455f76d8289e40c811f5de2894259a6128e389b21c14cc5b8378ca8398994233b8f33acff0f1d956e28e2a49dfbea0b42c44bddc5deeca0612  bionic-headers.patch
 18ea5b93843c9acd8cb445559160f55674378719dc5bd4d047745929d2d014ccf1d3daa83b17b9a1c0debf053decb2013e0f24cd099369dcceb93080a50b3fb6  no-sysv-ipc.patch
+a8f26c4ddeedd4837e1cdd940b86a49d2669a9d3f4f02d5258f486b3196584b9c8531649b77e7ee47828423e1561739ebc3671e714d65396edd467a9185b6764  su-l.pamd
 "

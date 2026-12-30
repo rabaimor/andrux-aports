@@ -1,0 +1,77 @@
+# doas: by hand, Alpine's recipe (main/doas), OpenDoas with the layout's
+# folders in place of /usr, /etc and /run.
+# No program under /data can be setuid by the kernel, so doas lies in lib/sud,
+# where sud starts it as the kernel would; its name in the bin is bionicbox's
+# stand-in, which asks sud. As shipped it lets no one do anything: a line of
+# etc/doas.conf does, or of a file in etc/doas.d.
+# Alpine's change-PATH.patch is left out, prepare() giving the system's own
+# PATH in its place, and its post-upgrade, which mends versions never here.
+. "$startdir/../layout.sh"
+pkgname=doas
+pkgver=6.8.2
+pkgrel=0
+pkgdesc="OpenBSD's temporary privilege escalation tool"
+url="https://github.com/Duncaen/OpenDoas"
+arch="aarch64 armv7 x86_64"
+license="ISC"
+options="!check suid"
+depends="bionicbox"
+makedepends_build="bison"
+makedepends_host="libxcrypt-dev"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/Duncaen/OpenDoas/archive/v$pkgver.tar.gz
+	configuration-directory.patch
+	manpage-example-path.patch
+	rowhammer.patch
+	doas.conf
+	"
+builddir="$srcdir/OpenDoas-$pkgver"
+
+prepare() {
+	default_prepare
+	_paths timestamp.c
+	# the PATH a command gets: the system's own two folders, then Android's,
+	# in bionicbox's order (its environ.rs), as su - gives it
+	local p="$_ROOT/$_LOCALDIR/bin:$_bindir:/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin"
+	p="$p:/system_ext/bin:/system/bin:/system/xbin:/odm/bin:/vendor/bin:/vendor/xbin"
+	sed -i "/const char \*safepath = /{N;s|\"[^;]*;|\"$p\";|}" doas.c
+	grep -q "safepath = \"$p\";" doas.c
+	sed -i "s| /etc/| $_sysconfdir/|g" "$srcdir"/doas.conf
+}
+
+build() {
+	# crypt.h: glibc and musl declare crypt in unistd.h, bionic nowhere
+	export CFLAGS="$CFLAGS -include crypt.h"
+	# OS: its configure would read "android" out of the target's name, which
+	# it has no settings for
+	OS=linux ./configure \
+		--prefix="$_prefix" \
+		--bindir="$_libdir/sud" \
+		--mandir="$_datadir/man" \
+		--sysconfdir="$_sysconfdir" \
+		--target="$CHOST" \
+		--without-pam \
+		--with-shadow \
+		--with-timestamp \
+		--with-doas-confdir
+	make
+}
+
+package() {
+	make install DESTDIR="$pkgdir"
+	_manpages
+	_reroot
+	cd "$pkgdir"
+	[ -u $_LIBDIR/sud/doas ]
+	install -d -m 750 $_SYSCONFDIR/doas.d
+	install -m 640 "$srcdir"/doas.conf -t $_SYSCONFDIR/
+	install -D -m 644 "$srcdir"/doas.conf $_DATADIR/doc/$pkgname/doas.conf.example
+}
+
+sha512sums="
+4a93ff477413c859ba2702e688fa4f83248fff85e61e12336838a1e9aa1a8d9963a9782e4bc5e58e8d04b86c2c8ceb6b235ae9d3b32b3e548a2514a43653137d  doas-6.8.2.tar.gz
+efad2866d9d3e26266bdb37555453a436aa88ff4b8877b2ba01f7446ea095d998313aa566cafba30d426c79968d3d4a610dfbaa2e33735ab60f1283c9d9fa4ef  configuration-directory.patch
+60efd196595bda2c4f036cd0080a8825a85fedcc7524c917304b342373863213b3c557b4336f1dab760f167fd8cc2a59b2e744d8a47ff8a8acebbe74b1328f4f  manpage-example-path.patch
+c18e0e164606466c2e59b94c463f31c8d4ba7f050938114525a70855935655d0c690662de63358ca6854d3411a486d5a85aa247895b640c3b124c957ff325fe9  rowhammer.patch
+215e20a7db1c14edc4596f8b879f0e628cb2a0e3c51d6c37ed7327e7db9d3f90ba896523b81fe371d5ae68145c88bfd7a2ecdd60452d3030130d04e10f2488f3  doas.conf
+"
