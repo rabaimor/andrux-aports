@@ -46,7 +46,7 @@ build() {
 	# its output and cargo's work beside the project's folder, not in it.
 	# RUSTFLAGS unset: cargo takes even an empty one in place of build.sh's
 	# flags for the target, +crt-static among them
-	env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS LAYOUT="$LAYOUT" NDK="${NDK:-$_prefix}" OUT="$srcdir/bbx" \
+	env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS LAYOUT="$LAYOUT" NDK="${NDK:-${BUILD_SYSROOT:-$_ROOT}/usr}" OUT="$srcdir/bbx" \
 		CARGO_TARGET_DIR="$srcdir/cargo" sh "$builddir/bionicbox/build.sh" "$(_rust_target)"
 }
 

@@ -12,9 +12,37 @@ full, and would otherwise change the running system.
 
 @root@ and the folders are filled in by the Makefile, from the layout.
 
+A layout with another root is built for in two trees. The tools, fetched and
+made for @root@, stay at that path, in a tree of their own; the build root is
+the other system's, seen at its own root, and holds what was built for it
+already, as Alpine's own cross builds part the two. So every path a build
+finds or keeps is the other system's, and one of the tools' left in a package
+stops it (other-root.py).
+
 --- a/abuild.in
 +++ b/abuild.in
-@@ -2442,6 +2442,30 @@
+@@ -1427,6 +1427,8 @@
+ 
+ 	if [ "$subpkgtriplet" != "$CBUILD" ]; then
+ 		apkroot="--root $CBUILDROOT"
++	elif layout_folders && [ "$_ROOT" != @root@ ]; then
++		apkroot="--root $_ROOT"
+ 	fi
+ 
+ 	msg "Tracing dependencies..."
+@@ -1449,6 +1451,11 @@
+ 	# find all packages that holds the so files
+ 	if [ -f "$dir"/.rpaths ]; then
+ 		local so_files deppkgs
++		# one of the tools' libraries is none of the other system's
++		[ "${_ROOT:-@root@}" = @root@ ] || for i in $missing; do
++			so_files=$(find_so_files "$dir"/.rpaths $i | sed "s%^${_ROOT:-/}/%/%")
++			$APK $apkroot info --quiet --who-owns $so_files >/dev/null || die "$i is not built for $_ROOT yet"
++		done
+ 		so_files=$(find_so_files "$dir"/.rpaths $missing | sed "s%^${_ROOT:-/}/%/%")
+ 		deppkgs=$($APK $apkroot info --quiet --who-owns $so_files)
+ 		for found in $deppkgs; do
+@@ -2443,7 +2450,151 @@
  	echo "${qarch}"
  }
  
@@ -22,30 +50,151 @@ full, and would otherwise change the running system.
 +# system itself lies, at @root@, in a view of the mounts of its own; the
 +# system is untouched, and the view ends with the command. No chroot: the
 +# programs here find their loader and their C library in Android's folders.
++# For a system with another root the build root lies at that one, $root, and
++# the tools, TOOLS_ROOT, at @root@, the one they were made for.
 +in_build_root() {
-+	BUILD_ROOT="$BUILD_ROOT" SRCDEST="$SRCDEST" REPODEST="$REPODEST" CACHE="$ABUILD_PACKAGE_CACHE" \
++	BUILD_ROOT="$BUILD_ROOT" TOOLS_ROOT="$TOOLS_ROOT" ROOT="$root" SRCDEST="$SRCDEST" REPODEST="$REPODEST" CACHE="$ABUILD_PACKAGE_CACHE" \
 +	CCACHE="${USE_CCACHE:+${CCACHE_DIR:-$HOME/.ccache}}" \
 +	unshare --mount $net sh -c '
 +		set -e
 +		[ -z "$1" ] || ifconfig lo up
 +		shift
 +		mount -o bind "$SRCDEST" "$BUILD_ROOT/tmp/distfiles"
-+		[ -z "$CACHE" ] || mount -o bind "$CACHE" "$BUILD_ROOT/var/cache/apk"
++		[ -z "$CACHE" ] || mount -o bind "$CACHE" "$TOOLS_ROOT/var/cache/apk"
 +		[ -z "$CCACHE" ] || mount -o bind "$CCACHE" "$BUILD_ROOT/home/user/.ccache"
 +		case $REPODEST/ in
 +		@root@/*)
-+			mkdir -p "$BUILD_ROOT${REPODEST#@root@}"
-+			mount -o bind "$REPODEST" "$BUILD_ROOT${REPODEST#@root@}" ;;
++			mkdir -p "$TOOLS_ROOT${REPODEST#@root@}"
++			mount -o bind "$REPODEST" "$TOOLS_ROOT${REPODEST#@root@}" ;;
 +		esac
-+		mount -o rbind "$BUILD_ROOT" @root@
++		[ "$ROOT" = @root@ ] || mount -o rbind "$BUILD_ROOT" "$ROOT"
++		mount -o rbind "$TOOLS_ROOT" @root@
 +		cd @root@
 +		exec "$@"' - "$net" "$@"
 +}
 +
++# layout_folders: the layout's folders by the names a recipe has them, for one
++# that names none and so read none
++layout_folders() {
++	local k v
++	[ -z "$_ROOT" ] || return 0
++	while IFS='=' read -r k v; do
++		case $k in [A-Z]*) eval "_$k=\$v" ;; esac
++	done < "$LAYOUT"
++	_prefix=$_ROOT/$_PREFIX _includedir=$_ROOT/$_PREFIX/include _libdir=$_ROOT/$_LIBDIR _datadir=$_ROOT/$_DATADIR
++	_bindir=$_ROOT/$_BINDIR _sbindir=$_ROOT/$_SBINDIR _sysconfdir=$_ROOT/$_SYSCONFDIR
++}
++
++# split_layout_deps: for a system with another root, a recipe's needs in two:
++# hostdeps, what was built for that root, and builddeps, the tools, as they
++# are. Its C library comes first, each part needing those before it alone. A
++# library not built for it yet stops the build, all but the compiler's own
++# parts, which hold no path.
++split_layout_deps() {
++	local i needs="$builddeps" missing=
++	builddeps= hostdeps=
++	$APK --root "$BUILD_ROOT" --arch $CBUILD_ARCH --initdb --quiet add
++	for i in $LAYOUT_LIBC; do
++		[ "$i" = "$pkgname" ] || subpackages_has "$i" && break
++		built_for_layout "$i" && hostdeps="$hostdeps $i" || missing="$missing $i"
++	done
++	for i in $needs; do
++		if built_for_layout "$i"; then
++			hostdeps="$hostdeps $i"
++			continue
++		fi
++		builddeps="$builddeps $i"
++		case ${i%%[<>=~]*} in
++		*-dev|*-static) list_has "${i%%[<>=~]*}" $LAYOUT_COMPILER || missing="$missing $i" ;;
++		esac
++	done
++	[ -z "$missing" ] && return 0
++	# in apk's own words: the package itself, or one it depends on in its turn
++	$APK --root "$BUILD_ROOT" --arch $CBUILD_ARCH --simulate --quiet add $missing >&2 || :
++	die "not built for $root yet, build first what is named above"
++}
++
++built_for_layout() {
++	$APK --root "$BUILD_ROOT" --arch $CBUILD_ARCH --simulate --quiet add "$1" >/dev/null 2>&1
++}
++
++# layout_root: the other system's tree as a build finds it: the tools by its
++# own names, as a script or a program that keeps the path of one it was built
++# with has them, their libraries too, for a program a build makes and runs,
++# then what was built for it in their place, with no scripts,
++# as for any root that is not the running one; and its folders in clang's
++# config, ahead of the tools'.
++layout_root() {
++	local f
++	mkdir -p "$BUILD_ROOT/$_SYSCONFDIR" "$BUILD_ROOT/$_TEMPDIR" "$BUILD_ROOT/$_LOCALSTATEDIR/tmp"
++	chmod 1777 "$BUILD_ROOT/tmp" "$BUILD_ROOT/$_TEMPDIR" "$BUILD_ROOT/$_LOCALSTATEDIR/tmp"
++	in_build_root @bindir@/sh -c 'mkdir -p "$1" "$2" && ln -s @bindir@/* "$1/" && exec ln -s @libdir@/lib*.so* "$2/"' - "$_bindir" "$_libdir"
++	$APK --root "$BUILD_ROOT" --arch $CBUILD_ARCH --no-interactive --no-scripts add $hostdeps
++	# the C library's headers name folders too, paths.h above all
++	layout_paths > "$BUILD_ROOT/.paths.sed"
++	grep -rl "@root@" "$TOOLS_ROOT@includedir@" | xargs -r sed -i -f "$BUILD_ROOT/.paths.sed"
++	for f in "$TOOLS_ROOT"/etc/clang*/*.cfg; do
++		[ -f "$f" ] || continue
++		sed -i -e "s|^\\\$-Wl,-L@libdir@\$|\$-Wl,-L$_libdir\n&|" \
++			-e "s|^\\\$-Wl,-rpath=@libdir@\$|\$-Wl,-rpath=$_libdir|" "$f"
++		printf '%s\n' "-isystem $_includedir" "-ffile-prefix-map=@root@=$root" >> "$f"
++		[ "$(grep -c -e "-L$_libdir\$" -e "-rpath=$_libdir\$" "$f")" = 2 ] || die "${f##*/}: its folders not taken"
++	done
++}
++
++# layout_paths: a sed script that makes the tools' folders the layout's, the
++# longest first
++layout_paths() {
++	local k v
++	while IFS='=' read -r k v; do
++		case $k in
++		ROOT|OWNER|SBINDIR|LIBEXECDIR) ;;
++		[A-Z]*) eval "echo \"${#v} s|@root@/$v\\([^A-Za-z0-9_.-]\\)|$root/\$_$k\\1|g\"" ;;
++		esac
++	done < @sharedir@/layout | sort -rn | cut -d ' ' -f 2-
++	echo "s|@root@\\([^A-Za-z0-9_.-]\\)|$root\\1|g"
++}
++
++# layout_conf: the other system's folders, for what reads them from abuild's
++# config: the recipes, pkg-config, libtool and cmake; BUILD_SYSROOT, where the
++# C library's headers and link files lie, is the tools'
++layout_conf() {
++	cat <<-EOF
++		export LAYOUT=$root/home/user/layout BUILD_SYSROOT=@root@
++		APK=@bindir@/apk
++		export lt_cv_sys_lib_dlsearch_path_spec=$_libdir
++		export PKG_CONFIG_LIBDIR=$_libdir/pkgconfig:$_datadir/pkgconfig
++		export PKG_CONFIG_SYSTEM_INCLUDE_PATH=$_includedir PKG_CONFIG_SYSTEM_LIBRARY_PATH=$_libdir
++		export CMAKE_PREFIX_PATH=$_prefix
++	EOF
++}
++
  rootbld() {
++	# the system built for: the layout's, whose root may be another than the
++	# one this abuild and the tools were made for, @root@
++	local root bindirs=@bindir@
++	layout_folders
++	root=$_ROOT
++	if [ "$root" != @root@ ]; then
++		case $root/ in @root@/*) die "rootbld: $root lies in @root@, where the tools go" ;; esac
++		case @root@/ in "$root"/*) die "rootbld: @root@, where the tools go, lies in $root" ;; esac
++		bindirs=$_bindir
++		[ "$_sbindir" = "$_bindir" ] || bindirs=$_sbindir:$_bindir
++	elif [ "$(grep '^[A-NP-Z]' "$LAYOUT")" != "$(grep '^[A-NP-Z]' @sharedir@/layout)" ]; then
++		die "rootbld: other folders at @root@, where the tools go: name another ROOT in $LAYOUT"
++	fi
++	# a repository holds what was built for one layout
++	mkdir -p "$REPODEST"
++	if ! [ -f "$REPODEST/.layout" ]; then
++		grep '^[A-Z]' "$LAYOUT" > "$REPODEST/.layout"
++	elif [ "$(grep '^[A-Z]' "$LAYOUT")" != "$(cat "$REPODEST/.layout")" ]; then
++		die "rootbld: $REPODEST holds packages of another layout: name another REPODEST"
++	fi
++
  	if ! [ -n "$force" ] && ! check_arch; then
  		msg "Package not available for the target architecture ($CARCH). Skipping."
-@@ -2452,9 +2476,14 @@
+ 		return
+@@ -2453,9 +2604,14 @@
  		return
  	fi
  
@@ -62,7 +211,7 @@ full, and would otherwise change the running system.
  
  	local qarch
  	if ! [ $CBUILD_ARCH = "$($APK --print-arch)" ]; then
-@@ -2482,34 +2511,33 @@
+@@ -2483,34 +2639,38 @@
  
  	BUILD_ROOT=$(
  		umask 0077
@@ -71,9 +220,13 @@ full, and would otherwise change the running system.
  	)
 -	chmod g-s "$BUILD_ROOT"
 +	chmod g-s,go+rx "$BUILD_ROOT"
++	# and the folder it is seen at
++	local TOOLS_ROOT="$BUILD_ROOT"
++	[ "$root" = @root@ ] || TOOLS_ROOT="$BUILD_ROOT/.tools"
++	mkdir -p "$root"
  
 -	mkdir -p "$BUILD_ROOT/proc" "$BUILD_ROOT/etc/apk/keys" \
-+	mkdir -p "$BUILD_ROOT/etc/apk/keys" \
++	mkdir -p "$TOOLS_ROOT/etc/apk/keys" "$BUILD_ROOT/etc/apk/keys" \
  		"$BUILD_ROOT/home/user/.abuild" "$BUILD_ROOT/home/user/aports" \
  		"$BUILD_ROOT/tmp/distfiles" "$BUILD_ROOT/home/user/packages/$repo" \
  		"$BUILD_ROOT/tmp/pkg" "$BUILD_ROOT/tmp/src" \
@@ -84,29 +237,55 @@ full, and would otherwise change the running system.
 +		"$BUILD_ROOT/home/user/aports/$repo"
  
  	# Avoid exporting {src,pkgbase,tmp}dir
- 	cat - "$ABUILD_CONF" <<-EOF > "$BUILD_ROOT"/etc/abuild.conf
+-	cat - "$ABUILD_CONF" <<-EOF > "$BUILD_ROOT"/etc/abuild.conf
 -		srcdir=/tmp/src
 -		pkgbasedir=/tmp/pkg
 -		tmpdir=/tmp/tmp
-+		srcdir=@root@/tmp/src
-+		pkgbasedir=@root@/tmp/pkg
-+		tmpdir=@root@/tmp/tmp
++	cat - "$ABUILD_CONF" <<-EOF > "$TOOLS_ROOT"/etc/abuild.conf
++		srcdir=$root/tmp/src
++		pkgbasedir=$root/tmp/pkg
++		tmpdir=$root/tmp/tmp
  
  	EOF
  
  	local dir
 -	for dir in /usr/share/apk/keys/$CBUILD_ARCH /usr/share/apk/keys/$CTARGET_ARCH /etc/apk/keys; do
+-		cp $dir/* "$BUILD_ROOT/etc/apk/keys"
 +	for dir in @sysconfdir@/apk/keys; do
- 		cp $dir/* "$BUILD_ROOT/etc/apk/keys"
++		cp $dir/* "$TOOLS_ROOT/etc/apk/keys"
++		[ "$root" = @root@ ] || cp $dir/* "$BUILD_ROOT/etc/apk/keys"
  	done
  
  	if options_has "net"; then
 -		cp /etc/resolv.conf "$BUILD_ROOT/etc"
-+		[ ! -e @sysconfdir@/resolv.conf ] || cp @sysconfdir@/resolv.conf "$BUILD_ROOT/etc"
++		[ ! -e @sysconfdir@/resolv.conf ] || cp @sysconfdir@/resolv.conf "$TOOLS_ROOT/etc"
  	fi
  
  	local version="edge" gitref
-@@ -2553,33 +2581,24 @@
+@@ -2518,7 +2678,7 @@
+ 		version=v${gitref}
+ 	fi
+ 
+-	local repo_list="$BUILD_ROOT"/etc/apk/repositories
++	local repo_list="$TOOLS_ROOT"/etc/apk/repositories
+ 	[ -s "$repo_template" ] || die "rootbld: $repo_template does not exist"
+ 	(
+ 		echo "$REPODEST/$repo"
+@@ -2544,6 +2704,13 @@
+ 	done < "$repo_list"
+ 
+ 	calcdeps
++	if [ "$root" != @root@ ]; then
++		# what was built for the other root is that system's, the rest the tools'
++		grep -F "$REPODEST/" "$repo_list" | sort -u > "$BUILD_ROOT/etc/apk/repositories"
++		grep -vF "$REPODEST/" "$repo_list" > "$repo_list.new"
++		mv "$repo_list.new" "$repo_list"
++		split_layout_deps
++	fi
+ 
+ 	if [ "$BOOTSTRAP_USR_MERGED" = "1" ]; then
+ 		mkdir -p "$BUILD_ROOT"/usr/lib "$BUILD_ROOT"/usr/bin "$BUILD_ROOT"/usr/sbin
+@@ -2554,33 +2721,26 @@
  		ABUILD_PACKAGE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/apk"
  	fi
  
@@ -117,20 +296,21 @@ full, and would otherwise change the running system.
 -		fi
 -	fi
 +	# the recipe, and the files beside the recipes that all of them read
++	cp "$LAYOUT" "$BUILD_ROOT/home/user/layout"
 +	cp -R "$startdir" "$BUILD_ROOT/home/user/aports/$repo/"
 +	for dir in "$startdir"/../*; do
 +		[ ! -f "$dir" ] || cp -p "$dir" "$BUILD_ROOT/home/user/aports/$repo/"
 +	done
 +
 +	# apk, static, is the one program there before any package is
-+	cp -- "$(command -v apk)" "$BUILD_ROOT/.apk"
++	cp -- "$(command -v apk)" "$TOOLS_ROOT/.apk"
 +	: "${ROOTBLD_APK:=@root@/.apk --no-interactive}"
  
  	set -- # TODO --no-cache?
  	if [ -n "$ABUILD_PACKAGE_CACHE" ]; then
 -		mkdir -p "$ABUILD_PACKAGE_CACHE"
 -		set -- --cache-dir "$ABUILD_PACKAGE_CACHE"
-+		mkdir -p "$ABUILD_PACKAGE_CACHE" "$BUILD_ROOT/var/cache/apk"
++		mkdir -p "$ABUILD_PACKAGE_CACHE" "$TOOLS_ROOT/var/cache/apk"
 +		set -- --cache-dir @root@/var/cache/apk
  	fi
 -	$ROOTBLD_APK add "$@" --initdb --update \
@@ -150,10 +330,11 @@ full, and would otherwise change the running system.
 -			$hostdeps
 -	fi
 +		abuild abuild-rootbld baselayout busybox-binsh $builddeps
++	[ "$root" = @root@ ] || layout_root
  
  	# busybox adduser/addgroup check if uid is 0 so we need to generate the files manually
  	awk -F: 'BEGIN {
-@@ -2588,7 +2607,7 @@
+@@ -2589,7 +2749,7 @@
  		root = ARGV[3];
  		gid = 101;
  		split(pkggroups, arr, "[ \t\n]")
@@ -162,12 +343,12 @@ full, and would otherwise change the running system.
  		for (i in arr)
  			groups[arr[i]] = arr[i] ":x:" gid++ ":";
  		while ((getline < (root "/etc/group")) > 0)
-@@ -2596,63 +2615,67 @@
+@@ -2597,63 +2757,71 @@
  
  		uid = 100;
  		split(pkgusers, arr, "[ \t\n]")
 -		users["user"] = "user:x:1000:1000:user:/home/user:/bin/sh"
-+		users["user"] = "user:x:" ARGV[4] ":" ARGV[5] ":user:@root@/home/user:@bindir@/sh"
++		users["user"] = "user:x:" ARGV[4] ":" ARGV[5] ":user:" ARGV[6] "/home/user:@bindir@/sh"
  		for (i in arr) {
  			$0 = groups[arr[i] in groups ? arr[i] : "nobody"]
 -			users[arr[i]] = arr[i] ":x:" uid++ ":" $3 ":" arr[i] ":/dev/null:/sbin/nologin";
@@ -227,17 +408,19 @@ full, and would otherwise change the running system.
 -		--setenv JOBS "$JOBS" \
 -		/usr/bin/abuild $force $verbose rootbld_actions
 +			printf("%s\n", users[i]) > (root "/etc/passwd.new")
-+	}' "$pkggroups" "$pkgusers" "$BUILD_ROOT" "$builduser" "$buildgroup"
-+	mv "$BUILD_ROOT/etc/group.new" "$BUILD_ROOT/etc/group"
-+	mv "$BUILD_ROOT/etc/passwd.new" "$BUILD_ROOT/etc/passwd"
-+	chmod 644 "$BUILD_ROOT/etc/group" "$BUILD_ROOT/etc/passwd"
++	}' "$pkggroups" "$pkgusers" "$TOOLS_ROOT" "$builduser" "$buildgroup" "$root"
++	mv "$TOOLS_ROOT/etc/group.new" "$TOOLS_ROOT/etc/group"
++	mv "$TOOLS_ROOT/etc/passwd.new" "$TOOLS_ROOT/etc/passwd"
++	chmod 644 "$TOOLS_ROOT/etc/group" "$TOOLS_ROOT/etc/passwd"
++	[ "$root" = @root@ ] || cp -p "$TOOLS_ROOT/etc/group" "$TOOLS_ROOT/etc/passwd" "$BUILD_ROOT/$_SYSCONFDIR/"
 +
 +	# FIXME PACKAGER_PRIVKEY should probably not be available in the build root
 +	cp "$PACKAGER_PRIVKEY" "$BUILD_ROOT/home/user/.abuild/"
-+	echo "PACKAGER_PRIVKEY=@root@/home/user/.abuild/${PACKAGER_PRIVKEY##*/}" \
++	echo "PACKAGER_PRIVKEY=$root/home/user/.abuild/${PACKAGER_PRIVKEY##*/}" \
 +		> "$BUILD_ROOT/home/user/.abuild/abuild.conf"
 +	[ ! -f "$ABUILD_USERCONF" ] || grep -v '^PACKAGER_PRIVKEY=' "$ABUILD_USERCONF" \
 +		>> "$BUILD_ROOT/home/user/.abuild/abuild.conf" || :
++	[ "$root" = @root@ ] || layout_conf >> "$BUILD_ROOT/home/user/.abuild/abuild.conf"
 +	chown -R "$builduser:$buildgroup" "$BUILD_ROOT/home/user"
 +	chown "$builduser:$buildgroup" "$BUILD_ROOT/tmp/src" "$BUILD_ROOT/tmp/pkg" "$BUILD_ROOT/tmp/tmp"
 +
@@ -251,23 +434,25 @@ full, and would otherwise change the running system.
 +		CARCH="$CARCH" \
 +		CTARGET="$CTARGET" \
 +		CTARGET_ARCH="$CTARGET_ARCH" \
-+		APORTSDIR=@root@/home/user/aports \
-+		HOME=@root@/home/user \
++		APORTSDIR="$root/home/user/aports" \
++		HOME="$root/home/user" \
 +		USER=user LOGNAME=user \
-+		TMPDIR=@root@/tmp \
-+		REPODEST=@root@/home/user/packages \
-+		SRCDEST=@root@/tmp/distfiles \
-+		ABUILD_USERDIR=@root@/home/user/.abuild \
++		TMPDIR="$root/tmp" \
++		REPODEST="$root/home/user/packages" \
++		SRCDEST="$root/tmp/distfiles" \
++		ABUILD_USERDIR="$root/home/user/.abuild" \
 +		${BOOTSTRAP:+BOOTSTRAP="$BOOTSTRAP"} \
 +		${ABUILD_BOOTSTRAP:+ABUILD_BOOTSTRAP="$ABUILD_BOOTSTRAP"} \
 +		${APORTS_BOOTSTRAP:+APORTS_BOOTSTRAP="$APORTS_BOOTSTRAP"} \
 +		SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
 +		ABUILD_LAST_COMMIT="$ABUILD_LAST_COMMIT" \
-+		PATH=${USE_CCACHE:+@prefix@/lib/ccache/bin:}@bindir@ \
++		PATH="${USE_CCACHE:+@prefix@/lib/ccache/bin:}$bindirs" \
 +		FAKEROOTDONTTRYCHOWN=1 \
 +		JOBS="$JOBS" \
-+		@bindir@/sh -c 'cd "$1" && shift && exec "$@"' - "@root@/home/user/aports/$repo/$pkgname" \
++		@bindir@/sh -c 'cd "$1" && shift && exec "$@"' - "$root/home/user/aports/$repo/$pkgname" \
 +		@bindir@/abuild $force $verbose rootbld_actions
++	[ "$root" = @root@ ] || in_build_root @bindir@/python3 -I @sharedir@/other-root.py @root@ "$root/tmp/pkg" ||
++		die "a file of $pkgname names @root@, the tools' root, not $root"
 +
 +	# what was built is root's from here on, in root's own repository
 +	for dir in "$BUILD_ROOT/home/user/packages/$repo"/*/; do

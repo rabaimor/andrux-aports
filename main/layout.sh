@@ -59,13 +59,16 @@ _kept() {
 # own, and a Termux subpackage can take some first. DIR is $pkgdir unless
 # named; called before _reroot.
 _manpages() {
-	local m="${1:-$pkgdir}$_datadir/man" f t
+	local m="${1:-$pkgdir}$_datadir/man"
 	[ -d "$m" ] || return 0
 	find "$m" -type f ! -name '*.gz' -exec gzip -9 -n -f {} +
-	find "$m" -type l ! -name '*.gz' | while read -r f; do
-		t=$(readlink "$f")
-		rm "$f" && ln -s "$t.gz" "$f.gz"
-	done
+	# in one program: openssl has 5,000 links, each three programs to start in sh
+	python3 -I -c 'import os, sys
+for d, _, names in os.walk(sys.argv[1]):
+    for f in (os.path.join(d, n) for n in names if not n.endswith(".gz")):
+        if os.path.islink(f):
+            os.symlink(os.readlink(f) + ".gz", f + ".gz")
+            os.unlink(f)' "$m"
 }
 # _shebangs [DIR]: every script's first line naming a program in some bin
 # folder made to name it in the tree's bin, as Termux's builder does for
@@ -136,11 +139,14 @@ _own_paths() {
 # archives stay those of the one level the system has, API. The sysroot is
 # named, since clang's own config is for that level alone; -static is in it for
 # the questions a build asks by linking, answered by the archive too.
+# BUILD_SYSROOT, abuild's, is where the C library lies when the compiler was
+# made for another root than the layout's; the system's own folders come first.
 _static_cc() {
-	local t=$CARCH-linux-android l
-	[ "$CARCH" != armv7 ] || { t=armv7a-linux-androideabi; l=$_libdir/arm-linux-androideabi/$API; }
-	: "${l:=$_libdir/$t/$API}"
-	echo "clang -static --target=$t$1 --sysroot=$_ROOT -B$l -L$l -Qunused-arguments"
+	local t=$CARCH-linux-android l r=$_ROOT d=$_libdir own=
+	[ -z "${BUILD_SYSROOT:-}" ] || { r=$BUILD_SYSROOT; d=$r/usr/lib; own=" -isystem $_includedir -L$_libdir"; }
+	[ "$CARCH" != armv7 ] || { t=armv7a-linux-androideabi; l=$d/arm-linux-androideabi/$API; }
+	: "${l:=$d/$t/$API}"
+	echo "clang -static --target=$t$1 --sysroot=$r$own -B$l -L$l -Qunused-arguments"
 }
 # _meson ARGUMENT...: meson setup. The system's library folder is named to the
 # linker beside what clang's config gives it: as meson installs, it takes out
