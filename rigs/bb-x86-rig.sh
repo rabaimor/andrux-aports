@@ -1,6 +1,6 @@
 . /tmp/rs-static/apkb/env.sh
 export ABUILD_USERDIR=/tmp/rs-static/apkb/abhome-x86_64
-export LAYOUT=$HOME/projects/public/andrux/test/kernel-rig.layout GNUPGHOME=/w16/solo/build/andrux-base/gpg COMPAT_SRC=$HOME/projects/public/andrux/libbionic-compat TOOLS=/w16/solo/build/andrux-base/tools NDK=/tmp/rs-static/ndkp
+export LAYOUT=${PROJECT:?}/test/kernel-rig.layout GNUPGHOME=${ANDRUX_BASE:?}/gpg COMPAT_SRC=${PROJECT:?}/libbionic-compat TOOLS=${ANDRUX_BASE:?}/tools NDK=/tmp/rs-static/ndkp
 cd /tmp/rs-static/x86/main/busybox
 abuild -d clean unpack prepare build rootpkg
 echo "exit: $?"

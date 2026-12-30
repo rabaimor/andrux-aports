@@ -38,7 +38,7 @@ tar xzf "$SRC/openssh-10.6p2.tar.gz" --strip-components=1 || exit 1
 for p in "$PATCHES"/*.patch; do git apply -p1 "$p" || exit 1; done
 # The configs: upstream's, with two of Alpine's patches among the patches
 # above (internal-sftp, the drop-in folders included first); Alpine's third,
-# forwarding off, left out: tunnels on, his call 9 of 12-16;
+# forwarding off, left out: tunnels on, decided 2026-12-16;
 # the install step rewrites /etc/ssh to the compiled-in folder
 ./configure --host="$3" CC="$T/$2-clang" AR="$T/llvm-ar" RANLIB="$T/llvm-ranlib" STRIP="$T/llvm-strip" \
 	$gecos CPPFLAGS="-DHAVE_ATTRIBUTE__SENTINEL__=1 -DHAVE_EXPLICIT_MEMSET=1 -Dexplicit_memset=memset_explicit -include $here/compat/res.h" \

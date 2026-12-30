@@ -1,6 +1,6 @@
 # musl: our musl-android project's musl 1.2.6 as a package, for programs that
 # exist only as a musl build, Claude Code's first (AGENTS.md: musl only for
-# such a program). Built on the Dell by the NDK's clang for aarch64-linux-musl,
+# such a program). Built on the build machine by the NDK's clang for aarch64-linux-musl,
 # as the project builds it on a phone by the system's clang.
 # The project's release tarball, checked against its keyring of musl's key
 # (8364 8929 0BB6 B70F 99FF DA05 56BC DB59 3020 450F, as Arch's musl), and its

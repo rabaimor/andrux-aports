@@ -8,7 +8,7 @@
 # and libc++'s static archive, and the compat library's archive by its
 # --wrap flags, as busybox takes it, from the builder's sysroot
 # (makedepends): dinit's run-as looks users up. Linked at the builder's API,
-# 24, where it links clean (measured 12-16, and run on the a53).
+# 24, where it links clean (measured 12-16, and run on a phone).
 . "$startdir/../layout.sh"
 pkgname=dinit
 pkgver=0.23.0

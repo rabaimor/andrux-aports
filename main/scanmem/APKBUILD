@@ -1,5 +1,5 @@
-# scanmem: by hand, since Alpine has none; upstream's source at the commit he
-# uses, eight years of fixes past its last release, 0.17. Stock: on Android its
+# scanmem: by hand, since Alpine has none; upstream's source at a commit
+# eight years of fixes past its last release, 0.17. Stock: on Android its
 # configure takes ptrace to read memory, never /proc/PID/mem. Without
 # GameConqueror, its window, which wants gtk.
 . "$startdir/../layout.sh"

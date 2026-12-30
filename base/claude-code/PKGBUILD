@@ -1,8 +1,8 @@
 # claude-code: Claude Code, Anthropic's linux-arm64-musl build from npm, run by
 # our musl; built for glibc and musl alone, it is the program AGENTS.md lets
-# musl in for. The head's yes of 2026-12-14, route a, his word of 12-13 10:05.
+# musl in for. Decided 2026-12-14.
 # Its source: npm's @anthropic-ai/claude-code-linux-arm64-musl, checked by the
-# sha512 the registry gives as its integrity, and shipped untouched: his call
+# sha512 the registry gives as its integrity, and shipped untouched: decided
 # of 2026-12-14 18:18, no modified build distributed. Only on the device, in
 # its install step, patchelf sets the program's interpreter to our musl's
 # loader, so its own starts of itself through /proc/self/exe work (started by

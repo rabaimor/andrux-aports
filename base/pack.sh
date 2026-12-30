@@ -7,7 +7,7 @@
 # into sources/, each checked by its recipe's sums and signatures against
 # the keyring gpg/; dependencies are the phone's, never checked against the 
 # (-C: each build from a clean source folder, as Arch builds)
-# Dell's own packages (-d). Holds no path of its own but its own folder.
+# build machine's own packages (-d). Holds no path of its own but its own folder.
 # From the environment: NDK; PROJECT, andrux's project; COMPAT_SRC, the
 # compat library's source folder; RUST_TOOLS, the pinned Rust (bionicbox's,
 # in the andrux recipe). tools/ beside it: the build machine's

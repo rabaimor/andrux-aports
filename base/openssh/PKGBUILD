@@ -1,5 +1,5 @@
 # openssh: Arch's OpenSSH, 10.6p2, built static against bionic with the NDK
-# and andrux's compat library by build-openssh.sh, A-andrux-ssh-1's, OpenSSL
+# and andrux's compat library by build-openssh.sh, OpenSSL
 # 4.1.1 built in; every path compiled in from the layout. Configs upstream's
 # with Alpine's internal-sftp and drop-in patches, forwarding left on (his
 # call 9, 12-16); privsep as Alpine's, its own user sshd, made by the install

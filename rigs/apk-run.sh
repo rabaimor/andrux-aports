@@ -1,6 +1,6 @@
 # apk-run.sh: the scratch busybox packages (layout root /data/local/tmp/bbu)
 # installed by static apk v3 with --root and --force-no-chroot, as root on
-# the a53; then the links, the scripts' and the trigger's work; removed after
+# a phone; then the links, the scripts' and the trigger's work; removed after
 PATH=/system/bin
 X=/data/local/tmp/bbu-apk; R=/data/local/tmp/bbu
 chmod 755 $X/apk; mkdir -p $R || exit 1

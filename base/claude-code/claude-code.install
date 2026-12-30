@@ -1,7 +1,7 @@
 # claude-code's install step: Anthropic's program is shipped untouched, by the
 # registry's sha512; only here, on the device, its interpreter is set to our
 # musl's loader, so it starts as itself and its own starts of itself, as rg,
-# find it again through /proc/self/exe. His call of 2026-12-14 18:18: no
+# find it again through /proc/self/exe. Decided 2026-12-14: no
 # modified build is ever distributed. pacman -Qkk names the file as changed.
 _claude_interp() {
 	p=@ROOT@/@BINDIR@/patchelf

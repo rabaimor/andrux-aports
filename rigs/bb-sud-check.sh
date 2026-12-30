@@ -1,5 +1,5 @@
 . /tmp/rs-static/apkb/env.sh
-export LAYOUT=$HOME/projects/public/andrux/default.layout GNUPGHOME=/w16/solo/build/andrux-base/gpg COMPAT_SRC=$HOME/projects/public/andrux/libbionic-compat TOOLS=/w16/solo/build/andrux-base/tools NDK=/tmp/rs-static/ndkp
+export LAYOUT=${PROJECT:?}/default.layout GNUPGHOME=${ANDRUX_BASE:?}/gpg COMPAT_SRC=${PROJECT:?}/libbionic-compat TOOLS=${ANDRUX_BASE:?}/tools NDK=/tmp/rs-static/ndkp
 cd /tmp/rs-static/aports/main/busybox
 abuild -d clean unpack prepare build rootpkg
 echo "exit: $?"

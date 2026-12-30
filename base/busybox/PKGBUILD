@@ -11,8 +11,8 @@
 # crond's and crontab's owner checks; 0007 and 0009, ftpd's and tftpd's
 # chroot; 0008, httpd's port 8080. And 0015, Termux's switch to Android's
 # own libselinux fork, which links liblog, a shared library alone.
-# SELinux on with setfiles, restorecon off (his answer of 2026-12-15 03:28,
-# via H-android-41): libselinux and libsepol 3.12.1 and PCRE2 10.49, the
+# SELinux on with setfiles, restorecon off (decided 2026-12-15):
+# libselinux and libsepol 3.12.1 and PCRE2 10.49, the
 # upstream releases by their signatures (Petr Lautrbach's key, as the AUR's
 # libselinux pins it; Nicholas Wilson's, as Arch's pcre2), built static
 # here for the one link and never shipped; libsepol without CIL, which
@@ -25,14 +25,14 @@
 # libselinux, so the door needs busybox alone (switch-1, 2026-12-14 16:00).
 # Ours, 0017: busybox's own getsid, sethostname and adjtimex only below the
 # API levels bionic has them from, which a static link would find twice.
-# Ours, 0018, A-busybox-2's: chpst -u takes runit's numeric form, :uid:gid:...,
+# Ours, 0018: chpst -u takes runit's numeric form, :uid:gid:...,
 # (its final text of 13:5x: the code the same as 1.38.0-2 was built from)
 # and sets the supplementary groups, every spec valid before giving the same
-# ids (measured on the a53: 14 of 14 specs as runit 2.3.1's chpst). His
-# decision of 2026-12-14 11:53, relayed: an exception to AGENTS.md's
+# ids (measured on a phone: 14 of 14 specs as runit 2.3.1's chpst). A
+# decision of 2026-12-14: an exception to AGENTS.md's
 # no-patch rule while the patch waits upstream, not sent yet; runit's chpst
 # stays packaged as the fallback.
-# Patched by Arch's patch in TOOLS, unpacked as its meson is, the Dell having none.
+# Patched by Arch's patch in TOOLS, unpacked as its meson is, the build machine having none.
 # From the environment: LAYOUT, the layout file; NDK; COMPAT_SRC, the
 # compat library's source folder; TOOLS, pack.sh's, its cc-build the
 # compiler for the build's own helper programs.

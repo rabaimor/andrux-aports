@@ -28,7 +28,7 @@ _cmds="chpst runsv runsvchdir runsvdir sv svlogd utmpset"
 
 # Ours, 0001: sv's global variable wait renamed svwait, since a static link
 # against bionic's libc.a finds the function wait too. Patched by Arch's
-# patch in TOOLS, the Dell having none.
+# patch in TOOLS, the build machine having none.
 prepare() {
 	cd "admin/$pkgname-$pkgver"
 	"${TOOLS:?}/usr/bin/patch" -p1 -N -s < "$srcdir/0001-sv-wait-name.patch"

@@ -16,11 +16,11 @@ url='https://github.com/rabaimor'
 license=('LicenseRef-none-chosen-yet') # andrux's own code: no license chosen yet, its owner's call
 # the tree's scripts run under busybox's sh, and sud's su, passwd and login
 # are its applets; initrc runs tmpfiles' rules, then starts dinit, which runs
-# sud and dinit-user (H-android-42, 12-16 09:5x)
+# sud and dinit-user
 depends=(baselayout busybox dinit opentmpfiles)
 install=andrux.install
 # bionicbox's commands, each a link to it in the bin, which it tells apart by
-# the name it was started as (H-android-42, 12-16 09:2x)
+# the name it was started as
 _bionicbox_links="enter initrc sud su passwd doas login"
 
 # bionicbox by the tree's own bionicbox/build.sh, for this CARCH alone: Rust
@@ -93,7 +93,7 @@ package() {
 	# The door enters the user's session, since dinit 0.23 gives the
 	# service's argument to command but to no run-as; the door execs all the
 	# way down, so stopping the service ends that dinit and all under it
-	# (measured on the a53 by A-andrux-switch-1, his yes of 11:02)
+	# (measured on a phone 2026-12-16)
 	printf '%s\n' "# dinit-user@<user>: that user's own dinit and its user services, as Arch's user@ with linger; installed, not enabled" \
 		"type = process" "command = $_ROOT/$_BINDIR/enter \$1 -c \"exec $_ROOT/$_BINDIR/dinit --user\"" \
 		"restart = yes" "log-type = buffer" > "$d/dinit-user"
@@ -104,7 +104,7 @@ package() {
 	# and it starts lib/sud/<name>, which each program's package links.
 	# Enabled: it stands in for the kernel's setuid, which on Linux works
 	# with nothing to turn on; "installed, not enabled" is for services an
-	# owner opts into (H-android-42, 12-16 09:5x). Enabled by the install
+	# owner opts into. Enabled by the install
 	# script on the first install alone, as rc-update add in a post-install
 	# on Alpine, never a file of the package, so an owner's dinitctl
 	# disable sud survives every upgrade (12-16 10:0x)

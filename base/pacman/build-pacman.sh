@@ -39,7 +39,7 @@ export LD_LIBRARY_PATH=$TL/usr/lib PYTHONPATH=$TL/usr/lib/python3.14/site-packag
 rm -rf "$W" && mkdir -p "$W" || exit 1
 git -C "$PS" archive "$CM" | tar x -C "$W" || exit 1
 cd "$W" || exit 1
-# Arch's prepare, by git apply since the Dell has no patch: the revertme
+# Arch's prepare, by git apply since the build machine has no patch: the revertme
 # patch reversed, the rest applied
 git apply -R "$AF/revertme-makepkg-remove-libdepends-and-libprovides.patch" || exit 1
 for p in patch-reproducible-builds 0001-libalpm-invalidate-curl-data-in-child 0002-libalpm-use-curl-s-effective-url-without-authenticat; do
@@ -104,7 +104,7 @@ sed -i '/^\[core\]$/,$ { /^[^#]/ s/^/#/ }' "$E/pacman.conf" && [ "$(grep -c '^\[
 # 32-bit pacman on a 64-bit kernel reads its machine as armv8l, so auto
 # matches no armv7 package: Arch Linux ARM's own value
 [ $2 = armv7 ] && { sed -i 's/^Architecture = auto$/Architecture = armv7h/' "$E/pacman.conf" && grep -q '^Architecture = armv7h$' "$E/pacman.conf" || exit 1; }
-# The download sandbox first limits writes by Landlock, which the a53's
+# The download sandbox first limits writes by Landlock, which a phone's
 # kernel lacks (measured 2026-12-14: "Landlock is not supported"), and then
 # refuses the whole download; pacman's own option for such a kernel. Its
 # download user, alpm, and its system-call filter stay

@@ -1,5 +1,5 @@
 # run.sh: busybox's login tools as the APKBUILD of 12-16 builds them, with a
-# scratch layout (ROOT=/data/local/tmp/bbu), on the a53 as root (KernelSU).
+# scratch layout (ROOT=/data/local/tmp/bbu), on a phone as root (KernelSU).
 # su as sud would start it: ptstart, full root, then the caller's ids.
 # Everything under /data/local/tmp; all of it removed at the end.
 PATH=/system/bin
