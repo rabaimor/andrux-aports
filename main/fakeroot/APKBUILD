@@ -1,13 +1,13 @@
 # fakeroot: by hand, Alpine's recipe (main/fakeroot), the layout's folders in
 # place of /usr and /etc. What Android forces: its processes talk over TCP on
 # the machine itself, fakeroot's own other way, since no Android kernel has
-# System V messages; and two patches for what bionic does of its own accord, a
-# call before a program has its environment, Termux's, and one from inside
-# socket(). Its manual pages in English alone: no po4a here.
+# System V messages; and three patches for what bionic does of its own accord, a
+# call before a program has its environment, Termux's, one from inside
+# socket(), and one of fchmodat from inside chmod(). Its manual pages in English alone: no po4a here.
 . "$startdir/../layout.sh"
 pkgname=fakeroot
 pkgver=1.37.2
-pkgrel=0
+pkgrel=1
 provider_priority=100
 pkgdesc="Gives a fake root environment, useful for building packages as a non-privileged user"
 arch="aarch64 armv7 x86_64"
@@ -24,6 +24,7 @@ source="fakeroot-$pkgver-1.tar.gz::https://salsa.debian.org/clint/fakeroot/-/arc
 	fix-format.patch
 	fstat-before-environ.patch
 	lock-own-thread.patch
+	chmod-told-last.patch
 	"
 builddir="$srcdir/$pkgname-upstream-$pkgver"
 
@@ -69,4 +70,5 @@ a13c8fd7d8a4c69e1044b2ec54af1df0df997c39a561f394b001bce4e83a1334315ae093d7aa73e4
 3d5858080659e4430eb15353b5adb9cf668e56ea56789832a2498b507f9a6ca13161eb66e806d8ab0edfec36d5c93cc4374ffd2812ee400bbf093b99be723fae  fix-format.patch
 f389b41d9d07b9ed2159f9e9248c2af984b870835dfd422558aeee501e35c66dff19d2ab6123a572363168a760585393fd50dc15112a6935e63df40313bf7048  fstat-before-environ.patch
 e3a4162f9f880f2c15e0c4e61cfd1942e807be0bce9565c4fd45e61a2048769cbd6155333c9c9c6e1f47972ef1745e3386ceb8aef88cef049d33e819b2bba60a  lock-own-thread.patch
+4e95ca8d5570bf8af15543e729e6a54ecab992451c06ffd9e2ebf1d3ee2ddf2c1b04e0fdb6b6b2e4cf806cde19df52268b73526281c43a054ea9be52c52fe728  chmod-told-last.patch
 "

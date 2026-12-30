@@ -108,6 +108,9 @@ export ABUILD_USERDIR=$U LAYOUT=$LAYOUT CC=clang CXX=clang++ LD=ld
 # the rest of the binary tools as the seed exports them, llvm's
 export AR=llvm-ar RANLIB=llvm-ranlib NM=llvm-nm STRIP=llvm-strip OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf
 export PATH=$B/host/bin:$B/toolchain/bin:\$PATH
+# lists sorted by their bytes and dates in one form, as on the phone, which has
+# no other locale
+export LC_ALL=C.UTF-8
 # abuild's step after strip: each program and library made one Android's
 # loader reads without a warning (0003-abuild-elf-step.patch)
 export ELF_STEP=$here/android-elf.py

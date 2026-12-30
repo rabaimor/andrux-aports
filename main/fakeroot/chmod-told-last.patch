@@ -1,0 +1,46 @@
+A mode without its owner's read or write came out with them: 4111 as 4711,
+444 as 644. chmod here tells faked the mode asked for, then gives the real file
+one with those bits added, so that the build can still read it; bionic's chmod
+and lchmod are a call of fchmodat by its public name, which is wrapped here
+too, and told faked the second mode after the first. Now the mode asked for is
+told last, as fchmodat's wrapper itself does.
+
+--- a/libfakeroot.c
++++ b/libfakeroot.c
+@@ -962,8 +962,6 @@
+ 
+   st.st_mode=(mode&ALLPERMS)|(st.st_mode&~ALLPERMS);
+ 
+-  INT_SEND_STAT(&st, chmod_func);
+-
+   /* if a file is unwritable, then root can still write to it
+      (no matter who owns the file). If we are fakeroot, the only
+      way to fake this is to always make the file writable, readable
+@@ -977,6 +975,9 @@
+     mode |= 0100;
+ 
+   r=next_chmod(path, mode);
++  /* told last: bionic's own chmod calls fchmodat, which is wrapped too and
++     tells the mode with the bits added above */
++  INT_SEND_STAT(&st, chmod_func);
+   if(r&&(errno==EPERM))
+     r=0;
+ #ifdef EFTYPE		/* available under FreeBSD kernel */
+@@ -1002,14 +1003,15 @@
+ 
+   st.st_mode=(mode&ALLPERMS)|(st.st_mode&~ALLPERMS);
+ 
+-  INT_SEND_STAT(&st, chmod_func);
+-
+   /* see chmod() for comment */
+   mode |= 0600;
+   if(S_ISDIR(st.st_mode))
+     mode |= 0100;
+ 
+   r=next_lchmod(path, mode);
++  /* told last: bionic's own lchmod calls fchmodat, which is wrapped too and
++     tells the mode with the bits added above */
++  INT_SEND_STAT(&st, chmod_func);
+   if(r&&(errno==EPERM))
+     r=0;
+ #ifdef EFTYPE		/* available under FreeBSD kernel */
