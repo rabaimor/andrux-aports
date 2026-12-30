@@ -24,7 +24,7 @@ depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"
 makedepends_build="cargo"
-_commit=205e1677fc5067c125a6af6cc67be250a46cfcd3
+_commit=65be04a9537a8ce8c39bd96c845015fbd2d457fe
 source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz"
 builddir="$srcdir/andrux-$_commit"
 # No post-upgrade restarts sud: apk leaves services alone, as on Alpine, whose
@@ -85,5 +85,5 @@ package() {
 }
 
 sha512sums="
-e313110e124b68695c6b7e0e4dbc32b99294ea803aac237fc69b5a17b206cc7400cf409e8242582f2fa4b8a956018cc27f34e5dc96f89750ed1ee1750675534e  andrux-205e1677fc5067c125a6af6cc67be250a46cfcd3.tar.gz
+413f089e049d5100d26643709ed5c2bf8fee19dbc8b43f83470d4291478de7b3e68f4ca53f8ce765ae4d6de78be1e47eda0b3d4d7f3dafd1c6f740b95b97e530  andrux-65be04a9537a8ce8c39bd96c845015fbd2d457fe.tar.gz
 "
