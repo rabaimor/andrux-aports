@@ -5,5 +5,13 @@
 	echo "claude: Anthropic's program is not here yet; as root: @DIR@/fetch" >&2
 	exit 127
 }
+# its sessions reach each other over a socket in XDG_RUNTIME_DIR, else in the
+# temporary folder, which it refuses under /data, Android's system's own: with
+# none set, a private one in memory, as a login manager makes in /run/user
+if [ -z "$XDG_RUNTIME_DIR" ] && [ -d /dev/shm ]; then
+	run=/dev/shm/run-$(id -u)
+	mkdir -m 700 "$run" 2>/dev/null
+	[ ! -L "$run" ] && [ -O "$run" ] && export XDG_RUNTIME_DIR="$run"
+fi
 export DISABLE_UPDATES=1 DISABLE_INSTALLATION_CHECKS=1
 exec @DIR@/claude "$@"
