@@ -30,7 +30,10 @@ prepare() {
 	default_prepare
 	_paths src/loslib.c
 	# where modules lie, and the shared folders of a system built on it
-	sed -i -e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
+	! _renamed LIBDIR && ! _renamed DATADIR ||
+		sed -i -e 's%LUA_\(VENDOR_ROOT\|ROOT2\) "\(share\|lib\)/%"/usr/\2/%' src/luaconf.h
+	sed -i -e "s|\"/usr/share/|\"$_datadir/|; s|\"/usr/lib/|\"$_libdir/|" \
+		-e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
 
 	# Fill in data from pkgconfig file
 	sed -e "s|@MAJOR_VER@|$_luaver|g" \
@@ -70,6 +73,7 @@ package() {
 	local i
 	make V=${pkgver%.*} CC="$CC" \
 		INSTALL_TOP="$pkgdir$_prefix" \
+		INSTALL_BIN="$pkgdir$_bindir" \
 		INSTALL_INC="$pkgdir$_includedir"/$pkgname \
 		INSTALL_LIB="$pkgdir$_libdir"/$pkgname \
 		alpine_install
@@ -90,6 +94,7 @@ package() {
 		"$pkgdir$_datadir"/doc/$pkgname/
 
 	install -Dm644 "$srcdir"/lua5.4.pc -t "$pkgdir$_libdir"/pkgconfig
+	_pc "$pkgdir$_libdir"/pkgconfig/lua5.4.pc
 	# compat name for "c++" lua (same thing with extern C
 	ln -sv lua5.4.pc "$pkgdir$_libdir"/pkgconfig/lua5.4-c++.pc
 	# compat names since we are unique
@@ -106,7 +111,7 @@ dev() {
 
 	mkdir -p "$subpkgdir/$_PREFIX"/$pkgname "$subpkgdir/$_LIBDIR"/$pkgname
 	ln -s ../include/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/include
-	ln -s ../lib/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/lib
+	ln -sr "$subpkgdir/$_LIBDIR"/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/lib
 	mv "$pkgdir/$_LIBDIR"/$pkgname/liblua.so "$subpkgdir/$_LIBDIR"/$pkgname/
 }
 
@@ -114,8 +119,7 @@ libs() {
 	pkgdesc="Lua dynamic library runtime"
 	replaces="lua"
 
-	mkdir -p "$subpkgdir/$_PREFIX"
-	mv "$pkgdir/$_LIBDIR" "$subpkgdir/$_PREFIX"/
+	amove $_LIBDIR
 }
 
 sha512sums="

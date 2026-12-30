@@ -29,7 +29,10 @@ prepare() {
 	default_prepare
 	_paths src/loslib.c
 	# where modules lie, and the shared folders of a system built on it
-	sed -i -e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
+	! _renamed LIBDIR && ! _renamed DATADIR ||
+		sed -i -e 's%LUA_\(VENDOR_ROOT\|ROOT2\) "\(share\|lib\)/%"/usr/\2/%' src/luaconf.h
+	sed -i -e "s|\"/usr/share/|\"$_datadir/|; s|\"/usr/lib/|\"$_libdir/|" \
+		-e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
 	# disable readline
 	sed -i '/#define LUA_USE_READLINE/d' src/luaconf.h
 
@@ -65,6 +68,7 @@ package() {
 	local i
 	make V=${pkgver%.*} CC="$CC" \
 		INSTALL_TOP="$pkgdir$_prefix" \
+		INSTALL_BIN="$pkgdir$_bindir" \
 		INSTALL_INC="$pkgdir$_includedir"/$pkgname \
 		INSTALL_LIB="$pkgdir$_libdir"/$pkgname \
 		alpine_install
@@ -118,6 +122,7 @@ package() {
 
 		# (end of lua$_luaver.pc)
 	EOF
+	_pc "$pkgdir$_libdir"/pkgconfig/lua$_luaver.pc
 
 	# compat names since we are unique
 	# other distros name it lua-5.3 or lua53. pick the former as a compat name..
@@ -132,7 +137,7 @@ dev() {
 
 	mkdir -p "$subpkgdir/$_PREFIX"/$pkgname "$subpkgdir/$_LIBDIR"/$pkgname
 	ln -s ../include/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/include
-	ln -s ../lib/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/lib
+	ln -sr "$subpkgdir/$_LIBDIR"/$pkgname "$subpkgdir/$_PREFIX"/$pkgname/lib
 	mv "$pkgdir/$_LIBDIR"/$pkgname/liblua.so "$subpkgdir/$_LIBDIR"/$pkgname/
 }
 
@@ -140,8 +145,7 @@ libs() {
 	pkgdesc="Lua dynamic library runtime"
 	replaces="lua"
 
-	mkdir -p "$subpkgdir/$_PREFIX"
-	mv "$pkgdir/$_LIBDIR" "$subpkgdir/$_PREFIX"/
+	amove $_LIBDIR
 }
 
 sha512sums="

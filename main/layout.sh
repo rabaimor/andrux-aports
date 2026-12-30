@@ -186,10 +186,13 @@ cmake() {
 	command cmake "$@"
 }
 # make as every recipe calls it: a plain Makefile told the layout's prefix, or
-# that behind $pkgdir, is told each renamed folder too, by the names Makefiles
-# have for them, ahead of the recipe's own words, of which the last counts
+# that behind $pkgdir, by an argument or by PREFIX in the environment, is told
+# each renamed folder too, by the names Makefiles have for them, ahead of the
+# recipe's own words, of which the last counts. One a configure script wrote
+# has them already.
 make() {
-	local a p=/
+	local a p=${PREFIX:-/}
+	[ ! -e config.status ] || p=/
 	for a; do case $a in PREFIX=* | prefix=*) p=${a#*=} ;; esac; done
 	case $p in *"$_prefix") p=${p%"$_prefix"} ;; *) command make "$@"; return ;; esac
 	_renamed BINDIR && set -- BINDIR="$p$_bindir" bindir="$p$_bindir" "$@"
@@ -233,6 +236,17 @@ _system_names() {
 		chmod +x "$srcdir/.names/${n%%:*}"
 	done
 	export PATH="$srcdir/.names:$PATH"
+}
+# _pc FILE...: a .pc file written for the prefix alone told each renamed folder,
+# where it has ${prefix}/lib and its kind
+_pc() {
+	local k d s=
+	for k in bin:BINDIR sbin:SBINDIR lib:LIBDIR share:DATADIR; do
+		_renamed ${k#*:} || continue
+		eval "d=\$_ROOT/\$_${k#*:}"
+		s="$s;s%\${\(exec_\)\{0,1\}prefix}/${k%:*}\$%$d%;s%\${\(exec_\)\{0,1\}prefix}/${k%:*}\([^A-Za-z0-9_.-]\)%$d\2%g"
+	done
+	[ -z "$s" ] || sed -i "${s#;}" "$@"
 }
 # _render [KEY=VALUE...] NAME...: each install script NAME made from NAME.in
 # beside the APKBUILD, every @KEY@ the layout's value (ROOT a full path, the

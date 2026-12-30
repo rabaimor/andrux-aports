@@ -50,7 +50,7 @@ package() {
 	mkdir -p "$pkgdir$_libdir"/pkgconfig
 	sed -e "s|@VERSION@|$pkgver|" -e "s|=/usr\$|=$_prefix|" "$srcdir"/bzip2.pc.in \
 		> "$pkgdir$_libdir"/pkgconfig/bzip2.pc
-	! _renamed LIBDIR || sed -i "s|^libdir=.*|libdir=$_libdir|; s|^bindir=.*|bindir=$_bindir|" "$pkgdir$_libdir"/pkgconfig/bzip2.pc
+	_pc "$pkgdir$_libdir"/pkgconfig/bzip2.pc
 	_shebangs
 	_manpages
 	_reroot

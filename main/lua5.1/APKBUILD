@@ -29,7 +29,10 @@ prepare() {
 	default_prepare
 	_paths src/luaconf.h
 	# where modules lie, and the shared folders of a system built on it
-	sed -i -e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
+	! _renamed LIBDIR && ! _renamed DATADIR ||
+		sed -i -e 's%LUA_\(VENDOR_ROOT\|ROOT2\) "\(share\|lib\)/%"/usr/\2/%' src/luaconf.h
+	sed -i -e "s|\"/usr/share/|\"$_datadir/|; s|\"/usr/lib/|\"$_libdir/|" \
+		-e "s|\"/usr/local/|\"$_ROOT/$_LOCALDIR/|" -e "s|\"/usr/|\"$_prefix/|" src/luaconf.h
 
 	# we want packages to find our things
 	sed -i "s:/usr/local:$_prefix:" etc/lua.pc
@@ -68,6 +71,7 @@ build() {
 package() {
 	make CC="$CC" V=$pkgver \
 		INSTALL_TOP="$pkgdir$_prefix" \
+		INSTALL_BIN="$pkgdir$_bindir" \
 		INSTALL_INC="$pkgdir$_includedir" \
 		INSTALL_LIB="$pkgdir$_libdir" \
 		alpine_install
@@ -77,6 +81,7 @@ package() {
 	done
 
 	install -D -m 644 etc/lua.pc "$pkgdir$_libdir"/pkgconfig/lua$_luaver.pc
+	_pc "$pkgdir$_libdir"/pkgconfig/lua$_luaver.pc
 	install -D -m 644 doc/lua.1 "$pkgdir$_datadir"/man/man1/lua$_luaver.1
 	install -D -m 644 doc/luac.1 "$pkgdir$_datadir"/man/man1/luac$_luaver.1
 
@@ -116,8 +121,7 @@ libs() {
 	provides="lua-libs"
 	replaces="lua lua-libs"  # for backward compatibility
 
-	mkdir -p "$subpkgdir/$_PREFIX"
-	mv "$pkgdir/$_LIBDIR" "$subpkgdir/$_PREFIX"/
+	amove $_LIBDIR
 }
 
 sha512sums="
