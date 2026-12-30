@@ -112,6 +112,7 @@ _paths() {
 			/usr/libexec $_libexecdir
 			/usr/lib $_libdir
 			/usr/share $_datadir
+			/usr/tmp $_tmpdir
 			/usr/include $_includedir
 			/usr $_prefix
 			/etc $_sysconfdir
@@ -207,14 +208,46 @@ make() {
 	command make "$@"
 }
 # cargo as every recipe calls it: cargo-c, which installs a library in Rust as
-# one in C, told each renamed folder the same way
+# one in C, told each renamed folder the same way; and what cargo's own install
+# puts in the prefix's bin, the one place it knows, moved to the layout's
 cargo() {
-	local c=${1:-}
-	case $c in cbuild | cinstall) shift ;; *) command cargo "$@"; return ;; esac
+	local c=${1:-} f
+	case $c in
+	cbuild | cinstall) shift ;;
+	install)
+		command cargo "$@" || return 1
+		! _renamed BINDIR || [ ! -d "$pkgdir$_prefix/bin" ] || {
+			mkdir -p "$pkgdir$_bindir" && mv "$pkgdir$_prefix"/bin/* "$pkgdir$_bindir"/ && rmdir "$pkgdir$_prefix"/bin
+		}
+		return ;;
+	*) command cargo "$@"; return ;;
+	esac
 	_renamed BINDIR && set -- --bindir "$_bindir" "$@"
 	_renamed LIBDIR && set -- --libdir "$_libdir" "$@"
 	_renamed DATADIR && set -- --datarootdir "$_datadir" "$@"
 	command cargo $c "$@"
+}
+# _go_folders: at the start of build(), for a program in Go. Go's own library,
+# which each carries in itself, names the folders of the system go was made
+# for; where that isn't the layout's, as with a phone's tools, the files that
+# do are told the layout's for this build alone, by go's -overlay
+_go_folders() {
+	local src old f o="$srcdir"/.go n=0
+	src=$(command go env GOROOT)/src || return 1
+	old=$(sed -n 's/^const etcDir = "\(.*\)\/etc"$/\1/p' "$src"/net/etc_layout.go "$src"/net/etc_android.go 2> /dev/null | head -n 1)
+	[ -n "$old" ] || { echo "_go_folders: $src names no root" >&2; return 1; }
+	[ "$old/etc $old/usr/share" != "$_sysconfdir $_datadir" ] || return 0
+	mkdir -p "$o"
+	printf '{"Replace":{' > "$o"/overlay.json
+	for f in $(cd "$src" && grep -rlF "$old/" crypto/x509 mime net os time); do
+		n=$((n + 1))
+		sed "s|$old/usr/local\([/\"]\)|$_ROOT/$_LOCALDIR\1|g; s|$old/usr/share\([/\"]\)|$_datadir\1|g
+			s|$old/etc\([/\"]\)|$_sysconfdir\1|g; s|$old/tmp\([/\"]\)|$_tmpdir\1|g" "$src/$f" > "$o/$n.go"
+		[ $n = 1 ] || printf ',' >> "$o"/overlay.json
+		printf '"%s":"%s"' "$src/$f" "$o/$n.go" >> "$o"/overlay.json
+	done
+	printf '}}\n' >> "$o"/overlay.json
+	export GOFLAGS="${GOFLAGS:-} -overlay=$o/overlay.json"
 }
 # python3 as every recipe calls it: a wheel's installer puts everything where
 # the python that runs it has it, under the prefix, so for a renamed folder it
@@ -313,7 +346,9 @@ _render() {
 # pkg-config file of the package names the file its build found in the
 # NDK's folder for the API level, which no phone has; _reroot calls it.
 _syslibs() {
-	local f ndk="$_libdir/[a-z0-9_]*-linux-android[a-z]*/[0-9]*/lib\([A-Za-z0-9_+]*\)\.\(so\|a\)"
+	local f ndk="$_ROOT/[A-Za-z0-9_./-]*/[a-z0-9_]*-linux-android[a-z]*/[0-9]*/lib\([A-Za-z0-9_+]*\)\.\(so\|a\)"
+	# a library found by the link lib in the root is the layout's own folder's
+	! _renamed LIBDIR || find "$1" -type f -name '*.cmake' -exec sed -i "s%$_ROOT/lib/\(lib[A-Za-z0-9_+.-]*\)%$_libdir/\1%g" {} +
 	find "$1" -type f \( -name '*.cmake' -o -name '*.pc' -o -name '*.la' -o -name '*-config' \) -exec grep -l "$ndk" {} + |
 	while read -r f; do
 		case $f in

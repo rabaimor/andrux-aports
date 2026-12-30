@@ -60,7 +60,7 @@ stops it (other-root.py).
 +		[ -z "$1" ] || ifconfig lo up
 +		shift
 +		mount -o bind "$SRCDEST" "$BUILD_ROOT/tmp/distfiles"
-+		[ -z "$CACHE" ] || mount -o bind "$CACHE" "$TOOLS_ROOT/var/cache/apk"
++		[ -z "$CACHE" ] || mount -o bind "$CACHE" "$TOOLS_ROOT/@vardir@/cache/apk"
 +		[ -z "$CCACHE" ] || mount -o bind "$CCACHE" "$BUILD_ROOT/home/user/.ccache"
 +		case $REPODEST/ in
 +		@root@/*)
@@ -216,7 +216,7 @@ stops it (other-root.py).
  	BUILD_ROOT=$(
  		umask 0077
 -		mktemp -d /var/tmp/abuild.XXXXXXXXXX
-+		mktemp -d @root@/var/tmp/abuild.XXXXXXXXXX
++		mktemp -d @root@/@vardir@/tmp/abuild.XXXXXXXXXX
  	)
 -	chmod g-s "$BUILD_ROOT"
 +	chmod g-s,go+rx "$BUILD_ROOT"
@@ -310,8 +310,8 @@ stops it (other-root.py).
  	if [ -n "$ABUILD_PACKAGE_CACHE" ]; then
 -		mkdir -p "$ABUILD_PACKAGE_CACHE"
 -		set -- --cache-dir "$ABUILD_PACKAGE_CACHE"
-+		mkdir -p "$ABUILD_PACKAGE_CACHE" "$TOOLS_ROOT/var/cache/apk"
-+		set -- --cache-dir @root@/var/cache/apk
++		mkdir -p "$ABUILD_PACKAGE_CACHE" "$TOOLS_ROOT/@vardir@/cache/apk"
++		set -- --cache-dir @root@/@vardir@/cache/apk
  	fi
 -	$ROOTBLD_APK add "$@" --initdb --update \
 +	in_build_root $ROOTBLD_APK add "$@" --initdb --update \
@@ -446,7 +446,7 @@ stops it (other-root.py).
 +		${APORTS_BOOTSTRAP:+APORTS_BOOTSTRAP="$APORTS_BOOTSTRAP"} \
 +		SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
 +		ABUILD_LAST_COMMIT="$ABUILD_LAST_COMMIT" \
-+		PATH="${USE_CCACHE:+@prefix@/lib/ccache/bin:}$bindirs" \
++		PATH="${USE_CCACHE:+@libdir@/ccache/bin:}$bindirs" \
 +		FAKEROOTDONTTRYCHOWN=1 \
 +		JOBS="$JOBS" \
 +		@bindir@/sh -c 'cd "$1" && shift && exec "$@"' - "$root/home/user/aports/$repo/$pkgname" \

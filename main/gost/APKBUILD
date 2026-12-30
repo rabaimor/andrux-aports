@@ -23,6 +23,7 @@ builddir="$srcdir/gost-$pkgver"
 _build="$builddir"
 
 build() {
+	_go_folders
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
 	cd "$_build"

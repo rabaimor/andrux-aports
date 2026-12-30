@@ -3,7 +3,7 @@
 . "$startdir/../layout.sh"
 pkgname=db
 pkgver=5.3.28
-pkgrel=0
+pkgrel=1
 pkgdesc="The Berkeley DB embedded database system"
 url="https://www.oracle.com/technology/software/products/berkeley-db/index.html"
 arch="aarch64 armv7 x86_64"
@@ -56,8 +56,7 @@ package() {
 utils() {
 	pkgdesc="Utils for The Berkeley DB embedded database system"
 	replaces="db"
-	mkdir -p "$subpkgdir/$_PREFIX"/
-	mv "$pkgdir/$_BINDIR" "$subpkgdir/$_PREFIX"/
+	amove $_BINDIR
 }
 
 cxx() {

@@ -69,6 +69,8 @@ prepare() {
 	# quotes too: the same list again for a bare word
 	sed -e "s/\[\"':=,\]/[ <({[]/" -e 's/\\(\[^A/\\($\\|[^A/' "$srcdir"/.paths.sed > "$srcdir"/.words.sed
 	find share -name '*.fish' -exec sed -i -f "$srcdir"/.words.sed {} +
+	# a comment's example, a folder under the prefix no layout but the default has
+	! _renamed SYSCONFDIR || sed -i "s%$_prefix/etc/foo%$_sysconfdir/foo%g" share/completions/firejail.fish
 
 	# no translations; and the target by cargo's name, which cmake can't ask for
 	cmake -B build -G Ninja \

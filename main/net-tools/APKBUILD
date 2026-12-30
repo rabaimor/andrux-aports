@@ -24,7 +24,7 @@ source="
 	"
 builddir="$srcdir/net-tools-2.10"
 _build="$builddir"
-_make_args="BINDIR=${_prefix}/bin SBINDIR=${_prefix}/bin HAVE_HOSTNAME_TOOLS=0"
+_make_args="BINDIR=${_bindir} SBINDIR=${_sbindir} HAVE_HOSTNAME_TOOLS=0"
 
 prepare() {
 	_patch arp.c.patch
@@ -59,7 +59,7 @@ package() {
 }
 _configure() {
 	CFLAGS="$CFLAGS -D_LINUX_IN6_H -Dindex=strchr -Drindex=strrchr";
-	sed -i "s#/usr#$_prefix#" "$builddir/man/Makefile";
+	sed -i "s#/usr/share#$_datadir#; t; s#/usr#$_prefix#" "$builddir/man/Makefile";
 	yes "" | make config || true
 }
 

@@ -4,7 +4,7 @@
 . "$startdir/../layout.sh"
 pkgname=v4l-utils
 pkgver=1.32.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Userspace tools and conversion library for Video 4 Linux"
 url="https://linuxtv.org/"
 arch="aarch64 armv7 x86_64"
@@ -31,6 +31,8 @@ prepare() {
 	# without the tester of drivers, which stops its threads by
 	# pthread_cancel, a call bionic has not
 	sed -i "/subdir('v4l2-compliance')/d" utils/meson.build
+	# one tool of root's names its folder itself
+	sed -i "s/install_dir : 'sbin'/install_dir : get_option('sbindir')/" utils/v4l2-dbg/meson.build
 }
 
 build() {

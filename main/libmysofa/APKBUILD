@@ -19,6 +19,11 @@ builddir="$srcdir/libmysofa-$pkgver"
 _build="$builddir"
 _configure_args="-DCODE_COVERAGE=OFF -DBUILD_TESTS=OFF"
 
+prepare() {
+	default_prepare
+	sed -i "s|CMAKE_INSTALL_PREFIX \"/share/|\"$_datadir/|" src/hrtf/reader.c
+}
+
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"

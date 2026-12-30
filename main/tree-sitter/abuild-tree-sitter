@@ -19,7 +19,7 @@
 #                 grammar.json converted to kebab-case).
 #
 # Environment variables:
-#   CC, CXX, LD, CFLAGS, CXXFLAGS, LDFLAGS, DESTDIR, PREFIX
+#   CC, CXX, LD, CFLAGS, CXXFLAGS, LDFLAGS, DESTDIR, PREFIX, LIBDIR, DATADIR
 #---help---
 set -eu
 
@@ -33,6 +33,13 @@ PROGNAME='abuild-tree-sitter'
 : ${LDFLAGS:=}
 : ${DESTDIR:=}
 : ${PREFIX:="/usr"}
+# a layout file, abuild's LAYOUT, may have the two outside the prefix
+if [ -r "${LAYOUT:-}" ]; then
+	_root=$(sed -n 's/^ROOT=//p' "$LAYOUT")
+	: ${LIBDIR:="$_root/$(sed -n 's/^LIBDIR=//p' "$LAYOUT")"}
+	: ${DATADIR:="$_root/$(sed -n 's/^DATADIR=//p' "$LAYOUT")"}
+fi
+: ${LIBDIR:="$PREFIX/lib"} ${DATADIR:="$PREFIX/share"}
 
 : ${CFLAGS_BASE:="-fPIC -Wall -I ./ -std=c99"}
 : ${CXXFLAGS_BASE:="-fPIC -Wall -I ./ -fno-exceptions"}
@@ -89,11 +96,11 @@ install)
 	set -x
 	# Some programs expect grammar libs as <lang>.so in a specific
 	# directory, some expect libtree-sitter-<lang>.so on the library path.
-	install -D -m755 "$srcdir"/*.so -t "$DESTDIR$PREFIX"/lib/tree-sitter/
-	ln -s tree-sitter/$name.so "$DESTDIR$PREFIX"/lib/libtree-sitter-$name.so
+	install -D -m755 "$srcdir"/*.so -t "$DESTDIR$LIBDIR"/tree-sitter/
+	ln -s tree-sitter/$name.so "$DESTDIR$LIBDIR"/libtree-sitter-$name.so
 
 	if [ -d "$querydir" ]; then
-		install -D -m755 "$querydir"/*.scm -t "$DESTDIR$PREFIX"/share/tree-sitter/queries/$name/
+		install -D -m755 "$querydir"/*.scm -t "$DESTDIR$DATADIR"/tree-sitter/queries/$name/
 	fi
 ;;
 *)

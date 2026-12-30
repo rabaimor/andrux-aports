@@ -28,6 +28,7 @@ prepare() {
 }
 
 build() {
+	_go_folders
 	go build -mod=vendor -trimpath -ldflags="-s -w -X main.version=v$pkgver" -o cliamp .
 }
 

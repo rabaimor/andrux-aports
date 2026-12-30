@@ -71,6 +71,8 @@ _pre_configure() {
 _post_make_install() {
 	mkdir -p $pkgdir$_libdir/pkgconfig;
 	cp packaging/libldns.pc $pkgdir$_libdir/pkgconfig/libldns.pc
+	# it takes openssl's libraries to lie under the prefix
+	sed -i "s%$_prefix/lib\([^A-Za-z0-9_]\)%$_libdir\1%g" $pkgdir$_bindir/ldns-config
 }
 
 sha512sums="

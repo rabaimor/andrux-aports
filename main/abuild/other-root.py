@@ -3,8 +3,12 @@
 folder for each package, that names ROOT, the root the build's tools were made
 for, printed with the string; and every file in a folder the default layout
 has and LAYOUT names otherwise, as usr/bin where its programs lie elsewhere,
-where a build put it that was told the prefix alone. Ends with 1 if there is
-one: a package built for another system must have none.
+where a build put it that was told the prefix alone, or under the prefix a
+folder that lies beside it, as sys/programs; and every file that names
+such a folder under LAYOUT's own root, where its program would look in vain. A
+static library is read for ROOT alone: words for a debugger in it name the
+compiler's own headers. Ends with 1 if there is one: a package built for
+another system must have none.
 """
 import gzip
 import os
@@ -26,7 +30,7 @@ def strays(layout):
     """The folders nothing of this layout lies in, and the ones it has."""
     prefix = layout["PREFIX"]
     gone = {f for name, key, usual in USUAL if layout[key] != usual.format(prefix)
-            for f in (name, "usr/" + name, prefix + "/" + name)}
+            for f in (name, "usr/" + name, prefix + "/" + name, prefix + "/" + layout[key])}
     if prefix != "usr":
         gone.add("usr")
     own = {v for k, v in layout.items() if k not in ("ROOT", "OWNER", "PREFIX")} | {prefix + "/include"}
@@ -38,10 +42,12 @@ def holds(folders, path):
     return max((len(f) for f in folders if path.startswith(f + "/")), default=0)
 
 
-gone, own = set(), set()
+gone, own, here = set(), set(), None
 if len(sys.argv) > 3:
     with open(sys.argv[3]) as h:
-        gone, own = strays(dict(re.findall(r"^([A-Z]+)=(.*)$", h.read(), re.M)))
+        layout = dict(re.findall(r"^([A-Z]+)=(.*)$", h.read(), re.M))
+    gone, own = strays(layout)
+    here = re.compile(re.escape(os.fsencode(layout["ROOT"])) + rb"/([A-Za-z0-9_./+-]+)")
 left = 0
 for path, folders, files in os.walk(folder):
     for name in folders + files:
@@ -61,6 +67,9 @@ for path, folders, files in os.walk(folder):
             left = 1
             print(f"{os.fsdecode(f)}\n\tin no folder of the layout", file=sys.stderr)
         found = sorted(set(named.findall(data)))
+        if gone and not name.endswith((b".a", b".o")):
+            found += sorted({m.group() for m in here.finditer(data)
+                             if holds(gone, os.fsdecode(m[1]) + "/") > holds(own, os.fsdecode(m[1]) + "/")})
         if found:
             left = 1
             print(os.fsdecode(f), *(os.fsdecode(s) for s in found[:5]), sep="\n\t", file=sys.stderr)

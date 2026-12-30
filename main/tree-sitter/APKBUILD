@@ -8,7 +8,7 @@
 . "$startdir/../layout.sh"
 pkgname=tree-sitter
 pkgver=0.27.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Incremental parsing system for programming tools"
 url="https://tree-sitter.github.io/"
 license="MIT"
@@ -68,6 +68,6 @@ grammars() {
 
 sha512sums="
 e88861271bcd504f79636811c43c0de94483071f1c6f0f57cc590a2e10f921ca24b87ec631bee4d94d1f124a03a4b74f93c4e5fb8653f62bf484517753882cef  tree-sitter-0.27.1.tar.gz
-38e4dd95d68197bb8009f8c71d043881cb9bca2c1e2a8d2b7c12e13981b530285e8823bc63530c6c55e81551571255b63a6c6df2210e315f7138c5e3f68a0d1b  abuild-tree-sitter
+7db3c67f9b5f6daa5e5825b6d8353657ea90a743c0e2323b5de4f69617036e9e21c23286a4893fde3e134a8b0dfd3ea6264d58f06c8ca0f7f1b93e4f83dfc0df  abuild-tree-sitter
 ee832211218568ada94f24f016f73bd04378f0e02cda33a501511f0bc4a8bfe27c7e6b9223a0185af6d58508fddeab7c69cefc7a46a747381a6b5969de20edbc  use-system-clang.patch
 "

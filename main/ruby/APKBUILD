@@ -152,7 +152,8 @@ package() {
 		rm -r ./$_ROOT/$_LOCALDIR
 	fi
 	_own_paths ./$_rubydir/*/rbconfig.rb
-	sed -i -e "s%\"/bin/sh\"%\"$_bindir/sh\"%; s%\"$CHOST-ld\"%\"ld\"%" ./$_rubydir/*/rbconfig.rb
+	sed -i -e "s%\"/bin/sh\"%\"$_bindir/sh\"%; s%\"$CHOST-ld\"%\"ld\"%" \
+		-e "s%InstalledDir: $_prefix/bin%InstalledDir: $_bindir%" ./$_rubydir/*/rbconfig.rb
 	_shebangs
 	_manpages
 	_reroot

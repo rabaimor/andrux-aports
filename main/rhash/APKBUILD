@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=rhash
 pkgver=1.4.6
-pkgrel=1
+pkgrel=2
 pkgdesc="Console utility for calculation and verification of magnet links and a wide range of hash sums"
 url="https://github.com/rhash/RHash"
 arch="aarch64 armv7 x86_64"
@@ -29,6 +29,7 @@ build() {
 	mkdir -p "$_build"
 	cd "$_build"
 	_configure
+	unset PREFIX  # its configure has told it the folders, DESTDIR before each
 	_make
 }
 package() {
@@ -36,6 +37,7 @@ package() {
 	# the prefix's folders, as Termux's live prefix always has them; those left empty go below
 	mkdir -p "$pkgdir$_bindir" "$pkgdir$_libdir" "$pkgdir$_includedir" "$pkgdir$_datadir" \
 		"$pkgdir$_sysconfdir" "$pkgdir$_localstatedir"
+	unset PREFIX
 	cd "$_build"
 	_make_install
 	cd "$pkgdir$_prefix"
@@ -47,7 +49,8 @@ package() {
 }
 _configure() {
 	CFLAGS="-DOPENSSL_RUNTIME -DSYSCONFDIR=\"${_sysconfdir}\" $CPPFLAGS $CFLAGS";
-	./configure --prefix=$_prefix --disable-static --enable-lib-static --enable-lib-shared --cc=$CC
+	./configure --prefix=$_prefix --bindir="$_bindir" --libdir="$_libdir" --mandir="$_datadir/man" \
+		--sysconfdir="$_sysconfdir" --localedir="$_datadir/locale" --disable-static --enable-lib-static --enable-lib-shared --cc=$CC
 }
 _make() {
 	make -j $JOBS ADDCFLAGS="$CFLAGS" ADDLDFLAGS="$LDFLAGS"

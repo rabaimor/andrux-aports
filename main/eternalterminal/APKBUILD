@@ -23,6 +23,7 @@ prepare() {
 	default_prepare
 	sed -i "s|@ROOT@|$_ROOT|g" src/base/SecureFileUnix.cpp
 	_paths src
+	sed -i "s|DESTINATION \"bin\"|DESTINATION \"$_bindir\"|" CMakeLists.txt
 }
 
 build() {
