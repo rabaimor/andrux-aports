@@ -26,6 +26,9 @@ export AR=ar NM=nm RANLIB=ranlib STRIP=strip OBJCOPY=objcopy OBJDUMP=objdump REA
 # program's own crate, that library comes first
 export CARGO_TARGET_NAME=@rust@
 export CARGO_TARGET_@RUST@_RUSTFLAGS="-l bionic-compat"
+# the C in Rust's crates: their cc names the target without its level, for
+# which clang has no config, so no sysroot; named whole again, last
+export CFLAGS_@rust_@="$CFLAGS --target=@clang@$API" CXXFLAGS_@rust_@="$CXXFLAGS --target=@clang@$API"
 # go's target, by the names recipes read; cgo, since Android's loader and its
 # name lookups are the C library's
 export GOOS=android GOARCH=@goarch@ CGO_ENABLED=1

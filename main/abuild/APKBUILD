@@ -70,17 +70,17 @@ build() {
 }
 
 package() {
-	local d="$pkgdir$_datadir/abuild" rust goarch
+	local d="$pkgdir$_datadir/abuild" rust goarch clang
 	case $CARCH in
-	aarch64) rust=aarch64-linux-android goarch=arm64 ;;
-	armv7) rust=armv7-linux-androideabi goarch=arm ;;
-	x86_64) rust=x86_64-linux-android goarch=amd64 ;;
+	aarch64) rust=aarch64-linux-android clang=$rust goarch=arm64 ;;
+	armv7) rust=armv7-linux-androideabi clang=armv7a-linux-androideabi goarch=arm ;;
+	x86_64) rust=x86_64-linux-android clang=$rust goarch=amd64 ;;
 	esac
 	_make install DESTDIR="$pkgdir"
 	rm "$pkgdir$_bindir"/apkbuild-cpan "$pkgdir$_bindir"/apkbuild-pypi "$pkgdir$_bindir"/apkbuild-gem-resolver
 
 	sed -e "s|@sharedir@|$_datadir/abuild|g; s|@libdir@|$_libdir|g; s|@chost@|$CHOST|g; s|@arch@|$CARCH|g" \
-		-e "s|@rust@|$rust|g; s|@RUST@|$(echo $rust | tr a-z- A-Z_)|g; s|@goarch@|$goarch|g" \
+		-e "s|@rust@|$rust|g; s|@RUST@|$(echo $rust | tr a-z- A-Z_)|g; s|@rust_@|$(echo $rust | tr - _)|g; s|@goarch@|$goarch|g; s|@clang@|$clang|g" \
 		"$srcdir"/default.conf.android >> "$d"/default.conf
 	install -m 644 "$LAYOUT" "$d"/layout
 	install -m 644 "$srcdir"/config.site "$d"/config.site
@@ -111,7 +111,7 @@ sha512sums="
 b00a2ffae64b5dfc197c9e4e092671f0ee6ed4fe232c7c788708e64f8d25bd2d75822564b787342b0410a3ad929f4d20537df5175262e442a481df7431e33f3e  elf-step.patch
 a03359f0b53128f44f2dfcbe3bb99e9e5c863c90ddcecc53f7372cbb179679787003502b056bfedf253061509d5d85609848309b0c2a35e4810eac0d3b1c6f99  owner-below-root.patch
 fe8087d36076d6d1031ad51595c41bf7ae7609baf0f21ef439cc444a6b17e2b3279c4e9b50d9b9e2f0a50ea10907703732dc9b406c9d3fca159c53b7468ad723  rootbld-mount-view.patch
-17cd194fe9dc209a604441aa8b1f641860f0410b5b9b2d06386711b782e46d80eb05be2fc378db3e6431061ea15823d9152ce0e48cebc99e6ae13845032d0fd9  default.conf.android
+a857adb983d321322ff1298f5893ab145ae7f0f6b5915b3baf8fa19e54d3aebe707ad2147d747a25d4cb0c01e2abafca097c5c8d54616e00ebbb93508d7e8f80  default.conf.android
 6f4c4bf6c1a14629f201614333214ecc6137e80061d5dea882a4378a5ab44dd59a52f596071d5eea8a6202893e199097ecb0499f6c05c4523ff6d2900706a70d  android-elf.py
 b339fb56c8082172b0010e441dcbdec45f6281ad1cf1995d5131f0f2f853abb557cb69bbe88b3cf30faeb8dc0fe088d970af73985a2f0b65120d8c300c37c3c1  config.site
 "
