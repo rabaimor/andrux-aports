@@ -20,6 +20,16 @@ export LDFLAGS="-Wl,--as-needed,-z,relro,-z,now"
 # the binary tools, by the names recipes read
 export AR=ar NM=nm RANLIB=ranlib STRIP=strip OBJCOPY=objcopy OBJDUMP=objdump READELF=readelf
 
+# cargo's target by name, which recipes pass themselves; rustc names the C
+# library itself, ahead of what clang's config adds, and the loader then takes
+# bionic's own call where the compat library has a better one: named by the
+# program's own crate, that library comes first
+export CARGO_TARGET_NAME=@rust@
+export CARGO_TARGET_@RUST@_RUSTFLAGS="-l bionic-compat"
+# go's target, by the names recipes read; cgo, since Android's loader and its
+# name lookups are the C library's
+export GOOS=android GOARCH=@goarch@ CGO_ENABLED=1
+
 # each program and library made one Android's loader reads without a warning
 export ELF_STEP=@sharedir@/android-elf.py
 # what a configure script gets wrong about bionic

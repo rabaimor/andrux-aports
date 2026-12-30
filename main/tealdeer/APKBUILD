@@ -8,7 +8,7 @@ url="https://tealdeer-rs.github.io/tealdeer/"
 arch="aarch64 armv7 x86_64"
 license="Apache-2.0 AND MIT"
 makedepends_build="cargo"
-options="!check"
+options="!check net"
 source="
 	tealdeer-v$pkgver.tar.gz::https://github.com/tealdeer-rs/tealdeer/archive/refs/tags/v$pkgver.tar.gz
 	"

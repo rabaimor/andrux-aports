@@ -11,7 +11,7 @@ depends="pcre2"
 makedepends_build="cargo"
 makedepends_host="pcre2 pcre2-dev"
 subpackages="$pkgname-doc"
-options="!check"
+options="!check net"
 # Termux recommends or suggests: brotli lz4
 source="
 	ripgrep-$pkgver.tar.gz::https://github.com/BurntSushi/ripgrep/archive/refs/tags/$pkgver.tar.gz

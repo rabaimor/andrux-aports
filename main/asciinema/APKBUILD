@@ -9,7 +9,7 @@ arch="aarch64 armv7 x86_64"
 license="GPL-3.0"
 makedepends_build="cargo"
 subpackages="$pkgname-doc"
-options="!check"
+options="!check net"
 source="
 	asciinema-v$pkgver.tar.gz::https://github.com/asciinema/asciinema/archive/refs/tags/v$pkgver.tar.gz
 	locale.rs.patch
