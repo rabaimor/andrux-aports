@@ -15,11 +15,17 @@ source="$pkgname-$pkgver.tar.gz::https://github.com/lz4/lz4/archive/v$pkgver.tar
 build() {
 	export CFLAGS="$CFLAGS -O2"
 	export CPPFLAGS="$CPPFLAGS -O2"
-	make PREFIX="$_prefix"
+	_lz4
+}
+
+# LIBDIR is the programs' word for the source of the library, libdir the
+# library's for its folder
+_lz4() {
+	make PREFIX="$_prefix" LIBDIR=../lib libdir="$_libdir" "$@"
 }
 
 package() {
-	make PREFIX="$_prefix" DESTDIR="$pkgdir" install
+	_lz4 DESTDIR="$pkgdir" install
 
 	(
 		cd tests/

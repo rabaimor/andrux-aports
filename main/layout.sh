@@ -185,6 +185,21 @@ cmake() {
 	_renamed RUNSTATEDIR && set -- -DCMAKE_INSTALL_RUNSTATEDIR="$_rundir" "$@"
 	command cmake "$@"
 }
+# make as every recipe calls it: a plain Makefile told the layout's prefix, or
+# that behind $pkgdir, is told each renamed folder too, by the names Makefiles
+# have for them, ahead of the recipe's own words, of which the last counts
+make() {
+	local a p=/
+	for a; do case $a in PREFIX=* | prefix=*) p=${a#*=} ;; esac; done
+	case $p in *"$_prefix") p=${p%"$_prefix"} ;; *) command make "$@"; return ;; esac
+	_renamed BINDIR && set -- BINDIR="$p$_bindir" bindir="$p$_bindir" "$@"
+	_renamed SBINDIR && set -- SBINDIR="$p$_sbindir" sbindir="$p$_sbindir" "$@"
+	_renamed LIBDIR && set -- LIBDIR="$p$_libdir" libdir="$p$_libdir" "$@"
+	_renamed LIBEXECDIR && set -- LIBEXECDIR="$p$_libexecdir" libexecdir="$p$_libexecdir" "$@"
+	_renamed DATADIR && set -- DATADIR="$p$_datadir" datadir="$p$_datadir" datarootdir="$p$_datadir" \
+		MANDIR="$p$_datadir/man" mandir="$p$_datadir/man" "$@"
+	command make "$@"
+}
 # _meson ARGUMENT...: meson setup. The system's library folder is named to the
 # linker beside what clang's config gives it: as meson installs, it takes out
 # any library path it knows only as the folder of a library it linked. In a

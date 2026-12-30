@@ -37,7 +37,7 @@ esac
 [ -x "$B/host/bin/abuild" ] || { echo "$B/host: run host-tools.sh first" >&2; exit 1; }
 [ -x "$B/toolchain/bin/$chost-clang" ] || { echo "$B/toolchain: run toolchain.sh first, and name it toolchain" >&2; exit 1; }
 while IFS='=' read -r k v; do
-	case $k in ROOT|PREFIX|BINDIR|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
+	case $k in ROOT|PREFIX|BINDIR|SBINDIR|LIBDIR|DATADIR) eval "L_$k=\$v" ;; esac
 done < "$LAYOUT"
 S=$B/sysroot-$arch U=$B/abuild-$arch
 [ ! -e "$S" ] || { echo "$S exists: an architecture is set up once" >&2; exit 1; }
@@ -65,12 +65,12 @@ up=$(echo "${L_ROOT%/*}" | sed -e 's|^/||' -e 's|[^/][^/]*|..|g')
 ln -s "${up:-.}" "$S$L_ROOT"
 [ "$(cd "$S$L_ROOT" && pwd -P)" = "$(cd "$S" && pwd -P)" ] || { echo "$S$L_ROOT does not lead back to the sysroot" >&2; exit 1; }
 # the links baselayout has in the root, there from the start, so that a recipe
-# whose needs bring baselayout along finds a tree of the same shape
-mkdir -p "$S/$L_BINDIR"
-ln -s "$L_LIBDIR" "$S/lib"
-ln -s "$L_BINDIR" "$S/bin"
-ln -s "$L_BINDIR" "$S/sbin"
-ln -s "${L_BINDIR##*/}" "$S/$L_PREFIX/sbin"
+# whose needs bring baselayout along finds a tree of the same shape: each of
+# Linux's usual names, where the layout has no folder of that name itself
+mkdir -p "$S/$L_BINDIR" "$S/$L_SBINDIR" "$S/$L_LIBDIR" "$S/$L_PREFIX/include"
+for l in "lib $L_LIBDIR" "bin $L_BINDIR" "sbin $L_SBINDIR" "usr/bin $L_BINDIR" "usr/sbin $L_SBINDIR"; do
+	[ -e "$S/${l% *}" ] || ln -s "$(realpath -m -s --relative-to="$(dirname "$S/${l% *}")" "$S/${l#* }")" "$S/${l% *}"
+done
 "$B/host/bin/apk" --root "$S" --usermode --initdb --arch "$arch" --keys-dir "$B/keys" add > /dev/null
 echo "sysroot: $S, its $L_ROOT a link back to it"
 
@@ -136,6 +136,9 @@ export lt_cv_sys_lib_dlsearch_path_spec=$lib
 # flags are abuild's own (default.conf)
 export GOOS=android GOARCH=$goarch CGO_ENABLED=1
 EOF
+# the C library stays where the toolchain has it, in usr, under any layout: a
+# recipe that names its folder (layout.sh, _static_cc) is told where
+[ "$L_PREFIX $L_LIBDIR" = "usr usr/lib" ] || echo "export BUILD_SYSROOT=$L_ROOT" >> "$B/env-$arch.sh"
 if [ -n "${RUST:-}" ]; then
 	R=$(cd "$RUST" && pwd)
 	tc=$(ls "$R/rustup-home/toolchains")
@@ -186,6 +189,8 @@ cfg=$B/toolchain/bin/$("$B/toolchain/bin/clang" --target="$chost$API" -print-tar
 	# own --sysroot in the flags names it: a recipe that keeps its flags
 	# in what it builds, as openssl's version -f, then names no sysroot
 	echo "--sysroot=$S"
+	# the packages' own headers, where the layout has them outside usr
+	[ "$L_PREFIX" = usr ] || printf '%s\n' -isystem "$S/$L_PREFIX/include"
 	# what a compile writes of its headers' paths, in assert messages and
 	# in debug info, as a build on the system itself writes them: the
 	# sysroot is the root, the toolchain's own headers lie in its lib

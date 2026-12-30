@@ -12,12 +12,18 @@ subpackages="$pkgname-static $pkgname-dev $pkgname-doc"
 source="$pkgname-$pkgver.tar.gz::https://github.com/Cyan4973/xxHash/archive/refs/tags/v$pkgver.tar.gz"
 builddir="$srcdir/xxHash-$pkgver"
 
+# its .pc file wants the libraries' folder under EXEC_PREFIX
+_xxhash() {
+	! _renamed LIBDIR || set -- EXEC_PREFIX="$_ROOT" "$@"
+	make PREFIX="$_prefix" MANDIR="$_datadir/man/man1" "$@"
+}
+
 build() {
-	make PREFIX="$_ROOT/$_PREFIX"
+	_xxhash
 }
 
 package() {
-	make DESTDIR="$pkgdir" PREFIX="$_ROOT/$_PREFIX" install
+	_xxhash DESTDIR="$pkgdir" install
 	_manpages
 	_reroot
 	# the seed's SOVERSION guard

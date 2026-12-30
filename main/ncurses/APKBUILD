@@ -145,6 +145,8 @@ package() {
 			ln -sr ."$_sysconfdir/terminfo/$basedir/${termfile##*/}" "$termfile"
 		done
 	done
+	# install links lib/terminfo to share's only where the two are named so
+	[ -L ."$_libdir"/terminfo ] || ln -sr ."$_datadir"/terminfo ."$_libdir"/terminfo
 	_manpages
 	_reroot
 }
