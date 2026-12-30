@@ -27,7 +27,7 @@ pkgname=openssh
 pkgver=10.6_p2
 # upstream writes 10.6p2, which apk takes as no version: Alpine's form
 _myver=${pkgver%_*}${pkgver#*_}
-pkgrel=3
+pkgrel=4
 pkgdesc="SSH protocol implementation for remote login, command execution and file transfer"
 url="https://www.openssh.com/portable.html"
 arch="aarch64 armv7 x86_64"
@@ -100,6 +100,13 @@ package() {
 	make DESTDIR="$pkgdir" install-nokeys
 	_reroot
 	install -d -m 755 "$pkgdir/$_SYSCONFDIR/ssh/ssh_config.d" "$pkgdir/$_SYSCONFDIR/ssh/sshd_config.d" "$pkgdir/$_DATADIR/empty.sshd"
+	# Android's variables, TMPDIR and LANG for every login, as the door's
+	# sessions have them: initrc writes that file at every start. A line of
+	# one's own in a file named before 50 comes first; none there, none read
+	printf '%s\n' "# Android's variables, TMPDIR and LANG for every login; initrc writes the file" \
+		"Include $_rundir/sshd/android-environ.conf" \
+		> "$pkgdir/$_SYSCONFDIR/ssh/sshd_config.d/50-android-environ.conf"
+	chmod 644 "$pkgdir/$_SYSCONFDIR/ssh/sshd_config.d/50-android-environ.conf"
 	# Arch's sshd.service and sshdgenkeys.service as dinit services, in the
 	# folder dinit reads packages' services from; installed, not enabled.
 	# The base's sshd-environ is gone (12-15): initrc writes sshd's file
