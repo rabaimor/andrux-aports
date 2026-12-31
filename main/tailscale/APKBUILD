@@ -36,6 +36,8 @@ prepare() {
 
 build() {
 	_go_folders
+	# a go without the tag would name Android's own /etc, and say nothing
+	grep -q '|| layout$' "$(go env GOROOT)/src/net/etc_layout.go" || die "this go doesn't know the tag layout: builder/host-go.sh makes one"
 	local tags="layout,netgo,osusergo,ts_omit_aws,ts_omit_kube,ts_include_cli"
 	local ldflags="
 		-s -w
