@@ -15,7 +15,7 @@
 pkgname=ncurses
 pkgver=6.6_p20261212
 _pkgver=${pkgver/_p/-}
-pkgrel=1
+pkgrel=2
 pkgdesc="Console display library"
 url="https://invisible-island.net/ncurses/"
 arch="aarch64 armv7 x86_64"
@@ -102,6 +102,7 @@ build() {
 		--with-pkg-config-libdir="$_libdir/pkgconfig" \
 		--with-cxx-binding \
 		--with-cxx-shared \
+		cf_cv_ld_searchpath="$_libdir" \
 		--with-terminfo-dirs="$_sysconfdir/terminfo:$_datadir/terminfo:$_libdir/terminfo" \
 		--enable-overwrite \
 		--enable-pc-files \

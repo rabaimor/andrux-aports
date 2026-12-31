@@ -56,6 +56,10 @@ for path, folders, files in os.walk(folder):
         if stat.S_ISLNK(mode):
             data = os.readlink(f)
         elif stat.S_ISREG(mode):
+            # the package as abuild packed it: its files are read as they are,
+            # and in one stream a static library can't be told apart
+            if name == b"data.tar.gz" and os.path.basename(path).startswith(b".control."):
+                continue
             with open(f, "rb") as h:
                 data = h.read()
             if name.endswith(b".gz") and data[:2] == b"\x1f\x8b":
