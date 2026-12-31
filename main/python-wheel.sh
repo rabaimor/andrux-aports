@@ -31,7 +31,8 @@ _wheel() {
 	printf '#!/bin/sh\nPYTHONPATH="%s" exec python3 -m cython "$@"\n' "${PYTHONPATH:-}" > "$t/bin/cython"
 	chmod 755 "$t/bin/cython"
 	# meson too, by meson-python's own variable: it asks its python as well
-	MESON=$(readlink -f "$(dirname "$(readlink -f "$(command -v meson)")")/../lib/meson/meson.py") \
+	# (_own_meson: the one a source brings and can't do without)
+	MESON=${_own_meson:-$(readlink -f "$(dirname "$(readlink -f "$(command -v meson)")")/../lib/meson/meson.py")} \
 		PYTHONPATH=$t/py PATH=$t/bin:$PATH "$_python" -m gpep517 build-wheel --wheel-dir .dist --output-fd 3 "$@" 3>&1 >&2
 }
 

@@ -67,7 +67,7 @@ build() {
 	# under one prefix: where a layout has them outside the prefix, its root
 	set --
 	if _renamed BINDIR || _renamed DATADIR; then
-		set -- -DCMAKE_INSTALL_PREFIX="$_ROOT" -DCMAKE_BIN_DIR="$_BINDIR" -DCMAKE_XDGDATA_DIR="$_DATADIR" \
+		set -- -DCMAKE_INSTALL_PREFIX="$_ROOT" -DCMAKE_PREFIX_PATH="$_prefix" -DCMAKE_BIN_DIR="$_BINDIR" -DCMAKE_XDGDATA_DIR="$_DATADIR" \
 			-DCMAKE_DATA_DIR="$_DATADIR/cmake-${pkgver%.*}" -DCMAKE_MAN_DIR="$_DATADIR/man" -DCMAKE_DOC_DIR="$_DATADIR/doc/cmake"
 	fi
 	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE

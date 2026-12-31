@@ -21,6 +21,14 @@ source="$pkgname-$pkgver.tar.gz::https://github.com/silnrsi/$_realname/archive/$
 
 builddir="$srcdir"/$_realname-$pkgver
 
+prepare() {
+	default_prepare
+	# it names the prefix's lib and share itself
+	! _renamed LIBDIR || sed -i -e "s|\${CMAKE_INSTALL_PREFIX}/lib\${LIB_SUFFIX}|$_libdir|" \
+		-e "s|DESTINATION lib\${LIB_SUFFIX}|DESTINATION $_libdir|g" \
+		-e "s|DESTINATION share/|DESTINATION $_datadir/|" CMakeLists.txt src/CMakeLists.txt
+}
+
 build() {
 	# static and shared version needs to be build in separated dirs
 	# See https://github.com/silnrsi/graphite/pull/12#issuecomment-311756732

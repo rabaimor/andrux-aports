@@ -28,6 +28,7 @@ build() {
 		*)		_64bit="--enable-64bit"  ;;
 	esac
 
+	! _renamed LIBDIR || export TK_LIBRARY="$_libdir/tk$_major"
 	# no --build: its tests are programs, and run on the Android of the room
 	./configure \
 		--host=$CHOST \

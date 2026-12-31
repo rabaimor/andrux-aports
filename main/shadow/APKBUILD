@@ -43,6 +43,8 @@ _login_cmds='faillog lastlog login newgrp nologin sg su'
 prepare() {
 	default_prepare
 	_paths lib src libsubid
+	# a vendor's skel, which stands under the prefix: beside its other files
+	! _renamed SYSCONFDIR || sed -i "s|\"$_prefix/etc/skel\"|\"$_datadir/skel\"|" src/useradd.c
 	sed -i "s|def_home = \"/home\"|def_home = \"$_ROOT/home\"|" src/useradd.c
 	grep -q "def_home = \"$_ROOT/home\"" src/useradd.c
 	# the PATH su and login give: the system's own two folders, then Android's,
@@ -155,7 +157,7 @@ login() {
 	for cmd in $_login_cmds; do
 		# sg and the stand-ins are links whose targets may be gone from here
 		local f found=
-		for f in $_LIBDIR/sud/$cmd $_BINDIR/$cmd; do
+		for f in $_LIBDIR/sud/$cmd $_BINDIR/$cmd $_SBINDIR/$cmd; do
 			if [ -e $f ] || [ -L $f ]; then amove $f; found=1; fi
 		done
 		[ "$found" ] || { error "file $cmd not found"; return 1; }

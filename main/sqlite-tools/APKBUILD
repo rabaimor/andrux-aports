@@ -112,7 +112,7 @@ build() {
 
 	msg "Building sqlite3_analyzer"
 	make sqlite3_analyzer \
-		LINK_TOOLS_DYNAMICALLY=1
+		LINK_TOOLS_DYNAMICALLY=1 TCLLIBDIR="$_libdir"/sqlite
 
 	local tool; for tool in ${_tools//sqlite3_analyzer}; do
 		msg "Building $tool"
@@ -130,6 +130,7 @@ build() {
 			--prefix="$_prefix" \
 			--libdir="$_libdir" \
 			--with-tcl="$_libdir" \
+			--with-tclsh="$_bindir"/tclsh \
 			--with-system-sqlite \
 			--override-sqlite-version="$pkgver"
 		make

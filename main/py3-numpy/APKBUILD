@@ -36,6 +36,8 @@ build() {
 	# instructions. Thus trading a little bit of performance for compatibility.
 	#
 	# See https://github.com/numpy/numpy/issues/30492
+	# its own meson, which has a module of numpy's
+	_own_meson=$builddir/vendored-meson/meson/meson.py
 	_wheel mesonpy pyproject_metadata packaging -- \
 		--config-json '{"setup-args": ["-Dcpu-baseline=none", "-Dcpu-dispatch=none"]}'
 }

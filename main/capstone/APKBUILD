@@ -27,7 +27,10 @@ source="$pkgname-$pkgver.tar.gz::https://github.com/capstone-engine/capstone/arc
 
 build() {
 	export CFLAGS="${CFLAGS//-Oz/-O2}"
-	make PREFIX=$_prefix
+	# its LIBDIR is the build's own folder too: the layout's are named in the
+	# file, never on make's line
+	sed -i -e "s|^LIBDIR = .*|LIBDIR = \$(DESTDIR)$_libdir|" -e "s|^BINDIR = .*|BINDIR = \$(DESTDIR)$_bindir|" Makefile
+	command make PREFIX=$_prefix
 
 	cd bindings/python
 	_paths capstone/__init__.py
@@ -35,7 +38,7 @@ build() {
 }
 
 package() {
-	make PREFIX=$_prefix DESTDIR="$pkgdir" install
+	command make PREFIX=$_prefix DESTDIR="$pkgdir" install
 
 	cd bindings/python
 	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl

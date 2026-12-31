@@ -37,6 +37,7 @@ build() {
 	local lver; for lver in $_luaversions $_luajit; do
 		cmake -B "build-$lver" -G Ninja \
 			-DCMAKE_INSTALL_PREFIX="$_prefix" \
+			-DSHAREDLIBS_INSTALL_LIB_DIR="$_libdir" \
 			-DWITH_LUA_ENGINE=Lua \
 			-DWITH_SHARED_LIBUV=ON \
 			-DLUA_BUILD_TYPE=System \
@@ -50,6 +51,7 @@ build() {
 	# separate static because cmake tracks all installed and makes it impossible to split
 	cmake -B build-static -G Ninja \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DSTATICLIBS_INSTALL_LIB_DIR="$_libdir" \
 		-DWITH_LUA_ENGINE=Lua \
 		-DWITH_SHARED_LIBUV=ON \
 		-DLUA_BUILD_TYPE=System \
@@ -65,7 +67,7 @@ package() {
 	DESTDIR="$pkgdir" cmake --install build-static
 	DESTDIR="$pkgdir" cmake --install build-${_luajit:-"5.1"}
 
-	rm -rf "$pkgdir$_libdir"/lua
+	rm -rf "$pkgdir$_prefix"/lib/lua
 	_shebangs
 	_manpages
 	_reroot
@@ -84,7 +86,8 @@ dev() {
 libluv() {
 	pkgdesc="$pkgdesc (shared library)"
 
-	amove $_PREFIX
+	amove $_LIBDIR
+	[ ! -e "$pkgdir/$_PREFIX" ] || amove $_PREFIX
 }
 
 _subpackage() {

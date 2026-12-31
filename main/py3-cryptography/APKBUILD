@@ -33,7 +33,7 @@ prepare() {
 }
 
 build() {
-	export OPENSSL_DIR=$_prefix OPENSSL_NO_VENDOR=1
+	export OPENSSL_DIR=$_prefix OPENSSL_LIB_DIR=$_libdir OPENSSL_INCLUDE_DIR=$_includedir OPENSSL_NO_VENDOR=1
 	# its C part asks for no folder of python's when it is built for another machine
 	export CFLAGS="$CFLAGS -I$("$_python" -c 'import sysconfig; print(sysconfig.get_path("include"))')"
 	_rust_wheel wheel packaging

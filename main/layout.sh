@@ -301,6 +301,10 @@ _system_names() {
 _pythondir() {
 	! _renamed LIBDIR || printf 'am_cv_python_%s ' "pythondir=$(_site)" "pyexecdir=$(_site)"
 }
+# _waf_python: the same for a source built by waf, ahead of its configure
+_waf_python() {
+	! _renamed LIBDIR || export PYTHONDIR="$(_site)" PYTHONARCHDIR="$(_site)"
+}
 # _site: the layout's folder of Python's modules, by the version building
 _site() {
 	command python3 -c 'import sys

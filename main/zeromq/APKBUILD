@@ -15,6 +15,8 @@ subpackages="libzmq-static $pkgname-dev libzmq:libs"
 source="https://github.com/zeromq/libzmq/releases/download/v$pkgver/zeromq-$pkgver.tar.gz"
 
 build() {
+	# its tools for measuring go to a bin of its own naming
+	sed -i "s|RUNTIME DESTINATION bin |RUNTIME DESTINATION $_bindir |" CMakeLists.txt
 	cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
@@ -42,7 +44,7 @@ package() {
 	DESTDIR="$pkgdir" cmake --install build
 	install -Dm644 build-static/lib/*.a -t "$pkgdir$_libdir"
 	# just the readme
-	rm -r "$pkgdir$_datadir"/zmq
+	rm -r "$pkgdir$_prefix"/share/zmq
 	_shebangs
 	_manpages
 	_reroot

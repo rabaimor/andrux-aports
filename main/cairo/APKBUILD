@@ -48,6 +48,11 @@ build() {
 
 package() {
 	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	# meson puts gtk-doc's pages in the prefix's share, whatever its datadir
+	if _renamed DATADIR; then
+		mkdir -p "$pkgdir$_datadir"
+		mv "$pkgdir$_prefix"/share/gtk-doc "$pkgdir$_datadir"/
+	fi
 	_shebangs
 	_manpages
 	_reroot
