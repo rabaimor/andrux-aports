@@ -2,8 +2,9 @@
 # APKBUILD, made by hand: bionicbox, one static program, the door, the boot
 # entry, sud, the stand-ins and the switch, each a link to it in the bin,
 # which it tells apart by the name it was started as; the door's config,
-# etc/enter.conf, and af's, etc/solo.conf; sud's service, enabled at first install, dinit-user's,
-# installed, not enabled, and solo, which af starts and ends. The rest of the project's tree is baselayout's
+# etc/enter.conf, and af's, etc/solo.conf; the services sud and phone-down,
+# enabled at first install, dinit-user's, installed, not enabled, and solo,
+# which af starts and ends. The rest of the project's tree is baselayout's
 # (12-20).
 # Its source is a commit of the project's public repository. On a PC, from the
 # environment: NDK and RUST_TOOLS, as its bionicbox/build.sh reads them; on the
@@ -11,7 +12,7 @@
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
-pkgrel=23
+pkgrel=24
 pkgdesc="The door, the boot entry, sud and its stand-ins, and the switch"
 url="https://github.com/rabaimor"
 arch="aarch64 armv7 x86_64"
@@ -19,20 +20,21 @@ arch="aarch64 armv7 x86_64"
 license="LicenseRef-none-chosen-yet"
 # the tree's scripts run under busybox's sh, and sud's su, passwd and login
 # are its applets; initrc runs tmpfiles' rules, then starts dinit, which runs
-# sud and dinit-user (12-16)
+# sud, phone-down and dinit-user (12-16)
 depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"
 makedepends_build="cargo"
-_commit=d4ce602b069f4717d5bff5db4389153178d5ee5d
+_commit=a7c11c52768f275e5237c42a725f59de8bcc7744
 source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz"
 builddir="$srcdir/andrux-$_commit"
 # No post-upgrade restarts sud: apk leaves services alone, as on Alpine, whose
 # one exception is a new sshd that would lock its owner out. Ours would be a
 # new sud::KIND, the form a stand-in asks in, which a running sud refuses:
 # that release brings a post-upgrade that restarts sud, for older ones alone.
-_render $pkgname.post-install || return 1
-install="$pkgname.post-install"
+# The one there is brings phone-down to a system from before r24.
+_render $pkgname.post-install $pkgname.post-upgrade || return 1
+install="$pkgname.post-install $pkgname.post-upgrade"
 
 _rust_target() {
 	case $CARCH in
@@ -76,6 +78,11 @@ package() {
 	# a post-install on Alpine, so dinitctl disable sud survives upgrades
 	printf '%s\n' "# sud: setuid as a service, for the stand-ins su, passwd, doas and login; enabled at first install" \
 		"type = process" "command = $_bindir/sud" "restart = yes" "log-type = buffer" > "$d/sud"
+	# phone-down: the phone's restart heard, so that dinit ends the services in
+	# order; enabled as sud is, and apart from it, so either goes without the
+	# other. on-failure: it ends well where Android can't be heard, as on 7
+	printf '%s\n' "# phone-down: the services ended in order when the phone restarts or goes off; enabled at first install" \
+		"type = process" "command = $_bindir/initrc --phone-down" "restart = on-failure" "log-type = buffer" > "$d/phone-down"
 	# solo: a second boot, for the time Android is stopped, which af stop
 	# starts last and af start ends first; a service whose file says
 	# "@meta enable-via solo" goes there by a plain dinitctl enable; its
@@ -83,9 +90,9 @@ package() {
 	printf '%s\n' "# solo: af stop starts it once Android is stopped, af start ends it first; its services are those root enables in it" \
 		"type = internal" "waits-for.d = $_sysconfdir/dinit.d/solo.d" > "$d/solo"
 	install -d -m 755 "$pkgdir/$_SYSCONFDIR/dinit.d/solo.d"
-	chmod 644 "$d/dinit-user" "$d/sud" "$d/solo"
+	chmod 644 "$d/dinit-user" "$d/sud" "$d/phone-down" "$d/solo"
 }
 
 sha512sums="
-33d943102c44d4ca543a17d1837421e73d320b13e4b903353e8333c976de67ae10a4dd543d8042c44d4af8490df0fdf308d74f1bb85254741fd2b6021611963a  andrux-d4ce602b069f4717d5bff5db4389153178d5ee5d.tar.gz
+5b2fe9747ac0a079139345f58d59a921895df719ccbda1db74cd51b454fc20e2baa5e3d3c5f96670b94229d9653bca06a8635ca3580c23fda704f4275e749472  andrux-a7c11c52768f275e5237c42a725f59de8bcc7744.tar.gz
 "

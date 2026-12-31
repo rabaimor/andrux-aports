@@ -1,0 +1,11 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# From a version before r24 alone: sud heard the phone's restart until then,
+# and phone-down does since, so without it the services would end by force
+# from the next start on. It is enabled, as at a first install, and started
+# where dinit runs; dinitctl disable of it survives every later upgrade.
+# $1 is the new version, $2 the one before.
+[ "$(@ROOT@/@SBINDIR@/apk version -t "$2" 2026.12.22-r24)" = '<' ] || exit 0
+b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
+[ -e "$b/phone-down" ] || [ -L "$b/phone-down" ] || { mkdir -p "$b" && ln -s @ROOT@/@LIBDIR@/dinit.d/phone-down "$b/phone-down"; } || { echo "bionicbox: phone-down not enabled"; exit 1; }
+@ROOT@/@SBINDIR@/dinitctl --quiet start phone-down > /dev/null 2>&1
+exit 0
