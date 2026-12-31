@@ -48,7 +48,9 @@ build() {
 		--enable-shared \
 		--enable-static \
 		$_configure_args
-	make $_make_args
+	# locale.alias has names with Latin-1 letters, which sed passes over as no
+	# text in a UTF-8 locale
+	LC_ALL=C make $_make_args
 }
 package() {
 	export DESTDIR="$pkgdir" PREFIX="$_prefix" prefix="$_prefix"

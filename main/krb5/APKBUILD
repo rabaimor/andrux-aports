@@ -19,7 +19,8 @@ makedepends_host="
 	db-dev
 	"
 subpackages="$pkgname-dev $pkgname-doc"
-options="!check"
+# ksu is setuid, as on Alpine; the kernel gives it nothing under /data
+options="!check suid"
 source="
 	https://kerberos.org/dist/krb5/1.22/krb5-$pkgver.tar.gz
 	config-files-kdc.conf.patch
@@ -30,10 +31,11 @@ source="
 	"
 builddir="$srcdir/krb5-$pkgver"
 _build="$srcdir/build"
-_configure_args="--disable-static --with-readline --without-system-verto --enable-dns-for-realm --sbindir=${_prefix}/bin --with-size-optimizations --with-system-db DEFCCNAME=${_tmpdir}/krb5cc_%{uid} DEFKTNAME=${_sysconfdir}/krb5.keytab DEFCKTNAME=${_localstatedir}/krb5/user/%{euid}/client.keytab"
+_configure_args="--disable-static --with-readline --without-system-verto --enable-dns-for-realm --sbindir=${_sbindir} --with-size-optimizations --with-system-db DEFCCNAME=${_tmpdir}/krb5cc_%{uid} DEFKTNAME=${_sysconfdir}/krb5.keytab DEFCKTNAME=${_localstatedir}/krb5/user/%{euid}/client.keytab"
 
 prepare() {
 	_post_get_source
+	cd "$builddir"
 	_patch config-files-kdc.conf.patch
 	_patch lib-krb5-os-dnsglue.c.patch
 	_patch lib-rpc-Makefile.in.patch
@@ -99,16 +101,16 @@ _post_make_install() {
 	echo -e "\tdefault = STDERR" >> $builddir/config-files/krb5.conf;
 	install -dm 700 $pkgdir$_localstatedir/krb5kdc;
 	install -pm 600 $builddir/config-files/kdc.conf $pkgdir$_localstatedir/krb5kdc/kdc.conf;
-	install -pm 600 $builddir/config-files/krb5.conf $pkgdir$_sysconfdir/krb5.conf;
-	install -dm 700 $pkgdir$_datadir/aclocal;
-	install -m 600 $builddir/util/ac_check_krb5.m4 $pkgdir$_datadir/aclocal
+	install -pm 644 $builddir/config-files/krb5.conf $pkgdir$_sysconfdir/krb5.conf;
+	install -dm 755 $pkgdir$_datadir/aclocal;
+	install -m 644 $builddir/util/ac_check_krb5.m4 $pkgdir$_datadir/aclocal
 }
 
 sha512sums="
 0276d83dee90e76d50a506d22901e658212094c1191fc09b8510273b4bfc56195ab1dd1c80b5fd8288b4aa9323c62f0b60ab3f6227ea113b4712bc54cb144abb  krb5-1.22.3.tar.gz
-02ec46b902f9bbd0cf0cd8502865a457ccca24305b7e4ceca74b1e1f32053fdb67a24b01dbd5e3b4f9892e182c591ef15f68a4e6ba14e8e9a126e500e1caf350  config-files-kdc.conf.patch
+645b2be9df1a6ad936b683b3d846ca3fbf40aa9d9677eb4ef3cc4ead9af00bcf4c78e3b2db96597b2067f42c3387588cb7251aa8811d7075a7c7859aab28787a  config-files-kdc.conf.patch
 a222aec81c9b4230caa68bc0f9731dbaa01de8a7b63804def6a7f5253c5ef03f65f372cf147dad9c49d69b17c922558442b117ca3a4deec728a76654c29a0d53  lib-krb5-os-dnsglue.c.patch
 89704d990e5b0bd3a2c017cc4cee207eb86b9273486a483f36e99edc2b14540f7021d586d4d7553049cb80e84cc30929abe7c898cdefbedb8f16fb35ce3a140c  lib-rpc-Makefile.in.patch
 1459ae4a9d084864ca0f6d7f92fe8db66cbf14a31c1116ea5c58b087c4bc5c6aa04ec484e66e7424047c0a3d48c461e0ec3844486ce00fc23249e3630c6eaf0d  netbsd_getpass.c
-e936b9c2b5f11998a0e205826fb2b1958b1d52208cb9f1558a3dbdbf7d251905d0563e8c5698f7ec8b215afef7a59acd6b12f88bc4d649f82901582615d6e7f2  plugins-kdb-db2.patch
+61a1f24a082a256ef0154c2842835f5a0093afd830bb0bc0bc37bc1ebdfa9551d0831d3198fdabf2d2c45fb918427cf7c5ea5b07704e196f803677232becd805  plugins-kdb-db2.patch
 "

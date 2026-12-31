@@ -35,6 +35,7 @@ prepare() {
 }
 
 build() {
+	_go_folders
 	local tags="layout,netgo,osusergo,ts_omit_aws,ts_omit_kube,ts_include_cli"
 	local ldflags="
 		-s -w

@@ -1,5 +1,5 @@
---- ./config-files/kdc.conf	2017-03-03 03:36:02.000000000 +0530
-+++ ../kdc.conf	2017-04-02 20:29:55.296108766 +0530
+--- a/config-files/kdc.conf
++++ b/config-files/kdc.conf
 @@ -1,14 +1,14 @@
  [kdcdefaults]
 -	kdc_listen = 88
