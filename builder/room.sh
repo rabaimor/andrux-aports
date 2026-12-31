@@ -69,12 +69,14 @@ make)
 	# Alpine; a package holds their names, the numbers here end with the room
 	# the one who builds is "builder", on a machine of that name, its home the
 	# system's /root: a program that keeps who built it, or where, keeps these
-	# all of it in an overlay over etc: a file of the machine's replaced while a
-	# room runs, as ldconfig replaces its cache at every install, takes a mount
-	# on it away in every room
+	# all of it in a copy of etc: a file of the machine's replaced while a room
+	# runs, as ldconfig replaces its cache at every install, takes a mount on it
+	# away in every room; and the kernel refuses an overlay over a folder with
+	# a mount inside it. What only root reads there is left out
 	hostname builder
-	mkdir -p /mnt/.accounts/etc /mnt/.accounts/work
-	mount -t overlay etc -o "lowerdir=/etc,upperdir=/mnt/.accounts/etc,workdir=/mnt/.accounts/work" /mnt/etc
+	mkdir -p /mnt/.accounts
+	mount -t tmpfs -o size=64m,mode=755 etc /mnt/etc
+	cp -rPx --preserve=mode,timestamps /etc/. /mnt/etc/ 2> /dev/null || :
 	cp /etc/group /mnt/.accounts/
 	sed "s%^[^:]*:\([^:]*\):$ROOM_UID:.*%builder:\1:$ROOM_UID:$ROOM_GID::$root/root:/bin/sh%" /etc/passwd > /mnt/.accounts/passwd
 	(cd "$1" && startdir=$1 CTARGET_ARCH=$CARCH sh -c '. ./APKBUILD > /dev/null
