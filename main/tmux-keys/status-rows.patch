@@ -1,0 +1,87 @@
+diff --git a/options-table.c b/options-table.c
+index c7b167114..8dd2f05f1 100644
+--- a/options-table.c
++++ b/options-table.c
+@@ -39,10 +39,21 @@ static const char *options_table_clock_mode_style_list[] = {
+ 	"12", "24", "12-with-seconds", "24-with-seconds", NULL
+ };
+ static const char *options_table_status_list[] = {
+-	"off", "on", "2", "3", "4", "5", NULL
++	"off", "on",
++	"2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
++	"15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25",
++	"26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36",
++	"37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47",
++	"48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58",
++	"59", "60", "61", "62", "63", "64", NULL
+ };
+ static const char *options_table_message_line_list[] = {
+-	"0", "1", "2", "3", "4", NULL
++	"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
++	"13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23",
++	"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34",
++	"35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45",
++	"46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56",
++	"57", "58", "59", "60", "61", "62", "63", NULL
+ };
+ static const char *options_table_status_keys_list[] = {
+ 	"emacs", "vi", NULL
+diff --git a/tmux.1 b/tmux.1
+index f8bfd414f..7af8e6ab8 100644
+--- a/tmux.1
++++ b/tmux.1
+@@ -5543,17 +5543,15 @@ is on.
+ The values are the same as those for
+ .Ic activity\-action .
+ .It Xo Ic status
+-.Op Ic off | on | 2 | 3 | 4 | 5
++.Op Ic off | on | 2 | ... | 64
+ .Xc
+ Show or hide the status line or specify its size.
+ Using
+ .Ic on
+ gives a status line one row in height;
+-.Ic 2 ,
+-.Ic 3 ,
+-.Ic 4
+-or
+-.Ic 5
++.Ic 2
++to
++.Ic 64
+ more rows.
+ .It Ic status\-format[] Ar format
+ Specify the format to be used for each line of the status line.
+diff --git a/tmux.c b/tmux.c
+index 9ab90216e..f9aee20e9 100644
+--- a/tmux.c
++++ b/tmux.c
+@@ -385,12 +385,13 @@ find_home(void)
+ 
+ /*
+  * "+keys" marks a tmux whose pipe-pane has -K (pipe-pane-keys.patch), so a
+- * config can tell it from one that would refuse the flag: #{version}.
++ * config can tell it from one that would refuse the flag: #{version}. "+rows"
++ * marks one whose status line can have 64 lines (status-rows.patch), not 5.
+  */
+ const char *
+ getversion(void)
+ {
+-	return (TMUX_VERSION "+keys");
++	return (TMUX_VERSION "+rows+keys");
+ }
+ 
+ int
+diff --git a/tmux.h b/tmux.h
+index 45a3a9794..7ce248874 100644
+--- a/tmux.h
++++ b/tmux.h
+@@ -2074,7 +2074,7 @@ struct cmd_entry {
+ };
+ 
+ /* Status line. */
+-#define STATUS_LINES_LIMIT 5
++#define STATUS_LINES_LIMIT 64
+ struct status_line {
+ 	struct event		 timer;
+ 

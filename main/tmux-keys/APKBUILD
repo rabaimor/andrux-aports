@@ -1,11 +1,12 @@
-# tmux-keys: main/tmux with two patches more, a fork for who asks for it by name:
+# tmux-keys: main/tmux with three patches more, a fork for who asks for it by name:
 #   pipe-pane-keys.patch  pipe-pane -K, a second channel with what is typed into a pane
-#   version-keys.patch    #{version} reads 3.8+keys, so a config can tell the two apart
+#   version-keys.patch    #{version} reads 3.8+rows+keys, so a config can tell the two apart
+#   status-rows.patch     a status line of up to 64 lines, not 5
 # It stands in place of tmux and is never picked for it: no provider_priority.
 . "$startdir/../layout.sh"
 pkgname=tmux-keys
 pkgver=3.8
-pkgrel=0
+pkgrel=1
 pkgdesc="Terminal multiplexer, with pipe-pane -K for the keys"
 url="https://tmux.github.io/"
 arch="aarch64 armv7 x86_64"
@@ -30,6 +31,7 @@ source="
 	pipe-pane-keys.patch
 	tmux.h.patch
 	version-keys.patch
+	status-rows.patch
 	"
 builddir="$srcdir/tmux-$pkgver"
 _build="$builddir"
@@ -41,6 +43,7 @@ prepare() {
 	_patch pipe-pane-keys.patch
 	_patch tmux.h.patch
 	_patch version-keys.patch
+	_patch status-rows.patch
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
@@ -93,4 +96,5 @@ b8b45f5c8de488ef16d5b94ff23a3fe83be504546260300ae4b1afec2ceb9075af1fdefeb03a9e15
 6ea6b040d7520e34f5d41e1c89aee19b0a40881c3d7b87a98d3abdc710ed9261c7365a7dc6fbf10a8db9f02a87c2697b1219444b1762512e55013b30159d425e  pipe-pane-keys.patch
 ae9db01f27565e212089731de4511ef004b11c6979b4580ef39324f04eb3d9f4b519fd1d38af939013fd650241364369bef571e6008bbd1c6f7c5333d2dc6bcf  tmux.h.patch
 e67210d96e869e697120119bd48ec9fa5677cf7822bb39cba20c4a1fb3df47a08b475cb01617acc78a5ab2e2bff88f6c04d91a2bad40c1573c2a22c87a130388  version-keys.patch
+ea467045389038521e5176c014e090706b4c9382aaf954a63042c73c7ff62bcf1ba77b44422864f659af5ddf073ffd60c15b05263ed3f59f63bd8629aa067d69  status-rows.patch
 "
