@@ -28,7 +28,7 @@
 . "$startdir/../layout.sh"
 pkgname=baselayout
 pkgver=2026.12.22
-pkgrel=9
+pkgrel=10
 pkgdesc="The base folders, links and files"
 url="https://github.com/rabaimor"
 arch="noarch"
@@ -44,7 +44,7 @@ install="$pkgname.post-install"
 # !fhs: usr/local is one of them, which abuild refuses in any other package
 options="!check !fhs keepdirs"
 _nbver=6.4
-_commit=2dfba3f63ec5075f347d6868bf3a4d9d52630790
+_commit=d4ce602b069f4717d5bff5db4389153178d5ee5d
 source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz
 	protocols-$_nbver::https://salsa.debian.org/md/netbase/-/raw/v$_nbver/etc/protocols
 	services-$_nbver::https://salsa.debian.org/md/netbase/-/raw/v$_nbver/etc/services
@@ -157,7 +157,7 @@ package() {
 }
 
 sha512sums="
-42b3c6cb3304bf2b720dc38cc5ca364be06c544f1270b0522955bb1580b9d637712fe4b646fb6a757a6f42d6a3619528c4a40214aa8a48020d0497ea80c81cea  andrux-2dfba3f63ec5075f347d6868bf3a4d9d52630790.tar.gz
+33d943102c44d4ca543a17d1837421e73d320b13e4b903353e8333c976de67ae10a4dd543d8042c44d4af8490df0fdf308d74f1bb85254741fd2b6021611963a  andrux-d4ce602b069f4717d5bff5db4389153178d5ee5d.tar.gz
 3a00083bcdf5a9e884c9d07877d52311e3d99e79cbee656e236ba06e08ba0dddb7ba76494fdc9dd1a826c48e197a790a69e6bb458e9df64832d6b5e904e9fd15  protocols-6.4
 47b0f3ee73af2d259bd206a026204be0ea25531a895a0b035a904b38fe5407bc3dd2beab7f8fcb3d760587e6159702ebdb9cbc4f508942befdf7f10c10c87888  services-6.4
 "

@@ -11,7 +11,7 @@
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
-pkgrel=22
+pkgrel=23
 pkgdesc="The door, the boot entry, sud and its stand-ins, and the switch"
 url="https://github.com/rabaimor"
 arch="aarch64 armv7 x86_64"
@@ -24,7 +24,7 @@ depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"
 makedepends_build="cargo"
-_commit=2dfba3f63ec5075f347d6868bf3a4d9d52630790
+_commit=d4ce602b069f4717d5bff5db4389153178d5ee5d
 source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz"
 builddir="$srcdir/andrux-$_commit"
 # No post-upgrade restarts sud: apk leaves services alone, as on Alpine, whose
@@ -87,5 +87,5 @@ package() {
 }
 
 sha512sums="
-42b3c6cb3304bf2b720dc38cc5ca364be06c544f1270b0522955bb1580b9d637712fe4b646fb6a757a6f42d6a3619528c4a40214aa8a48020d0497ea80c81cea  andrux-2dfba3f63ec5075f347d6868bf3a4d9d52630790.tar.gz
+33d943102c44d4ca543a17d1837421e73d320b13e4b903353e8333c976de67ae10a4dd543d8042c44d4af8490df0fdf308d74f1bb85254741fd2b6021611963a  andrux-d4ce602b069f4717d5bff5db4389153178d5ee5d.tar.gz
 "
