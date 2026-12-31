@@ -28,7 +28,7 @@ build() {
 		--enable-static \
 		--with-legacy \
 		--with-zlib \
-		--with-python
+		--with-python $(_pythondir)
 	make
 }
 

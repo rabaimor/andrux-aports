@@ -272,6 +272,7 @@ _meson() {
 	_renamed BINDIR && set -- --bindir "$_bindir" "$@"
 	_renamed SBINDIR && set -- --sbindir "$_sbindir" "$@"
 	_renamed LIBDIR && set -- --libdir "$_libdir" "$@"
+	! _renamed LIBDIR || ! command -v python3 > /dev/null || set -- -Dpython.purelibdir="$(_site)" -Dpython.platlibdir="$(_site)" "$@"
 	_renamed LIBEXECDIR && set -- --libexecdir "$_libexecdir" "$@"
 	_renamed SYSCONFDIR && set -- --sysconfdir "$_sysconfdir" "$@"
 	_renamed LOCALSTATEDIR && set -- --localstatedir "$_localstatedir" "$@"
@@ -298,8 +299,12 @@ _system_names() {
 # it puts them under the prefix, wherever Python looks; nothing for a layout
 # whose libraries lie there
 _pythondir() {
-	! _renamed LIBDIR || command python3 -c 'import sys
-print("am_cv_python_pythondir=%s/python%d.%d/site-packages" % (sys.argv[1], *sys.version_info[:2]))' "$_libdir"
+	! _renamed LIBDIR || printf 'am_cv_python_%s ' "pythondir=$(_site)" "pyexecdir=$(_site)"
+}
+# _site: the layout's folder of Python's modules, by the version building
+_site() {
+	command python3 -c 'import sys
+print("%s/python%d.%d/site-packages" % (sys.argv[1], *sys.version_info[:2]))' "$_libdir"
 }
 # _amove_bin NAME...: a program split off from wherever the source put it: the
 # tools of root's alone have a folder of theirs in some layouts

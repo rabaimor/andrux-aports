@@ -43,7 +43,7 @@ _make() {
 	make TARGET="${CARGO_TARGET_NAME}" PROFILE=release
 }
 _make_install() {
-	make -j1 install TARGET="${CARGO_TARGET_NAME}" PROFILE=release DESTDIR="$pkgdir${_prefix}" prefix=/
+	make -j1 install TARGET="${CARGO_TARGET_NAME}" PROFILE=release DESTDIR="$pkgdir" prefix="$_prefix"
 }
 
 sha512sums="

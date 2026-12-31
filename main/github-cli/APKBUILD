@@ -34,6 +34,7 @@ prepare() {
 }
 
 build() {
+	_go_folders
 	CGO_CPPFLAGS="$CPPFLAGS" \
 	CGO_CFLAGS="$CFLAGS" \
 	CGO_CXXFLAGS="$CXXFLAGS" \
@@ -46,8 +47,8 @@ package() {
 	install -Dm644 LICENSE -t "$pkgdir$_datadir"/licenses/"$pkgname"
 
 	rm -fr share/zsh/vendor-completions
-	mkdir -p "$pkgdir$_prefix"
-	cp -r share "$pkgdir$_prefix"
+	mkdir -p "$pkgdir$_datadir"
+	cp -r share/. "$pkgdir$_datadir"
 	_shebangs
 	_manpages
 	_reroot

@@ -18,7 +18,7 @@ source="
 	"
 builddir="$srcdir/libnfs-libnfs-$pkgver"
 _build="$srcdir/build"
-_configure_args="-DENABLE_DOCUMENTATION=ON -DENABLE_MULTITHREADING=ON -DENABLE_UTILS=ON"
+_configure_args="-DENABLE_DOCUMENTATION=ON -DINSTALL_BIN_DIR=${_bindir} -DINSTALL_MAN_DIR=${_datadir}/man -DENABLE_MULTITHREADING=ON -DENABLE_UTILS=ON"
 
 prepare() {
 	_patch add-timeh.patch

@@ -50,12 +50,17 @@ prepare() {
 # _setup PREFIX SOURCE DIR OPTION...: meson for the phone, whose compiler the
 # cross file names (MESON_CROSS, the builder's), with Alpine's -O2 for glib
 _setup() {
-	local prefix=$1 src=$2 dir=$3; shift 3
+	local prefix=$1 src=$2 dir=$3 lib="$_libsubdir" libexec="${_libexecdir#"$_prefix"/}"; shift 3
+	# what only helps the build along stays in its own prefix, in any layout
+	[ "$prefix" = "$_prefix" ] || {
+		lib=lib libexec=lib
+		set -- --bindir bin --sbindir bin --datadir share "$@"
+	}
 	_meson \
 		--prefix "$prefix" \
-		--libdir "$_libsubdir" \
+		--libdir "$lib" \
 		--includedir "$_includesubdir" \
-		--libexecdir "${_libexecdir#"$_prefix"/}" \
+		--libexecdir "$libexec" \
 		--sysconfdir "$_sysconfdir" \
 		--localstatedir "$_localstatedir" \
 		--buildtype plain \
@@ -79,19 +84,19 @@ build() {
 
 	msg "build bootstrap gobject-introspection"
 	_setup "$boot" "$gi" output-gi \
-		--pkg-config-path "$boot/$_libsubdir/pkgconfig" \
+		--pkg-config-path "$boot/lib/pkgconfig" \
 		-Dbuild_introspection_data=false \
 		-Dcairo=disabled \
 		-Ddoctool=disabled
 	meson compile -C output-gi
 	meson install --no-rebuild -C output-gi
 	# the scanner's part in C, for the python that runs it (builder/room.sh)
-	ln -s "${GISCANNER_C:?}" "$boot/$_libsubdir"/gobject-introspection/giscanner/
+	ln -s "${GISCANNER_C:?}" "$boot"/lib/gobject-introspection/giscanner/
 
 	msg "build glib with introspection"
-	export PATH="$boot/bin:$PATH" LD_LIBRARY_PATH="$boot/$_libsubdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+	export PATH="$boot/bin:$PATH" LD_LIBRARY_PATH="$boot/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 	_setup "$_prefix" . output \
-		--pkg-config-path "$boot/$_libsubdir/pkgconfig" \
+		--pkg-config-path "$boot/lib/pkgconfig" \
 		--default-library both \
 		-Dman-pages=enabled \
 		-Dlibmount=enabled \
