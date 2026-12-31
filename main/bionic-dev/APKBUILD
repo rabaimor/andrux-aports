@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=bionic-dev
 pkgver=30
-pkgrel=0
+pkgrel=1
 pkgdesc="Android's C library, bionic (development files), of the NDK"
 url="https://android.googlesource.com/platform/bionic"
 arch="aarch64 armv7 x86_64"

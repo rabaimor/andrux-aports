@@ -6,7 +6,7 @@
 . "$startdir/../layout.sh"
 pkgname=libbionic-compat
 pkgver=2026.12.19
-pkgrel=19
+pkgrel=20
 pkgdesc="What bionic lacks that Linux programs expect: system users and groups, shadow, newer calls"
 url="https://github.com/rabaimor/andrux"
 arch="aarch64 armv7 x86_64"
@@ -73,10 +73,13 @@ _muslnet="dn_expand dns_parse freeaddrinfo getaddrinfo gethostbyaddr gethostbyad
 # ahead, the language from setlocale (catalog.c in _compat)
 _musltext="locale/__mo_lookup locale/bind_textdomain_codeset locale/dcngettext locale/pleval locale/textdomain
 	time/__map_file"
+# musl's matcher of patterns, with its own reader of a character, each file its
+# own unit with musl-regex.h ahead, built with bionic's regex.h
+_muslregex="regex/regcomp regex/regexec regex/regerror regex/tre-mem multibyte/mbtowc multibyte/internal"
 # the headers bionic lacks whole
 _muslh="fmtmsg.h monetary.h stropts.h ulimit.h values.h wordexp.h sys/acct.h sys/dir.h sys/fanotify.h
 	sys/membarrier.h sys/stropts.h sys/termios.h sys/timeb.h"
-_commit=205e1677fc5067c125a6af6cc67be250a46cfcd3
+_commit=26f7a8500b166fb3b2694979627adfacb42acdef
 _compat=$srcdir/andrux-$_commit/libbionic-compat
 source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz
 	https://musl.libc.org/releases/musl-$_musl.tar.gz"
@@ -118,17 +121,20 @@ prepare() {
 	: > "$b/libm/upstream-netbsd/lib/libm/src/namespace.h"
 	# musl's, each set in a folder with an empty file for every header of
 	# musl's inside, whose words musl.h, musl-net.h and _compat's files give
-	mkdir -p "$o/unit" "$o/net" "$o/text"
+	mkdir -p "$o/unit" "$o/net" "$o/text" "$o/regex"
 	for f in $_muslo; do cp "$m/src/$f.c" "$o/"; done
 	for f in $_muslc; do cp "$m/src/$f.c" "$o/unit/"; done
 	for f in $_muslnet; do cp "$m/src/network/$f.c" "$o/net/"; done
 	for f in $_musltext; do cp "$m/src/$f.c" "$o/text/"; done
+	for f in $_muslregex; do cp "$m/src/$f.c" "$o/regex/"; done
+	cp "$m/src/regex/tre.h" "$m/src/multibyte/internal.h" "$o/regex/"
 	cp "$m/src/network/lookup.h" "$o/net/"
 	cp "$m/src/locale/pleval.h" "$o/text/"
 	cp "$m/src/internal/libm.h" "$m"/src/ctype/*.h "$o/unit/"
 	for f in pthread_impl.h lock.h fork_impl.h; do : > "$o/$f"; done
 	for f in syscall.h stdio_impl.h lock.h; do : > "$o/net/$f"; done
 	for f in syscall.h locale_impl.h atomic.h lock.h fork_impl.h; do : > "$o/text/$f"; done
+	: > "$o/regex/locale_impl.h"
 	for f in syscall.h libc.h atomic.h locale_impl.h pthread_impl.h fp_arch.h; do : > "$o/unit/$f"; done
 	_tree "$o/wordexp.c" '"/bin/sh"' "\"$_bindir/sh\"" 1
 	_tree "$o/unit/system.c" '"/bin/sh"' "\"$_bindir/sh\"" 1
@@ -220,6 +226,13 @@ build() {
 		$cc $c -fPIC -o "text-$n.pic.o"
 		objs="$objs text-$n.o" pics="$pics text-$n.pic.o"
 	done
+	for n in $_muslregex; do
+		n=${n##*/}
+		c="-include $_compat/musl-regex.h -I$builddir/musl/regex -I$builddir/include -Wno-everything -c $builddir/musl/regex/$n.c"
+		$cc $c -o "regex-$n.o"
+		$cc $c -fPIC -o "regex-$n.pic.o"
+		objs="$objs regex-$n.o" pics="$pics regex-$n.pic.o"
+	done
 	# bionic's libm files, with libm's flags, as bionic builds them
 	case $CARCH in aarch64|x86_64) libm="$_libm64 $libm" ;; esac
 	for c in $libm; do
@@ -273,7 +286,7 @@ dev() {
 }
 
 sha512sums="
-e313110e124b68695c6b7e0e4dbc32b99294ea803aac237fc69b5a17b206cc7400cf409e8242582f2fa4b8a956018cc27f34e5dc96f89750ed1ee1750675534e  andrux-205e1677fc5067c125a6af6cc67be250a46cfcd3.tar.gz
+406f38dc3339b43fbe35234d48173ccece45aec27c3c5ee8f55a5b2d40698496acbf555ae9a496fb3d019ed8a98b3b58fb31e4930b9cb68d87dfd68206e101d0  andrux-26f7a8500b166fb3b2694979627adfacb42acdef.tar.gz
 1adad96eddb3a2eb0cacb3e363b0046568925fcdd75cf8b0503f2139df1f693d64730779ca0ce8131b7624ab2d37f4247bb1d3393c523de6e30d2b1d7732555c  musl-1.2.6.tar.gz
 2458e1245da7b654a1114a2d994a82cc62462062db2e48e302996cffa3b52311a3a5cf92de4b803300d3fb333bb482ec1adc99374127f43cbabbdc9b7df9fc05  bionic-731631f300090436d7f5df80d50b6275c8c60a93-glob.c.b64
 c443000a3f6b1eef089b6fab7c5593ccfba08b34e104fdcd07640757c7db335c749bec8bf51f19ce0f3bcaebca2edc514dd9581b8155368070bc95c3d062c9b2  bionic-731631f300090436d7f5df80d50b6275c8c60a93-spawn.cpp.b64
