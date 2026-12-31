@@ -2,7 +2,7 @@
 . "$startdir/../layout.sh"
 pkgname=cmake
 pkgver=4.5.1
-pkgrel=0
+pkgrel=1
 pkgdesc="Family of tools designed to build, test and package software"
 url="https://cmake.org/"
 arch="aarch64 armv7 x86_64"
@@ -28,15 +28,18 @@ makedepends_host="
 	ncurses-libs
 	ncurses-dev
 	"
+# no -dev, as Alpine: the headers and sources among its modules are what it
+# tries a compiler with
 subpackages="
 	cmake-curses-gui:_split_cmake_curses_gui
-	$pkgname-dev
 	$pkgname-doc
 	"
+replaces="$pkgname-dev"
 options="!check"
 # Termux recommends or suggests: clang make
 source="
 	https://www.cmake.org/files/v4.5/cmake-$pkgver.tar.gz
+	Modules-CMakeDetermineSystem.cmake.patch
 	Modules-Compiler-Clang.cmake.patch
 	Modules-Platform-Android-GNU.cmake.patch
 	Source-CmakeLists.txt.patch
@@ -48,6 +51,8 @@ _build="$srcdir/build"
 _configure_args="-DSPHINX_MAN=ON -DCMAKE_MAN_DIR=share/man -DCMAKE_DOC_DIR=share/doc/cmake -DCMAKE_USE_SYSTEM_CURL=ON -DCMAKE_USE_SYSTEM_EXPAT=ON -DCMAKE_USE_SYSTEM_FORM=ON -DCMAKE_USE_SYSTEM_JSONCPP=ON -DCMAKE_USE_SYSTEM_LIBARCHIVE=ON -DCMAKE_USE_SYSTEM_LIBRHASH=ON -DCMAKE_USE_SYSTEM_LIBUV=ON -DCMAKE_USE_SYSTEM_ZLIB=ON -DBUILD_CursesDialog=ON"
 
 prepare() {
+	# Android's level from the system's own headers, not by a variable, PREFIX
+	_patch Modules-CMakeDetermineSystem.cmake.patch
 	_patch Modules-Compiler-Clang.cmake.patch
 	_patch Modules-Platform-Android-GNU.cmake.patch
 	_patch Source-CmakeLists.txt.patch
@@ -58,6 +63,13 @@ build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
 	mkdir -p "$_build"
 	cd "$_build"
+	# it finds its own modules from its program's folder, by both folders' names
+	# under one prefix: where a layout has them outside the prefix, its root
+	set --
+	if _renamed BINDIR || _renamed DATADIR; then
+		set -- -DCMAKE_INSTALL_PREFIX="$_ROOT" -DCMAKE_BIN_DIR="$_BINDIR" -DCMAKE_XDGDATA_DIR="$_DATADIR" \
+			-DCMAKE_DATA_DIR="$_DATADIR/cmake-${pkgver%.*}" -DCMAKE_MAN_DIR="$_DATADIR/man" -DCMAKE_DOC_DIR="$_DATADIR/doc/cmake"
+	fi
 	# the cross setup is the builder's, CMAKE_TOOLCHAIN_FILE
 	cmake \
 		-G "Ninja" \
@@ -76,7 +88,7 @@ build() {
 		-DCMAKE_USE_SYSTEM_LIBRARIES=True \
 		-DDOXYGEN_EXECUTABLE= \
 		-DBUILD_TESTING=OFF \
-		$_configure_args
+		$_configure_args "$@"
 	ninja
 }
 package() {
@@ -100,6 +112,7 @@ _split_cmake_curses_gui() {
 
 sha512sums="
 f1c1eeece7cad3ac92632460528a0d2fb53e3a4cc2c06dfabe9e237c5e337db637463a3418567f4b0a31278f7a65c3a5f0904e2e181a2b3477205444f59e6ee0  cmake-4.5.1.tar.gz
+599ac163f28c442c4f34f55a817190d42c229596066ec886c4b3572b2816311609ccbcf80458a5020f92e44af6428ae87c60e7d1be091c118cae55f648bcb3f0  Modules-CMakeDetermineSystem.cmake.patch
 9f5563ab476da9c4be5711a510b80669baadb7b399a37643d76bb03aa764c5e32d22babfd8b9d713b2993cb3b9ae97c0b418c9b3c1816ed02758978431123be7  Modules-Compiler-Clang.cmake.patch
 b13848e90492691fe465f9b4426519d9d89fe9dd3863dae13ecdc0c5ebd14643cbe2b5fff8893217ea8b4cac554a153b943c80cfb006061c921ab4383697107b  Modules-Platform-Android-GNU.cmake.patch
 9321d3198169c90aa84572c0e7a1391b2ea0d6697abed27143bb8586e9a81145234aee812f724c8c90c721388d90e7bcabaa8dff5691563c556f40ee2da4697f  Source-CmakeLists.txt.patch

@@ -1,0 +1,11 @@
+--- a/Modules/CMakeDetermineSystem.cmake
++++ b/Modules/CMakeDetermineSystem.cmake
+@@ -35,7 +35,7 @@
+         RESULT_VARIABLE _uname_result)
+ 
+       if(NOT DEFINED CMAKE_SYSTEM_VERSION)
+-        set(_ANDROID_API_LEVEL_H $ENV{PREFIX}/include/android/api-level.h)
++        set(_ANDROID_API_LEVEL_H @TERMUX_PREFIX@/include/android/api-level.h)
+         set(_ANDROID_API_REGEX "#define __ANDROID_API__ ([0-9]+)")
+         file(READ ${_ANDROID_API_LEVEL_H} _ANDROID_API_LEVEL_H_CONTENT)
+         string(REGEX MATCH ${_ANDROID_API_REGEX} _ANDROID_API_LINE "${_ANDROID_API_LEVEL_H_CONTENT}")

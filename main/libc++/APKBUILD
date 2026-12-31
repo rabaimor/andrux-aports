@@ -12,13 +12,15 @@
 . "$startdir/../layout.sh"
 pkgname=libc++
 pkgver=30
-pkgrel=1
+pkgrel=2
 pkgdesc="C++ Standard Library"
 url="https://libcxx.llvm.org/"
 arch="aarch64 armv7 x86_64"
 license="NCSA"
 options="!check !strip"
-makedepends_build="libc++-static llvm-libunwind-dev"
+# by a second name, as Alpine's compilers that build themselves: abuild leaves
+# out a need this recipe makes itself
+makedepends_build="libc++-bootstrap llvm-libunwind-bootstrap"
 subpackages="$pkgname-dev $pkgname-static llvm-libunwind-dev:unwind_dev llvm-libunwind-static:unwind_static"
 source=""
 
@@ -64,12 +66,14 @@ dev() {
 static() {
 	pkgdesc="$pkgdesc (static library)"
 	depends="$pkgname-dev=$pkgver-r$pkgrel llvm-libunwind-static=$pkgver-r$pkgrel"
+	provides="$pkgname-bootstrap=$pkgver-r$pkgrel"
 	amove $_LIBDIR/*/*/libc++.a $_LIBDIR/*/libc++*.a
 }
 
 unwind_dev() {
 	pkgdesc="LLVM's libunwind (development files)"
 	depends=""
+	provides="llvm-libunwind-bootstrap=$pkgver-r$pkgrel"
 	amove $_PREFIX/include/*unwind*
 }
 
