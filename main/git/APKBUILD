@@ -72,6 +72,11 @@ prepare() {
 		sysconfdir=$_sysconfdir
 		gitexecdir=$_libexecdir/git-core
 		mandir=$_datadir/man
+		sharedir=$_datadir
+		bash_completion_dir=$_datadir/bash-completion/completions
+		htmldir=$_datadir/doc/git-doc
+		infodir=$_datadir/info
+		template_dir=${_datadir#"$_prefix"/}/git-core/templates
 		NO_RUST=YesPlease
 	EOF
 
