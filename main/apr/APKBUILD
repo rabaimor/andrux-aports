@@ -39,6 +39,7 @@ build() {
 	env -u LAYOUT ./configure \
 		--host=$CHOST \
 		--prefix="$_prefix" \
+		--bindir="$_bindir" \
 		--sbindir="$_sbindir" \
 		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \

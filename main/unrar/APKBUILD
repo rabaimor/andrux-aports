@@ -21,6 +21,7 @@ _build="$builddir"
 prepare() {
 	_patch makefile.patch
 	_patch os.hpp.patch
+	sed -i "s|\$(PREFIX)/bin/unrar|$_bindir/unrar|" makefile
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them

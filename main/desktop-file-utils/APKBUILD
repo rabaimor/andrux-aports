@@ -16,6 +16,12 @@ _render $pkgname.trigger || return 1
 triggers="$pkgname.trigger=/$_DATADIR/applications"
 source="https://www.freedesktop.org/software/desktop-file-utils/releases/desktop-file-utils-$pkgver.tar.xz"
 
+prepare() {
+	default_prepare
+	# one of its programs is a link, whose folder it names itself
+	sed -i "s/install_dir: 'bin'/install_dir: get_option('bindir')/" meson.build
+}
+
 build() {
 	abuild-meson . output
 	meson compile -C output

@@ -32,6 +32,8 @@ _configure_args="-DENABLE_GNUTLS=NO -DENABLE_MBEDTLS=NO -DENABLE_OPENSSL=YES"
 
 prepare() {
 	_post_get_source
+	# its programs' folder, which it names itself
+	sed -i 's/-bin-targets DESTINATION bin)/-bin-targets DESTINATION ${CMAKE_INSTALL_BINDIR})/' "$builddir"/src/CMakeLists.txt
 }
 build() {
 	export PREFIX="$_prefix" prefix="$_prefix"  # Termux exports both for every build; plain Makefiles install by them
@@ -46,6 +48,7 @@ build() {
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		-DCMAKE_INSTALL_LIBDIR="$_libdir" \
 		-DCMAKE_INSTALL_INCLUDEDIR="$_includedir" \
+		-DCMAKE_INSTALL_BINDIR="${_bindir#"$_prefix"/}" \
 		-DCMAKE_INSTALL_SBINDIR="$_sbindir" \
 		-DCMAKE_INSTALL_LIBEXECDIR="$_libexecdir" \
 		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \

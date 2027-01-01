@@ -25,13 +25,14 @@ build() {
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
 		-DCMAKE_INSTALL_SYSCONFDIR="$_sysconfdir" \
-		-DCMAKE_INSTALL_DATADIR=share \
+		-DCMAKE_INSTALL_DATADIR="${_datadir#"$_prefix"/}" \
 		-DCMAKE_SKIP_RPATH=True \
 		-DCMAKE_SYSTEM_NAME=Linux \
 		-DBUILD_WSI_WAYLAND_SUPPORT=ON \
 		-DFALLBACK_CONFIG_DIRS="$_sysconfdir/xdg" \
 		-DFALLBACK_DATA_DIRS="$_ROOT/$_LOCALDIR/share:$_datadir" \
-		-DVULKAN_HEADERS_INSTALL_DIR="$_prefix"
+		-DVULKAN_HEADERS_INSTALL_DIR="$_prefix" \
+		-DVulkanHeaders_DIR="$_datadir/cmake/VulkanHeaders"
 	cmake --build build
 }
 

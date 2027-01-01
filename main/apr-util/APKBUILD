@@ -32,10 +32,11 @@ build() {
 	env -u LAYOUT ./configure \
 		--host=$CHOST \
 		--prefix="$_prefix" \
+		--bindir="$_bindir" \
 		--sbindir="$_sbindir" \
 		--libdir="$_libdir" \
 		--libexecdir="$_libexecdir" \
-		--with-apr="$_prefix" \
+		--with-apr="$_bindir/apr-1-config" \
 		--without-ldap \
 		--without-pgsql \
 		--without-mysql \

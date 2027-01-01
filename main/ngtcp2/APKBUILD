@@ -18,6 +18,12 @@ subpackages="
 	"
 source="https://github.com/ngtcp2/ngtcp2/releases/download/v$pkgver/ngtcp2-$pkgver.tar.xz"
 
+prepare() {
+	default_prepare
+	# its files for cmake, whose folder it names itself
+	sed -i "s|\"lib/cmake/|\"$_libsubdir/cmake/|" lib/CMakeLists.txt
+}
+
 build() {
 	# Build static library separately w/o LTO for compatibility with non-gcc
 	# and minimal size.

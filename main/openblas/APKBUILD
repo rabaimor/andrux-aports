@@ -6,7 +6,7 @@
 pkgname=openblas
 _pkgname=OpenBLAS
 pkgver=0.3.30
-pkgrel=0
+pkgrel=1
 pkgdesc="fast BSD-licensed BLAS based on gotoBLAS2, with LAPACK"
 url="https://www.openblas.net/"
 arch="aarch64 armv7 x86_64"
@@ -51,6 +51,7 @@ _flags="
 	NO_STATIC=1
 	USE_OPENMP=0
 	PREFIX=$_prefix
+	OPENBLAS_LIBRARY_DIR=$_libdir
 	CROSS=1
 	HOSTCC=cc
 	"
@@ -160,6 +161,10 @@ package() {
 	install -Dm755 interface/liblapacke.so.3 \
 		"$pkgdir$_libdir"/liblapacke.so.3
 	ln -s liblapacke.so.3 "$pkgdir$_libdir"/liblapacke.so
+
+	# its file for cmake names the library on Linux alone, and by lib
+	sed -i -e "s|^SET(OpenBLAS_INCLUDE_DIRS .*|SET(OpenBLAS_INCLUDE_DIRS $_includedir)|" \
+		-e "\$ a SET(OpenBLAS_LIBRARIES $_libdir/libopenblas.so)" "$pkgdir$_libdir"/cmake/openblas/OpenBLASConfig.cmake
 
 	install -Dm 0644 Changelog.txt TargetList.txt USAGE.md \
 		-t "$pkgdir$_datadir"/doc/$pkgname/

@@ -1,10 +1,20 @@
 A library whose name its package gives a prefix (openblas) is looked up by the
-file: apk knows its files from its root on, so the layout's ROOT (layout.sh) is
-taken off the path, which a library's RUNPATH names in full.
+file: under the layout's ROOT (layout.sh) and not in the folders of the machine
+that builds, whose library of that name belongs to no package here; and apk
+knows its files from its root on, so ROOT is taken off the path again.
 
 --- a/abuild.in
 +++ b/abuild.in
-@@ -1441,7 +1441,7 @@
+@@ -1409,7 +1409,7 @@
+ 	rpaths=$(cat "$1")
+ 	shift
+ 	while [ $# -gt 0 ]; do
+-		real_so_path "$1" /usr/lib /lib $rpaths || return 1
++		real_so_path "$1" "${_ROOT%/}/usr/lib" "${_ROOT%/}/lib" $rpaths || return 1
+ 		shift
+ 	done
+ 	return 0
+@@ -1449,7 +1449,7 @@
  	# find all packages that holds the so files
  	if [ -f "$dir"/.rpaths ]; then
  		local so_files deppkgs
