@@ -374,6 +374,8 @@ _reroot() {
 	local p=${1:-$pkgdir} f d=$_ROOT
 	[ -d "$p$_ROOT" ] || return 0
 	_syslibs "$p$_ROOT"
+	# a .pc file that puts the prefix before every folder, a full path too
+	! _renamed LIBDIR || find "$p$_ROOT" -type f -name '*.pc' -exec sed -i -E "s%(\\$\{[a-z_]*prefix\}|$_prefix)/*$_ROOT/%$_ROOT/%g" {} +
 	for f in "$p$_ROOT"/* "$p$_ROOT"/.[!.]* "$p$_ROOT"/..?*; do
 		[ -e "$f" ] || [ -L "$f" ] || continue
 		[ ! -e "$p/${f##*/}" ] || { echo "_reroot: ${f##*/} is in the root and above it" >&2; return 1; }

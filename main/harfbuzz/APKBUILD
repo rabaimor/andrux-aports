@@ -47,6 +47,12 @@ build() {
 
 package() {
 	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+	# meson has one folder for gtk-doc, share under the prefix
+	[ "$_prefix/share" = "$_datadir" ] || {
+		mkdir -p "$pkgdir$_datadir"
+		mv "$pkgdir$_prefix"/share/gtk-doc "$pkgdir$_datadir"/
+		rmdir "$pkgdir$_prefix"/share
+	}
 	_shebangs
 	_manpages
 	_reroot
