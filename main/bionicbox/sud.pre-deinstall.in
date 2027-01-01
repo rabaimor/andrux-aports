@@ -1,0 +1,6 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# The service stopped and out of the boot with its package
+b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
+@ROOT@/@SBINDIR@/dinitctl --quiet stop sud > /dev/null 2>&1
+[ ! -L "$b/sud" ] || rm -f "$b/sud"
+exit 0

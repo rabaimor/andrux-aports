@@ -1,11 +1,25 @@
 #!@ROOT@/@BINDIR@/busybox sh
-# From a version before r24 alone: sud heard the phone's restart until then,
-# and phone-down does since, so without it the services would end by force
-# from the next start on. It is enabled, as at a first install, and started
-# where dinit runs; dinitctl disable of it survives every later upgrade.
-# $1 is the new version, $2 the one before.
-[ "$(@ROOT@/@SBINDIR@/apk version -t "$2" 2026.12.22-r24)" = '<' ] || exit 0
-b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
-[ -e "$b/phone-down" ] || [ -L "$b/phone-down" ] || { mkdir -p "$b" && ln -s @ROOT@/@LIBDIR@/dinit.d/phone-down "$b/phone-down"; } || { echo "bionicbox: phone-down not enabled"; exit 1; }
-@ROOT@/@SBINDIR@/dinitctl --quiet start phone-down > /dev/null 2>&1
+# What an older version left another way, once: $1 is the new version, $2 the
+# one before. dinitctl disable of a service survives every later upgrade.
+before() { [ "$(@ROOT@/@SBINDIR@/apk version -t "$old" "2026.12.22-$1")" = '<' ]; }
+ctl() { @ROOT@/@SBINDIR@/dinitctl --quiet "$@" > /dev/null 2>&1; }
+old=$2 b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
+# sud heard the phone's restart until then, and phone-down does since, so
+# without it the services would end by force from the next start on: enabled,
+# as at a first install, and started where dinit runs
+if before r24; then
+	[ -e "$b/phone-down" ] || [ -L "$b/phone-down" ] || { mkdir -p "$b" && ln -s @ROOT@/@LIBDIR@/dinit.d/phone-down "$b/phone-down"; } || { echo "bionicbox: phone-down not enabled"; exit 1; }
+	ctl start phone-down
+fi
+# the kernel starts su and the others itself from now on, from the root's own
+# mount, made here as it runs; sud, its service gone with this version, is a
+# package for who needs it
+if before r25; then
+	@ROOT@/@BINDIR@/initrc --own-mount
+	if [ ! -e @ROOT@/@LIBDIR@/dinit.d/sud ]; then
+		[ ! -L "$b/sud" ] || rm -f "$b/sud"
+		ctl stop sud
+		echo "su, passwd, doas and login start by the kernel now. From outside, as adb's shell: apk add sud, then @ROOT@/@LIBDIR@/sud/su"
+	fi
+fi
 exit 0

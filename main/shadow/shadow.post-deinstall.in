@@ -1,9 +1,0 @@
-#!@ROOT@/@BINDIR@/busybox sh
-# shadow gone: the programs of its names that busybox-suid has take their place
-# in lib/sud again, as Alpine's busybox trigger gives an applet its name back
-b=@ROOT@/@BINDIR@/busybox d=@ROOT@/@LIBDIR@/sud
-[ -e @ROOT@/@BINDIR@/busybox.suid ] || exit 0
-for n in passwd; do
-	[ -e "$d/$n" ] || [ -L "$d/$n" ] || $b ln -s ../../bin/busybox.suid "$d/$n"
-done
-exit 0

@@ -1,21 +1,20 @@
 # doas: by hand, Alpine's recipe (main/doas), OpenDoas with the layout's
 # folders in place of /usr, /etc and /run.
-# No program under /data can be setuid by the kernel, so doas lies in lib/sud,
-# where sud starts it as the kernel would; its name in the bin is bionicbox's
-# stand-in, which asks sud. As shipped it lets no one do anything: a line of
-# etc/doas.conf does, or of a file in etc/doas.d.
+# It is setuid as Alpine ships it, which the kernel honours since the root is a
+# mount of its own, bionicbox's. As shipped it lets no one do anything: a line
+# of etc/doas.conf does, or of a file in etc/doas.d.
 # Alpine's change-PATH.patch is left out, prepare() giving the system's own
 # PATH in its place, and its post-upgrade, which mends versions never here.
 . "$startdir/../layout.sh"
 pkgname=doas
 pkgver=6.8.2
-pkgrel=0
+pkgrel=1
 pkgdesc="OpenBSD's temporary privilege escalation tool"
 url="https://github.com/Duncaen/OpenDoas"
 arch="aarch64 armv7 x86_64"
 license="ISC"
 options="!check suid"
-depends="bionicbox"
+depends="bionicbox>=2026.12.22-r25"
 makedepends_build="bison"
 makedepends_host="libxcrypt-dev"
 subpackages="$pkgname-doc"
@@ -46,7 +45,7 @@ build() {
 	# it has no settings for
 	OS=linux ./configure \
 		--prefix="$_prefix" \
-		--bindir="$_libdir/sud" \
+		--bindir="$_bindir" \
 		--mandir="$_datadir/man" \
 		--sysconfdir="$_sysconfdir" \
 		--target="$CHOST" \
@@ -62,7 +61,7 @@ package() {
 	_manpages
 	_reroot
 	cd "$pkgdir"
-	[ -u $_LIBDIR/sud/doas ]
+	[ -u $_BINDIR/doas ]
 	install -d -m 750 $_SYSCONFDIR/doas.d
 	install -m 640 "$srcdir"/doas.conf -t $_SYSCONFDIR/
 	install -D -m 644 "$srcdir"/doas.conf $_DATADIR/doc/$pkgname/doas.conf.example

@@ -11,10 +11,12 @@ for l in @ROOT@/@BINDIR@/* @ROOT@/@SBINDIR@/*; do
 	[ -L "$l" ] && [ "$($b readlink "$l")" = "$b" ] && $b rm -f "$l"
 done
 $b --install -s || exit 1
-# The applets sud starts, through busybox-suid's lib/sud: their names in the
-# bin are bionicbox's stand-ins, so a link to busybox there goes
-for n in @SUD_APPLETS@; do
-	n=@ROOT@/@BINDIR@/$n
-	[ -L "$n" ] && [ "$($b readlink "$n")" = "$b" ] && $b rm -f "$n"
+# The setuid applets are busybox-suid's: their names in the bin link to its
+# program, never to busybox, and another package's own su or passwd stays
+for n in @SUID_APPLETS@; do
+	n=@ROOT@/@BINDIR@/$n t=
+	[ ! -L "$n" ] || t=$($b readlink "$n")
+	[ "$t" != "$b" ] && { [ "$t" != "$b.suid" ] || [ -e "$b.suid" ]; } || $b rm -f "$n"
+	[ ! -e "$b.suid" ] || [ -e "$n" ] || [ -L "$n" ] || $b ln -s "$b.suid" "$n"
 done
 exit 0

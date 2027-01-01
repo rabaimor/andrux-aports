@@ -1,9 +1,7 @@
 #!@ROOT@/@BINDIR@/busybox sh
-# sud and phone-down enabled, on the first install alone, as rc-update add in
-# a post-install on Alpine, so dinitctl disable of either survives every
-# upgrade: the links dinitctl enable makes, in boot's waits-for.d.
-b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
-for s in sud phone-down; do
-	[ -e "$b/$s" ] || [ -L "$b/$s" ] || { mkdir -p "$b" && ln -s @ROOT@/@LIBDIR@/dinit.d/$s "$b/$s"; } || { echo "bionicbox: $s not enabled"; exit 1; }
-done
+# phone-down enabled, on the first install alone, as rc-update add in a
+# post-install on Alpine, so dinitctl disable of it survives every upgrade:
+# the link dinitctl enable makes, in boot's waits-for.d.
+b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d s=phone-down
+[ -e "$b/$s" ] || [ -L "$b/$s" ] || { mkdir -p "$b" && ln -s @ROOT@/@LIBDIR@/dinit.d/$s "$b/$s"; } || { echo "bionicbox: $s not enabled"; exit 1; }
 exit 0

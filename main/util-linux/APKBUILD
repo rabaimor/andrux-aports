@@ -8,14 +8,13 @@
 # login records, so last, utmpdump, wall and write are out, which only read
 # them. bionic-headers.patch: what the NDK's headers declare already, or by
 # another type.
-# No program under /data can be setuid by the kernel, so su lies in lib/sud,
-# where sud starts it as the kernel would; its name in the bin is bionicbox's
-# stand-in. busybox-suid's su gives way to this one while -login is
-# installed; -login's script puts it back.
+# su is setuid, which the kernel honours since the root is a mount of its own,
+# bionicbox's. busybox-suid's su gives way to this one while -login is
+# installed; busybox's trigger puts it back.
 . "$startdir/../layout.sh"
 pkgname=util-linux
 pkgver=2.42.4
-pkgrel=3
+pkgrel=4
 pkgdesc="Random collection of Linux utilities"
 url="https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
 arch="aarch64 armv7 x86_64"
@@ -23,8 +22,6 @@ license="GPL-3.0-or-later AND GPL-2.0-or-later AND GPL-2.0-only AND
 	GPL-1.0-only AND LGPL-2.1-or-later AND BSD-1-Clause AND
 	BSD-3-Clause AND BSD-4-Clause-UC AND MIT AND LicenseRef-$pkgname-Public-Domain"
 options="!check suid"
-_render $pkgname-login.post-deinstall || return 1
-install="$pkgname-login.post-deinstall"
 makedepends_host="libcap-ng-dev libxcrypt-dev linux-pam-dev ncurses-dev zlib-dev"
 subpackages="
 	$pkgname-bash-completion
@@ -134,11 +131,7 @@ package() {
 	_reroot
 	cd "$pkgdir"
 	install -Dm644 "$srcdir"/su-l.pamd $_SYSCONFDIR/pam.d/su-l
-
-	# su to lib/sud; its name in the bin is bionicbox's already
 	[ -u $_BINDIR/su ]
-	install -d $_LIBDIR/sud
-	mv $_BINDIR/su $_LIBDIR/sud/su
 }
 
 _mv_bin() {
@@ -229,14 +222,13 @@ _mv_lib() {
 login() {
 	license="GPL-2.0-or-later AND BSD-1-Clause"
 	pkgdesc="Login utils from util-linux package: newgrp, lslogins, nologin, su, sulogin"
-	depends="bionicbox"
+	depends="bionicbox>=2026.12.22-r25"
 	# commands in conflict with shadow-login: newgrp, nologin, su
 	provides="login-utils"
 	provider_priority=100  # highest (other provider is shadow-login)
-	replaces="$pkgname-misc busybox-suid"
+	replaces="$pkgname-misc"
 
-	_amove_bin newgrp lslogins nologin sulogin
-	amove $_LIBDIR/sud
+	_amove_bin newgrp lslogins nologin su sulogin
 	amove $_SYSCONFDIR/pam.d/su-l
 }
 

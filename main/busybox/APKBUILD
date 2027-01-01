@@ -9,7 +9,7 @@
 . "$startdir/../layout.sh"
 pkgname=busybox
 pkgver=1.38.0
-pkgrel=18
+pkgrel=19
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="aarch64 armv7 x86_64"
@@ -22,22 +22,21 @@ subpackages="$pkgname-doc $pkgname-suid ssl_client $pkgname-extras $pkgname-bins
 # suid: busybox-suid's own busybox is setuid root, 4111 (below); abuild
 # refuses a setuid file without it
 options="!check suid"
-# The applets sud starts: busybox itself stays 755, and busybox-suid ships a
+# The setuid applets: busybox itself stays 755, and busybox-suid ships a
 # second busybox, setuid root at 4111, that holds these alone, as Yocto
-# splits it (BUSYBOX_SPLIT_SUID); each is linked to it from the layout's
-# lib/sud/<name>, where sud looks. Alpine's bbsuid, a small setuid program
-# that execs busybox, can't stand there: Samsung's kernels kill a program
-# that execs a file of /data while any of its ids is root's (DEFEX, measured
-# 2026-12-22), and what sud starts has root's effective id. Their names in
-# the bin are bionicbox's stand-ins, so the install scripts never link
-# busybox there.
-_sud_applets="su passwd login"
+# splits it (BUSYBOX_SPLIT_SUID). Their names in the bin are links to it, which
+# the install scripts make as Alpine's trigger makes its bbsuid's, never
+# busybox's own. Alpine's bbsuid, a small setuid program that execs busybox,
+# can't stand there: Samsung's kernels kill a program that execs a file of
+# /data while any of its ids is root's (DEFEX, measured 2026-12-22). The kernel
+# honours the setuid bit since the root is a mount of its own, bionicbox's.
+_suid_applets="su passwd login"
 # the settings of those, which busybox-suid's own busybox keeps
-_sud_on="FEATURE_SHADOWPASSWDS LOGIN LOGIN_SESSION_AS_CHILD LOGIN_SCRIPTS FEATURE_NOLOGIN FEATURE_SECURETTY PASSWD
+_suid_on="FEATURE_SHADOWPASSWDS LOGIN LOGIN_SESSION_AS_CHILD LOGIN_SCRIPTS FEATURE_NOLOGIN FEATURE_SECURETTY PASSWD
 	FEATURE_PASSWD_WEAK_CHECK SU FEATURE_SU_SYSLOG FEATURE_SU_CHECKS_SHELLS FEATURE_SU_BLANK_PW_NEEDS_SECURE_TTY FEATURE_SUID"
 # the scripts' paths are the tree's: made from their .in by the layout, and
-# the sud applets' names
-_render SUD_APPLETS="$_sud_applets" $pkgname.post-install $pkgname.post-upgrade $pkgname.trigger \
+# the setuid applets' names
+_render SUID_APPLETS="$_suid_applets" $pkgname.post-install $pkgname.post-upgrade $pkgname.trigger \
 	$pkgname-extras.post-install $pkgname-extras.pre-deinstall || return 1
 install="$pkgname.post-install $pkgname.post-upgrade $pkgname-extras.post-install $pkgname-extras.pre-deinstall"
 # the folder apk watches, as the root holds it (packages are relative to it)
@@ -280,21 +279,21 @@ build() {
 	_make extras busybox
 	_suid_config
 	_make suid busybox busybox.links
-	# what it holds, by busybox's own list, is what sud starts and no more
-	[ "$(sed 's|.*/||' "$srcdir/suid/busybox.links" | sort)" = "$(echo "$_sud_applets" | tr ' ' '\n' | sort)" ] ||
+	# what it holds, by busybox's own list, is the setuid applets and no more
+	[ "$(sed 's|.*/||' "$srcdir/suid/busybox.links" | sort)" = "$(echo "$_suid_applets" | tr ' ' '\n' | sort)" ] ||
 		{ error "busybox-suid's busybox holds: $(cat "$srcdir/suid/busybox.links")"; return 1; }
 }
 
 # busybox-suid's own busybox, from the same source and settings: every applet
 # of busybox's own two lists off, with its settings, those that may be setuid
-# and those that never are, but the ones sud starts. And what neither list
+# and those that never are, but the setuid ones. And what neither list
 # names: busybox by its own name, which keeps root's id, and its --install,
 # which would write links anywhere for a caller who gives that name. No shell
 # is a choice busybox asks for by name.
 _suid_config() {
 	local a keep=" " off=
 	for a in BUSYBOX FEATURE_INSTALLER; do off="$off;s|^CONFIG_$a=y\$|# CONFIG_$a is not set|"; done
-	for a in $_sud_on; do keep="${keep}CONFIG_$a "; done
+	for a in $_suid_on; do keep="${keep}CONFIG_$a "; done
 	for a in $(sort -u "$srcdir/main/busybox.cfg.suid" "$srcdir/main/busybox.cfg.nosuid"); do
 		case $keep in *" $a "*) ;; *) off="$off;s|^$a=y\$|# $a is not set|" ;; esac
 	done
@@ -302,7 +301,7 @@ _suid_config() {
 		-e 's|^# CONFIG_BASH_IS_NONE is not set$|CONFIG_BASH_IS_NONE=y|' -e 's|^CONFIG_BASH_IS_ASH=y$|# CONFIG_BASH_IS_ASH is not set|' \
 		"$srcdir/main/.config" > "$srcdir/suid/.config"
 	yes '' | _make suid oldconfig > /dev/null
-	for a in $_sud_on; do grep -qxF "CONFIG_$a=y" "$srcdir/suid/.config" || { error "busybox-suid: $a dropped"; return 1; }; done
+	for a in $_suid_on; do grep -qxF "CONFIG_$a=y" "$srcdir/suid/.config" || { error "busybox-suid: $a dropped"; return 1; }; done
 	! grep -qE '^CONFIG_(BUSYBOX|FEATURE_INSTALLER)=y' "$srcdir/suid/.config" || { error "busybox-suid: busybox's own name left"; return 1; }
 }
 
@@ -344,16 +343,13 @@ extras() {
 }
 
 # Alpine's busybox-suid, with Yocto's program in it: busybox.suid, setuid
-# root, 4111; and lib/sud/<name> for each applet sud starts, relative links
-# to it, as the package's others
+# root, 4111; busybox's trigger links its applets' names to it. In a root that is
+# no mount of its own the kernel would start it with no rights, so it needs the
+# bionicbox that makes one
 suid() {
 	pkgdesc="suid binaries of Busybox"
-	depends="$pkgname=$pkgver-r$pkgrel"
+	depends="$pkgname=$pkgver-r$pkgrel bionicbox>=2026.12.22-r25"
 	install -Dm4111 "$srcdir"/suid/busybox "$subpkgdir/$_BINDIR"/busybox.suid
-	local a up=
-	for a in $(echo "$_LIBDIR/sud" | tr '/' ' '); do up="../$up"; done
-	install -d "$subpkgdir/$_LIBDIR"/sud
-	for a in $_sud_applets; do ln -s "$up$_BINDIR/busybox.suid" "$subpkgdir/$_LIBDIR/sud/$a"; done
 }
 
 ssl_client() {

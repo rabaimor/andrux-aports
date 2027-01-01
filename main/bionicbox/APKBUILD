@@ -1,10 +1,11 @@
 # bionicbox: andrux's own core, the base's PKGBUILD (base/andrux) as an
 # APKBUILD, made by hand: bionicbox, one static program, the door, the boot
-# entry, sud, the stand-ins and the switch, each a link to it in the bin,
+# entry and the switch, each a link to it in the bin,
 # which it tells apart by the name it was started as; the door's config,
-# etc/enter.conf, and af's, etc/solo.conf; the services sud and phone-down,
+# etc/enter.conf, and af's, etc/solo.conf; the services phone-down,
 # enabled at first install, dinit-user's, installed, not enabled, and solo,
-# which af starts and ends. The rest of the project's tree is baselayout's
+# which af starts and ends. Its subpackage sud is setuid as a service, for
+# callers from outside. The rest of the project's tree is baselayout's
 # (12-20).
 # Its source is a commit of the project's public repository. On a PC, from the
 # environment: NDK and RUST_TOOLS, as its bionicbox/build.sh reads them; on the
@@ -12,29 +13,30 @@
 . "$startdir/../layout.sh"
 pkgname=bionicbox
 pkgver=2026.12.22
-pkgrel=24
-pkgdesc="The door, the boot entry, sud and its stand-ins, and the switch"
+pkgrel=25
+pkgdesc="The door, the boot entry and the switch"
 url="https://github.com/rabaimor"
 arch="aarch64 armv7 x86_64"
 # andrux's own code: no license chosen yet, its owner's call
 license="LicenseRef-none-chosen-yet"
-# the tree's scripts run under busybox's sh, and sud's su, passwd and login
-# are its applets; initrc runs tmpfiles' rules, then starts dinit, which runs
-# sud, phone-down and dinit-user (12-16)
+# the tree's scripts run under busybox's sh; initrc runs tmpfiles' rules, then
+# starts dinit, which runs phone-down and dinit-user (12-16)
+subpackages="sud"
 depends="baselayout busybox dinit opentmpfiles"
 # static: nothing to trace; no tests here, the project's rigs are its own
 options="!check !tracedeps"
 makedepends_build="cargo"
-_commit=a7c11c52768f275e5237c42a725f59de8bcc7744
+_commit=a7f36f76bb6f64c8a28457e98fc58eb8a1bd133d
 source="andrux-$_commit.tar.gz::https://github.com/rabaimor/andrux/archive/$_commit.tar.gz"
 builddir="$srcdir/andrux-$_commit"
 # No post-upgrade restarts sud: apk leaves services alone, as on Alpine, whose
 # one exception is a new sshd that would lock its owner out. Ours would be a
 # new sud::KIND, the form a stand-in asks in, which a running sud refuses:
 # that release brings a post-upgrade that restarts sud, for older ones alone.
-# The one there is brings phone-down to a system from before r24.
-_render $pkgname.post-install $pkgname.post-upgrade || return 1
-install="$pkgname.post-install $pkgname.post-upgrade"
+# The one there is brings a system from before r24 phone-down, and one from
+# before r25 the root's own mount, and takes the service sud away from it.
+_render $pkgname.post-install $pkgname.post-upgrade sud.post-install sud.pre-deinstall || return 1
+install="$pkgname.post-install $pkgname.post-upgrade sud.post-install sud.pre-deinstall"
 
 _rust_target() {
 	case $CARCH in
@@ -73,14 +75,14 @@ package() {
 	printf '%s\n' "# dinit-user@<user>: that user's own dinit and its user services, as Arch's user@ with linger; installed, not enabled" \
 		"type = process" "command = $_bindir/enter \$1 -c \"exec $_bindir/dinit --user\"" \
 		"restart = yes" "log-type = buffer" > "$d/dinit-user"
-	# sud: setuid as a service, root's (docs/bionicbox.md section 5), enabled
-	# by the install script on the first install alone, as rc-update add in
-	# a post-install on Alpine, so dinitctl disable sud survives upgrades
-	printf '%s\n' "# sud: setuid as a service, for the stand-ins su, passwd, doas and login; enabled at first install" \
+	# sud: setuid as a service, root's (docs/bionicbox.md section 5); the
+	# subpackage's, enabled by its install script when it is added
+	printf '%s\n' "# sud: setuid as a service, for callers from outside, by usr/lib/sud/su, passwd, doas and login; enabled when the package is added" \
 		"type = process" "command = $_bindir/sud" "restart = yes" "log-type = buffer" > "$d/sud"
 	# phone-down: the phone's restart heard, so that dinit ends the services in
-	# order; enabled as sud is, and apart from it, so either goes without the
-	# other. on-failure: it ends well where Android can't be heard, as on 7
+	# order; enabled by the install script on the first install alone, as
+	# rc-update add in a post-install on Alpine, so dinitctl disable of it
+	# survives upgrades. on-failure: it ends well where Android can't be heard, as on 7
 	printf '%s\n' "# phone-down: the services ended in order when the phone restarts or goes off; enabled at first install" \
 		"type = process" "command = $_bindir/initrc --phone-down" "restart = on-failure" "log-type = buffer" > "$d/phone-down"
 	# solo: a second boot, for the time Android is stopped, which af stop
@@ -93,6 +95,22 @@ package() {
 	chmod 644 "$d/dinit-user" "$d/sud" "$d/phone-down" "$d/solo"
 }
 
+# setuid as a service, for whoever calls from outside the root's own mount, where
+# the kernel starts no setuid program: the command, its service, and a stand-in
+# for each program the packages here have, a link to bionicbox in its folder,
+# which older ones of them held their programs in
+sud() {
+	pkgdesc="su, passwd, doas and login for callers from outside: adb's shell, an app"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	replaces="busybox-suid doas shadow shadow-login util-linux-login"
+	cd "$pkgdir"
+	amove $_BINDIR/sud $_LIBDIR/dinit.d/sud
+	local n up=
+	for n in $(echo "$_LIBDIR/sud" | tr '/' ' '); do up="../$up"; done
+	install -d "$subpkgdir/$_LIBDIR"/sud
+	for n in su passwd doas login; do ln -s "$up$_BINDIR/bionicbox" "$subpkgdir/$_LIBDIR/sud/$n"; done
+}
+
 sha512sums="
-5b2fe9747ac0a079139345f58d59a921895df719ccbda1db74cd51b454fc20e2baa5e3d3c5f96670b94229d9653bca06a8635ca3580c23fda704f4275e749472  andrux-a7c11c52768f275e5237c42a725f59de8bcc7744.tar.gz
+f67dcf7b74ee552727896da0bb2646a29a0490133a504915a9c02057bd1ec9045708cd3621981b75117ab08aa22d88a4ee33535599e32f4f3e54088f89b9ba39  andrux-a7f36f76bb6f64c8a28457e98fc58eb8a1bd133d.tar.gz
 "

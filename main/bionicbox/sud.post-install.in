@@ -1,0 +1,8 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# Who adds this package wants the service: enabled, by the link dinitctl enable
+# makes, in boot's waits-for.d, and started where dinit runs. dinitctl disable
+# of it survives every upgrade.
+b=@ROOT@/@SYSCONFDIR@/dinit.d/boot.d
+[ -e "$b/sud" ] || { mkdir -p "$b" && ln -sfn @ROOT@/@LIBDIR@/dinit.d/sud "$b/sud"; } || { echo "sud: not enabled"; exit 1; }
+@ROOT@/@SBINDIR@/dinitctl --quiet start sud > /dev/null 2>&1
+exit 0

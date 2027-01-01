@@ -1,26 +1,23 @@
 # shadow: by hand, Alpine's recipe (community/shadow), the layout's folders in
 # place of /usr and /etc, in its sources too (_paths).
-# No program under /data can be setuid by the kernel, so what Alpine ships
-# setuid lies in lib/sud, where sud starts it as the kernel would, and its
-# name in the bin is bionicbox's stand-in, which asks sud. For the same
-# reason newuidmap and newgidmap are setuid, not given capabilities by their
-# files. busybox-suid's passwd, and with -login its su and login, give way to
-# shadow's while it is installed; its scripts put them back.
+# What Alpine ships setuid is setuid here, which the kernel honours since the
+# root is a mount of its own, bionicbox's; newuidmap and newgidmap too, not
+# given capabilities by their files. busybox-suid's passwd, and with -login its
+# su and login, give way to shadow's while it is installed; busybox's trigger
+# puts them back.
 # People get the numbers 2100 to 2499, and system accounts end at 999: what
 # lies between and above is Android's.
 . "$startdir/../layout.sh"
 pkgname=shadow
 pkgver=4.20.5
-pkgrel=0
+pkgrel=1
 pkgdesc="PAM-using login and passwd utilities (usermod, useradd, ...)"
 url="https://github.com/shadow-maint/shadow"
 arch="aarch64 armv7 x86_64"
 license="BSD-3-Clause"
 options="!check suid"
-depends="bionicbox"
+depends="bionicbox>=2026.12.22-r25"
 makedepends_host="linux-pam-dev libbsd-dev libxcrypt-dev"
-_render $pkgname.post-deinstall $pkgname-login.post-deinstall || return 1
-install="$pkgname.post-deinstall $pkgname-login.post-deinstall"
 subpackages="
 	$pkgname-dev
 	$pkgname-libs
@@ -127,37 +124,20 @@ package() {
 	install -m644 /dev/null $_SYSCONFDIR/subuid
 	install -m644 /dev/null $_SYSCONFDIR/subgid
 
-	# the setuid ones to lib/sud, each name in the bin the stand-in, but for
-	# the three bionicbox has itself; sg is newgrp by another name
-	local f n
-	install -d $_LIBDIR/sud
-	for f in $(find $_BINDIR -type f -perm -4000); do
-		n=${f##*/}
-		mv $f $_LIBDIR/sud/$n
-		case $n in su | passwd | login) ;; *) ln -s bionicbox $f ;; esac
-	done
-	[ -e $_LIBDIR/sud/chsh ] && [ -e $_LIBDIR/sud/passwd ]
-	# login is not setuid as Alpine ships it, a getty being root already; sud
-	# starts none that isn't, and busybox-suid's is
-	[ -e $_LIBDIR/sud/login ] || install -Dm4755 $_BINDIR/login $_LIBDIR/sud/login
-	rm -f $_BINDIR/login $_BINDIR/sg
-	ln -s newgrp $_LIBDIR/sud/sg
-	ln -s bionicbox $_BINDIR/sg
-	replaces="busybox-suid"
+	[ -u $_BINDIR/chsh ] && [ -u $_BINDIR/passwd ] && [ -u $_BINDIR/su ]
 }
 
 login() {
 	pkgdesc="Login utils from shadow package: ${_login_cmds// /, }"
-	depends="bionicbox"
-	replaces="busybox-suid"
+	depends="bionicbox>=2026.12.22-r25"
 
 	cd "$pkgdir"
 
 	local cmd
 	for cmd in $_login_cmds; do
-		# sg and the stand-ins are links whose targets may be gone from here
+		# sg is a link whose target may be gone from here
 		local f found=
-		for f in $_LIBDIR/sud/$cmd $_BINDIR/$cmd $_SBINDIR/$cmd; do
+		for f in $_BINDIR/$cmd $_SBINDIR/$cmd; do
 			if [ -e $f ] || [ -L $f ]; then amove $f; found=1; fi
 		done
 		[ "$found" ] || { error "file $cmd not found"; return 1; }
@@ -186,10 +166,10 @@ conv() {
 
 subids() {
 	pkgdesc="Utilities for using subordinate UIDs and GIDs"
-	depends="bionicbox"
+	depends="bionicbox>=2026.12.22-r25"
 
 	amove $_BINDIR/getsubids
-	amove $_BINDIR/new*idmap $_LIBDIR/sud/new*idmap
+	amove $_BINDIR/new*idmap
 	amove $_SYSCONFDIR/subuid
 	amove $_SYSCONFDIR/subgid
 }
