@@ -13,6 +13,7 @@ pkgdesc="Small utilities which are used primarily by the installation scripts of
 url="https://packages.debian.org/debianutils"
 arch="aarch64 armv7 x86_64"
 license="GPL-2.0"
+makedepends_build="autoconf automake libtool"
 subpackages="$pkgname-doc"
 options="!check"
 source="

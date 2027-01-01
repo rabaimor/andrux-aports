@@ -8,6 +8,7 @@ url="https://web.mit.edu/kerberos"
 arch="aarch64 armv7 x86_64"
 license="custom"
 depends="libresolv-wrapper readline openssl db"
+makedepends_build="bison"
 makedepends_host="
 	libresolv-wrapper
 	libresolv-wrapper-dev

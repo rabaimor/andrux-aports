@@ -16,7 +16,7 @@ url="https://www.freedesktop.org/wiki/Software/PulseAudio/"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="LGPL-2.1-or-later"
-makedepends_build="meson perl m4"
+makedepends_build="meson perl m4 gettext"
 makedepends_host="tdb-dev alsa-lib-dev libasyncns-dev dbus-dev glib-dev orc-dev libsndfile-dev soxr-dev libx11-dev libxcb-dev libice-dev libsm-dev libxtst-dev avahi-dev fftw-dev openssl-dev>3 speexdsp-dev libcap-dev check-dev libtool webrtc-audio-processing-1-dev"
 subpackages="
 	$pkgname-dev

@@ -10,7 +10,7 @@ url="https://linuxtv.org/"
 arch="aarch64 armv7 x86_64"
 options="!check"
 license="LGPL-2.0-or-later"
-makedepends_build="bash meson perl"
+makedepends_build="bash meson perl gettext"
 makedepends_host="alsa-lib-dev argp-standalone json-c-dev libiconv-dev libjpeg-turbo-dev"
 subpackages="
 	$pkgname-dev
