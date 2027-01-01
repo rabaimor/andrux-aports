@@ -1,0 +1,21 @@
+seccomp sandbox: allow sigaltstack(2); ours, 2027-01-01
+
+sshd-auth on Android was killed by SIGSYS in about one login of 100, the
+call 132 on arm64. Bionic puts one process in 128 under GWP-ASan, and a
+sampled allocation there walks the stack, for which bionic asks by
+sigaltstack(NULL, &ss) whether it is on a signal's stack.
+
+The call reads or sets the caller's own signal stack alone.
+
+--- a/sandbox-seccomp-filter.c
++++ b/sandbox-seccomp-filter.c
+@@ -417,6 +417,9 @@
+ #ifdef __NR_shutdown
+ 	SC_ALLOW(__NR_shutdown),
+ #endif
++#ifdef __NR_sigaltstack
++	SC_ALLOW(__NR_sigaltstack),
++#endif
+ #ifdef __NR_sigprocmask
+ 	SC_ALLOW(__NR_sigprocmask),
+ #endif

@@ -16,7 +16,9 @@
 # bionic declares no bzero.
 # Patches: the seccomp filter answers prctl, by which bionic's allocator
 # names its memory, with EINVAL (offered upstream), and allows that memory's
-# MAP_NORESERVE (upstream's, for its next release); Alpine's internal-sftp and
+# MAP_NORESERVE (upstream's, for its next release), and sigaltstack, by which
+# bionic's sampled memory checks walk the stack; closefrom leaves bionic's own
+# trace file open, whose number the connection got; Alpine's internal-sftp and
 # its drop-in folders included first; Alpine's third, forwarding off, left
 # out: tunnels on (2026-12-16). Configs upstream's otherwise.
 # Host keys are made by sshdgenkeys at first start, never shipped.
@@ -27,7 +29,7 @@ pkgname=openssh
 pkgver=10.6_p2
 # upstream writes 10.6p2, which apk takes as no version: Alpine's form
 _myver=${pkgver%_*}${pkgver#*_}
-pkgrel=4
+pkgrel=5
 pkgdesc="SSH protocol implementation for remote login, command execution and file transfer"
 url="https://www.openssh.com/portable.html"
 arch="aarch64 armv7 x86_64"
@@ -45,6 +47,8 @@ source="https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$_myver.tar
 	https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$_myver.tar.gz.asc
 	0001-seccomp-sandbox-deny-prctl-2-non-fatally.patch
 	0002-seccomp-sandbox-allow-MAP_NORESERVE-in-mmap-2.patch
+	0003-seccomp-sandbox-allow-sigaltstack-2.patch
+	0004-closefrom-keep-bionics-trace_marker.patch
 	default-internal-sftp.patch
 	include-config-dir.patch
 	openbsd-compat_explicit_bzero.c.patch
@@ -63,6 +67,8 @@ prepare() {
 	cd "$builddir"
 	_patch 0001-seccomp-sandbox-deny-prctl-2-non-fatally.patch \
 		0002-seccomp-sandbox-allow-MAP_NORESERVE-in-mmap-2.patch \
+		0003-seccomp-sandbox-allow-sigaltstack-2.patch \
+		0004-closefrom-keep-bionics-trace_marker.patch \
 		default-internal-sftp.patch include-config-dir.patch \
 		openbsd-compat_explicit_bzero.c.patch
 	_paths pathnames.h defines.h session.c ssh-agent.c misc.c
@@ -132,6 +138,8 @@ sha512sums="
 286358202d45a0b7007bd0d1ba8fcfa9f29d0aba83da0df773b35538aba51c25afa34514517c4018a8cfb29109f9c4114374edb5b6dbbdb30e87e91712414f03  openssh-10.6p2.tar.gz.asc
 9e14829989b648cc87ff78d0eab149f1bfbb26b67da28b38c70bc6b0997697837b2ef84fcd22e94b407f8f94853c64e8cd0a3c1077b6b21dba43b192a0511acf  0001-seccomp-sandbox-deny-prctl-2-non-fatally.patch
 e8e2d6ee6ff54eb20fc602a550be7ed0cc7780afaf4b7f23ab40c02850a520641acf20078abad83bb60e4d10f29bb1f484d24f31ef26f933a2342d10c21c4ff9  0002-seccomp-sandbox-allow-MAP_NORESERVE-in-mmap-2.patch
+33c15295bedea5ff433b394e65ecc8fc77c50cdd2d45b3bf4dd10759e1f4129890b90f3aaa7b603f199db0fc049ada726d6626bd3d34be34fe2bb21f98ed7060  0003-seccomp-sandbox-allow-sigaltstack-2.patch
+426483071fd745e6a8b49d482f1a9a5468f9930e44e14a22b4ae574758c8437a522e7d8393b8d4c38b10b85a23d2570c5e078f016acdc82fd00ca5271fd2519b  0004-closefrom-keep-bionics-trace_marker.patch
 1fb55aae445dfd9ededeba1f204a0c3e4a752128ad0a388f473ace074e68b040112f309192243621fd4f16b0d1cce4f083612b1639c3e18166abf92babe52c93  default-internal-sftp.patch
 ff73563e6018e94a1b2dd320cf32426f3945c0f4aa509eeb95783c34dd5c5c8dec91f6d71e4d538c4735539a4d8c724cf61d71513887d8a96b84109ae3a5562e  include-config-dir.patch
 e27270598611bebd4fcc3cacc6466f6309b3c3fa443a1eb13f2906b9a334a5a38b511a6372fd0fd4b02833666f4370e6175e8efb219934e115cca13468e6ddd1  openbsd-compat_explicit_bzero.c.patch

@@ -1,0 +1,50 @@
+closefrom: leave bionic's trace_marker open on Android; ours, 2027-01-01
+
+While a system trace runs, bionic writes its marks, "B|PID|dlsym", to the
+trace_marker file it opened once, by the number it keeps. closefrom closed
+it, the connection got the number, and the marks went out before the banner:
+"banner exchange: invalid format", for every login until the trace ended.
+
+The file is opened with O_CLOEXEC, so no program started later has it.
+
+--- a/openbsd-compat/bsd-closefrom.c
++++ b/openbsd-compat/bsd-closefrom.c
+@@ -119,6 +119,23 @@
+ 	return;
+ }
+ #elif defined(HAVE_DIRFD) && defined(HAVE_PROC_PID)
++#ifdef __ANDROID__
++/* bionic's own file for trace marks, whose number it keeps for good */
++static int
++is_trace_marker(const char *fdname)
++{
++    char path[64], to[PATH_MAX];
++    static const char name[] = "/trace_marker";
++    ssize_t n;
++
++    snprintf(path, sizeof(path), "/proc/self/fd/%s", fdname);
++    if ((n = readlink(path, to, sizeof(to) - 1)) < (ssize_t)sizeof(name))
++	return 0;
++    to[n] = '\0';
++    return strcmp(to + n - (sizeof(name) - 1), name) == 0;
++}
++#endif
++
+ void
+ closefrom(int lowfd)
+ {
+@@ -139,8 +156,13 @@
+ 	while ((dent = readdir(dirp)) != NULL) {
+ 	    fd = strtol(dent->d_name, &endp, 10);
+ 	    if (dent->d_name != endp && *endp == '\0' &&
+-		fd >= 0 && fd < INT_MAX && fd >= lowfd && fd != dirfd(dirp))
++		fd >= 0 && fd < INT_MAX && fd >= lowfd && fd != dirfd(dirp)) {
++#ifdef __ANDROID__
++		if (is_trace_marker(dent->d_name))
++			continue;
++#endif
+ 		(void) close((int) fd);
++	    }
+ 	}
+ 	(void) closedir(dirp);
+ 	return;
