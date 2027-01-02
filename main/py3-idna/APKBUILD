@@ -1,0 +1,35 @@
+# py3-idna: by hand, Alpine's recipe (main/py3-idna), the layout's folders in
+# place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=py3-idna
+pkgver=3.22
+pkgrel=0
+pkgdesc="IDNA 2008 and UTS #46 for Python3"
+url="https://github.com/kjd/idna"
+arch="noarch"
+options="!check"
+license="BSD-3-Clause"
+depends="python3"
+makedepends_build="py3-flit-core py3-gpep517 py3-installer"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="idna-$pkgver.tar.gz::https://github.com/kjd/idna/archive/v$pkgver.tar.gz"
+builddir="$srcdir/idna-$pkgver"
+
+replaces="py-idna" # Backwards compatibility
+provides="py-idna=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+b35009966c2ce40eb20cdc16065b4836749ea08025e0190ee5d0f79a13182beac0bc0d4b6ac42418ce08ed7f36d2a0d8be8575c3fcfaf5b386cd8ac573bd3148  idna-3.22.tar.gz
+"

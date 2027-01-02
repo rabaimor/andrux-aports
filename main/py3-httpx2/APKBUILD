@@ -1,0 +1,62 @@
+# py3-httpx2: by hand, Alpine's recipe (community/py3-httpx2), the layout's
+# folders in place of /usr and /etc. Its version and dependencies are stated by
+# a patch: a build plugin reads them from git, which a release archive has none
+# of.
+. "$startdir/../layout.sh"
+pkgname=py3-httpx2
+pkgver=2.16.2
+pkgrel=0
+pkgdesc="A next generation HTTP client for Python"
+url="https://github.com/pydantic/httpx2"
+arch="noarch"
+options="!check"
+license="BSD-3-Clause"
+depends="python3 py3-anyio py3-httpcore2=$pkgver-r$pkgrel py3-idna>=3.20 py3-truststore"
+makedepends_build="py3-gpep517 py3-hatchling py3-installer"
+makedepends_host=""
+# the first split to name a file takes it, so httpcore2's own come first
+subpackages="py3-httpcore2-pyc:_httpcore2_pyc py3-httpcore2:_httpcore2 $pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/pydantic/httpx2/archive/refs/tags/v$pkgver.tar.gz
+	stated-metadata.patch
+	"
+builddir="$srcdir/httpx2-$pkgver"
+
+prepare() {
+	default_prepare
+	sed -i "s/@VERSION@/$pkgver/" src/httpcore2/pyproject.toml src/httpx2/pyproject.toml
+}
+
+build() {
+	local p
+	for p in httpcore2 httpx2; do
+		(cd src/$p && gpep517 build-wheel --wheel-dir "$builddir/.dist" --output-fd 3 3>&1 >&2) || return 1
+	done
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+_httpcore2() {
+	pkgdesc="Minimal low-level HTTP client for Python"
+	depends="python3 py3-h11 py3-truststore"
+	amove $_LIBDIR/python3*/site-packages/httpcore2*
+}
+
+_httpcore2_pyc() {
+	pkgdesc="Precompiled Python bytecode for py3-httpcore2"
+	install_if="py3-httpcore2=$pkgver-r$pkgrel pyc"
+	local d
+	cd "$pkgdir"
+	find $_LIBDIR/python3*/site-packages/httpcore2 -type d -name __pycache__ | while read -r d; do
+		amove "$d"
+	done
+}
+
+sha512sums="
+8e4682dc39ee0c090a04b4d957857bbcfce6d3337c56650b1c09f034862bee0829f8090ecc7928ff779f4e97f4c2ce794fd1cf27c12df46af67f7b6e15d090d2  py3-httpx2-2.16.2.tar.gz
+b362996e89e02f88d3193af48532953cff1d3db1c10d2708b9421835c69a8cfdb0c11ab05e737f241f45f229bffbce3e77606194d336ef1040d5d5c703c9d0ad  stated-metadata.patch
+"

@@ -1,0 +1,36 @@
+# py3-tqdm: by hand, Alpine's recipe (community/py3-tqdm), the layout's folders
+# in place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=py3-tqdm
+pkgver=4.70.2
+pkgrel=0
+pkgdesc="Fast, Extensible Progress Meter"
+url="https://pypi.org/project/tqdm"
+arch="noarch"
+options="!check"
+license="MIT"
+depends="python3"
+makedepends_build="py3-gpep517 py3-installer py3-setuptools py3-setuptools_scm py3-wheel"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/t/tqdm/tqdm-$pkgver.tar.gz"
+builddir="$srcdir/tqdm-$pkgver"
+
+replaces="py-tqdm" # Backwards compatibility
+provides="py-tqdm=$pkgver-r$pkgrel" # Backwards compatibility
+
+build() {
+	SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	ln -s tqdm "$pkgdir$_bindir/tqdm-3"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+6274c757ba01c93331d6e67aa9f8c2002d2a5d3bb2759cee49b3226a6238ae46cfb5ec69c746f4f8e451d5dc61c242d85c230f9874f4abbabaf86e6980355e08  tqdm-4.70.2.tar.gz
+"

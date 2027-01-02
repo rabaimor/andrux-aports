@@ -1,0 +1,32 @@
+# py3-typing-extensions: by hand, Alpine's recipe (main/py3-typing-extensions),
+# the layout's folders in place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=py3-typing-extensions
+pkgver=4.16.0
+pkgrel=0
+pkgdesc="Backported and Experimental Type Hints for Python 3.5+"
+url="https://github.com/python/typing_extensions"
+arch="noarch"
+options="!check"
+license="Python-2.0"
+depends="python3"
+makedepends_build="py3-flit-core py3-gpep517 py3-installer"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://github.com/python/typing_extensions/archive/$pkgver/typing_extensions-$pkgver.tar.gz"
+builddir="$srcdir/typing_extensions-$pkgver"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+bcb4b953eb74e667570a530c3e7ebf94b37a92c898a25059f6c650c620511af7c8bdcdd2a8b33dd6a543f352220eba475fd924a9657babf70b8f85ed638ae56c  typing_extensions-4.16.0.tar.gz
+"

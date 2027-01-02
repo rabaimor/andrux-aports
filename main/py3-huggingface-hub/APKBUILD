@@ -1,0 +1,35 @@
+# py3-huggingface-hub: by hand, no recipe at Alpine; in the shape of its Python
+# packages.
+. "$startdir/../layout.sh"
+pkgname=py3-huggingface-hub
+pkgver=2.9.0
+pkgrel=0
+pkgdesc="Client for the Hugging Face Hub, with its command line, hf"
+url="https://github.com/huggingface/huggingface_hub"
+arch="noarch"
+options="!check"
+license="Apache-2.0"
+depends="python3 py3-click>=8.4.2 py3-filelock py3-fsspec py3-hf-xet py3-httpx2 py3-packaging py3-tqdm py3-typing-extensions py3-yaml"
+makedepends_build="py3-gpep517 py3-installer py3-setuptools py3-wheel"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/h/huggingface-hub/huggingface_hub-$pkgver.tar.gz"
+builddir="$srcdir/huggingface_hub-$pkgver"
+
+# the name its users know it by
+provides="hf=$pkgver-r$pkgrel"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+220da6cd3e8f861474da7761542922131b3539099d8a7ddfbfe0e9ae467b932e9602d6138abfd7962d563a42636c4a93cf93517f9663ee0c7ec1d46f34df136b  huggingface_hub-2.9.0.tar.gz
+"

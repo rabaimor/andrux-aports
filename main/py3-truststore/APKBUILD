@@ -1,0 +1,32 @@
+# py3-truststore: by hand, Alpine's recipe (community/py3-truststore), the
+# layout's folders in place of /usr and /etc.
+. "$startdir/../layout.sh"
+pkgname=py3-truststore
+pkgver=0.10.5
+pkgrel=0
+pkgdesc="Verify certificates using OS trust stores"
+url="https://github.com/sethmlarson/truststore"
+arch="noarch"
+options="!check"
+license="MIT"
+depends="python3"
+makedepends_build="py3-flit-core py3-gpep517 py3-installer"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://github.com/sethmlarson/truststore/archive/v$pkgver/$pkgname-$pkgver.tar.gz"
+builddir="$srcdir/truststore-$pkgver"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+b618a1d0b5ef9ed1359658054d5a5739602858d48cbac331287148e98f164da686a79d1d3d818be82fafdf14319763b7eb76f37dec0afc6eba069a40615153be  py3-truststore-0.10.5.tar.gz
+"

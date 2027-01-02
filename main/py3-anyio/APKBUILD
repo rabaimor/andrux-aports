@@ -1,0 +1,33 @@
+# py3-anyio: by hand, Alpine's recipe (community/py3-anyio), the layout's
+# folders in place of /usr and /etc. Without sniffio, which it no longer
+# imports.
+. "$startdir/../layout.sh"
+pkgname=py3-anyio
+pkgver=4.16.0
+pkgrel=0
+pkgdesc="High level compatibility layer for multiple asynchronous event loop implementations"
+url="https://github.com/agronholm/anyio"
+arch="noarch"
+options="!check"
+license="MIT"
+depends="python3 py3-idna py3-typing-extensions"
+makedepends_build="py3-gpep517 py3-installer py3-setuptools py3-setuptools_scm py3-wheel"
+makedepends_host=""
+subpackages="$pkgname-pyc"
+source="https://github.com/agronholm/anyio/archive/$pkgver/$pkgname-$pkgver.tar.gz"
+builddir="$srcdir/anyio-$pkgver"
+
+build() {
+	SETUPTOOLS_SCM_PRETEND_VERSION=$pkgver gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+5b7822ff6670b44c84c66316bcef14296c678414ee3f9e9895110efac577eb44cb2a9b3d7e97f11a23fc92391960c5eb8ba0353a14f9516cfd7d583f13a23ae5  py3-anyio-4.16.0.tar.gz
+"

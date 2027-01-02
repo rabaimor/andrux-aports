@@ -1,0 +1,43 @@
+# py3-yaml: by hand, Alpine's recipe (main/py3-yaml), the layout's folders in
+# place of /usr and /etc. Built by the tree's own python (python-wheel.sh).
+. "$startdir/../layout.sh"
+. "$startdir/../python-wheel.sh"
+pkgname=py3-yaml
+pkgver=6.0.5
+pkgrel=0
+pkgdesc="Python3 bindings for YAML"
+url="https://pyyaml.org/"
+arch="aarch64 armv7 x86_64"
+options="!check"
+license="MIT"
+depends="python3"
+makedepends_build="cython py3-gpep517 py3-installer py3-setuptools py3-wheel"
+makedepends_host="py3-setuptools python3 python3-dev yaml-dev"
+subpackages="$pkgname-pyc"
+source="PyYAML-$pkgver.tar.gz::https://github.com/yaml/pyyaml/archive/$pkgver.tar.gz"
+builddir="$srcdir/pyyaml-$pkgver"
+
+replaces="py-yaml" # Backwards compatibility
+provides="py-yaml=$pkgver-r$pkgrel" # Backwards compatibility
+
+prepare() {
+	default_prepare
+	rm -f ext/_yaml.c
+}
+
+build() {
+	# without it, a part in C that fails to build is left out in silence
+	export PYYAML_FORCE_LIBYAML=1
+	_wheel Cython cython wheel packaging
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+23b6374cef8e53a308220dc0fda64cb8e35003c90a58fecce7eebd19c68497e87791108a19855a04a6c9a09d369176b0065102b59f04f4074e06b6836bb6eea9  PyYAML-6.0.5.tar.gz
+"

@@ -1,0 +1,53 @@
+# py3-hf-xet: by hand, no recipe at Alpine; in the shape of its Python packages
+# with a part in Rust. Certificates come from etc/ssl: the crate that reads them
+# takes Android for a Java app, so it is told otherwise, as in uv.
+. "$startdir/../layout.sh"
+. "$startdir/../python-wheel.sh"
+pkgname=py3-hf-xet
+pkgver=1.8.2
+pkgrel=0
+pkgdesc="Fast transfer of large files with the Hugging Face Hub"
+url="https://github.com/huggingface/xet-core"
+arch="aarch64 armv7 x86_64"
+license="Apache-2.0"
+depends="python3"
+makedepends_build="cargo cmake py3-gpep517 py3-installer py3-maturin"
+makedepends_host="python3 python3-dev"
+subpackages="$pkgname-pyc"
+source="https://files.pythonhosted.org/packages/source/h/hf-xet/hf_xet-$pkgver.tar.gz"
+builddir="$srcdir/hf_xet-$pkgver"
+options="!check net"
+
+prepare() {
+	default_prepare
+
+	cargo fetch --target "$CARGO_TARGET_NAME" --locked --manifest-path hf_xet/Cargo.toml
+
+	# copies of the two crates that are changed: the fetched ones are shared by
+	# every Rust program built here
+	local n
+	mkdir -p vendor
+	printf '\n[patch.crates-io]\n' >> hf_xet/Cargo.toml
+	for n in rustls-platform-verifier-0.6.2 openssl-probe-0.2.1; do
+		cp -r "$CARGO_HOME"/registry/src/*/$n vendor/${n%-*}
+		n=${n%-*}
+		printf '%s = { path = "../vendor/%s" }\n' $n $n >> hf_xet/Cargo.toml
+	done
+	grep -rl '"android"' vendor/rustls-platform-verifier | xargs sed -i 's|"android"|"an-app-with-java"|g'
+	_paths vendor/openssl-probe/src
+}
+
+build() {
+	_rust_wheel
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" --prefix "$_prefix" .dist/*.whl
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+5e04afdc5e61b219dd14f5b74b1eddd596a2b2e5e6051e3e448851e531c40a094e385628d42672370f78cbc6a743c5d540018d01c243f755c16b6c0d181fee33  hf_xet-1.8.2.tar.gz
+"
