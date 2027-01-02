@@ -1,11 +1,12 @@
 # opencl: by hand, Alpine's recipe (main/opencl), the layout's folders in
 # place of /usr and /etc. The drivers are named in etc/OpenCL/vendors, as on
 # Linux, where the loader for Android asks a folder only a phone's maker can
-# fill; Adreno's, which every phone with one has in /vendor, by a package.
+# fill; Adreno's, which every phone with one has in /vendor, by a package that
+# opens it the way Android's own programs do (adreno.c).
 . "$startdir/../layout.sh"
 pkgname=opencl
 pkgver=2026.05.29
-pkgrel=1
+pkgrel=2
 pkgdesc="OpenCL ICD Loader"
 url="https://khronos.org/opencl"
 arch="aarch64 armv7 x86_64"
@@ -15,7 +16,9 @@ makedepends_host=""
 depends_dev="$pkgname-headers"
 subpackages="$pkgname-headers:headers:noarch $pkgname-layer-info $pkgname-dev $pkgname-icd-adreno:adreno"
 provides="opencl-icd-loader=$pkgver-r$pkgrel"
-source="https://github.com/KhronosGroup/OpenCL-SDK/releases/download/v$pkgver/OpenCL-SDK-v$pkgver-Source.zip"
+source="https://github.com/KhronosGroup/OpenCL-SDK/releases/download/v$pkgver/OpenCL-SDK-v$pkgver-Source.zip
+	adreno.c
+	"
 options="!check"
 builddir="$srcdir/OpenCL-SDK-v$pkgver-Source"
 
@@ -36,6 +39,11 @@ build() {
 		-DOPENCL_SDK_BUILD_SAMPLES=OFF \
 		-DFETCHCONTENT_FULLY_DISCONNECTED=ON
 	cmake --build build
+
+	local lib=lib64
+	[ "$CARCH" != armv7 ] || lib=lib
+	${CC:-cc} $CFLAGS -Wall -Wextra -fPIC -fvisibility=hidden -shared $LDFLAGS \
+		-DDRIVER="\"/vendor/$lib/libOpenCL_adreno.so\"" -o adreno.so "$srcdir/adreno.c"
 }
 
 package() {
@@ -57,16 +65,14 @@ info() {
 }
 
 adreno() {
-	pkgdesc="Names the phone's own OpenCL driver for Adreno to the loader"
+	pkgdesc="The phone's own OpenCL driver for Adreno, for the loader"
 	depends="$pkgname"
-	local lib=lib64
-	[ "$CARCH" != armv7 ] || lib=lib
+	install -Dm755 "$builddir/adreno.so" "$subpkgdir/$_LIBDIR/OpenCL/adreno.so"
 	mkdir -p "$subpkgdir/$_SYSCONFDIR/OpenCL/vendors"
-	# the driver itself: libOpenCL.so beside it is a loader again, and two
-	# loaders wait for each other without end
-	echo "/vendor/$lib/libOpenCL_adreno.so" > "$subpkgdir/$_SYSCONFDIR/OpenCL/vendors/adreno.icd"
+	echo "$_libdir/OpenCL/adreno.so" > "$subpkgdir/$_SYSCONFDIR/OpenCL/vendors/adreno.icd"
 }
 
 sha512sums="
 c285be226dd3ec54c386fcc8580fd5951a1836ab2e775b8c196490bece089eaa5adc13bd05561f7c5b6f338dbc83abd23d4d8bdb877cada430538d8cf57826a2  OpenCL-SDK-v2026.05.29-Source.zip
+4030e431656cb4ceecb422e58016513e68520edbfca8efe1e05fcb7c2881d9f5e2605004177387100589bd5bfba94806c2a5936899988566929d02d227576cfd  adreno.c
 "
