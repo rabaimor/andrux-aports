@@ -9,7 +9,7 @@
 pkgname=llama.cpp-omni
 # no releases: the day of the commit
 pkgver=0_git20270101
-pkgrel=0
+pkgrel=1
 _commit=2bdc182e2d1525e64791101ddbd61e7c84d14b11
 pkgdesc="llama.cpp for models that hear and speak, and for experts read from storage"
 url="https://github.com/tc-mb/llama.cpp-omni"
@@ -40,12 +40,14 @@ prepare() {
 }
 
 build() {
+	# ahead of the system's folder, where llama.cpp has libraries of the same
+	# names; by the linker, since cmake drops such a path for Android
+	export LDFLAGS="$LDFLAGS -Wl,-rpath,$_own/lib"
 	cmake -B build -G Ninja -Wno-dev \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_INSTALL_PREFIX="$_own" \
 		-DCMAKE_INSTALL_BINDIR=bin \
 		-DCMAKE_INSTALL_LIBDIR=lib \
-		-DCMAKE_INSTALL_RPATH="$_own/lib" \
 		-DBUILD_SHARED_LIBS=ON \
 		-DGGML_BACKEND_DL=ON \
 		-DGGML_BACKEND_DIR="$_own/lib" \
