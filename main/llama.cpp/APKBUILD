@@ -1,13 +1,14 @@
 # llama.cpp: by hand, after Alpine's recipe (community/llama.cpp), the layout's
 # folders in place of /usr and /etc. Its own ggml, where Alpine takes the
 # system's: the CPU part is built once for each kind of ARM processor Android
-# runs on, and the one that fits is loaded at the start. The GPU part for
-# Adreno is a package of its own. Without Alpine's Vulkan, its examples, its
-# service and its split by program: most are a few lines over the same libraries.
+# runs on, and the one that fits is loaded at the start. No GPU part: the one
+# for Adreno wants Qualcomm's own OpenCL loader (the opencl recipe says why).
+# Without Alpine's Vulkan, its examples, its service and its split by program:
+# most are a few lines over the same libraries.
 . "$startdir/../layout.sh"
 pkgname=llama.cpp
 pkgver=1.3.0
-pkgrel=0
+pkgrel=1
 # the commit of the tag, which the programs name beside their version
 _commit=f1abd29bce8675f9c57a8d970e8a520b37f87b2a
 pkgdesc="LLM inference in C/C++"
@@ -15,8 +16,8 @@ url="https://github.com/ggml-org/llama.cpp"
 arch="aarch64"
 license="MIT"
 makedepends_build="cmake npm python3 samurai"
-makedepends_host="opencl-dev openssl-dev"
-subpackages="$pkgname-dev $pkgname-opencl"
+makedepends_host="openssl-dev"
+subpackages="$pkgname-dev"
 source="$pkgname-v$pkgver.tar.gz::https://github.com/ggml-org/llama.cpp/archive/refs/tags/v$pkgver.tar.gz
 	bail-if-building-the-web-ui-fails.patch
 	"
@@ -39,8 +40,6 @@ build() {
 		-DGGML_CPU_ALL_VARIANTS=ON \
 		-DGGML_NATIVE=OFF \
 		-DGGML_OPENMP=OFF \
-		-DGGML_OPENCL=ON \
-		-DGGML_OPENCL_ADRENO_BIN_KERNELS_FETCH=OFF \
 		-DLLAMA_BUILD_COMMIT="$_commit" \
 		-DLLAMA_BUILD_IS_DEV=OFF \
 		-DLLAMA_BUILD_EXAMPLES=OFF \
@@ -56,12 +55,6 @@ package() {
 	_shebangs
 	_manpages
 	_reroot
-}
-
-opencl() {
-	pkgdesc="$pkgdesc (on an Adreno GPU, by OpenCL)"
-	depends="$pkgname=$pkgver-r$pkgrel opencl-icd-adreno"
-	amove $_LIBDIR/llama.cpp/libggml-opencl.so
 }
 
 sha512sums="
