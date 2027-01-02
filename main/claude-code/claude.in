@@ -1,6 +1,8 @@
 #!@BIN@/sh
-# claude: Claude Code, Anthropic's program as published, its own updater and
-# install checks off, since apk brings its versions
+# claude: Claude Code, Anthropic's program as published. It updates itself, for
+# each user in their own home; the package's version is where that starts, and
+# what runs when nothing newer does. DISABLE_UPDATES=1 in the environment keeps
+# to the package's, which apk upgrade brings.
 [ -e @DIR@/claude.program ] || {
 	echo "claude: Anthropic's program is not here yet; as root: @DIR@/fetch" >&2
 	exit 127
@@ -13,5 +15,51 @@ if [ -z "$XDG_RUNTIME_DIR" ] && [ -d /dev/shm ]; then
 	mkdir -m 700 "$run" 2>/dev/null
 	[ ! -L "$run" ] && [ -O "$run" ] && export XDG_RUNTIME_DIR="$run"
 fi
-export DISABLE_UPDATES=1 DISABLE_INSTALLATION_CHECKS=1
-exec @DIR@/claude "$@"
+# it finds no time zone on a phone and takes UTC; Android knows the right one
+if [ -z "$TZ" ] && [ ! -e /etc/localtime ]; then
+	TZ=$(/system/bin/getprop persist.sys.timezone 2>/dev/null)
+	if [ -n "$TZ" ]; then export TZ; else unset TZ; fi
+fi
+export DISABLE_INSTALLATION_CHECKS=1
+
+best=@VERSION@ start=@DIR@/claude own=${XDG_DATA_HOME:-$HOME/.local/share}/claude
+# newer A B: whether version A is above B; anything but three numbers is not
+newer() (
+	case $1$2 in *[!0-9.]*) exit 1 ;; esac
+	IFS=.
+	set -- $1 $2
+	[ $# = 6 ] || exit 1
+	[ $1 -gt $4 ] || { [ $1 = $4 ] && { [ $2 -gt $5 ] || { [ $2 = $5 ] && [ $3 -gt $6 ]; }; }; }
+)
+# ready V: version V made to start, as the package's own: a copy of musl's loader
+# under the program's name, the program beside it; kept once it has said its version
+ready() {
+	d=$own/run/$1
+	[ -x "$d/claude" ] && [ -e "$d/claude.program" ] && return
+	p=$own/run/.$1.$$
+	if mkdir -p "$p" && cp @DIR@/claude "$p/claude" && ln -s "../../versions/$1" "$p/claude.program"; then
+		case $("$p/claude" --version 2>/dev/null) in
+		"$1 "*) rm -rf "$d"; mv "$p" "$d" && return ;;
+		esac
+	fi
+	rm -rf "$p"
+	return 1
+}
+if [ -z "$DISABLE_UPDATES" ] && [ -n "$HOME" ] && [ -w "$HOME" ]; then
+	for f in "$own"/versions/*; do
+		n=${f##*/}
+		[ -x "$f" ] && newer "$n" $best && ready "$n" && best=$n start=$own/run/$n/claude
+	done
+	# the updater leaves a launcher of another's in place, and else puts a link
+	# there that no phone can start; beside another's it takes no old version away,
+	# so that is done here, but for one a session still runs from
+	l=$HOME/.local/bin/claude
+	case $(readlink "$l") in "$own"/versions/*) rm -f "$l" ;; esac
+	[ -e "$l" ] || [ -L "$l" ] || { mkdir -p "${l%/*}" && ln -s @BIN@/claude "$l"; }
+	for f in "$own"/versions/*; do
+		n=${f##*/}
+		newer $best "$n" || continue
+		ls -l /proc/[0-9]*/exe 2>/dev/null | grep -qF "$own/run/$n/claude" || rm -rf "$f" "$own/run/$n"
+	done
+fi
+exec "$start" "$@"

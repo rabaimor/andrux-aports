@@ -6,13 +6,14 @@
 # musl's loader under the program's name, which starts claude.program beside
 # it (main/musl, program-name.patch). That copy of musl is taken in as this is
 # built, so a new musl wants a new pkgrel here.
-# Its own updater is off, since apk brings its versions; pkgver is the release
-# of its stable channel, https://downloads.claude.ai/claude-code-releases/stable,
+# Its own updater brings each user newer versions, into their own home, which the
+# command starts the same way (claude.in); pkgver is the release of its stable
+# channel, https://downloads.claude.ai/claude-code-releases/stable,
 # the sum and the size from manifest.json there, linux-arm64-musl's.
 . "$startdir/../layout.sh"
 pkgname=claude-code
 pkgver=2.1.352
-pkgrel=3
+pkgrel=4
 _sum=25faf184d030daada8f53e358b7d54f6b1f57a2e0937d8d7f1423c9213caede4
 _size=334525464
 pkgdesc="Agentic coding tool of Anthropic's; the program is fetched from Anthropic at install"
@@ -45,6 +46,6 @@ package() {
 }
 
 sha512sums="
-94916ec476d63d7c0fd69c20fb90c9dd463592f367c0e0b1612f6abe7d3c57acad000b81b43b2020b26659a4abdb86bf83b7af6396219774dc67336dad70253d  claude.in
+2549a819262f4c3305990d3ee7eee5326401591b4905402b359c6869cc145b0144ff8d3b782bfab8d9a8572ff0dedd1e6763b9ddee42449924aa643102d62810  claude.in
 6d67fe69ba20828e0b63c41e127cb7544cf5de9476436720029ee3fe8d4f4ca5d960e2f7db6f4dcfcf9ad5490438c16062e07be9fb177be852050f20fdd433ce  fetch.in
 "
