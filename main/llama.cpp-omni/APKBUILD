@@ -1,0 +1,90 @@
+# llama.cpp-omni: by hand, no recipe at Alpine; a fork of llama.cpp for models
+# that hear and speak, and for models of many experts read from storage as they
+# are needed. It names its programs and libraries as llama.cpp does, so it lives
+# whole in a folder of its own, beside llama.cpp: in bin each is called
+# llama-omni-. The fork leaves the ordinary chat server out of its build; a patch
+# puts it back, as llama-omni-chat-server; llama.cpp's own llama-cli is
+# llama-omni-chat-cli. Without the chat page.
+. "$startdir/../layout.sh"
+pkgname=llama.cpp-omni
+# no releases: the day of the commit
+pkgver=0_git20270101
+pkgrel=0
+_commit=2bdc182e2d1525e64791101ddbd61e7c84d14b11
+pkgdesc="llama.cpp for models that hear and speak, and for experts read from storage"
+url="https://github.com/tc-mb/llama.cpp-omni"
+arch="aarch64"
+license="MIT"
+makedepends_build="cmake samurai"
+makedepends_host="openssl-dev"
+source="$pkgname-$_commit.tar.gz::https://github.com/tc-mb/llama.cpp-omni/archive/$_commit.tar.gz
+	add-chat-server.patch
+	cpu-by-registry.cpp
+	"
+builddir="$srcdir/llama.cpp-omni-$_commit"
+options="!check"
+_own=$_libdir/llama.cpp-omni
+# its libraries are its own: no other package may be given them by name
+sonameprefix="$pkgname:"
+ldpath="/${_own#"$_ROOT"/}/lib"
+
+prepare() {
+	default_prepare
+	# its tests, some of which this commit does not compile
+	sed -i 's|^\( *add_executable *([^ ]*\) *test/|\1 EXCLUDE_FROM_ALL test/|' tools/*/CMakeLists.txt
+	# the CPU part is loaded at the start, so what calls it asks the registry
+	cp "$srcdir/cpu-by-registry.cpp" tools/omni/
+	printf 'target_sources(%s PRIVATE cpu-by-registry.cpp)\n' omni voxcpm2_runtime >> tools/omni/CMakeLists.txt
+	echo 'install(TARGETS llama-server RUNTIME)' >> tools/server/CMakeLists.txt
+	_paths tools/omni/omni.cpp vendor/cpp-httplib/httplib.h
+}
+
+build() {
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_own" \
+		-DCMAKE_INSTALL_BINDIR=bin \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DCMAKE_INSTALL_RPATH="$_own/lib" \
+		-DBUILD_SHARED_LIBS=ON \
+		-DGGML_BACKEND_DL=ON \
+		-DGGML_BACKEND_DIR="$_own/lib" \
+		-DGGML_CPU_ALL_VARIANTS=ON \
+		-DGGML_NATIVE=OFF \
+		-DGGML_OPENMP=OFF \
+		-DLLAMA_BUILD_COMMIT="$_commit" \
+		-DLLAMA_BUILD_EXAMPLES=OFF \
+		-DLLAMA_BUILD_TESTS=OFF \
+		-DLLAMA_BUILD_UI=OFF \
+		-DLLAMA_USE_PREBUILT_UI=OFF
+	cmake --build build
+}
+
+package() {
+	local f n
+	DESTDIR="$pkgdir" cmake --install build
+	# llama does what the others do, by another word; the last two are for whoever
+	# writes chat templates
+	rm "$pkgdir$_own"/bin/llama "$pkgdir$_own"/bin/llama-debug-template-parser "$pkgdir$_own"/bin/llama-template-analysis
+	rm -r "$pkgdir$_own"/include "$pkgdir$_own"/lib/cmake "$pkgdir$_own"/lib/pkgconfig
+	mkdir -p "$pkgdir$_bindir"
+	for f in "$pkgdir$_own"/bin/*; do
+		n=${f##*/}
+		case $n in
+		llama-server | llama-cli) n=llama-omni-chat-${n#llama-} ;;
+		llama-omni-*) ;;
+		*) n=llama-omni-${n#llama-} ;;
+		esac
+		ln -s "$_own/bin/${f##*/}" "$pkgdir$_bindir/$n"
+	done
+	install -Dm644 LICENSE "$pkgdir$_datadir/licenses/$pkgname/LICENSE"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+ead8be6688896c73c9ce3a6c89ff3fe0f99ef5e1d2896402f099ef4543932efbaccf17e63aa8f3de80c8db4cfda86f845f45338c0b0a05baed649f76694482dc  llama.cpp-omni-2bdc182e2d1525e64791101ddbd61e7c84d14b11.tar.gz
+c77dfe61d2fee2691a71de031512b3f6deab121ee995b4087373890fe64ed999781ae255ab0e6abded9f75ba7d428c9a6189490ceaffa0cd5c34edc746c1a595  add-chat-server.patch
+b39aace83a57fecf075a1ebac889b4eb644ff82c14956dbb17c45bd5bed9e7e87ef8877f125d10ba9bdd968e5479bfdf807e86a4442e488a9ac5a722b377234f  cpu-by-registry.cpp
+"
