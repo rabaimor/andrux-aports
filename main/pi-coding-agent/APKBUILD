@@ -1,0 +1,71 @@
+# pi-coding-agent: by hand, no recipe at Alpine; the steps of pi's own recipe for
+# Nix (nix/package.nix in its source). pi's packages are all built from this
+# source, and what they stand on is what pi's installer takes, by the sums of its
+# install-lock. The list of models is the one the release pins. Its helpers for
+# the clipboard are made for other systems and left out; pi does without them on
+# Android.
+. "$startdir/../layout.sh"
+pkgname=pi-coding-agent
+pkgver=1.12.0
+pkgrel=0
+# nix/model-catalog.json in the source names it: the sum of its bytes
+_catalog=de187325a7394a89bff69c34d682687ecd9ecdf1d10719aabaf873b92c43a7ca
+pkgdesc="Coding agent for the terminal"
+url="https://pi.dev"
+arch="noarch"
+license="MIT"
+depends="fd nodejs npm ripgrep"
+makedepends_build="nodejs npm"
+makedepends_host=""
+# net: what pi stands on, by the sums of its locks
+options="!check net"
+source="pi-$pkgver.tar.gz::https://github.com/earendil-works/pi/archive/refs/tags/v$pkgver.tar.gz
+	pi-model-catalog-$pkgver.json::https://pi.dev/api/models/revisions/sha256-$_catalog?types=chat,image,classifier
+	"
+builddir="$srcdir/pi-$pkgver"
+
+prepare() {
+	default_prepare
+	grep -q "sha256-$_catalog" nix/model-catalog.json || {
+		error "the release pins another list of models"
+		return 1
+	}
+}
+
+build() {
+	local p d t
+	export npm_config_cache="$srcdir/npm-cache" npm_config_audit=false npm_config_fund=false npm_config_update_notifier=false
+	npm ci --ignore-scripts
+	node packages/ai/scripts/hydrate-model-catalog.ts "$srcdir/pi-model-catalog-$pkgver.json"
+	npm run build:offline
+
+	# the tree pi's installer makes, then each of pi's own packages in it
+	# replaced by the one built here; what npm laid inside one stays
+	cd "$builddir/packages/coding-agent/install-lock"
+	npm ci --ignore-scripts --omit=dev
+	for d in node_modules/@earendil-works/*; do
+		p=${d##*/pi-}
+		case $p in agent-core) p=agent ;; esac
+		t=$(cd "$builddir/packages/$p" && npm pack --ignore-scripts --silent --pack-destination "$srcdir") || return 1
+		find "$d" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -r {} +
+		tar -xzf "$srcdir/$t" -C "$d" --strip-components=1
+	done
+	rm -rf node_modules/@earendil-works/pi-tui/native/*/prebuilds
+	! find node_modules -name '*.node' | grep .
+}
+
+package() {
+	cd packages/coding-agent/install-lock
+	mkdir -p "$pkgdir$_libdir/pi" "$pkgdir$_bindir"
+	cp -R package.json package-lock.json node_modules "$pkgdir$_libdir/pi/"
+	ln -s "$_libdir/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js" "$pkgdir$_bindir/pi"
+	install -Dm644 "$builddir/LICENSE" "$pkgdir$_datadir/licenses/$pkgname/LICENSE"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+827f9da026875b46707686f2c3b7cbe4ce4d5d315a4f48332edd83c0e6c097bfcf6d1b1cddc5a5cc49ef12d77a0eae490a78ea4943a43f75c61ea3d7a6be8cc2  pi-1.12.0.tar.gz
+238311b3faf30486157dd560a770fcd55fb1fdf8c9adcc82388a2b46928d1f4b8ba625d006e3682fafecfe838accb726c463e1809d9f2ce813173df27cac11c1  pi-model-catalog-1.12.0.json
+"

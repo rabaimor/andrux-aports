@@ -1,0 +1,53 @@
+# fd: by hand, Alpine's recipe (community/fd), the layout's folders in place of
+# /usr and /etc. With Android's own allocator, fd's default there, and fd's own
+# colours.
+. "$startdir/../layout.sh"
+pkgname=fd
+pkgver=10.5.1
+pkgrel=0
+pkgdesc="Simple, fast, user-friendly alternative to find"
+url="https://github.com/sharkdp/fd"
+arch="aarch64 armv7 x86_64"
+license="MIT OR Apache-2.0"
+makedepends_build="cargo"
+makedepends_host=""
+options="!check net"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-fish-completion
+	$pkgname-zsh-completion
+	"
+source="https://github.com/sharkdp/fd/archive/v$pkgver/fd-$pkgver.tar.gz"
+
+prepare() {
+	default_prepare
+	cargo fetch --target "$CARGO_TARGET_NAME" --locked
+}
+
+build() {
+	local _fd="target/$CARGO_TARGET_NAME/release/fd" s
+	cargo build --locked --release --target "$CARGO_TARGET_NAME"
+	# the phone's own program, which runs in the build room
+	mkdir -p completions
+	for s in bash fish zsh; do
+		$_fd --gen-completions $s > completions/$s
+	done
+	# and again without the part that wrote them, 0.9 MB
+	cargo build --locked --release --target "$CARGO_TARGET_NAME" --no-default-features
+}
+
+package() {
+	install -Dm755 "target/$CARGO_TARGET_NAME/release/fd" -t "$pkgdir$_bindir"
+	install -Dm644 doc/fd.1 -t "$pkgdir$_datadir/man/man1"
+	install -Dm644 completions/bash "$pkgdir$_datadir/bash-completion/completions/fd"
+	install -Dm644 completions/fish "$pkgdir$_datadir/fish/vendor_completions.d/fd.fish"
+	install -Dm644 completions/zsh "$pkgdir$_datadir/zsh/site-functions/_fd"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+sha512sums="
+d7bec7f8e7db06dd01a19c0e2d8cafa3d1002be4df8e95a5f307664b27348b42fc44aff053e90113cb994a43e417b73dd0f5f1000d3746d690d69de42754a59a  fd-10.5.1.tar.gz
+"
