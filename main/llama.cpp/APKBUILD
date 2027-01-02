@@ -1,0 +1,70 @@
+# llama.cpp: by hand, after Alpine's recipe (community/llama.cpp), the layout's
+# folders in place of /usr and /etc. Its own ggml, where Alpine takes the
+# system's: the CPU part is built once for each kind of ARM processor Android
+# runs on, and the one that fits is loaded at the start. The GPU part for
+# Adreno is a package of its own. Without Alpine's Vulkan, its examples, its
+# service and its split by program: most are a few lines over the same libraries.
+. "$startdir/../layout.sh"
+pkgname=llama.cpp
+pkgver=1.3.0
+pkgrel=0
+# the commit of the tag, which the programs name beside their version
+_commit=f1abd29bce8675f9c57a8d970e8a520b37f87b2a
+pkgdesc="LLM inference in C/C++"
+url="https://github.com/ggml-org/llama.cpp"
+arch="aarch64"
+license="MIT"
+makedepends_build="cmake npm python3 samurai"
+makedepends_host="opencl-dev openssl-dev"
+subpackages="$pkgname-dev $pkgname-opencl"
+source="$pkgname-v$pkgver.tar.gz::https://github.com/ggml-org/llama.cpp/archive/refs/tags/v$pkgver.tar.gz
+	bail-if-building-the-web-ui-fails.patch
+	"
+# net: what the chat page is made of, by its package-lock.json's sums
+options="!check net"
+
+prepare() {
+	default_prepare
+	_paths common/arg.cpp vendor/cpp-httplib/httplib.cpp
+}
+
+build() {
+	cmake -B build -G Ninja -Wno-dev \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX="$_prefix" \
+		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
+		-DBUILD_SHARED_LIBS=ON \
+		-DGGML_BACKEND_DL=ON \
+		-DGGML_BACKEND_DIR="$_libdir/llama.cpp" \
+		-DGGML_CPU_ALL_VARIANTS=ON \
+		-DGGML_NATIVE=OFF \
+		-DGGML_OPENMP=OFF \
+		-DGGML_OPENCL=ON \
+		-DGGML_OPENCL_ADRENO_BIN_KERNELS_FETCH=OFF \
+		-DLLAMA_BUILD_COMMIT="$_commit" \
+		-DLLAMA_BUILD_IS_DEV=OFF \
+		-DLLAMA_BUILD_EXAMPLES=OFF \
+		-DLLAMA_BUILD_TESTS=OFF \
+		-DLLAMA_BUILD_UI=ON \
+		-DLLAMA_USE_PREBUILT_UI=OFF
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 LICENSE "$pkgdir$_datadir/licenses/$pkgname/LICENSE"
+	_shebangs
+	_manpages
+	_reroot
+}
+
+opencl() {
+	pkgdesc="$pkgdesc (on an Adreno GPU, by OpenCL)"
+	depends="$pkgname=$pkgver-r$pkgrel opencl-icd-adreno"
+	amove $_LIBDIR/llama.cpp/libggml-opencl.so
+}
+
+sha512sums="
+a1996da21d5a5e8a70401834b5bef2a41cf8cfdef84c52a9e73cf4cf47e9b04d23392bedf7374fa7e780cbc12ffbeb5f597acc94b0d3b07442daa4de2972b6a3  llama.cpp-v1.3.0.tar.gz
+695b8212a93f8220bf59eec3ade222ea7f97b687378090e180ec3bdbc3a576388311d88620e4251c91951335dea6ad114d340eb6876e1155ec0949ec1a62db70  bail-if-building-the-web-ui-fails.patch
+"

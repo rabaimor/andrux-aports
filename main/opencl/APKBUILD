@@ -1,9 +1,11 @@
 # opencl: by hand, Alpine's recipe (main/opencl), the layout's folders in
-# place of /usr and /etc.
+# place of /usr and /etc. The drivers are named in etc/OpenCL/vendors, as on
+# Linux, where the loader for Android asks a folder only a phone's maker can
+# fill; Adreno's, which every phone with one has in /vendor, by a package.
 . "$startdir/../layout.sh"
 pkgname=opencl
 pkgver=2026.05.29
-pkgrel=0
+pkgrel=1
 pkgdesc="OpenCL ICD Loader"
 url="https://khronos.org/opencl"
 arch="aarch64 armv7 x86_64"
@@ -11,7 +13,7 @@ license="Apache-2.0"
 makedepends_build="cmake samurai"
 makedepends_host=""
 depends_dev="$pkgname-headers"
-subpackages="$pkgname-headers:headers:noarch $pkgname-layer-info $pkgname-dev"
+subpackages="$pkgname-headers:headers:noarch $pkgname-layer-info $pkgname-dev $pkgname-icd-adreno:adreno"
 provides="opencl-icd-loader=$pkgver-r$pkgrel"
 source="https://github.com/KhronosGroup/OpenCL-SDK/releases/download/v$pkgver/OpenCL-SDK-v$pkgver-Source.zip"
 options="!check"
@@ -25,6 +27,7 @@ prepare() {
 }
 
 build() {
+	export CFLAGS="$CFLAGS -DICD_VENDOR_PATH='\"$_sysconfdir/OpenCL/vendors\"' -DLAYER_PATH='\"$_sysconfdir/OpenCL/layers\"'"
 	cmake -B build -G Ninja \
 		-DCMAKE_INSTALL_PREFIX="$_prefix" \
 		-DCMAKE_INSTALL_LIBDIR="$_libsubdir" \
@@ -51,6 +54,17 @@ info() {
 	pkgdesc="OpenCL Layer Info tool"
 
 	amove $_BINDIR/cllayerinfo
+}
+
+adreno() {
+	pkgdesc="Names the phone's own OpenCL driver for Adreno to the loader"
+	depends="$pkgname"
+	local lib=lib64
+	[ "$CARCH" != armv7 ] || lib=lib
+	mkdir -p "$subpkgdir/$_SYSCONFDIR/OpenCL/vendors"
+	# the driver itself: libOpenCL.so beside it is a loader again, and two
+	# loaders wait for each other without end
+	echo "/vendor/$lib/libOpenCL_adreno.so" > "$subpkgdir/$_SYSCONFDIR/OpenCL/vendors/adreno.icd"
 }
 
 sha512sums="
