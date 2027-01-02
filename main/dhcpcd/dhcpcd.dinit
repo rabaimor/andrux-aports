@@ -1,0 +1,9 @@
+# dhcpcd: an address, the routes and the name servers for a cable and for Wi-Fi,
+# as Alpine's own service runs it: each interface taken up as it appears, a
+# cable ahead of the Wi-Fi; installed, not enabled; enabled, it runs while
+# Android is stopped, in solo, in place of networking, never beside it
+type = process
+command = @sbindir@/dhcpcd -B
+restart = on-failure
+log-type = buffer
+@meta enable-via solo

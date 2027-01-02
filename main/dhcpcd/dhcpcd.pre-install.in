@@ -1,0 +1,8 @@
+#!@ROOT@/@BINDIR@/busybox sh
+# the account dhcpcd's unprivileged processes run as, as Alpine's package
+# makes it: busybox's addgroup -S and adduser -S, a system id, no home made,
+# the system's nologin; an existing one is left as it is
+b=@ROOT@/@BINDIR@/busybox e=@ROOT@/@SYSCONFDIR@
+$b grep -q '^dhcpcd:' $e/group || $b addgroup -S dhcpcd || exit 1
+$b grep -q '^dhcpcd:' $e/passwd || $b adduser -S -D -H -h @ROOT@/@LOCALSTATEDIR@/lib/dhcpcd -s @ROOT@/@SBINDIR@/nologin -G dhcpcd -g dhcpcd dhcpcd || exit 1
+exit 0

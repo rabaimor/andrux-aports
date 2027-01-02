@@ -1,0 +1,18 @@
+dhcpcd's unprivileged processes may make the system calls of a fixed list and
+are killed at any other. bionic's malloc names each piece of memory it maps,
+prctl(PR_SET_VMA), so they ended at their start on Android. That one prctl is
+let through, no other; the one call missing on a Galaxy A53, Android 14, its
+kernel logging every other for a whole run (2027-01-02).
+--- a/src/privsep-linux.c
++++ b/src/privsep-linux.c
+@@ -407,6 +407,10 @@
+ #ifdef __NR_ppoll_time64
+ 	SECCOMP_ALLOW(__NR_ppoll_time64),
+ #endif
++#if defined(__NR_prctl) && defined(__BIONIC__)
++	/* bionic names the memory its malloc maps */
++	SECCOMP_ALLOW_ARG(__NR_prctl, 0, PR_SET_VMA),
++#endif
+ #ifdef __NR_pselect6
+ 	SECCOMP_ALLOW(__NR_pselect6),
+ #endif
